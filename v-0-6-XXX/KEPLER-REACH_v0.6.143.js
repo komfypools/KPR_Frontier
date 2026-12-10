@@ -13334,10 +13334,12 @@ const KineticFieldFlightService = (() => {
     function railwayAcceptanceCheck() {
       const failures = [];
       if (!waterBridges.length) failures.push("NO_WATER_BRIDGES");
+      if (typeof registerWalkableSurface !== "function") failures.push("SUPPORT_REGISTRATION_UNAVAILABLE");
       for (const bridge of waterBridges) {
         const railCount = bridge.group.children.filter(o => o.name && o.name.indexOf("KR_BRIDGE_RAIL_") === 0).length;
         if (railCount !== 2) failures.push("BRIDGE_RAIL_COUNT:" + bridge.id);
         if (!bridge.deck || bridge.deck.parent !== bridge.group) failures.push("BRIDGE_DECK_MISSING:" + bridge.id);
+        if (!bridge.deck || !bridge.deck.userData || !bridge.deck.userData.krWalkableSurface) failures.push("BRIDGE_DECK_NOT_WALKABLE:" + bridge.id);
         if (!bridge.supports || bridge.supports.parent !== root) failures.push("BRIDGE_SUPPORTS_NOT_FIXED:" + bridge.id);
       }
       if (supportFailures.length) failures.push("SUPPORT_REGISTRATION_FAILURES");
@@ -13353,7 +13355,7 @@ const KineticFieldFlightService = (() => {
           supportRegistrationAvailable: typeof registerWalkableSurface === "function",
           supportRegistrationFailures: supportFailures.slice()
         },
-        limitations: ["Runtime ship collision/navigation and automatic vessel detection require the maritime movement integration."]
+        limitations: ["Bascule spans are single hinged deck modules; counterweight assemblies are not modeled.", "Runtime ship collision/navigation and automatic vessel detection require the maritime movement integration."]
       };
     }
 
