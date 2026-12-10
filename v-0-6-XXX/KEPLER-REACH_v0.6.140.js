@@ -12199,6 +12199,11 @@ const KineticFieldFlightService = (() => {
     updateMaritimePrompt();
     if(maritimeDriving){updateMaritimeVehicle(delta);return;}
     if(keys.space&&!playerInSpaceFlight&&playerGrounded){
+      if(stationInteriorMode&&stationWalkRoot&&stationWalkRoot.userData&&stationWalkRoot.userData.krTrainInterior){
+        keys.space=false;
+        setStatus("LONG HAUL // DISEMBARK AT A STATION TO LEAVE THE TRAIN");
+        return;
+      }
       if(stationInteriorMode&&stationWalkRoot){
         const bounds=stationWalkRoot.userData&&stationWalkRoot.userData.walkBounds;
         const hasExplicitLaunchGate=!!(bounds&&Number.isFinite(bounds.launchX)&&bounds.launchX>-900);
