@@ -13618,6 +13618,7 @@ const KineticFieldFlightService = (() => {
           "train follows an equatorial route but is not yet player-drivable or collision-resolved",
           "carriage interiors and NPCs are procedural visual entities; player boarding/door traversal is a follow-on integration",
           "spacecraft launch cradle is modeled; existing Space RV flight handoff must be wired and acceptance-tested",
+          "freight manifests are session-scoped; station demand premiums are rule-based specialization modifiers, not a fully simulated per-station market",
           "NPCs are adult procedural characters with basic dance animation; dialogue, schedules and contracted freight dispatch remain follow-on work"
         ]
       };
@@ -13827,7 +13828,7 @@ const KineticFieldFlightService = (() => {
         onFreightUnload: ({resource,quantity,station}) => {
           const quote=ranchFloraQuote(resource);
           if(!quote)return {ok:false,reason:"RESOURCE_NOT_TRADED"};
-          const bonus=/medical|clinic|research|science/i.test(station.specialization)&&resource==="medicinal-herb"?1.25:
+          const bonus=/medical|clinic|research|science|pharmacy|chemical/i.test(station.specialization)&&resource==="medicinal-herb"?1.25:
             /agricultur|farm|ranch|food|market/i.test(station.specialization)&&resource==="wild-berries"?1.2:
             /industrial|mining|refinery|manufactur|port/i.test(station.specialization)&&resource==="tree-resin"?1.2:1;
           const unitPrice=Math.max(1,Math.round(quote.unitPrice*bonus)),credits=quantity*unitPrice;
