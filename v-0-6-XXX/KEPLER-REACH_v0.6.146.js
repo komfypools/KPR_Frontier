@@ -9948,6 +9948,7 @@ const HAVEN_DEM_EMBED = {
         sharedMovementAvailable:false,boatAdapterAvailable:false,jetskiAdapterAvailable:false,
         passengerLaunchLiveMovementObserved:false,personalWatercraftLiveMovementObserved:false,
         passengerLaunchProbeAvailable:false,personalWatercraftProbeAvailable:false,
+        automaticBridgePassageAdapterAvailable:!!(havenEquatorialFrontier&&typeof havenEquatorialFrontier.updateVesselBridgeProximity==="function"),
         transformsUnchanged:true
       },
       movement:{
@@ -13031,7 +13032,7 @@ const KineticFieldFlightService = (() => {
   // HAVEN EQUATORIAL FRONTIER — embedded single-file subsystem
   // ============================================================
   function installHavenEquatorialFrontier(deps) {
-    const FRONTIER_VERSION = "0.1.8";
+    const FRONTIER_VERSION = "0.1.9";
     const {
       THREE, scene, planetWorld, terrainProfile, WorldService
     } = deps || {};
@@ -13496,10 +13497,11 @@ const KineticFieldFlightService = (() => {
       if (active) {
         const activeBridge = waterBridges.find(item => item.id === active.bridgeId);
         if (activeBridge) {
-          activeBridge.group.updateWorldMatrix(true, false);
-          const activeCenter = activeBridge.group.getWorldPosition(new THREE.Vector3());
+          const activeReference = activeBridge.supports || activeBridge.group;
+          activeReference.updateWorldMatrix(true, false);
+          const activeCenter = activeReference.getWorldPosition(new THREE.Vector3());
           const clearDistance = worldPosition.distanceTo(activeCenter);
-          if (clearDistance <= 34) return { ok: true, active: true, passageId: active.passageId, bridgeId: active.bridgeId, distanceUnits: clearDistance, blocked: false };
+          if (clearDistance <= 34) return { ok: true, active: true, alreadyActive: true, passageId: active.passageId, bridgeId: active.bridgeId, distanceUnits: clearDistance, blocked: false };
           const completed = completeBridgePassage(active.passageId);
           let closed = null;
           if (completed.ok && active.openedBridge) closed = closeBridge(active.bridgeId);
@@ -13509,8 +13511,9 @@ const KineticFieldFlightService = (() => {
       }
       let nearest = null;
       for (const bridge of waterBridges) {
-        bridge.group.updateWorldMatrix(true, false);
-        const center = bridge.group.getWorldPosition(new THREE.Vector3());
+        const reference = bridge.supports || bridge.group;
+        reference.updateWorldMatrix(true, false);
+        const center = reference.getWorldPosition(new THREE.Vector3());
         const distance = worldPosition.distanceTo(center);
         if (!nearest || distance < nearest.distance) nearest = { bridge, distance };
       }
