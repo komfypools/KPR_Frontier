@@ -13441,11 +13441,11 @@ const KineticFieldFlightService = (() => {
       }
     }
 
-    function addTrainRoofAccess(car, id, roofY, length = 18) {
+    function addTrainRoofAccess(car, id, roofY, length = 18, zOffset = null) {
       // Shallow, carriage-local ramps connect the terrain to moving roof decks.
       for (const side of [-1, 1]) {
         const angle = Math.asin(THREE.MathUtils.clamp((roofY - 0.35) / 9.2, -0.95, 0.95));
-        const ramp = box(car, 9.2, 0.28, 2.6, materials.wood, side * 7.0, (roofY + 0.35) * 0.5, -length * 0.28);
+        const ramp = box(car, 9.2, 0.28, 2.6, materials.wood, side * 7.0, (roofY + 0.35) * 0.5, zOffset === null ? -length * 0.28 : zOffset);
         ramp.rotation.z = -side * angle;
         addWalkableSurface(ramp, id + "-roof-ramp-" + side);
       }
@@ -13510,7 +13510,7 @@ const KineticFieldFlightService = (() => {
       cylinder(loco, 0.55, 0.72, 2.4, materials.black, 0, 5.45, -3.9, 0);
       const locomotiveRoof = box(loco, 5.1, 0.22, 5.0, materials.black, 0, 5.72, 9.5);
       addWalkableSurface(locomotiveRoof, "haven-long-haul-locomotive-roof");
-      addTrainRoofAccess(loco, "haven-long-haul-locomotive", 5.83, 20);
+      addTrainRoofAccess(loco, "haven-long-haul-locomotive", 5.83, 20, 9.5);
       cylinder(loco, 0.62, 0.62, 1.0, materials.brass, 0, 6.8, -3.9, 0);
       box(loco, 5.8, 4.2, 5.4, materials.red, 0, 3.2, 9.5);
       box(loco, 5.1, 0.25, 5.0, materials.black, 0, 5.45, 9.5);
@@ -13566,6 +13566,7 @@ const KineticFieldFlightService = (() => {
       addCarWheels(tender, 10.5, 0.9);
       const tenderRoof = box(tender, 6.8, 0.2, 10.5, materials.black, 0, 5.28, 0);
       addWalkableSurface(tenderRoof, "haven-long-haul-tender-roof");
+      addTrainRoofAccess(tender, "haven-long-haul-tender", 5.38, 10.5, 0);
       register(tender, "haven-long-haul-tender", "train-tender", {
         systems: ["water reserve", "reactor housing", "maintenance stores"]
       }, { operational: true });
@@ -13582,6 +13583,7 @@ const KineticFieldFlightService = (() => {
       addCarWheels(car, 20, 0.82);
       const launchRoof = box(car, 7.6, 0.2, 20, materials.black, 0, 1.48, 0);
       addWalkableSurface(launchRoof, "haven-long-haul-launch-car-roof-deck");
+      addTrainRoofAccess(car, "haven-long-haul-launch-car", 1.58, 20, 0);
       for (const x of [-2.8, 2.8]) {
         box(car, 0.3, 1.0, 17, materials.iron, x, 1.55, 0);
         for (const z of [-7, 7]) {
