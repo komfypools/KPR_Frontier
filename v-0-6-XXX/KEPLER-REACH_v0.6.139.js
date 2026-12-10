@@ -13087,6 +13087,7 @@ const KineticFieldFlightService = (() => {
     const supportFailures = [];
     const trainCars = [];
     const stations = [];
+    const stationBuildings = [];
     const dancers = [];
     const disposables = [];
     const SEGMENTS = 720;
@@ -13282,16 +13283,33 @@ const KineticFieldFlightService = (() => {
       disposables.push(tieGeometry);
     }
 
-    function addStationBuilding(parent, x, z, width, height, depth, color, label) {
-      const group = new THREE.Group();
-      group.position.set(x, 0, z);
-      parent.add(group);
-      const bodyMat = mat(color, 0.9, 0.04);
-      box(group, width, height, depth, bodyMat, 0, height / 2, 0);
-      box(group, width + 1.2, 0.55, depth + 1.2, materials.red, 0, height + 0.22, 0);
-      box(group, width * 0.48, 1.1, 0.18, materials.window, 0, height * 0.48, depth / 2 + 0.1);
-      box(group, width * 0.34, 0.22, 0.22, materials.brass, 0, height + 0.7, depth / 2 + 0.16);
-      group.userData.krSign = label;
+    function addStationBuilding(parent,x,z,width,height,depth,color,label){
+      const group=new THREE.Group();group.position.set(x,0,z);parent.add(group);
+      const bodyMat=mat(color,0.9,0.04),id="haven-station-building-"+String(label).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const wall=0.32,doorWidth=Math.min(1.9,width*0.28),frontSide=(width-doorWidth)/2;
+      group.userData.krSolidRoot=true;
+      // Four wall runs leave a genuine, collision-free doorway in the front.
+      box(group,width,height,wall,bodyMat,0,height/2,-depth/2);
+      box(group,wall,height,depth,bodyMat,-width/2,height/2,0);
+      box(group,wall,height,depth,bodyMat,width/2,height/2,0);
+      box(group,frontSide,height,wall,bodyMat,-(doorWidth+frontSide)/2,height/2,depth/2);
+      box(group,frontSide,height,wall,bodyMat,(doorWidth+frontSide)/2,height/2,depth/2);
+      box(group,0.22,2.35,wall,materials.brass,-doorWidth/2,1.175,depth/2);
+      box(group,0.22,2.35,wall,materials.brass,doorWidth/2,1.175,depth/2);
+      box(group,doorWidth+0.44,0.22,wall,materials.brass,0,2.46,depth/2);
+      const floor=box(group,width-0.5,0.22,depth-0.5,materials.wood,0,0.11,0);
+      addWalkableSurface(floor,id+"-floor");
+      const roof=box(group,width+1.2,0.55,depth+1.2,materials.red,0,height+0.22,0);
+      addWalkableSurface(roof,id+"-roof");
+      box(group,width*0.48,1.1,0.18,materials.window,0,height*0.48,depth/2+0.1);
+      box(group,width*0.34,0.22,0.22,materials.brass,0,height+0.7,depth/2+0.16);
+      group.userData.krSign=label;
+      group.userData.krStructureId=id;
+      group.userData.walkBounds={minX:-width/2+0.45,maxX:width/2-0.45,minZ:-depth/2+0.45,maxZ:depth/2-0.45,floorY:0.33};
+      register(group,id,"structure",{structureType:"station-building",label,width,height,depth,
+        doorway:{width:doorWidth,height:2.35,side:"front"},roofSupportId:id+"-roof",floorSupportId:id+"-floor"},
+        {operational:true,doorOpen:true,walkableInterior:true,walkableRoof:true});
+      stationBuildings.push({id,group,width,height,depth,floor,roof,label,roofMode:false});
       return group;
     }
 
