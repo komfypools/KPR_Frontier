@@ -46,7 +46,7 @@ This release extends the existing One World stack. It does not create a parallel
 ### Source checks
 
 - V8 compilation/parsing with `new Function(source)`: **PASS**.
-- 20 targeted source-structure assertions: **PASS**.
+- 21 targeted source-structure assertions: **PASS**.
 - Candidate size: **1,112,699 JavaScript characters**, 16,998 lines.
 - Git blob: `cc131c475b53b854a116f6d7cb226f871320b607`.
 - SHA-256 (UTF-8 source): `4425e2d0d5c98b28b0e981312d2d0606a49d8ea9620aeaf139798048f3bd80c6`.
