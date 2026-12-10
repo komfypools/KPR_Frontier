@@ -13251,12 +13251,17 @@ const KineticFieldFlightService = (() => {
         const theta = (i * step) / R;
         const samplePoint = railwaySurface(theta, 0, 0);
         if (samplePoint.sample.land !== false) continue;
-        const frame = frameAt(theta, 0.42);
+        const frame = frameAt(theta, 0.05);
         const deck = new THREE.Group();
         deck.name = "KR_HAVEN_WATER_RAIL_BRIDGE_SPAN_" + i;
         deck.position.copy(frame.position);
         deck.quaternion.copy(frame.quaternion);
         root.add(deck);
+        const supports = new THREE.Group();
+        supports.name = "KR_HAVEN_WATER_BRIDGE_SUPPORTS_" + i;
+        supports.position.copy(frame.position);
+        supports.quaternion.copy(frame.quaternion);
+        root.add(supports);
         const deckMesh = box(deck, BRIDGE_DECK_WIDTH, 0.72, step + 0.7, materials.ballast, 0, 0, 0);
         addWalkableSurface(deckMesh, "haven-water-bridge-deck-" + i);
         for (const side of [-1, 1]) {
@@ -13266,10 +13271,10 @@ const KineticFieldFlightService = (() => {
         // Piers descend from the bridge underside toward the sampled seabed.
         if (i % 4 === 0) {
           const seabed = Number(samplePoint.sample.elevation) || -3;
-          const deckUnderside = BRIDGE_CLEARANCE - 0.36;
+          const deckUnderside = BRIDGE_CLEARANCE + 0.05 - 0.36;
           const pierHeight = Math.max(1.0, deckUnderside - seabed);
           for (const side of [-1, 1]) {
-            mesh(deck, new THREE.CylinderGeometry(0.72, 1.05, pierHeight, 10), materials.iron,
+            mesh(supports, new THREE.CylinderGeometry(0.72, 1.05, pierHeight, 10), materials.iron,
               [side * 10.4, -(pierHeight * 0.5 + 0.36), 0]);
           }
         }
