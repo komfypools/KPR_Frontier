@@ -13350,14 +13350,20 @@ const KineticFieldFlightService = (() => {
       const floor=box(car,width-0.5,0.22,length-0.5,materials.wood,0,0.92,0);
       addWalkableSurface(floor,id+"-interior-floor");
       addCarWheels(car,length,0.82);
-      const leftWall=box(car,0.28,1.55,length,materials.red,-width/2,1.85,0);
-      const rightWall=box(car,0.28,1.55,length,materials.red,width/2,1.85,0);
-      leftWall.userData.krSolidCollider=true;rightWall.userData.krSolidCollider=true;
+      // Each side has a real two-metre doorway at mid-carriage; the opening
+      // is deliberately left clear for the boarding interaction and traversal.
+      const leftWallA=box(car,0.28,1.55,7.8,materials.red,-width/2,1.85,-5.1);
+      const leftWallB=box(car,0.28,1.55,7.8,materials.red,-width/2,1.85,5.1);
+      const rightWallA=box(car,0.28,1.55,7.8,materials.red,width/2,1.85,-5.1);
+      const rightWallB=box(car,0.28,1.55,7.8,materials.red,width/2,1.85,5.1);
+      for(const wall of [leftWallA,leftWallB,rightWallA,rightWallB])wall.userData.krSolidCollider=true;
       for (const side of [-1, 1]) {
         for (let z = -6; z <= 6; z += 6) {
           box(car, 0.24, 2.05, 0.24, materials.brass, side * (width / 2), 3.45, z);
-          const windowPanel=box(car,0.18,1.65,4.5,materials.glass,side*(width/2),3.55,z);
-          windowPanel.userData.krSolidCollider=true;
+          if(z!==0){
+            const windowPanel=box(car,0.18,1.65,4.5,materials.glass,side*(width/2),3.55,z);
+            windowPanel.userData.krSolidCollider=true;
+          }
         }
       }
       const roof=box(car,width,0.28,length,materials.black,0,height,0);
@@ -13575,8 +13581,10 @@ const KineticFieldFlightService = (() => {
         try{probe=PhysicalActorMovementService.resolveStep({from:fromWorld.toArray(),to:targetWorld.toArray(),
           up:up.toArray(),radius,height,maxSubstepDistance:0.35,exclude:excluded,boundaries:false,support:false});}
         catch(error){return {ok:false,reason:"COLLISION_QUERY_FAILED",carId:car.id,error:String(error&&error.message||error)};}
+        if(!probe||!Array.isArray(probe.position)||probe.position.length!==3||!probe.position.every(Number.isFinite))
+          return {ok:false,reason:"INVALID_COLLISION_RESULT",carId:car.id};
         const resolved=new THREE.Vector3(...probe.position),requested=fromWorld.distanceTo(targetWorld);
-        if(!probe||probe.invalidResolution||resolved.distanceTo(fromWorld)+0.04<requested){
+        if(probe.invalidResolution||resolved.distanceTo(fromWorld)+0.04<requested){
           trainCollisionStats.blockedChecks++;trainCollisionStats.lastBlockedCarId=car.id;
           trainCollisionStats.lastCheckedAt=Date.now();return {ok:false,reason:"ROUTE_OBSTRUCTED",carId:car.id};
         }
@@ -13602,7 +13610,10 @@ const KineticFieldFlightService = (() => {
       if(disposed||!onFoot||!playerAvatar||playerInSpaceFlight||buggyMode||maritimeDriving)
         return {ok:false,error:"PLAYER_NOT_AVAILABLE_FOR_TRAIN_BOARDING"};
       const found=nearestPassengerCar(worldPosition,18);if(!found)return {ok:false,error:"NO_PASSENGER_CARRIAGE_IN_RANGE",rangeM:18};
-      const car=found.car,occupants=trainOccupants.get(car.id)||[],characterId=String(CharacterOwnershipService.activeId||"explorer");
+      const car=found.car,localDoor=car.group.worldToLocal(worldPosition.clone());
+      const atDoor=Math.abs(localDoor.z)<=1.8&&(localDoor.x<=-3.45||localDoor.x>=3.45);
+      if(!atDoor)return {ok:false,error:"APPROACH_A_CARRIAGE_SIDE_DOOR",carriageId:car.id};
+      const occupants=trainOccupants.get(car.id)||[],characterId=String(CharacterOwnershipService.activeId||"explorer");
       if(occupants.some(item=>item.id===characterId))return {ok:false,error:"ALREADY_ONBOARD",carriageId:car.id};
       if(occupants.length>=12)return {ok:false,error:"CARRIAGE_FULL",carriageId:car.id};
       const claim=CharacterOwnershipService.getClaim(characterId);
@@ -13610,7 +13621,7 @@ const KineticFieldFlightService = (() => {
         controller:claim&&claim.controller||"human",claimedBy:claim&&claim.by||"local-player"});
       trainOccupants.set(car.id,occupants);
       car.group.userData.walkBounds={minX:-2.65,maxX:2.65,minZ:-7.55,maxZ:7.55,floorY:1.16};
-      placePlayerInStationFrame(car.group,new THREE.Vector3(0,1.16,0));
+      placePlayerInStationFrame(car.group,new THREE.Vector3(localDoor.x<0?-2.0:2.0,1.16,0));
       const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
       if(support&&support.supportObject)rememberPlayerSupport(support);
       trainPlayerCarId=car.id;trainPlayerDeck="interior";publishCarOccupancy(car);VehicleOccupancyPublicationService.refresh();
