@@ -13640,20 +13640,28 @@ const KineticFieldFlightService = (() => {
       const excluded=trainCars.map(car=>car.group),rootQ=root.getWorldQuaternion(new THREE.Quaternion());
       for(const car of trainCars){
         const theta=((nextDistance-car.offset)/R)%TAU,frame=frameAt(theta,0.57);
-        const targetWorld=root.localToWorld(frame.position.clone()),fromWorld=car.group.getWorldPosition(new THREE.Vector3());
         const up=frame.up.clone().applyQuaternion(rootQ).normalize();
-        const radius=car.kind==="locomotive"?4.1:3.45,height=car.kind==="locomotive"?7.2:5.7;
-        trainCollisionStats.checks++;
-        let probe;
-        try{probe=PhysicalActorMovementService.resolveStep({from:fromWorld.toArray(),to:targetWorld.toArray(),
-          up:up.toArray(),radius,height,maxSubstepDistance:0.35,exclude:excluded,boundaries:false,support:false});}
-        catch(error){return {ok:false,reason:"COLLISION_QUERY_FAILED",carId:car.id,error:String(error&&error.message||error)};}
-        if(!probe||!Array.isArray(probe.position)||probe.position.length!==3||!probe.position.every(Number.isFinite))
-          return {ok:false,reason:"INVALID_COLLISION_RESULT",carId:car.id};
-        const resolved=new THREE.Vector3(...probe.position),requested=fromWorld.distanceTo(targetWorld);
-        if(probe.invalidResolution||resolved.distanceTo(fromWorld)+0.04<requested){
-          trainCollisionStats.blockedChecks++;trainCollisionStats.lastBlockedCarId=car.id;
-          trainCollisionStats.lastCheckedAt=Date.now();return {ok:false,reason:"ROUTE_OBSTRUCTED",carId:car.id};
+        // Two longitudinal hull probes plus the centre cover the full rolling
+        // stock length instead of treating an 18 m carriage as a point actor.
+        const longitudinalOffsets=car.kind==="locomotive"?[-8.5,0,8.5]:[-7.2,0,7.2];
+        const radius=car.kind==="locomotive"?4.1:3.55,height=car.kind==="locomotive"?7.2:5.7;
+        for(const localZ of longitudinalOffsets){
+          car.group.updateWorldMatrix(true,false);
+          const fromWorld=car.group.localToWorld(new THREE.Vector3(0,0,localZ));
+          const targetLocal=frame.position.clone().add(new THREE.Vector3(0,0,localZ).applyQuaternion(frame.quaternion));
+          const targetWorld=root.localToWorld(targetLocal);
+          trainCollisionStats.checks++;
+          let probe;
+          try{probe=PhysicalActorMovementService.resolveStep({from:fromWorld.toArray(),to:targetWorld.toArray(),
+            up:up.toArray(),radius,height,maxSubstepDistance:0.35,exclude:excluded,boundaries:false,support:false});}
+          catch(error){return {ok:false,reason:"COLLISION_QUERY_FAILED",carId:car.id,probeOffset:localZ,error:String(error&&error.message||error)};}
+          if(!probe||!Array.isArray(probe.position)||probe.position.length!==3||!probe.position.every(Number.isFinite))
+            return {ok:false,reason:"INVALID_COLLISION_RESULT",carId:car.id,probeOffset:localZ};
+          const resolved=new THREE.Vector3(...probe.position),requested=fromWorld.distanceTo(targetWorld);
+          if(probe.invalidResolution||resolved.distanceTo(fromWorld)+0.04<requested){
+            trainCollisionStats.blockedChecks++;trainCollisionStats.lastBlockedCarId=car.id;
+            trainCollisionStats.lastCheckedAt=Date.now();return {ok:false,reason:"ROUTE_OBSTRUCTED",carId:car.id,probeOffset:localZ};
+          }
         }
       }
       trainCollisionStats.lastCheckedAt=Date.now();return {ok:true};
