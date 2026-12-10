@@ -13913,6 +13913,9 @@ const KineticFieldFlightService = (() => {
         ActionService.unregister("toggle_frontier_train_roof");
         ActionService.unregister("exit_frontier_train");
         ActionService.unregister("command_frontier_train");
+        ActionService.unregister("enter_frontier_building");
+        ActionService.unregister("exit_frontier_building");
+        ActionService.unregister("toggle_frontier_building_roof");
       }catch(_){}
       if (root.parent) root.parent.remove(root);
       const geometries = new Set(disposables);
@@ -14969,6 +14972,24 @@ const ControllableRegistryService = (() => {
     params:{throttle:"number 0 to 1",controller:"human, npc, script or llm-agent",by:"requesting controller identity",ttlMs:"lease duration in milliseconds, 100 to 10000"},
     available:()=>havenEquatorialFrontier?true:"frontier train unavailable",
     run:p=>havenEquatorialFrontier.commandTrain({throttle:p.throttle},{controller:p.controller,by:p.by,ttlMs:p.ttlMs})
+  });
+  defineAction("enter_frontier_building",{
+    description:"Enter a registered Haven frontier station building through its front doorway.",
+    params:{},
+    available:()=>havenEquatorialFrontier&&playerAvatar&&havenEquatorialFrontier.canEnterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3()))?true:"approach a registered station building doorway on foot",
+    run:()=>havenEquatorialFrontier.enterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3()))
+  });
+  defineAction("exit_frontier_building",{
+    description:"Leave the current frontier station building through its doorway.",
+    params:{},
+    available:()=>havenEquatorialFrontier&&havenEquatorialFrontier.isInsideBuilding()?true:"you are not inside a frontier station building",
+    run:()=>havenEquatorialFrontier.exitBuilding()
+  });
+  defineAction("toggle_frontier_building_roof",{
+    description:"Move between the interior floor and registered walkable roof of the current frontier station building.",
+    params:{},
+    available:()=>havenEquatorialFrontier&&havenEquatorialFrontier.isInsideBuilding()?true:"you are not inside a frontier station building",
+    run:()=>havenEquatorialFrontier.toggleBuildingRoof()
   });
   defineAction("disembark", {
     description: "Leave the landed Space RV and step outside.",
@@ -16439,6 +16460,12 @@ const FaunaEcologyService = (() => {
         exit(){return havenEquatorialFrontier?havenEquatorialFrontier.exitPlayer():{ok:false,error:"FRONTIER_NOT_INITIALIZED"};},
         occupancy(){return havenEquatorialFrontier?havenEquatorialFrontier.occupancy():[];},
         acceptanceCheck(){return havenEquatorialFrontier?havenEquatorialFrontier.trainAcceptanceCheck():{pass:false,error:"FRONTIER_NOT_INITIALIZED"};}
+      },
+      buildings:{
+        canEnter(){return havenEquatorialFrontier&&playerAvatar?havenEquatorialFrontier.canEnterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3())):false;},
+        enter(){return havenEquatorialFrontier&&playerAvatar?havenEquatorialFrontier.enterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3())):{ok:false,error:"FRONTIER_NOT_INITIALIZED"};},
+        exit(){return havenEquatorialFrontier?havenEquatorialFrontier.exitBuilding():{ok:false,error:"FRONTIER_NOT_INITIALIZED"};},
+        toggleRoof(){return havenEquatorialFrontier?havenEquatorialFrontier.toggleBuildingRoof():{ok:false,error:"FRONTIER_NOT_INITIALIZED"};}
       },
       get trainCars(){return havenEquatorialFrontier?havenEquatorialFrontier.trainCars:[];}
     },
