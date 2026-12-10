@@ -962,6 +962,14 @@ const VehicleCapabilityService = Object.freeze({
        boardHint:"Approach within 12 m on foot to ride."},
        {id:"winged-space-semi",name:"Winged Space Semi",object:scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI"),boardAction:"winged_space_semi_toggle",exitAction:"winged_space_semi_toggle",boardRange:24,boardAvailable:()=>onFoot&&!buggyMode&&!playerInSpaceFlight&&!wingedSpaceSemiMode&&!WingedSpaceSemiMovementService.occupant(),exitAvailable:()=>wingedSpaceSemiMode,boardHint:"Approach within 24 m on foot to drive the Winged Space Semi."}
     ];
+    if(havenEquatorialFrontier){
+      const trainTarget=havenEquatorialFrontier.nearestPassenger(frame.pos);
+      if(trainTarget)specs.push({id:"haven-long-haul",name:"The Long Haul",object:trainTarget.object,
+        boardAction:"board_frontier_train",exitAction:"exit_frontier_train",boardRange:18,
+        boardAvailable:()=>onFoot&&!playerInSpaceFlight&&havenEquatorialFrontier.canBoard(playerAvatar.getWorldPosition(new THREE.Vector3())),
+        exitAvailable:()=>havenEquatorialFrontier.occupancy().some(car=>car.occupants.some(item=>item.id===String(CharacterOwnershipService.activeId||"explorer"))),
+        boardHint:"Approach a side doorway on a passenger carriage to board The Long Haul."});
+    }
     return specs.filter(s=>s.object).map(s=>{
       let distanceM=null;
       try{
@@ -13359,7 +13367,7 @@ const KineticFieldFlightService = (() => {
       for(const wall of [leftWallA,leftWallB,rightWallA,rightWallB])wall.userData.krSolidCollider=true;
       for (const side of [-1, 1]) {
         for (let z = -6; z <= 6; z += 6) {
-          box(car, 0.24, 2.05, 0.24, materials.brass, side * (width / 2), 3.45, z);
+          if(z!==0)box(car,0.24,2.05,0.24,materials.brass,side*(width/2),3.45,z);
           if(z!==0){
             const windowPanel=box(car,0.18,1.65,4.5,materials.glass,side*(width/2),3.55,z);
             windowPanel.userData.krSolidCollider=true;
@@ -13542,6 +13550,11 @@ const KineticFieldFlightService = (() => {
             occupantCount:(trainOccupants.get(car.id)||[]).length,occupants:(trainOccupants.get(car.id)||[]).slice()}
         });
       });
+      VehicleLifecycleService.register(root,{id:"haven-long-haul",kind:"train",role:"railway-consist",
+        controllable:true,massKg:380000,densityKgM3:7800,structuralStrength:9.2,material:"steel",
+        worldMetadata:{route:"haven-equatorial",consist:true,carriageCount:trainCars.length},
+        worldState:{operational:true,occupied:false,occupantCount:0,occupants:[]}});
+      publishTrainOccupancy();
       return locomotive;
     }
 
@@ -13601,6 +13614,15 @@ const KineticFieldFlightService = (() => {
       }
       return best?{car:best,distance:bestDistance}:null;
     }
+    function nearestPassenger(worldPosition){
+      const found=nearestPassengerCar(worldPosition,24);
+      return found?{id:found.car.id,object:found.car.group,distance:found.distance}:null;
+    }
+    function canBoardAtDoor(worldPosition){
+      const found=nearestPassengerCar(worldPosition,18);if(!found)return false;
+      const local=found.car.group.worldToLocal(worldPosition.clone());
+      return Math.abs(local.z)<=1.8&&(local.x<=-3.45||local.x>=3.45);
+    }
     function publishCarOccupancy(car){
       const occupants=(trainOccupants.get(car.id)||[]).map(item=>({...item}));
       WorldService.setEntityState(car.id,{occupied:occupants.length>0,occupantCount:occupants.length,
@@ -13624,7 +13646,7 @@ const KineticFieldFlightService = (() => {
       placePlayerInStationFrame(car.group,new THREE.Vector3(localDoor.x<0?-2.0:2.0,1.16,0));
       const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
       if(support&&support.supportObject)rememberPlayerSupport(support);
-      trainPlayerCarId=car.id;trainPlayerDeck="interior";publishCarOccupancy(car);VehicleOccupancyPublicationService.refresh();
+      trainPlayerCarId=car.id;trainPlayerDeck="interior";publishCarOccupancy(car);publishTrainOccupancy();VehicleOccupancyPublicationService.refresh();
       return {ok:true,carriageId:car.id,carriageKind:car.kind,distanceM:Number(found.distance.toFixed(2)),deck:"interior",occupants:occupants.length,capacity:12};
     }
     function togglePlayerRoof(){
@@ -13643,7 +13665,7 @@ const KineticFieldFlightService = (() => {
       if(activeTrainThrottle()>0.001&&!trainControl.blocked)return {ok:false,error:"STOP_TRAIN_BEFORE_DISEMBARKING"};
       const car=trainCars.find(item=>item.id===trainPlayerCarId);if(!car)return {ok:false,error:"TRAIN_CARRIAGE_NOT_FOUND"};
       const characterId=String(CharacterOwnershipService.activeId||"explorer");
-      trainOccupants.set(car.id,(trainOccupants.get(car.id)||[]).filter(item=>item.id!==characterId));publishCarOccupancy(car);
+      trainOccupants.set(car.id,(trainOccupants.get(car.id)||[]).filter(item=>item.id!==characterId));publishCarOccupancy(car);publishTrainOccupancy();
       const exitWorld=car.group.localToWorld(new THREE.Vector3(5.2,1.2,0));
       trainPlayerCarId=null;trainPlayerDeck=null;placePlayerOnSurface(exitWorld,"haven");VehicleOccupancyPublicationService.refresh();
       return {ok:true,carriageId:car.id,exited:true};
@@ -13653,6 +13675,12 @@ const KineticFieldFlightService = (() => {
         const occupants=(trainOccupants.get(car.id)||[]).map(item=>({...item}));
         return {carriageId:car.id,kind:car.kind,occupantCount:occupants.length,capacity:12,occupants};
       });
+    }
+    function publishTrainOccupancy(){
+      const occupants=trainOccupancySnapshot().flatMap(car=>car.occupants.map(item=>({...item,carriageId:car.carriageId})));
+      WorldService.setEntityState("haven-long-haul",{occupied:occupants.length>0,occupantCount:occupants.length,
+        occupants,carriageCount:trainCars.length,occupancyMode:occupants.length?"passenger":"unoccupied"});
+      return occupants;
     }
     function trainAcceptanceCheck(){
       const bodies=new Set(PhysicalBodyRegistryService.list().map(item=>item.id));
@@ -13775,7 +13803,8 @@ const KineticFieldFlightService = (() => {
 
     return Object.freeze({
       update,observe,dispose,launchCraft,commandTrain,boardPlayer,togglePlayerRoof,exitPlayer,trainAcceptanceCheck,
-      canBoard(worldPosition){return !!nearestPassengerCar(worldPosition,18);},
+      canBoard(worldPosition){return canBoardAtDoor(worldPosition);},
+      nearestPassenger,
       occupancy:trainOccupancySnapshot,
       get root(){return root;},
       get trainCars(){return trainCars.map(c=>({id:c.id,kind:c.kind,offset:c.offset}));}
