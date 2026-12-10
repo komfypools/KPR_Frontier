@@ -12255,7 +12255,6 @@ const KineticFieldFlightService = (() => {
     if(wingedSpaceSemiInteractButton){const semi=scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI");const d=semi?playerAvatar.position.distanceTo(semi.getWorldPosition(new THREE.Vector3())):Infinity;const near=d<=24&&!playerInSpaceFlight;wingedSpaceSemiInteractButton.dataset.active=near?"1":"0";wingedSpaceSemiInteractButton.textContent="ENTER WINGED SPACE SEMI";wingedSpaceSemiInteractButton.style.display=near?"block":"none";}
     if(buggyInteractButton&&havenBuggy){const d=playerAvatar.position.distanceTo(havenBuggy.getWorldPosition(new THREE.Vector3())),near=d<=13&&!playerInSpaceFlight;buggyInteractButton.dataset.active=near?"1":"0";buggyInteractButton.style.display=near?"block":"none";}
     updateMaritimePrompt();
-    updateFrontierTrainPrompt();
     if(maritimeDriving){updateMaritimeVehicle(delta);return;}
     if(keys.space&&!playerInSpaceFlight&&playerGrounded){
       if(stationInteriorMode&&stationWalkRoot){
@@ -14164,6 +14163,7 @@ const KineticFieldFlightService = (() => {
           restoreAgentControls();
           runControllables(delta);
           updateNavigation();
+          updateFrontierTrainPrompt();
           updateHUD();
           renderer.render(scene, camera);
         } catch (error) {
