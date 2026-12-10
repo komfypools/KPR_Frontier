@@ -13022,8 +13022,6 @@ const KineticFieldFlightService = (() => {
     const onFreightUnload = deps && deps.onFreightUnload;
     const getPlayerPosition = deps && deps.getPlayerPosition;
     const isPlayerOnFoot = deps && deps.isPlayerOnFoot;
-    const onBoardTrain = deps && deps.onBoardTrain;
-    const onDisembarkTrain = deps && deps.onDisembarkTrain;
 
     if (!THREE || !scene || !planetWorld || typeof terrainProfile !== "function") {
       throw new Error("Frontier requires THREE, scene, planetWorld and terrainProfile.");
@@ -13884,29 +13882,6 @@ const KineticFieldFlightService = (() => {
         registerWalkableSurface,
         getPlayerPosition: () => playerAvatar ? playerAvatar.getWorldPosition(new THREE.Vector3()) : null,
         isPlayerOnFoot: () => !!onFoot && !(stationInteriorMode && stationWalkRoot && stationWalkRoot.userData && stationWalkRoot.userData.krTrainInterior),
-        onBoardTrain: ({carriage,floor,position,up,forward,bounds}) => {
-          if(!playerAvatar||!onFoot||buggyMode||playerInSpaceFlight||!carriage||!floor)return {ok:false,reason:"PLAYER_STATE_NOT_BOARDABLE"};
-          playerAvatar.position.copy(position);
-          playerUp.copy(up).normalize();
-          playerHeading.copy(forward).addScaledVector(playerUp,-playerHeading.dot(playerUp)).normalize();
-          playerGrounded=true;playerVerticalSpeed=0;playerAirHeight=0;playerInSpaceFlight=false;
-          carriage.userData.krTrainInterior=true;carriage.userData.walkBounds=bounds;
-          stationInteriorMode=true;stationWalkRoot=carriage;
-          playerSupportFrame=captureSupportFrame(floor);
-          orientAvatar();setStatus("BOARDED LONG HAUL // "+carriage.name);
-          return {ok:true};
-        },
-        onDisembarkTrain: ({platform,position,up,forward,stationName}) => {
-          if(!playerAvatar||!platform||!stationWalkRoot||!stationWalkRoot.userData||!stationWalkRoot.userData.krTrainInterior)return {ok:false,reason:"TRAIN_INTERIOR_NOT_ACTIVE"};
-          stationInteriorMode=false;stationWalkRoot=null;
-          playerAvatar.position.copy(position);
-          playerUp.copy(up).normalize();
-          playerHeading.copy(forward).addScaledVector(playerUp,-playerHeading.dot(playerUp)).normalize();
-          playerGrounded=true;playerVerticalSpeed=0;playerAirHeight=0;playerInSpaceFlight=false;
-          playerSupportFrame=captureSupportFrame(platform);
-          orientAvatar();setStatus("DISEMBARKED // "+stationName);
-          return {ok:true};
-        },
         onFreightLoad: ({resource,quantity}) => {
           const available=Math.max(0,Math.floor(Number(ecologyResourceInventory.get(resource))||0));
           if(available<quantity)return {ok:false,reason:"INSUFFICIENT_HARVESTED_INVENTORY",available};
@@ -14826,7 +14801,7 @@ const ControllableRegistryService = (() => {
   defineAction("observe_frontier_railway", {
     description: "Observe the Haven railway route, next station ETA and freight manifest.",
     available: () => !!havenEquatorialFrontier,
-    run: () => ({railway:havenEquatorialFrontier.railwayStatus(),freight:havenEquatorialFrontier.freightSnapshot(),boarding:havenEquatorialFrontier.boardingSnapshot()})
+    run: () => ({railway:havenEquatorialFrontier.railwayStatus(),freight:havenEquatorialFrontier.freightSnapshot(),access:{mode:"continuous-walk-on-walk-off"}})
   });
   defineAction("load_frontier_freight", {
     description: "Load harvested Haven flora into the Long Haul freight car. Requires being on foot beside the car and consumes harvested inventory.",
