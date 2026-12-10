@@ -13650,7 +13650,7 @@ const KineticFieldFlightService = (() => {
       car.group.userData.walkBounds={minX:-2.65,maxX:2.65,minZ:-7.55,maxZ:7.55,floorY:1.16};
       placePlayerInStationFrame(car.group,new THREE.Vector3(localDoor.x<0?-2.0:2.0,1.16,0));
       const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
-      if(support&&support.supportObject)rememberPlayerSupport(support);
+      if(support&&support.supportObject)rememberPlayerSupport(support);else clearPlayerSupportFrame();
       trainPlayerCarId=car.id;trainPlayerDeck="interior";publishCarOccupancy(car);publishTrainOccupancy();VehicleOccupancyPublicationService.refresh();
       return {ok:true,carriageId:car.id,carriageKind:car.kind,distanceM:Number(found.distance.toFixed(2)),deck:"interior",occupants:occupants.length,capacity:12};
     }
@@ -13661,7 +13661,7 @@ const KineticFieldFlightService = (() => {
       car.group.userData.walkBounds={minX:-2.65,maxX:2.65,minZ:-7.55,maxZ:7.55,floorY};
       placePlayerInStationFrame(car.group,new THREE.Vector3(0,floorY,0));
       const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
-      if(support&&support.supportObject)rememberPlayerSupport(support);
+      if(support&&support.supportObject)rememberPlayerSupport(support);else clearPlayerSupportFrame();
       trainPlayerDeck=roofMode?"roof":"interior";
       return {ok:true,carriageId:car.id,deck:trainPlayerDeck};
     }
@@ -15085,6 +15085,7 @@ const ControllableRegistryService = (() => {
 
   function resetToOnFootState() {
     if (buggyMode) { try { exitBuggy(); } catch (_) { buggyMode = false; } }
+    clearPlayerSupportFrame();
     maritimeDriving = false; maritimeOnBoat = false;
     if (playerAvatar.parent !== scene) scene.attach(playerAvatar);
     playerSeatedInShip = false;
