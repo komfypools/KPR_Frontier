@@ -2333,6 +2333,7 @@ const FaunaWorldPublicationService = (() => {
   let playerSeatedInShip = false;
   let havenBuggy = null, buggyMode = false, buggyInteractButton = null;
   let wingedSpaceSemiMode=false, wingedSpaceSemiInteractButton=null;
+  let frontierTrainInteractButton=null,frontierTrainRoofButton=null,frontierTrainStopButton=null;
   let havenPortRoot=null,havenPortLandingMarker=null,havenShoreDockRoot=null,maritimeBoat=null,maritimeJetski=null,maritimeInteractButton=null;
   let maritimeOnBoat=false,maritimeDriving=false,maritimeDrivingType="boat",maritimeHeading=0;
   let buggySpeed = 0, buggyHeading = 0;
@@ -4555,6 +4556,25 @@ const FaunaBehaviorService = (() => {
   maritimeInteractButton=document.createElement("button");maritimeInteractButton.type="button";maritimeInteractButton.textContent="MARITIME";
   Object.assign(maritimeInteractButton.style,{position:"absolute",top:"150px",right:"18px",zIndex:"25",minWidth:"170px",padding:"11px 15px",color:"#d8f0ec",background:"rgba(13,42,52,.94)",border:"1px solid #69b8bd",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
   maritimeInteractButton.addEventListener("click",handleMaritimeAction);placeTopAction(maritimeInteractButton);
+  frontierTrainInteractButton=document.createElement("button");frontierTrainInteractButton.type="button";
+  frontierTrainInteractButton.textContent="BOARD THE LONG HAUL";
+  Object.assign(frontierTrainInteractButton.style,{position:"absolute",top:"150px",right:"18px",zIndex:"25",minWidth:"190px",padding:"11px 14px",color:"#f3dfad",background:"rgba(44,35,23,.96)",border:"1px solid #c6a56a",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
+  frontierTrainInteractButton.addEventListener("click",()=>ActionService.execute(isPlayerOnFrontierTrain()?"exit_frontier_train":"board_frontier_train"));
+  placeTopAction(frontierTrainInteractButton);
+  frontierTrainRoofButton=document.createElement("button");frontierTrainRoofButton.type="button";
+  frontierTrainRoofButton.textContent="CLIMB TO ROOF";
+  Object.assign(frontierTrainRoofButton.style,{position:"absolute",top:"150px",right:"18px",zIndex:"25",minWidth:"160px",padding:"11px 14px",color:"#f3dfad",background:"rgba(44,35,23,.96)",border:"1px solid #c6a56a",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
+  frontierTrainRoofButton.addEventListener("click",()=>ActionService.execute("toggle_frontier_train_roof"));
+  placeTopAction(frontierTrainRoofButton);
+  frontierTrainStopButton=document.createElement("button");frontierTrainStopButton.type="button";
+  frontierTrainStopButton.textContent="STOP TRAIN";
+  Object.assign(frontierTrainStopButton.style,{position:"absolute",top:"150px",right:"18px",zIndex:"25",minWidth:"150px",padding:"11px 14px",color:"#f3dfad",background:"rgba(44,35,23,.96)",border:"1px solid #c6a56a",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
+  frontierTrainStopButton.addEventListener("click",()=>{
+    const train=havenEquatorialFrontier&&havenEquatorialFrontier.observe().train;
+    const throttle=train&&train.control?train.control.throttle:1;
+    ActionService.execute("command_frontier_train",{throttle:throttle>0.001?0:1,controller:"human",by:"local-player",ttlMs:10000});
+  });
+  placeTopAction(frontierTrainStopButton);
   habitatGateButton = document.createElement("button");
   habitatGateButton.type = "button";
   habitatGateButton.textContent = "OPEN WILDLIFE GATES";
@@ -5330,7 +5350,11 @@ const FaunaBehaviorService = (() => {
           continue;
         }
         if(contextualButtons.includes(button)){if(playerInSpaceFlight||stationInteriorMode)button.style.display="none";continue;}
-        button.style.display=(button===boardShipButton||button===homeButton||(button===buggyInteractButton&&buggyInteractButton.dataset.active==="1")||(button===wingedSpaceSemiInteractButton&&wingedSpaceSemiInteractButton.dataset.active==="1")||(button===maritimeInteractButton&&maritimeInteractButton.dataset.active==="1"))?"block":"none";
+        button.style.display=(button===boardShipButton||button===homeButton||
+        (button===buggyInteractButton&&buggyInteractButton.dataset.active==="1")||
+        (button===wingedSpaceSemiInteractButton&&wingedSpaceSemiInteractButton.dataset.active==="1")||
+        (button===maritimeInteractButton&&maritimeInteractButton.dataset.active==="1")||
+        ([frontierTrainInteractButton,frontierTrainRoofButton,frontierTrainStopButton].includes(button)&&button.dataset.active==="1"))?"block":"none";
       }
       modeHint.style.display="none";
     }else{
@@ -10016,6 +10040,31 @@ const HAVEN_DEM_EMBED = {
     const wp=vehicle.getWorldPosition(new THREE.Vector3()),wq=vehicle.getWorldQuaternion(new THREE.Quaternion()),wu=new THREE.Vector3(0,1,0).applyQuaternion(wq).normalize(),wf=new THREE.Vector3(0,0,-1).applyQuaternion(wq).normalize();
     camera.up.copy(wu);const eye=wp.clone().addScaledVector(wu,type==="jetski"?2.5:7).addScaledVector(wf,-(type==="jetski"?6:15));camera.position.lerp(eye,1-Math.pow(.00008,dt));camera.lookAt(wp.clone().addScaledVector(wu,2));
   }
+  function isPlayerOnFrontierTrain(){
+    if(!havenEquatorialFrontier)return false;
+    const id=String(CharacterOwnershipService.activeId||"explorer");
+    return havenEquatorialFrontier.occupancy().some(car=>car.occupants.some(item=>item.id===id));
+  }
+  function updateFrontierTrainPrompt(){
+    if(!frontierTrainInteractButton)return;
+    const active=!!(onFoot&&playerAvatar&&!playerInSpaceFlight&&havenEquatorialFrontier);
+    if(!active){
+      for(const button of [frontierTrainInteractButton,frontierTrainRoofButton,frontierTrainStopButton])if(button)button.style.display="none";
+      return;
+    }
+    const onboard=isPlayerOnFrontierTrain(),train=havenEquatorialFrontier.observe().train;
+    const throttle=train&&train.control?train.control.throttle:1;
+    const nearDoor=havenEquatorialFrontier.canBoard(playerAvatar.getWorldPosition(new THREE.Vector3()));
+    frontierTrainInteractButton.dataset.active=(!onboard&&nearDoor)||(onboard&&throttle<=0.001)?"1":"0";
+    frontierTrainInteractButton.textContent=onboard?"EXIT THE LONG HAUL":"BOARD THE LONG HAUL";
+    frontierTrainInteractButton.style.display=frontierTrainInteractButton.dataset.active==="1"?"block":"none";
+    frontierTrainRoofButton.dataset.active=onboard?"1":"0";
+    frontierTrainRoofButton.textContent=havenEquatorialFrontier.playerDeck()==="roof"?"RETURN TO CARRIAGE":"CLIMB TO ROOF";
+    frontierTrainRoofButton.style.display=onboard?"block":"none";
+    frontierTrainStopButton.dataset.active=onboard?"1":"0";
+    frontierTrainStopButton.textContent=throttle>0.001?"STOP TRAIN":"START TRAIN";
+    frontierTrainStopButton.style.display=onboard?"block":"none";
+  }
   function updateMaritimePrompt(){
     if(!maritimeInteractButton)return;let label="",active=false;if(!onFoot||playerInSpaceFlight||!playerAvatar){maritimeInteractButton.dataset.active="0";maritimeInteractButton.style.display="none";return;}
     if(maritimeDriving){label=maritimeDrivingType==="jetski"?"EXIT PERSONAL WATERCRAFT":"RELEASE THE HELM";active=true;}
@@ -12206,6 +12255,7 @@ const KineticFieldFlightService = (() => {
     if(wingedSpaceSemiInteractButton){const semi=scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI");const d=semi?playerAvatar.position.distanceTo(semi.getWorldPosition(new THREE.Vector3())):Infinity;const near=d<=24&&!playerInSpaceFlight;wingedSpaceSemiInteractButton.dataset.active=near?"1":"0";wingedSpaceSemiInteractButton.textContent="ENTER WINGED SPACE SEMI";wingedSpaceSemiInteractButton.style.display=near?"block":"none";}
     if(buggyInteractButton&&havenBuggy){const d=playerAvatar.position.distanceTo(havenBuggy.getWorldPosition(new THREE.Vector3())),near=d<=13&&!playerInSpaceFlight;buggyInteractButton.dataset.active=near?"1":"0";buggyInteractButton.style.display=near?"block":"none";}
     updateMaritimePrompt();
+    updateFrontierTrainPrompt();
     if(maritimeDriving){updateMaritimeVehicle(delta);return;}
     if(keys.space&&!playerInSpaceFlight&&playerGrounded){
       if(stationInteriorMode&&stationWalkRoot){
@@ -13822,6 +13872,7 @@ const KineticFieldFlightService = (() => {
     return Object.freeze({
       update,observe,dispose,launchCraft,commandTrain,boardPlayer,togglePlayerRoof,exitPlayer,trainAcceptanceCheck,
       canBoard(worldPosition){return canBoardAtDoor(worldPosition);},
+      playerDeck(){return trainPlayerDeck;},
       nearestPassenger,
       occupancy:trainOccupancySnapshot,
       get root(){return root;},
@@ -16718,6 +16769,7 @@ const FaunaEcologyService = (() => {
       explorerEquipment.beams.forEach(b=>{if(b.object.parent)b.object.parent.remove(b.object);b.object.geometry.dispose();b.object.material.dispose();});
       if (buggyInteractButton && buggyInteractButton.parentNode) buggyInteractButton.remove();
       if (wingedSpaceSemiInteractButton && wingedSpaceSemiInteractButton.parentNode) wingedSpaceSemiInteractButton.remove();
+      for(const button of [frontierTrainInteractButton,frontierTrainRoofButton,frontierTrainStopButton])if(button&&button.parentNode)button.remove();
       if (habitatGateButton && habitatGateButton.parentNode) habitatGateButton.remove();
       if (modelWorkshopButton && modelWorkshopButton.parentNode) modelWorkshopButton.remove();
       if (modelWorkshopPanel && modelWorkshopPanel.parentNode) modelWorkshopPanel.remove();
