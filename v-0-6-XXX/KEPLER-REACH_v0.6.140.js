@@ -13385,7 +13385,7 @@ const KineticFieldFlightService = (() => {
       }, { occupied: true, npcCount: 3, walkableInterior: true });
       car.userData.krTrainInterior = true;
       car.userData.walkBounds = { minX: -2.8, maxX: 2.8, minZ: -8, maxZ: 8, floorY: floor.position.y + floor.geometry.parameters.height * 0.5 + 0.015 };
-      trainCars.push({ id, group: car, kind, floor, offset: 22 + trainCars.length * 20 });
+      trainCars.push({ id, group: car, kind, floor, boardable: true, offset: 22 + trainCars.length * 20 });
       return car;
     }
 
@@ -13561,14 +13561,14 @@ const KineticFieldFlightService = (() => {
 
     let boardedCarId = null;
     function boardingSnapshot() {
-      return { boarded: !!boardedCarId, carriageId: boardedCarId, availableCarriages: trainCars.filter(c => c.floor).map(c => ({ id: c.id, kind: c.kind })) };
+      return { boarded: !!boardedCarId, carriageId: boardedCarId, availableCarriages: trainCars.filter(c => c.boardable && c.floor).map(c => ({ id: c.id, kind: c.kind })) };
     }
     function boardTrain(carId) {
       if (disposed) return { ok: false, reason: "FRONTIER_DISPOSED" };
       if (boardedCarId) return { ok: false, reason: "ALREADY_ON_TRAIN", carriageId: boardedCarId };
       if (typeof onBoardTrain !== "function") return { ok: false, reason: "PLAYER_BOARDING_ADAPTER_UNAVAILABLE" };
       if (typeof isPlayerOnFoot !== "function" || !isPlayerOnFoot()) return { ok: false, reason: "MUST_BE_ON_FOOT" };
-      const candidates = trainCars.filter(c => c.floor && (!carId || c.id === String(carId)));
+      const candidates = trainCars.filter(c => c.boardable && c.floor && (!carId || c.id === String(carId)));
       if (!candidates.length) return { ok: false, reason: carId ? "UNKNOWN_OR_UNBOARDABLE_CARRIAGE" : "NO_BOARDABLE_CARRIAGES" };
       for (const c of candidates) c.group.updateWorldMatrix(true, false);
       const player = getPlayerPosition && getPlayerPosition();
@@ -13884,7 +13884,7 @@ const KineticFieldFlightService = (() => {
         planetRadius: CONFIG.planetRadius,
         registerWalkableSurface,
         getPlayerPosition: () => playerAvatar ? playerAvatar.getWorldPosition(new THREE.Vector3()) : null,
-        isPlayerOnFoot: () => !!onFoot,
+        isPlayerOnFoot: () => !!onFoot && !(stationInteriorMode && stationWalkRoot && stationWalkRoot.userData && stationWalkRoot.userData.krTrainInterior),
         onBoardTrain: ({carriage,floor,position,up,forward,bounds}) => {
           if(!playerAvatar||!onFoot||buggyMode||playerInSpaceFlight||!carriage||!floor)return {ok:false,reason:"PLAYER_STATE_NOT_BOARDABLE"};
           playerAvatar.position.copy(position);
