@@ -15080,6 +15080,18 @@ const ControllableRegistryService = (() => {
     available: () => !!havenEquatorialFrontier ? true : "frontier railway is unavailable",
     run: p => havenEquatorialFrontier.closeBridge(p.bridgeId)
   });
+  defineAction("request_frontier_bridge_passage", {
+    description: "Request a protected vessel passage through a Haven railway bridge. Provide the bridge ID, unique vessel ID, air-draft and beam in world units. Movable spans open only after the train-clearance interlock passes; the bridge cannot close until passage completion is reported.",
+    params: { bridgeId: "bridge ID from observe_frontier_railway", vesselId: "unique vessel identifier", vesselHeightUnits: "positive air-draft above waterline", vesselBeamUnits: "positive maximum vessel beam" },
+    available: () => !!havenEquatorialFrontier ? true : "frontier railway is unavailable",
+    run: p => havenEquatorialFrontier.requestBridgePassage(p)
+  });
+  defineAction("complete_frontier_bridge_passage", {
+    description: "Report that a vessel has completely cleared its railway bridge span. Use the passageId returned by request_frontier_bridge_passage; then close the movable bridge explicitly.",
+    params: { passageId: "passageId returned by request_frontier_bridge_passage" },
+    available: () => !!havenEquatorialFrontier ? true : "frontier railway is unavailable",
+    run: p => havenEquatorialFrontier.completeBridgePassage(p.passageId)
+  });
   defineAction("deliver_frontier_freight", {
     description: "Deliver freight at a Haven railway station for credits through the existing Ranch market.",
     params: {resource:"manifest resource",quantity:"positive whole-number quantity",stationId:"station ID such as haven-station-0"},
