@@ -13327,7 +13327,9 @@ const KineticFieldFlightService = (() => {
       addWalkableSurface(floor,id+"-floor");
       const roof=box(group,width+1.2,0.55,depth+1.2,materials.red,0,height+0.22,0);
       addWalkableSurface(roof,id+"-roof");
-      box(group,width*0.48,1.1,0.18,materials.window,0,height*0.48,depth/2+0.1);
+      // Front windows flank the doorway; neither window narrows the clear entry.
+      box(group,width*0.22,1.1,0.18,materials.window,-width*0.32,height*0.48,depth/2+0.1);
+      box(group,width*0.22,1.1,0.18,materials.window,width*0.32,height*0.48,depth/2+0.1);
       box(group,width*0.34,0.22,0.22,materials.brass,0,height+0.7,depth/2+0.16);
       group.userData.krSign=label;
       group.userData.krStructureId=id;
