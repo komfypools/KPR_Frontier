@@ -13009,6 +13009,10 @@ const KineticFieldFlightService = (() => {
     const R = Number(deps && deps.planetRadius) || 330;
     const registerWalkableSurface = deps && deps.registerWalkableSurface;
     const onLaunchCraft = deps && deps.onLaunchCraft;
+    const onFreightLoad = deps && deps.onFreightLoad;
+    const onFreightUnload = deps && deps.onFreightUnload;
+    const getPlayerPosition = deps && deps.getPlayerPosition;
+    const isPlayerOnFoot = deps && deps.isPlayerOnFoot;
 
     if (!THREE || !scene || !planetWorld || typeof terrainProfile !== "function") {
       throw new Error("Frontier requires THREE, scene, planetWorld and terrainProfile.");
@@ -13539,6 +13543,48 @@ const KineticFieldFlightService = (() => {
       }
     }
 
+    const freightManifest = new Map();
+    const FREIGHT_CAPACITY = 120;
+    function freightUnits() { let n=0; for (const v of freightManifest.values()) n+=v; return n; }
+    function freightSnapshot() { return {capacity:FREIGHT_CAPACITY,used:freightUnits(),available:Math.max(0,FREIGHT_CAPACITY-freightUnits()),items:Array.from(freightManifest,([resource,quantity])=>({resource,quantity}))}; }
+    function playerNear(object,radius) {
+      if(!object||typeof getPlayerPosition!=="function"||typeof isPlayerOnFoot!=="function"||!isPlayerOnFoot())return false;
+      const p=getPlayerPosition(); if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z))return false;
+      object.updateWorldMatrix(true,false); return p.distanceTo(object.getWorldPosition(new THREE.Vector3()))<=radius;
+    }
+    function loadFreight(resource,quantity) {
+      if(disposed)return {ok:false,reason:"FRONTIER_DISPOSED"};
+      const key=String(resource||"").trim(),n=Number(quantity);
+      if(!["medicinal-herb","wild-berries","tree-resin"].includes(key))return {ok:false,reason:"RESOURCE_NOT_TRADED"};
+      if(!Number.isSafeInteger(n)||n<=0)return {ok:false,reason:"POSITIVE_WHOLE_QUANTITY_REQUIRED"};
+      const car=trainCars.find(c=>c.kind==="freight");
+      if(!car||!playerNear(car.group,18))return {ok:false,reason:"MUST_BE_ON_FOOT_AT_FREIGHT_CAR"};
+      if(freightUnits()+n>FREIGHT_CAPACITY)return {ok:false,reason:"FREIGHT_CAPACITY_EXCEEDED",manifest:freightSnapshot()};
+      if(typeof onFreightLoad!=="function")return {ok:false,reason:"FREIGHT_INVENTORY_ADAPTER_UNAVAILABLE"};
+      const tx=onFreightLoad({resource:key,quantity:n});
+      if(!tx||tx.ok!==true)return tx||{ok:false,reason:"FREIGHT_LOAD_REJECTED"};
+      freightManifest.set(key,(freightManifest.get(key)||0)+n);
+      return {ok:true,resource:key,loaded:n,manifest:freightSnapshot(),inventory:tx.inventory||null};
+    }
+    function deliverFreight(resource,quantity,stationId) {
+      if(disposed)return {ok:false,reason:"FRONTIER_DISPOSED"};
+      const key=String(resource||"").trim(),n=Number(quantity),station=stations.find(x=>x.id===String(stationId||"")),held=freightManifest.get(key)||0;
+      if(!station)return {ok:false,reason:"UNKNOWN_STATION"};
+      if(!Number.isSafeInteger(n)||n<=0)return {ok:false,reason:"POSITIVE_WHOLE_QUANTITY_REQUIRED"};
+      if(held<n)return {ok:false,reason:"INSUFFICIENT_MANIFEST_QUANTITY",held};
+      if(!playerNear(station.group,28))return {ok:false,reason:"MUST_BE_ON_FOOT_AT_DESTINATION_STATION"};
+      if(typeof onFreightUnload!=="function")return {ok:false,reason:"FREIGHT_ECONOMY_ADAPTER_UNAVAILABLE"};
+      const tx=onFreightUnload({resource:key,quantity:n,station:{id:station.id,name:station.name,specialization:station.type}});
+      if(!tx||tx.ok!==true)return tx||{ok:false,reason:"FREIGHT_DELIVERY_REJECTED"};
+      if(held===n)freightManifest.delete(key);else freightManifest.set(key,held-n);
+      return {ok:true,resource:key,delivered:n,station:station.name,manifest:freightSnapshot(),settlement:tx};
+    }
+    function railwayStatus() {
+      const length=TAU*R;
+      const ordered=stations.map(x=>{const d=(x.theta*R-trainDistance+length)%length;return {id:x.id,name:x.name,specialization:x.type,distanceUnits:Number(d.toFixed(2)),etaSeconds:Number((d/TRAIN_SPEED).toFixed(1))};}).sort((a,b)=>a.distanceUnits-b.distanceUnits);
+      return {routeLengthUnits:Number(length.toFixed(2)),speedUnitsPerSecond:TRAIN_SPEED,distanceUnits:Number(trainDistance.toFixed(2)),nextStation:ordered[0]||null,stations:ordered};
+    }
+
     function launchCraft() {
       if (disposed) return { ok: false, reason: "FRONTIER_DISPOSED" };
       if (typeof onLaunchCraft !== "function") {
@@ -13558,6 +13604,7 @@ const KineticFieldFlightService = (() => {
         landBelt: { circumferenceUnits: Number((TAU * R).toFixed(2)), halfWidthUnits: BELT_HALF_WIDTH },
         railway: { gaugeUnits: TRACK_GAUGE, stations: stations.length, routeLengthUnits: Number((TAU * R).toFixed(2)) },
         train: { name: "The Long Haul", speedUnitsPerSecond: TRAIN_SPEED, distanceUnits: Number(trainDistance.toFixed(2)), carriages: trainCars.length },
+        operations: { railway: railwayStatus(), freight: freightSnapshot() },
         npcPopulation: { adultPassengerCarNPCs: 9, perPassengerCar: 3, dancingNPCs: 3, stationAdultEntertainers: 4 },
         stations: stations.map(s => ({ id: s.id, name: s.name, specialization: s.type, routeDistanceUnits: Number((s.theta * R).toFixed(2)) })),
         diagnostics: {
@@ -13611,7 +13658,7 @@ const KineticFieldFlightService = (() => {
     }
 
     return Object.freeze({
-      update, observe, dispose, launchCraft,
+      update, observe, dispose, launchCraft, loadFreight, deliverFreight, freightSnapshot, railwayStatus,
       get root() { return root; },
       get trainCars() { return trainCars.map(c => ({ id: c.id, kind: c.kind, offset: c.offset })); }
     });
@@ -13766,7 +13813,29 @@ const KineticFieldFlightService = (() => {
       havenEquatorialFrontier = installHavenEquatorialFrontier({
         THREE, scene, planetWorld, terrainProfile, WorldService,
         planetRadius: CONFIG.planetRadius,
-        registerWalkableSurface
+        registerWalkableSurface,
+        getPlayerPosition: () => playerAvatar ? playerAvatar.getWorldPosition(new THREE.Vector3()) : null,
+        isPlayerOnFoot: () => !!onFoot,
+        onFreightLoad: ({resource,quantity}) => {
+          const available=Math.max(0,Math.floor(Number(ecologyResourceInventory.get(resource))||0));
+          if(available<quantity)return {ok:false,reason:"INSUFFICIENT_HARVESTED_INVENTORY",available};
+          const remaining=available-quantity;
+          if(remaining>0)ecologyResourceInventory.set(resource,remaining);else ecologyResourceInventory.delete(resource);
+          return {ok:true,inventory:ecologyResourceInventorySnapshot()};
+        },
+        onFreightUnload: ({resource,quantity,station}) => {
+          const quote=ranchFloraQuote(resource);
+          if(!quote)return {ok:false,reason:"RESOURCE_NOT_TRADED"};
+          const bonus=/medical|clinic|research|science/i.test(station.specialization)&&resource==="medicinal-herb"?1.25:
+            /agricultur|farm|ranch|food|market/i.test(station.specialization)&&resource==="wild-berries"?1.2:
+            /industrial|mining|refinery|manufactur|port/i.test(station.specialization)&&resource==="tree-resin"?1.2:1;
+          const unitPrice=Math.max(1,Math.round(quote.unitPrice*bonus)),credits=quantity*unitPrice;
+          ranchGame.credits+=credits;
+          ranchFloraMarket.stock.set(resource,Math.max(0,quote.stock)+quantity);
+          ranchFloraMarket.unmetDemand.set(resource,Math.max(0,(ranchFloraMarket.unmetDemand.get(resource)||0)-quantity));
+          ranchFloraMarket.lastTrade={type:"frontier-freight-delivery",station:station.name,resource,quantity,unitPrice,credits,marketStockAfter:ranchFloraMarket.stock.get(resource)};
+          return {ok:true,station:station.name,resource,quantity,unitPrice,demandBonus:bonus,credits,balance:ranchGame.credits,market:ranchFloraMarketSnapshot()};
+        }
       });
       createHavenMaritimeInfrastructure(planetWorld);
       createHavenSurfaceWaterRendering(planetWorld);
@@ -14662,6 +14731,23 @@ const ControllableRegistryService = (() => {
     description: "Fire the ship mining laser at asteroid-belt rocks in view.",
     available: () => (!onFoot && !buggyMode && ship) ? true : "board the ship and fly the belt",
     run: () => { fireMiningLaser(); return { shots: explorerEquipment.shots, ore: explorerEquipment.oreMined }; }
+  });
+  defineAction("observe_frontier_railway", {
+    description: "Observe the Haven railway route, next station ETA and freight manifest.",
+    available: () => !!havenEquatorialFrontier,
+    run: () => ({railway:havenEquatorialFrontier.railwayStatus(),freight:havenEquatorialFrontier.freightSnapshot()})
+  });
+  defineAction("load_frontier_freight", {
+    description: "Load harvested Haven flora into the Long Haul freight car. Requires being on foot beside the car and consumes harvested inventory.",
+    params: {resource:"medicinal-herb, wild-berries or tree-resin",quantity:"positive whole-number quantity"},
+    available: () => onFoot&&havenEquatorialFrontier?true:"you must be on foot and the frontier train must be installed",
+    run: p => havenEquatorialFrontier.loadFreight(p.resource,p.quantity)
+  });
+  defineAction("deliver_frontier_freight", {
+    description: "Deliver freight at a Haven railway station for credits through the existing Ranch market.",
+    params: {resource:"manifest resource",quantity:"positive whole-number quantity",stationId:"station ID such as haven-station-0"},
+    available: () => onFoot&&havenEquatorialFrontier?true:"you must be on foot and the frontier train must be installed",
+    run: p => havenEquatorialFrontier.deliverFreight(p.resource,p.quantity,p.stationId)
   });
   defineAction("sell_ore", {
     description: "Sell mined voxel ore for credits (3 CR each).",
