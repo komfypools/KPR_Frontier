@@ -13337,6 +13337,10 @@ const KineticFieldFlightService = (() => {
       register(group,id,"structure",{structureType:"station-building",label,width,height,depth,
         doorway:{width:doorWidth,height:2.35,side:"front"},roofSupportId:id+"-roof",floorSupportId:id+"-floor"},
         {operational:true,doorOpen:true,walkableInterior:true,walkableRoof:true});
+      PhysicalBodyRegistryService.register(group,{id,kind:"station-building",massKg:Math.max(12000,width*height*depth*180),
+        densityKgM3:1800,structuralStrength:7.5,material:"masonry",worldKind:"structure",
+        worldTags:["physical","structure","collision"],worldMetadata:{structureType:"station-building",doorway:true},
+        worldState:{operational:true,doorOpen:true}});
       stationBuildings.push({id,group,width,height,depth,floor,roof,label,roofMode:false});
       return group;
     }
@@ -13845,16 +13849,35 @@ const KineticFieldFlightService = (() => {
         allCarsHaveOneWorldIdentity:trainCars.every(car=>!!WorldService.getEntity(car.id)),
         allCarsHavePhysicalBody:trainCars.every(car=>bodies.has(car.id)),
         locomotiveIsVehicle:!!VehicleLifecycleService.get("haven-long-haul-locomotive"),
+        aggregateTrainVehicle:!!VehicleLifecycleService.get("haven-long-haul"),
         passengerInteriorSupport:cars.every(car=>!!car.floor&&!!car.floor.userData.krWalkableSurface),
         passengerRoofSupport:cars.every(car=>!!car.roof&&!!car.roof.userData.krWalkableSurface),
         passengerWallsAreSolid:cars.every(car=>car.group.children.some(node=>node.userData&&node.userData.krSolidCollider)),
         sharedCollisionResolverAvailable:typeof PhysicalActorMovementService.resolveStep==="function",
+        multiPointHullPreflightAvailable:typeof collisionPreflight==="function",
         controllerLeaseContractAvailable:typeof commandTrain==="function",
         boardingAndOccupancyContractAvailable:typeof boardPlayer==="function"&&typeof trainOccupancySnapshot==="function"};
       return {schema:"kepler-frontier-train-one-world-acceptance/1",release:CONFIG.version,checks,
         collisionStats:{...trainCollisionStats},occupancy:trainOccupancySnapshot(),
         scope:"read-only identity/body/support/solid-role/API checks; no live obstacle-contact or player traversal simulation",
         pass:Object.values(checks).every(Boolean),runtimeVerification:"not-performed-by-this-check"};
+    }
+    function frontierAcceptanceCheck(){
+      const bodies=new Set(PhysicalBodyRegistryService.list().map(item=>item.id));
+      const buildingChecks={
+        stationBuildingsExist:stationBuildings.length===stations.length*2,
+        stationBuildingsHaveOneWorldIdentity:stationBuildings.every(item=>{const e=WorldService.getEntity(item.id);return !!e&&e.kind==="structure";}),
+        stationBuildingsHavePhysicalBodies:stationBuildings.every(item=>bodies.has(item.id)),
+        stationBuildingsHaveSolidRoots:stationBuildings.every(item=>item.group.userData.krSolidRoot===true),
+        stationBuildingsHaveDoorOpenings:stationBuildings.every(item=>!!(item.group.userData.walkBounds&&item.group.userData.krStructureId===item.id)),
+        stationBuildingFloorAndRoofSupports:stationBuildings.every(item=>!!item.floor.userData.krWalkableSurface&&!!item.roof.userData.krWalkableSurface),
+        sharedBuildingTraversalAPI:typeof enterBuilding==="function"&&typeof exitBuilding==="function"&&typeof toggleBuildingRoof==="function"
+      };
+      const train=trainAcceptanceCheck();
+      return {schema:"kepler-frontier-one-world-acceptance/1",release:CONFIG.version,train,buildings:{checks:buildingChecks,pass:Object.values(buildingChecks).every(Boolean)},
+        pass:train.pass&&Object.values(buildingChecks).every(Boolean),
+        scope:"read-only registry, physical-body, collider-role, support-role and traversal-API checks; no live browser collision/door traversal test",
+        runtimeVerification:"not-performed-by-this-check"};
     }
 
     function update(timeMs,deltaSeconds){
@@ -13975,7 +13998,7 @@ const KineticFieldFlightService = (() => {
     }
 
     return Object.freeze({
-      update,observe,dispose,launchCraft,commandTrain,boardPlayer,togglePlayerRoof,exitPlayer,trainAcceptanceCheck,
+      update,observe,dispose,launchCraft,commandTrain,boardPlayer,togglePlayerRoof,exitPlayer,trainAcceptanceCheck,frontierAcceptanceCheck,
       canBoard(worldPosition){return canBoardAtDoor(worldPosition);},
       playerDeck(){return trainPlayerDeck;},
       nearestPassenger,
@@ -16490,6 +16513,7 @@ const FaunaEcologyService = (() => {
         occupancy(){return havenEquatorialFrontier?havenEquatorialFrontier.occupancy():[];},
         acceptanceCheck(){return havenEquatorialFrontier?havenEquatorialFrontier.trainAcceptanceCheck():{pass:false,error:"FRONTIER_NOT_INITIALIZED"};}
       },
+      acceptanceCheck(){return havenEquatorialFrontier?havenEquatorialFrontier.frontierAcceptanceCheck():{pass:false,error:"FRONTIER_NOT_INITIALIZED"};},
       buildings:{
         canEnter(){return havenEquatorialFrontier&&playerAvatar?havenEquatorialFrontier.canEnterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3())):false;},
         enter(){return havenEquatorialFrontier&&playerAvatar?havenEquatorialFrontier.enterBuilding(playerAvatar.getWorldPosition(new THREE.Vector3())):{ok:false,error:"FRONTIER_NOT_INITIALIZED"};},
