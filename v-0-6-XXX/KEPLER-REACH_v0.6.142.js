@@ -13042,7 +13042,7 @@ const KineticFieldFlightService = (() => {
     const stations = [];
     const waterBridges = [];
     const BRIDGE_CLEARANCE = 5.8;
-    const BRIDGE_DECK_WIDTH = 13.5;
+    const BRIDGE_DECK_WIDTH = 26.0;
     const dancers = [];
     const disposables = [];
     const SEGMENTS = 720;
@@ -13260,7 +13260,7 @@ const KineticFieldFlightService = (() => {
         const deckMesh = box(deck, BRIDGE_DECK_WIDTH, 0.72, step + 0.7, materials.ballast, 0, 0, 0);
         addWalkableSurface(deckMesh, "haven-water-bridge-deck-" + i);
         for (const side of [-1, 1]) {
-          const walkway = box(deck, 2.0, 0.18, step + 0.55, materials.wood, side * 5.75, 0.43, 0);
+          const walkway = box(deck, 2.0, 0.18, step + 0.55, materials.wood, side * 11.3, 0.43, 0);
           addWalkableSurface(walkway, "haven-water-bridge-walkway-" + i + "-" + side);
         }
         // Piers descend from the bridge underside toward the sampled seabed.
@@ -13270,22 +13270,41 @@ const KineticFieldFlightService = (() => {
           const pierHeight = Math.max(1.0, deckUnderside - seabed);
           for (const side of [-1, 1]) {
             mesh(deck, new THREE.CylinderGeometry(0.72, 1.05, pierHeight, 10), materials.iron,
-              [side * 4.9, -(pierHeight * 0.5 + 0.36), 0]);
+              [side * 10.4, -(pierHeight * 0.5 + 0.36), 0]);
           }
         }
         register(deck, "haven-water-rail-bridge-" + i, "railway-bridge", {
           crossing: "ocean", clearanceUnits: BRIDGE_CLEARANCE, deckWidthUnits: BRIDGE_DECK_WIDTH,
           navigation: "small-craft-and-pedestrian-underpass"
         }, { operational: true, spanIndex: i });
+        const bridgeKind = i % 5 === 0 ? "drawbridge" : (i % 5 === 2 ? "bascule" : "fixed");
         waterBridges.push({ id: "haven-water-rail-bridge-" + i, group: deck, deck: deckMesh,
-          kind: "fixed", clearance: BRIDGE_CLEARANCE, open: false });
+          kind: bridgeKind, clearance: BRIDGE_CLEARANCE, open: false });
       }
     }
 
     function bridgeSnapshot() {
       return { count: waterBridges.length, clearanceUnits: BRIDGE_CLEARANCE,
         bridges: waterBridges.map(b => ({ id: b.id, kind: b.kind, open: !!b.open,
-          clearanceUnits: b.clearance, navigation: "fixed span; large-vessel opening not implemented" })) };
+          clearanceUnits: b.clearance, navigation: b.kind === "fixed" ? "small-craft and pedestrian underpass" : "manually operated movable span" })) };
+    }
+
+    function openBridge(id) {
+      const bridge = waterBridges.find(b => b.id === String(id || ""));
+      if (!bridge) return { ok: false, reason: "BRIDGE_NOT_FOUND", available: waterBridges.filter(b => b.kind !== "fixed").map(b => b.id) };
+      if (bridge.kind === "fixed") return { ok: false, reason: "FIXED_SPAN_NOT_MOVABLE" };
+      bridge.open = true;
+      bridge.group.rotation.x = bridge.kind === "drawbridge" ? -Math.PI * 0.48 : Math.PI * 0.48;
+      return { ok: true, bridge: bridge.id, kind: bridge.kind, open: true, trainHeld: true,
+        warning: "Verify vessel clearance visually; this first-pass movable span is not yet integrated with vessel collision/navigation." };
+    }
+
+    function closeBridge(id) {
+      const bridge = waterBridges.find(b => b.id === String(id || ""));
+      if (!bridge) return { ok: false, reason: "BRIDGE_NOT_FOUND" };
+      bridge.group.rotation.x = 0;
+      bridge.open = false;
+      return { ok: true, bridge: bridge.id, open: false, trainReleased: !waterBridges.some(b => b.open) };
     }
 
     function addStationBuilding(parent, x, z, width, height, depth, color, label) {
@@ -13489,6 +13508,9 @@ const KineticFieldFlightService = (() => {
       cylinder(loco, 2.22, 2.22, 3.0, materials.iron, 0, 3.1, -7.7);
       cylinder(loco, 2.27, 2.27, 2.2, materials.iron, 0, 3.1, 7.1);
       cylinder(loco, 0.55, 0.72, 2.4, materials.black, 0, 5.45, -3.9, 0);
+      const locomotiveRoof = box(loco, 5.1, 0.22, 5.0, materials.black, 0, 5.72, 9.5);
+      addWalkableSurface(locomotiveRoof, "haven-long-haul-locomotive-roof");
+      addTrainRoofAccess(loco, "haven-long-haul-locomotive", 5.83, 20);
       cylinder(loco, 0.62, 0.62, 1.0, materials.brass, 0, 6.8, -3.9, 0);
       box(loco, 5.8, 4.2, 5.4, materials.red, 0, 3.2, 9.5);
       box(loco, 5.1, 0.25, 5.0, materials.black, 0, 5.45, 9.5);
@@ -13542,7 +13564,7 @@ const KineticFieldFlightService = (() => {
       box(tender, 6.1, 0.45, 9.6, materials.iron, 0, 4.25, 0);
       box(tender, 5.2, 0.8, 6.8, materials.brass, 0, 4.75, 0);
       addCarWheels(tender, 10.5, 0.9);
-      const tenderRoof = box(tender, 6.8, 0.2, 10.5, materials.black, 0, 5.0, 0);
+      const tenderRoof = box(tender, 6.8, 0.2, 10.5, materials.black, 0, 5.28, 0);
       addWalkableSurface(tenderRoof, "haven-long-haul-tender-roof");
       register(tender, "haven-long-haul-tender", "train-tender", {
         systems: ["water reserve", "reactor housing", "maintenance stores"]
@@ -13753,7 +13775,7 @@ const KineticFieldFlightService = (() => {
         landBelt: { circumferenceUnits: Number((TAU * R).toFixed(2)), halfWidthUnits: BELT_HALF_WIDTH },
         railway: { gaugeUnits: TRACK_GAUGE, stations: stations.length, routeLengthUnits: Number((TAU * R).toFixed(2)), terrainFollowing: true, waterBridgeCount: waterBridges.length },
         train: { name: "The Long Haul", speedUnitsPerSecond: TRAIN_SPEED, distanceUnits: Number(trainDistance.toFixed(2)), carriages: trainCars.length },
-        operations: { railway: railwayStatus(), freight: freightSnapshot(), bridges: bridgeSnapshot(), access: { mode: "continuous-walk-on-walk-off-and-roof-traversal", gangways: trainGangways.length, carriageSteps: trainCars.filter(c => c.floor).length * 6 } },
+        operations: { railway: railwayStatus(), freight: freightSnapshot(), bridges: bridgeSnapshot(), access: { mode: "continuous-walk-on-walk-off-and-roof-traversal", gangways: trainGangways.length, carriageSteps: trainCars.filter(c => c.floor).length * 6, locomotiveRoof: true, tenderRoof: true } },
         npcPopulation: { adultPassengerCarNPCs: 9, perPassengerCar: 3, dancingNPCs: 3, stationAdultEntertainers: 4 },
         stations: stations.map(s => ({ id: s.id, name: s.name, specialization: s.type, routeDistanceUnits: Number((s.theta * R).toFixed(2)) })),
         diagnostics: {
@@ -13763,7 +13785,7 @@ const KineticFieldFlightService = (() => {
         },
         limitations: [
           "track elevation follows the terrain DEM; ocean spans use raised fixed bridge decks and piers",
-          "large-vessel drawbridge and bascule opening mechanisms are not yet operational; current water bridges are fixed spans",
+          "movable drawbridge and bascule spans have manual open/close controls and hold the train; ship collision, automatic vessel detection, and verified large-vessel clearance remain unimplemented",
           "train follows an equatorial route and remains non-drivable; carriage exterior collision and door traversal are not yet implemented",
           "boarding is an explicit proximity action; disembarking is restricted to station platforms and uses a shared moving-support attachment while aboard",
           "spacecraft launch cradle is modeled; existing Space RV flight handoff must be wired and acceptance-tested",
@@ -13809,7 +13831,7 @@ const KineticFieldFlightService = (() => {
     }
 
     return Object.freeze({
-      update, observe, dispose, launchCraft, loadFreight, deliverFreight, freightSnapshot, railwayStatus,
+      update, observe, dispose, launchCraft, loadFreight, deliverFreight, freightSnapshot, railwayStatus, bridgeSnapshot, openBridge, closeBridge,
       get root() { return root; },
       get trainCars() { return trainCars.map(c => ({ id: c.id, kind: c.kind, offset: c.offset })); }
     });
@@ -14893,6 +14915,18 @@ const ControllableRegistryService = (() => {
     params: {resource:"medicinal-herb, wild-berries or tree-resin",quantity:"positive whole-number quantity"},
     available: () => onFoot&&havenEquatorialFrontier?true:"you must be on foot and the frontier train must be installed",
     run: p => havenEquatorialFrontier.loadFreight(p.resource,p.quantity)
+  });
+  defineAction("open_frontier_bridge", {
+    description: "Open a movable Haven railway drawbridge or bascule span for a vessel. The Long Haul train is held while any movable span is open.",
+    params: { bridgeId: "bridge ID from observe_frontier_railway" },
+    available: () => !!havenEquatorialFrontier ? true : "frontier railway is unavailable",
+    run: p => havenEquatorialFrontier.openBridge(p.bridgeId)
+  });
+  defineAction("close_frontier_bridge", {
+    description: "Close a movable Haven railway bridge after vessel passage.",
+    params: { bridgeId: "bridge ID from observe_frontier_railway" },
+    available: () => !!havenEquatorialFrontier ? true : "frontier railway is unavailable",
+    run: p => havenEquatorialFrontier.closeBridge(p.bridgeId)
   });
   defineAction("deliver_frontier_freight", {
     description: "Deliver freight at a Haven railway station for credits through the existing Ranch market.",
