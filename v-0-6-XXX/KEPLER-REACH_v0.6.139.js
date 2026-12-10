@@ -938,7 +938,9 @@ const VehicleLifecycleService = Object.freeze({
   remove(id) {
     const entity=this.get(id);
     if(!entity)return false;
-    return WorldService.removeEntity(entity.id);
+    const removed=WorldService.removeEntity(entity.id);
+    PhysicalBodyRegistryService.remove(entity.id);
+    return removed;
   }
 });
 // Shared vehicle capability rules for discovery and action gating.
@@ -13554,6 +13556,9 @@ const KineticFieldFlightService = (() => {
         controllable:true,massKg:380000,densityKgM3:7800,structuralStrength:9.2,material:"steel",
         worldMetadata:{route:"haven-equatorial",consist:true,carriageCount:trainCars.length},
         worldState:{operational:true,occupied:false,occupantCount:0,occupants:[]}});
+      if(!registeredEntityIds.has("haven-long-haul")){
+        registeredEntityIds.add("haven-long-haul");entities.push({object:root,id:"haven-long-haul"});
+      }
       publishTrainOccupancy();
       return locomotive;
     }
@@ -13770,8 +13775,21 @@ const KineticFieldFlightService = (() => {
       if (disposed) return;
       disposed = true;
       for (const item of entities) {
+        try { PhysicalBodyRegistryService.remove(item.id); } catch (_) {}
         try { WorldService.removeEntity(item.id); } catch (_) {}
       }
+      if(trainPlayerCarId){
+        clearPlayerSupportFrame();trainPlayerCarId=null;trainPlayerDeck=null;
+        if(stationWalkRoot===root||trainCars.some(car=>car.group===stationWalkRoot)){
+          stationInteriorMode=false;stationWalkRoot=null;
+        }
+      }
+      try{
+        ActionService.unregister("board_frontier_train");
+        ActionService.unregister("toggle_frontier_train_roof");
+        ActionService.unregister("exit_frontier_train");
+        ActionService.unregister("command_frontier_train");
+      }catch(_){}
       if (root.parent) root.parent.remove(root);
       const geometries = new Set(disposables);
       const ownedMaterials = new Set(Object.values(materials));
