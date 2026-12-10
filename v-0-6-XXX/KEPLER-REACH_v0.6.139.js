@@ -13703,6 +13703,54 @@ const KineticFieldFlightService = (() => {
       const local=found.car.group.worldToLocal(worldPosition.clone());
       return Math.abs(local.z)<=1.8&&(local.x<=-3.45||local.x>=3.45);
     }
+    function nearestStationBuilding(worldPosition,maxDistance=7){
+      if(!worldPosition||!worldPosition.isVector3)return null;
+      let best=null,bestDistance=Number(maxDistance);
+      for(const building of stationBuildings){
+        const door=building.group.localToWorld(new THREE.Vector3(0,0.35,building.depth/2+1.25));
+        const distance=worldPosition.distanceTo(door);
+        if(distance<=bestDistance){best=building;bestDistance=distance;}
+      }
+      return best?{building:best,distance:bestDistance}:null;
+    }
+    function isInsideBuilding(){
+      return !!(stationInteriorMode&&stationBuildings.some(item=>item.group===stationWalkRoot));
+    }
+    function canEnterBuilding(worldPosition){
+      return !!(onFoot&&!playerInSpaceFlight&&!stationInteriorMode&&nearestStationBuilding(worldPosition,7));
+    }
+    function enterBuilding(worldPosition){
+      if(!onFoot||!playerAvatar||playerInSpaceFlight||stationInteriorMode)return {ok:false,error:"PLAYER_NOT_AVAILABLE_FOR_BUILDING_ENTRY"};
+      const found=nearestStationBuilding(worldPosition,7);
+      if(!found)return {ok:false,error:"NO_STATION_DOOR_IN_RANGE",rangeM:7};
+      const building=found.building;
+      building.roofMode=false;
+      building.group.userData.walkBounds.floorY=0.33;
+      placePlayerInStationFrame(building.group,new THREE.Vector3(0,0.33,building.depth/2-1.25));
+      const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
+      if(support&&support.supportObject)rememberPlayerSupport(support);else clearPlayerSupportFrame();
+      return {ok:true,buildingId:building.id,label:building.label,enteredThrough:"front-door",distanceM:Number(found.distance.toFixed(2))};
+    }
+    function exitBuilding(){
+      if(!isInsideBuilding())return {ok:false,error:"NOT_INSIDE_STATION_BUILDING"};
+      const building=stationBuildings.find(item=>item.group===stationWalkRoot);
+      if(!building)return {ok:false,error:"BUILDING_NOT_FOUND"};
+      const exitWorld=building.group.localToWorld(new THREE.Vector3(0,0.35,building.depth/2+1.5));
+      placePlayerOnSurface(exitWorld,"haven");
+      return {ok:true,buildingId:building.id,exited:true};
+    }
+    function toggleBuildingRoof(){
+      if(!isInsideBuilding())return {ok:false,error:"NOT_INSIDE_STATION_BUILDING"};
+      const building=stationBuildings.find(item=>item.group===stationWalkRoot);
+      if(!building)return {ok:false,error:"BUILDING_NOT_FOUND"};
+      building.roofMode=!building.roofMode;
+      const floorY=building.roofMode?building.height+0.625:0.33;
+      building.group.userData.walkBounds.floorY=floorY;
+      placePlayerInStationFrame(building.group,new THREE.Vector3(0,floorY,building.roofMode?0:building.depth/2-1.25));
+      const support=sampleFootSupport(playerAvatar.position,playerUp,{maxRise:0.35,maxDrop:0.65});
+      if(support&&support.supportObject)rememberPlayerSupport(support);else clearPlayerSupportFrame();
+      return {ok:true,buildingId:building.id,deck:building.roofMode?"roof":"interior"};
+    }
     function publishCarOccupancy(car){
       const occupants=(trainOccupants.get(car.id)||[]).map(item=>({...item}));
       WorldService.setEntityState(car.id,{occupied:occupants.length>0,occupantCount:occupants.length,
@@ -13822,7 +13870,8 @@ const KineticFieldFlightService = (() => {
         version: FRONTIER_VERSION,
         planetRadius: R,
         landBelt: { circumferenceUnits: Number((TAU * R).toFixed(2)), halfWidthUnits: BELT_HALF_WIDTH },
-        railway: { gaugeUnits: TRACK_GAUGE, stations: stations.length, routeLengthUnits: Number((TAU * R).toFixed(2)) },
+        railway: { gaugeUnits:TRACK_GAUGE,stations:stations.length,stationBuildings:stationBuildings.length,
+          routeLengthUnits:Number((TAU*R).toFixed(2)) },
         train:{name:"The Long Haul",speedUnitsPerSecond:TRAIN_SPEED*activeTrainThrottle(),
           nominalSpeedUnitsPerSecond:TRAIN_SPEED,distanceUnits:Number(trainDistance.toFixed(2)),carriages:trainCars.length,
           collision:{blocked:trainControl.blocked,blockedCarId:trainControl.blockedCarId,stats:{...trainCollisionStats}},
@@ -13899,6 +13948,11 @@ const KineticFieldFlightService = (() => {
       canBoard(worldPosition){return canBoardAtDoor(worldPosition);},
       playerDeck(){return trainPlayerDeck;},
       nearestPassenger,
+      canEnterBuilding,
+      enterBuilding,
+      exitBuilding,
+      isInsideBuilding,
+      toggleBuildingRoof,
       occupancy:trainOccupancySnapshot,
       get root(){return root;},
       get trainCars(){return trainCars.map(c=>({id:c.id,kind:c.kind,offset:c.offset}));}
