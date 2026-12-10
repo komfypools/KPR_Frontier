@@ -13276,6 +13276,7 @@ const KineticFieldFlightService = (() => {
         deck.name = "KR_HAVEN_WATER_RAIL_BRIDGE_SPAN_" + i;
         deck.position.copy(frame.position);
         deck.quaternion.copy(frame.quaternion);
+        const bridgeKind = i % 5 === 0 ? "drawbridge" : (i % 5 === 2 ? "bascule" : "fixed");
         const supports = new THREE.Group();
         supports.name = "KR_HAVEN_WATER_BRIDGE_SUPPORTS_" + i;
         supports.position.copy(frame.position);
@@ -13303,7 +13304,7 @@ const KineticFieldFlightService = (() => {
         }
 
         // Piers are siblings of the moving deck and remain fixed when it opens.
-        if (i % 4 === 0) {
+        if (i % 4 === 0 && bridgeKind === "fixed") {
           const seabed = Number(samplePoint.sample.elevation) || -3;
           const deckUnderside = BRIDGE_CLEARANCE - 0.23;
           const pierHeight = Math.max(1.0, deckUnderside - seabed);
@@ -13316,7 +13317,6 @@ const KineticFieldFlightService = (() => {
           crossing: "ocean", clearanceUnits: BRIDGE_CLEARANCE, deckWidthUnits: BRIDGE_DECK_WIDTH,
           navigation: "small-craft-and-pedestrian-underpass", railDatumUnits: 0.68
         }, { operational: true, spanIndex: i });
-        const bridgeKind = i % 5 === 0 ? "drawbridge" : (i % 5 === 2 ? "bascule" : "fixed");
         let hinge = null;
         if (bridgeKind !== "fixed") {
           // Put the pivot at the negative-Z end while preserving the module's
