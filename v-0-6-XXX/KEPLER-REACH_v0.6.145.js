@@ -13328,6 +13328,7 @@ const KineticFieldFlightService = (() => {
           root.add(hinge);
           root.remove(deck);
           deck.position.set(0, 0, step * 0.5);
+          deck.quaternion.identity();
           hinge.add(deck);
           if (bridgeKind === "bascule") {
             const counterweight = box(hinge, 5.2, 2.4, 3.4, materials.iron, 0, -0.15, -3.0);
@@ -13418,7 +13419,7 @@ const KineticFieldFlightService = (() => {
       }
       bridge.open = true;
       const actuator = bridge.hinge || bridge.group;
-      actuator.rotation.x = bridge.kind === "drawbridge" ? -Math.PI * 0.48 : Math.PI * 0.48;
+      actuator.rotation.x = -Math.PI * 0.48;
       return { ok: true, bridge: bridge.id, kind: bridge.kind, open: true, trainHeld: true,
         railDiscontinuity: true,
         warning: "Vessel passage is protected by an explicit request/completion lock; automatic vessel detection and swept hull collision remain unimplemented." };
