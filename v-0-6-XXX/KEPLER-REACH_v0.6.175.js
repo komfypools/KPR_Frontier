@@ -2,13 +2,14 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.174
+  // KEPLER REACH 0.6.175
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.175: Adds scene-wide mesh inventory, camera viewpoint metadata and screenshot-linked evidence capture.
   // - v0.6.166: Renames the collapsed top-bar developer control to 🔭SpaceTool📐 while preserving its compact aligned toggle behavior.\n  // - v0.6.165: Repositions the developer control at the leading edge of the top action row.\n  // - v0.6.164: Adds a collapsed top-bar control and spatial audit/export panel.\n  // - v0.6.163: Adds local waypoints, terrain-sampled route planning and registered-scene spatial inspection.
   // - v0.6.162: Uses public HTTPS UTC APIs with automatic fallback; removes the project-owned time-server requirement.
   // - v0.6.160: Adds a documented Haven body-local geographic coordinate model, live player coordinates and destination navigation observations.
@@ -306,7 +307,7 @@
   }
 
   const CONFIG = {
-    version: "0.6.174",
+    version: "0.6.175",
     seed: 847291,
     threeVersion: "0.160.0",
 
