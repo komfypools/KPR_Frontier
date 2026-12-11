@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.167.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.168.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadNavigationSpatialModel() {
@@ -134,6 +134,9 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /SAVE WAYPOINT/);
   assert.match(source, /estimatedTravelTimeSeconds:null/);
   assert.match(source, /placeTopAction\(worldInfoToggle\)/);
+  assert.match(source, /actionButtons\.insertBefore\(worldInfoToggle,actionButtons\.firstChild\)/);
+  assert.match(source, /display:"inline-flex",visibility:"visible",opacity:"1",flex:"0 0 auto",flexShrink:"0",minWidth:"max-content"/);
+  assert.match(source, /actionButtons\.insertBefore\(toggle,actionButtons\.firstChild\)/);
   assert.match(source, /worldInfoToggle\.textContent="🔭SpaceTool📐"/);
   assert.match(source, /worldInfoToggle\.style/);
   assert.match(source, /const toggle=worldInfoToggle/);
