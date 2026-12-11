@@ -33,7 +33,12 @@ function sample(overrides = {}) {
   };
 }
 
-test("agent state exposes the clock snapshot and labels legacy time as uptime", () => {\n  assert.match(source, /worldClock: WorldClockService\\.snapshot\\(runtimeNowMs\\)/);\n  assert.match(source, /timeS: runtimeUptimeS, runtimeUptimeS/);\n});\n\ntest("clock begins unsynchronized and accepts a valid authority sample", () => {
+test("agent state exposes the clock snapshot and labels legacy time as uptime", () => {
+  assert.ok(source.includes("worldClock: WorldClockService.snapshot(runtimeNowMs)"));
+  assert.ok(source.includes("timeS: runtimeUptimeS, runtimeUptimeS"));
+});
+
+test("clock begins unsynchronized and accepts a valid authority sample", () => {
   const clock = loadWorldClockService();
   assert.equal(clock.snapshot(100).status, "UNSYNCED");
   assert.deepEqual({ ...clock.synchronize(sample(), 100) }, {
