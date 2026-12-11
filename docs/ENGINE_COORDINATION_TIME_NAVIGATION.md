@@ -420,3 +420,16 @@ Implemented functions:
 **Critical limitation:** this is a math foundation, not yet the active world clock. It deliberately does not read `Date.now()`, `performance.now()`, the device timezone or a network source. The existing frame-driven `advanceAstronomy(delta)` remains active in v0.6.151. The authority/sample contract and timestamp-derived scene integration are still pending. The six-hour Haven day is exposed only as a test/design proposal; the existing 7,200-second live animation period has not been changed.
 
 A dedicated Node test file extracts and executes only the pure math block in an isolated VM context. The static release-integrity test now targets v0.6.151 and preserves v0.6.150 as the previous release. GitHub Actions run status must be checked before describing these tests as passed.
+
+### v0.6.152 — authoritative sample clock foundation
+
+The next slice adds `WorldClockService`, exposed as `KeplerReach.physics.astronomy.worldClock`.
+
+- `synchronize(sample, receivedMonotonicMs, options)` validates a versioned authority sample, authority identity, strictly increasing sequence, world timestamp, rational time rate and uncertainty.
+- `now(monotonicNowMs)` extrapolates world seconds from the last accepted sample using caller-supplied monotonic elapsed time.
+- `snapshot(monotonicNowMs, maxSampleAgeMs)` reports `UNSYNCED`, `SYNCED` or `STALE`, sample age, authority identity, sequence, rate and uncertainty.
+- `reset()` clears the local sample.
+- Authority changes require explicit approval. Old or duplicate sequence numbers are rejected.
+- The service reads neither `Date.now()` nor `performance.now()`; the integration layer must supply a monotonic reading and trusted sample.
+
+**Still not integrated:** there is no server/network adapter, no authority sample is currently delivered by CyTube, and the existing `advanceAstronomy(delta)` render-loop behavior is unchanged. This service is a tested synchronization boundary, not a claim that multiple live clients are already synchronized. A later release must connect a real authority, expose sync diagnostics and switch astronomy to timestamp-derived transforms only after the integration is verified.
