@@ -24,8 +24,8 @@ Run locally with Node.js 22 or a compatible modern Node.js release:
 npm test
 ```
 
-The latest recorded verification for v0.6.158 completed with **53 tests passed and 0 failed**:
-[GitHub Actions run 48709181590](https://github.com/komfypools/KPR_Frontier/actions/runs/48709181590).
+The latest recorded verification for v0.6.159 completed with **64 tests passed and 0 failed**:
+[GitHub Actions run 48709642538](https://github.com/komfypools/KPR_Frontier/actions/runs/48709642538).
 
 ## What this does not prove
 
