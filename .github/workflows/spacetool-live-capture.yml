@@ -39,6 +39,7 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Capture live SpaceTool report
+        id: capture
         env:
           SPACETOOL_TARGET_URL: ${{ inputs.target_url }}
           SPACETOOL_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
@@ -46,16 +47,15 @@ jobs:
           SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
         run: node tools/spacetool/capture-runner.cjs
       - name: Validate captured report
+        env:
+          REPORT_PATH: ${{ steps.capture.outputs.report_path }}
         run: |
-          shopt -s nullglob
-          reports=(docs/reports/spatial/haven-spatial-*.json)
-          if (( ${#reports[@]} == 0 )); then
-            echo "No capture report was produced." >&2
+          if [[ -z "$REPORT_PATH" || ! -f "$REPORT_PATH" ]]; then
+            echo "Capture runner did not produce the expected report file." >&2
             exit 1
           fi
-          latest="$(printf '%s\n' "${reports[@]}" | sort | tail -n 1)"
-          node tools/spacetool/report-tool.cjs validate "$latest"
-          echo "SPACETOOL_CAPTURE_PATH=$latest" >> "$GITHUB_ENV"
+          node tools/spacetool/report-tool.cjs validate "$REPORT_PATH"
+          echo "SPACETOOL_CAPTURE_PATH=$REPORT_PATH" >> "$GITHUB_ENV"
       - name: Commit immutable live capture
         run: |
           git config user.name "github-actions[bot]"
