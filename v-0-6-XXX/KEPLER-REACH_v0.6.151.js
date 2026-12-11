@@ -17285,7 +17285,7 @@ const FaunaEcologyService = (() => {
       registerBody(object,profile){return PhysicalBodyRegistryService.register(object,profile);},
       registerGravityField(id,field){return registerGravityField(id,field);},
       gravityAt(position){const v=queryGravityField(position);return v?{field:v.id,kind:v.kind,magnitude:v.magnitude,up:{x:v.up.x,y:v.up.y,z:v.up.z}}:null;},
-      astronomy:{havenDaySeconds:HAVEN_DAY_SECONDS,havenYearSeconds:HAVEN_YEAR_SECONDS,lunaOrbitSeconds:LUNA_ORBIT_SECONDS,lastStopOrbitSeconds:LAST_STOP_ORBIT_SECONDS,orbitalTimeScale:"game-scaled; local gravity fields use inverse-square falloff"},
+      astronomy:{havenDaySeconds:HAVEN_DAY_SECONDS,havenYearSeconds:HAVEN_YEAR_SECONDS,lunaOrbitSeconds:LUNA_ORBIT_SECONDS,lastStopOrbitSeconds:LAST_STOP_ORBIT_SECONDS,worldTimeMath:WorldTimeMath,orbitalTimeScale:"legacy frame-driven rotation; world-time math requires caller-supplied authoritative timestamps"},
       bodiesByName:{haven:{surfaceGravity:BODY_PHYSICS.haven.gravity,escapeVelocity:Math.sqrt(2*BODY_PHYSICS.haven.gravity*BODY_PHYSICS.haven.radius)},luna:{surfaceGravity:BODY_PHYSICS.moon.gravity,escapeVelocity:Math.sqrt(2*BODY_PHYSICS.moon.gravity*BODY_PHYSICS.moon.radius)}},
       player:{jumpSpeed:PLAYER_JUMP_SPEED,get inSpaceFlight(){return playerInSpaceFlight;},get flightSpeed(){return playerFlightVelocity?playerFlightVelocity.length():0;}}
     },
