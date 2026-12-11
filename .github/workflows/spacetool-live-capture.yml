@@ -49,18 +49,24 @@ jobs:
       - name: Validate captured report
         env:
           REPORT_PATH: ${{ steps.capture.outputs.report_path }}
+          SCREENSHOT_PATH: ${{ steps.capture.outputs.screenshot_path }}
         run: |
           if [[ -z "$REPORT_PATH" || ! -f "$REPORT_PATH" ]]; then
             echo "Capture runner did not produce the expected report file." >&2
             exit 1
           fi
+          if [[ -z "$SCREENSHOT_PATH" || ! -f "$SCREENSHOT_PATH" ]]; then
+            echo "Capture runner did not produce its screenshot evidence." >&2
+            exit 1
+          fi
           node tools/spacetool/report-tool.cjs validate "$REPORT_PATH"
           echo "SPACETOOL_CAPTURE_PATH=$REPORT_PATH" >> "$GITHUB_ENV"
+          echo "SPACETOOL_SCREENSHOT_PATH=$SCREENSHOT_PATH" >> "$GITHUB_ENV"
       - name: Commit immutable live capture
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$SPACETOOL_CAPTURE_PATH"
+          git add "$SPACETOOL_CAPTURE_PATH" "$SPACETOOL_SCREENSHOT_PATH"
           git commit -m "Archive live SpaceTool capture $SPACETOOL_CAPTURE_PATH"
           git push origin HEAD:main
       - name: Upload capture artifact
@@ -68,6 +74,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: spacetool-live-capture-${{ github.run_id }}
-          path: docs/reports/spatial/haven-spatial-*.json
+          path: docs/reports/spatial/
           if-no-files-found: ignore
           retention-days: 30
