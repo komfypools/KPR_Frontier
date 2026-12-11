@@ -31,6 +31,57 @@ function reportFilename(date = new Date()) {
   const stamp = date.toISOString().replace(/[:.]/g, "-");
   return "haven-spatial-" + stamp + ".json";
 }
+
+async function acceptCyTubeScriptPermission(page) {
+  // The user explicitly authorized accepting this exact CyTube third-party-script
+  // prompt and enabling its per-channel remembered-choice checkbox.
+  await page.waitForFunction(() => {
+    const text = document.body && document.body.innerText || "";
+    const api = window.KeplerReach && window.KeplerReach.spatialInspection;
+    return /This channel has special features that require your permission to run/i.test(text)
+      || !!(api && typeof api.inspect === "function");
+  }, undefined, { timeout: 12000 }).catch(() => {});
+  const result = await page.evaluate(() => {
+    const text = document.body && document.body.innerText || "";
+    const prompt = /This channel has special features that require your permission to run/i.test(text)
+      && /third-party website/i.test(text);
+    if (!prompt) return { promptDetected: false, remembered: false, clickedAllow: false };
+
+    const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+    const labels = Array.from(document.querySelectorAll("label")).filter(visible);
+    const rememberLabel = labels.find(el => /Remember my choice for this channel/i.test(el.innerText || el.textContent || ""));
+    let checkbox = rememberLabel && (rememberLabel.querySelector('input[type="checkbox"]')
+      || (rememberLabel.htmlFor && document.getElementById(rememberLabel.htmlFor)));
+    if (!checkbox) {
+      const containers = Array.from(document.querySelectorAll('[role="dialog"], .modal, .modal-dialog, .modal-content')).filter(visible);
+      for (const container of containers) {
+        const matching = Array.from(container.querySelectorAll('input[type="checkbox"]')).find(input => {
+          const label = input.id && document.querySelector('label[for="' + CSS.escape(input.id) + '"]');
+          return /Remember my choice for this channel/i.test((label && label.innerText) || input.parentElement?.innerText || "");
+        });
+        if (matching) { checkbox = matching; break; }
+      }
+    }
+    if (!checkbox) return { promptDetected: true, remembered: false, clickedAllow: false, error: "Remember-choice checkbox not found." };
+    if (!checkbox.checked) {
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event("input", { bubbles: true }));
+      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    const controls = Array.from(document.querySelectorAll('button, input[type="button"], input[type="submit"], a, [role="button"]')).filter(visible);
+    const allow = controls.find(el => /^Allow$/i.test((el.innerText || el.value || el.getAttribute("aria-label") || "").trim()));
+    if (!allow) return { promptDetected: true, remembered: !!checkbox.checked, clickedAllow: false, error: "Allow control not found." };
+    allow.click();
+    return { promptDetected: true, remembered: !!checkbox.checked, clickedAllow: true };
+  });
+  if (result.error) throw new Error("CyTube script permission prompt detected, but could not safely complete it: " + result.error);
+  if (result.promptDetected && (!result.remembered || !result.clickedAllow)) {
+    throw new Error("CyTube script permission prompt was not fully accepted.");
+  }
+  if (result.clickedAllow) await page.waitForTimeout(1500);
+  return result;
+}
+
 function attachCaptureMetadata(report, targetUrl, capturedAt) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("SpaceTool returned no JSON report object.");
   return {
@@ -74,6 +125,7 @@ async function capture(options = {}) {
     page.on("pageerror", error => pageErrors.push(String(error && error.message || error).slice(0, 300)));
     const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: timeoutMs });
     if (response && response.status() >= 400) throw new Error("CyTube page returned HTTP " + response.status() + ".");
+    const permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => {
       const api = window.KeplerReach && window.KeplerReach.spatialInspection;
       return !!(api && typeof api.inspect === "function");
@@ -105,6 +157,7 @@ async function capture(options = {}) {
       inspected: report.counts.inspected,
       findings: report.findings.length,
       coverage: report.coverage,
+      permission,
       pageErrors: pageErrors.slice(0, 10)
     };
   } finally {
@@ -123,4 +176,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { allowedHosts, validateTargetUrl, reportFilename, attachCaptureMetadata, capture };
+module.exports = { allowedHosts, validateTargetUrl, reportFilename, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
