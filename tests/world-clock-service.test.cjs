@@ -34,7 +34,7 @@ function sample(overrides = {}) {
 }
 
 test("agent state exposes the clock snapshot and labels legacy time as uptime", () => {
-  assert.ok(source.includes("worldClock: WorldClockService.snapshot(runtimeNowMs)"));
+  assert.ok(source.includes("worldClock: worldClockSnapshot, worldCalendar"));
   assert.ok(source.includes("timeS: runtimeUptimeS, runtimeUptimeS"));
 });
 
