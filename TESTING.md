@@ -12,7 +12,7 @@ The Node.js built-in test runner and JavaScript parser currently check:
 - World-clock authority identity, sequence validation, monotonic extrapolation, stale samples, regression rejection and reset.
 - Agent-state clock and calendar diagnostics.
 - Fixed-step scheduler step emission, bounded catch-up, backlog, dropped-time reporting and reset.
-- Haven's six-hour day, 360-day year, axial tilt, equinoxes, solstices, solar declination, daylight length, polar day/night and solar altitude.
+- Haven's 24-hour military clock, six-real-hour axial rotation, 360-day year, axial tilt, equinoxes, solstices, solar declination, daylight length, polar day/night and solar altitude.
 - Fixed UTC-backed epoch, 4:1 time rate, Haven calendar rollover and seasons.
 - HTTPS authority-client payload validation, UTC-to-world-time conversion and synchronization diagnostics.
 - Daily schedule interval evaluation, overnight shifts, priority conflicts, calendar/season filters and next-transition calculations.
@@ -59,3 +59,8 @@ The release now publishes `KeplerReach.geography` and `KeplerReach.navigation`, 
 The geographic convention is body-local and matches the existing terrain/landing-site generator: +Y is north, +X is the 0° longitude meridian, and +Z is east; longitude is east-positive. Surface distances use a great-circle calculation against the supplied body radius.
 
 The navigation API currently exposes curated scene destinations and direct world-space distance/bearing observations. Terrain-following routes, obstacle clearance, waypoint persistence, route ETA and multi-client browser acceptance remain unfinished. The HUD is not evidence of a deployed shared time authority: the Worker still must be deployed and its HTTPS URL configured.
+
+
+## v0.6.161 Haven clock correction
+
+Haven completes one full axial rotation every **six real Earth hours**. The local civil-style Haven clock divides that rotation into **24 equal hours**, displayed in military time from 00:00 through 23:59. Therefore each Haven hour lasts 15 real minutes; 12:00 is the clock midpoint and 17:00 is a valid evening NPC shift time. The world-time rate remains 4 Haven clock-seconds per real second, while the astronomy model's day is 86,400 world seconds. One Haven year remains 360 Haven rotations (90 real Earth days). This correction supersedes the mistaken 90-minute rotation recorded in v0.6.160.
