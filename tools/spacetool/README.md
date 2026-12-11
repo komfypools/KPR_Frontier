@@ -40,7 +40,7 @@ Schema: [kepler-spatial-accepted-conditions-v1.schema.json](../../docs/schemas/k
 
 An accepted condition must identify a finding by `findingKey` or by `code` plus `evidenceId` (optionally narrowed by `feature`). It requires:
 
-- a non-empty rationale and accountable owner;
+- a non-empty rationale, evidence reference and accountable owner;
 - an acceptance timestamp;
 - a review timestamp;
 - an expiry timestamp, not earlier than the review timestamp.
