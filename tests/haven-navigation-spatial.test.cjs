@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.172.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.173.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadNavigationSpatialModel() {
@@ -212,4 +212,39 @@ test("Haven storefronts and Whizz dance house publish logical building feature i
   assert.match(source,/features:\{walls:false,roof:true,floor:false,doors:false,windows:false,interior:false\}/);
   assert.match(source,/haven:building:whizz-dance-house/);
   assert.match(source,/features:\{walls:true,roof:true,floor:true,doors:false,windows:false,interior:true,openFront:true\}/);
+});
+
+test("live spatial inspector builds ancestry and logical-root metadata without ReferenceError",()=>{
+  const start=source.indexOf("function inspectHavenSpatialScene(options={})");
+  const end=source.indexOf("function createWorldInfoPanel()",start);
+  assert.ok(start>=0&&end>start,"inspector function boundaries exist");
+  const fnSource=source.slice(start,end).trim();
+  const entries=[];
+  const makeVector=(a)=>({x:a[0],y:a[1],z:a[2],toArray(){return [this.x,this.y,this.z]}});
+  const root={uuid:"root-uuid",name:"SANCHO'S ARMORY",isObject3D:true,userData:{krSolidRoot:true},position:{x:0,y:0,z:0},bounds:{min:[0,0,0],max:[9,5,6]},updateWorldMatrix(){},getWorldPosition(){return makeVector([0,0,0])},parent:null};
+  const collider={uuid:"wall-uuid",name:"armory-wall",isObject3D:true,userData:{},bounds:{min:[0,0,0],max:[1,3,6]},updateWorldMatrix(){},getWorldPosition(){return makeVector([0,0,0])},parent:root};
+  const entity={id:"haven:building:sanchos-armory",name:"SANCHO'S ARMORY",kind:"building",tags:["settlement","building","shop"],metadata:{collisionRequired:true,features:{walls:false,roof:true,floor:false,doors:false,windows:false,interior:false}},lifecycle:"active",object:root};
+  const context={
+    worldEntities:new Map([[entity.id,entity]]),
+    worldObjectIds:new Map([[root,entity.id]]),
+    solidColliders:[collider],
+    walkableSurfaces:[],
+    HavenNavigationSpatialModel:{analyzeSpatialInventory(items){entries.push(...items);return {status:"REVIEW_REQUIRED",checks:[],findings:[],counts:{buildings:1},coverage:{complete:false}}}},
+    THREE:{
+      Vector3:class{constructor(){this.x=0;this.y=0;this.z=0}toArray(){return [this.x,this.y,this.z]}},
+      Box3:class{setFromObject(o){this.min=makeVector(o.bounds.min);this.max=makeVector(o.bounds.max);return this}isEmpty(){return false}getSize(){return makeVector([this.max.x-this.min.x,this.max.y-this.min.y,this.max.z-this.min.z])}}
+    },
+    Date
+  };
+  const inspect=vm.runInNewContext("("+fnSource+")",context);
+  const report=inspect();
+  assert.equal(report.schema,"kepler-spatial-inspection/2");
+  assert.equal(entries.length,2);
+  const rootEntry=entries.find(x=>x.id===entity.id);
+  const childEntry=entries.find(x=>x.id==="wall-uuid");
+  assert.equal(rootEntry.logicalRootId,entity.id);
+  assert.equal(childEntry.logicalRootId,entity.id);
+  assert.equal(childEntry.metadata.features.doors,false);
+  assert.equal(rootEntry.collisionRegistered,true);
+  assert.deepEqual(Array.from(childEntry.ancestorIds),[entity.id]);
 });
