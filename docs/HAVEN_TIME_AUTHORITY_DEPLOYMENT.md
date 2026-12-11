@@ -14,9 +14,9 @@ Both endpoints are requested over HTTPS. The client sends `Accept: application/j
 ## Polling and clock behavior
 
 - The first synchronization attempt happens automatically when the game script initializes.
-- Default polling interval is five minutes.
+- Default polling interval is 15 minutes.
 - The client extrapolates between network samples with the browser monotonic clock, not repeated wall-clock reads.
-- Samples older than ten minutes become STALE.
+- Samples older than 30 minutes become STALE.
 - The same internal authority identity is used across providers so a provider failover does not create an artificial authority-change event.
 - A local monotonically increasing sequence is assigned to accepted provider samples.
 - Round-trip time is measured with `performance.now()`; half the round-trip is reported as a rough uncertainty estimate.
@@ -50,7 +50,7 @@ window.KeplerReach.physics.time.authorityClient.stop();
 
 ## Provider limits and operational caveats
 
-- UTCtime.app documents keyless browser CORS access, a 10-requests-per-second per-IP limit, and a 5,000-requests-per-IP-per-UTC-day limit. Five-minute polling is approximately 288 requests per day per active browser tab.
+- UTCtime.app documents keyless browser CORS access, a 10-requests-per-second per-IP limit, and a 5,000-requests-per-IP-per-UTC-day limit. 15-minute polling is approximately 96 requests per day per active browser tab.
 - Timezone.io documents a 60-requests-per-minute per-IP keyless limit and explicitly provides the service without an uptime guarantee. It is only contacted when the primary provider fails.
 - These limits and service terms can change. The game uses low-frequency polling and has a provider list that can be replaced in a future release.
 - A public API can fail, be blocked by a content filter, or return an inaccurate timestamp. The client reports failure and does not fabricate a successful sync.
