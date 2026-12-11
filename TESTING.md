@@ -25,7 +25,7 @@ Run locally with Node.js 22 or a compatible modern Node.js release:
 npm test
 ```
 
-The v0.6.160 verification run is tracked by the GitHub Actions workflow; consult the latest run before treating this release as verified.
+The v0.6.160 static suite completed with **73 tests passed and 0 failed**: [GitHub Actions run 48717005393](https://github.com/komfypools/KPR_Frontier/actions/runs/48717005393).
 
 ## What this does not prove
 
