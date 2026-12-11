@@ -9,6 +9,7 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.160: Adds a documented Haven body-local geographic coordinate model, live player coordinates and destination navigation observations.
   // - v0.6.159: Adds pure Haven daily schedule evaluation with overnight intervals, seasonal filters and deterministic priority.
   // - v0.6.158: Adds HTTPS UTC authority polling, bounded resynchronization and monotonic world-time correction.
   // - v0.6.157: Establishes the fixed Haven epoch, 4:1 time rate and deterministic calendar fields from world seconds.
