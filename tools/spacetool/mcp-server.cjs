@@ -37,17 +37,37 @@ function listReports() {
     .map(entry => ({ path: "docs/reports/spatial/" + entry.name, bytes: fs.statSync(path.join(REPORT_DIR, entry.name)).size }))
     .sort((a,b) => a.path.localeCompare(b.path));
 }
+function latestReports(limit = 1) {
+  return listReports().slice(-Math.max(1, Math.min(Number(limit) || 1, 2))).reverse();
+}
 function textResult(value, isError = false) {
   return { content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }], isError };
 }
 const TOOLS = [
   { name: "spacetool_list_reports", description: "List archived SpaceTool JSON reports committed under docs/reports/spatial/.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "spacetool_get_latest_report", description: "Retrieve and validate the newest archived live SpaceTool report without needing to know its filename.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "spacetool_compare_latest_reports", description: "Compare the two newest archived SpaceTool reports by stable finding identity.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "spacetool_get_report", description: "Read one archived SpaceTool report. The path must be inside docs/reports/spatial/.", inputSchema: { type: "object", properties: { report_path: { type: "string" } }, required: ["report_path"], additionalProperties: false } },
   { name: "spacetool_validate_report", description: "Validate an archived report against the SpaceTool report contract and coverage safeguards.", inputSchema: { type: "object", properties: { report_path: { type: "string" } }, required: ["report_path"], additionalProperties: false } },
   { name: "spacetool_compare_reports", description: "Compare two archived reports by stable finding identity; returns added, resolved and persisting findings.", inputSchema: { type: "object", properties: { previous_report: { type: "string" }, current_report: { type: "string" } }, required: ["previous_report", "current_report"], additionalProperties: false } }
 ];
 function callTool(name, args) {
   if (name === "spacetool_list_reports") return textResult(listReports());
+  if (name === "spacetool_get_latest_report") {
+    const latest = latestReports(1)[0];
+    if (!latest) return textResult({ error: "No archived SpaceTool reports are available yet." }, true);
+    const report = readReport(latest.path);
+    const errors = validate(report);
+    return textResult({ path: latest.path, report, validation: { valid: errors.length === 0, errors } }, errors.length > 0);
+  }
+  if (name === "spacetool_compare_latest_reports") {
+    const latest = latestReports(2);
+    if (latest.length < 2) return textResult({ error: "At least two archived SpaceTool reports are required for a comparison.", available: latest.length }, true);
+    const current = readReport(latest[0].path), previous = readReport(latest[1].path);
+    const errors = [...validate(previous).map(x => "previous: " + x), ...validate(current).map(x => "current: " + x)];
+    if (errors.length) return textResult({ valid: false, errors, previous: latest[1].path, current: latest[0].path }, true);
+    return textResult({ previous: latest[1].path, current: latest[0].path, comparison: compare(previous, current) });
+  }
   if (name === "spacetool_get_report") {
     const report = readReport(args.report_path);
     const errors = validate(report);
