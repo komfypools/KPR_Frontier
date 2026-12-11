@@ -23,6 +23,7 @@
           "id",
           "code",
           "rationale",
+          "evidence",
           "acceptedAt",
           "reviewAt",
           "expiresAt",
