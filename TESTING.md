@@ -35,9 +35,9 @@ No large ship is required for automated verification. Integration tests should u
 
 ## Verification roadmap
 
-1. **Static and pure-function verification (implemented):** release integrity, syntax, world-time math, world-clock sample service, agent-state clock diagnostics and fixed-step scheduler factory.
+1. **Static and pure-function verification (implemented):** release integrity, syntax, world-time math, world-clock sample service, agent-state clock diagnostics, fixed-step scheduler factory and timestamp-derived Haven astronomy/seasonal calculations.
 2. **Service integration tests:** world registry, coordinate transforms, terrain support, walkable surfaces, train movement, bridge interlocks, docking clearances and schedule boundaries.
-3. **Clock/astronomy integration:** connect a trusted time authority, replace incremental astronomy with timestamp-derived transforms, and test offline catch-up.
+3. **Clock/astronomy integration:** connect a trusted time authority, remove the unsynchronized local astronomy fallback after provider validation, and test offline catch-up.
 4. **Browser smoke tests:** start the actual client in a controlled browser host and verify initialization, scene creation and clean teardown.
 5. **Visual/gameplay acceptance:** capture repeatable camera viewpoints and inspect town layout, building entrances/interiors, dock landing surfaces, railway clearance, navigation, day/night and seasonal lighting.
 
