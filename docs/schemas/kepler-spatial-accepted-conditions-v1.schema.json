@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/komfypools/KPR_Frontier/main/docs/schemas/kepler-spatial-accepted-conditions-v1.schema.json",
+  "title": "KEPLER REACH SpaceTool Accepted Conditions",
+  "description": "Time-bounded, evidence-backed exceptions. These annotate findings and never suppress or resolve them.",
+  "type": "object",
+  "required": [
+    "schema",
+    "conditions"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kepler-spatial-accepted-conditions/1"
+    },
+    "description": {
+      "type": "string"
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "rationale",
+          "acceptedAt",
+          "reviewAt",
+          "expiresAt",
+          "owner"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findingKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidenceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "feature": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "findingKey"
+            ]
+          },
+          {
+            "required": [
+              "evidenceId"
+            ]
+          }
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
