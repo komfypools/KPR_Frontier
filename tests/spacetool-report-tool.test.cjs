@@ -44,6 +44,9 @@ test("anonymous findings use semantic/message fallback rather than one shared em
   const a = finding("warning", "UNREGISTERED", null, "first anonymous issue");
   const b = finding("warning", "UNREGISTERED", null, "second anonymous issue");
   assert.notEqual(stableFindingKey(a), stableFindingKey(b));
+  const namedA = finding("warning", "UNREGISTERED", null, "wording one", { name: "bridge deck" });
+  const namedB = finding("warning", "UNREGISTERED", null, "wording two", { name: "bridge deck" });
+  assert.equal(stableFindingKey(namedA), stableFindingKey(namedB));
   const diff = compare(report([a]), report([b]));
   assert.equal(diff.summary.added, 1);
   assert.equal(diff.summary.resolved, 1);
