@@ -62,9 +62,15 @@ function validateAcceptedConditions(document) {
   });
   return errors;
 }
+function normalizeTransientIdentity(value) {
+  if (typeof value === "string") return value.replace(/collider:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "collider:<runtime>");
+  if (Array.isArray(value)) return value.map(normalizeTransientIdentity);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeTransientIdentity(item)]));
+  return value;
+}
 function evidenceIdentity(f) {
   const ev = f.evidence || {};
-  const ids = [ev.id, ev.a && ev.a.id, ev.b && ev.b.id].filter(Boolean).map(String).sort();
+  const ids = [ev.id, ev.a && ev.a.id, ev.b && ev.b.id].filter(Boolean).map(value => normalizeTransientIdentity(String(value))).sort();
   if (ids.length) return { ids, feature: ev.feature || null };
   const names = [ev.name, ev.a && ev.a.name, ev.b && ev.b.name].filter(Boolean).map(String).sort();
   const semantic = [ev.identity, ev.kind, ev.category].filter(Boolean).map(String);
@@ -76,7 +82,7 @@ function stableFindingKey(f) {
   return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 16);
 }
 function findingFingerprint(f) {
-  return JSON.stringify([f.severity || "", f.message || "", f.evidence || {}]);
+  return JSON.stringify(normalizeTransientIdentity([f.severity || "", f.message || "", f.evidence || {}]));
 }
 function groupFindings(findings) {
   const groups = new Map();
