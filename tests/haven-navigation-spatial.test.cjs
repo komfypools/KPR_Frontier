@@ -57,8 +57,8 @@ test("flat sampled terrain and verified collider checks produce CLEAR route", ()
   const model = loadNavigationSpatialModel();
   const route = model.planRoute({
     origin: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 },
-    destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0.02 },
-    radiusM: 330, sampleIntervalM: 0.01,
+    destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0.2 },
+    radiusM: 330, sampleIntervalM: 1,
     sampleTerrain: () => ({ ready: true, elevationM: 0, slopeDegrees: 0, land: true }),
     checkObstacle: () => ({ verified: true, blocked: false })
   });
