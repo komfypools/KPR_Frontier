@@ -15,6 +15,7 @@ The Node.js built-in test runner and JavaScript parser currently check:
 - Haven's six-hour day, 360-day year, axial tilt, equinoxes, solstices, solar declination, daylight length, polar day/night and solar altitude.
 - Fixed UTC-backed epoch, 4:1 time rate, Haven calendar rollover and seasons.
 - HTTPS authority-client payload validation, UTC-to-world-time conversion and synchronization diagnostics.
+- Daily schedule interval evaluation, overnight shifts, priority conflicts, calendar/season filters and next-transition calculations.
 - Standalone time-authority Worker response, CORS, no-store behavior and method/path validation.
 
 Run locally with Node.js 22 or a compatible modern Node.js release:
