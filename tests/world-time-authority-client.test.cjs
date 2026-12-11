@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.161.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.162.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadAuthorityClient() {
@@ -14,7 +14,7 @@ function loadAuthorityClient() {
   const clockStart = source.indexOf("// WORLD CLOCK SERVICE", mathStart);
   const astronomyStart = source.indexOf("// HAVEN ASTRONOMY MODEL", clockStart);
   const epochStart = source.indexOf("// HAVEN WORLD-TIME EPOCH AND CALENDAR", astronomyStart);
-  const clientStart = source.indexOf("// HTTPS WORLD-TIME AUTHORITY CLIENT", epochStart);
+  const clientStart = source.indexOf("// PUBLIC HTTPS WORLD-TIME CLIENT", epochStart);
   const calendarStart = source.indexOf("const HavenCalendarModel", clientStart);
   assert.ok(mathStart >= 0 && clockStart > mathStart && epochStart > astronomyStart && clientStart > epochStart && calendarStart > clientStart);
   const sandbox = { performance: { now: () => 0 }, setTimeout, clearTimeout };
@@ -25,42 +25,74 @@ function loadAuthorityClient() {
     source.slice(clientStart, calendarStart) +
     "\nthis.HavenTimeAuthorityClient = HavenTimeAuthorityClient; this.WorldClockService = WorldClockService; this.HavenWorldTimeConfig = HavenWorldTimeConfig;",
     sandbox,
-    { filename: "HavenTimeAuthorityClient.extract.js" }
+    { filename: "HavenPublicTimeClient.extract.js" }
   );
   return sandbox;
 }
 
-function authorityResponse(unixTimeMs, overrides = {}) {
-  return {
-    schema: "kepler-haven-time-authority/1",
-    authorityId: "haven-time-authority",
-    sequence: unixTimeMs,
-    unixTimeMs,
-    ...overrides
-  };
-}
-
-test("authority client converts trusted UTC milliseconds into the permanent Haven timeline", async () => {
+test("primary public HTTPS provider converts Unix milliseconds into Haven world time", async () => {
   const sandbox = loadAuthorityClient();
   const epoch = sandbox.HavenWorldTimeConfig.realEpochUnixMs;
   let monotonic = 100;
   const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
-    endpoint: "https://authority.example/time",
+    providers: [{ id: "primary-test", endpoint: "https://time.example/now" }],
     fetchImpl: async (url, options) => {
-      assert.equal(url, "https://authority.example/time");
+      assert.equal(url, "https://time.example/now");
       assert.equal(options.cache, "no-store");
-      return { ok: true, status: 200, json: async () => authorityResponse(epoch + 90_000) };
+      return { ok: true, json: async () => ({ unix_ms: epoch + 90000 }) };
     },
     monotonicNow: () => { const value = monotonic; monotonic += 20; return value; }
   });
   assert.equal(result.ok, true);
   assert.equal(result.worldSeconds, 360);
+  assert.equal(result.source, "primary-test");
   assert.equal(result.roundTripMs, 20);
   assert.equal(sandbox.WorldClockService.snapshot(110).status, "SYNCED");
   assert.equal(sandbox.WorldClockService.now(110), 360);
 });
 
-test("authority client refuses insecure HTTP endpoints", async () => {
+test("secondary provider is used when the primary provider fails", async () => {
+  const sandbox = loadAuthorityClient();
+  const epoch = sandbox.HavenWorldTimeConfig.realEpochUnixMs;
+  const seen = [];
+  let monotonic = 0;
+  const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
+    providers: [
+      { id: "primary", endpoint: "https://primary.example/now" },
+      { id: "fallback", endpoint: "https://fallback.example/utc" }
+    ],
+    fetchImpl: async url => {
+      seen.push(url);
+      if (url.includes("primary")) return { ok: false, status: 503 };
+      return { ok: true, json: async () => ({ unixtime: (epoch + 30000) / 1000 }) };
+    },
+    monotonicNow: () => { monotonic += 10; return monotonic; }
+  });
+  assert.deepEqual(seen, ["https://primary.example/now", "https://fallback.example/utc"]);
+  assert.equal(result.ok, true);
+  assert.equal(result.source, "fallback");
+  assert.equal(result.fallbackUsed, true);
+  assert.equal(result.worldSeconds, 120);
+});
+
+test("client accepts the legacy project authority payload when explicitly configured", async () => {
+  const sandbox = loadAuthorityClient();
+  const epoch = sandbox.HavenWorldTimeConfig.realEpochUnixMs;
+  const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
+    endpoint: "https://legacy.example/time",
+    fetchImpl: async () => ({ ok: true, json: async () => ({
+      schema: "kepler-haven-time-authority/1",
+      authorityId: "legacy",
+      sequence: 1,
+      unixTimeMs: epoch + 15000
+    }) }),
+    monotonicNow: (() => { let n = 0; return () => n += 5; })()
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.worldSeconds, 60);
+});
+
+test("client refuses insecure HTTP endpoints", async () => {
   const sandbox = loadAuthorityClient();
   const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
     endpoint: "http://authority.example/time",
@@ -68,36 +100,49 @@ test("authority client refuses insecure HTTP endpoints", async () => {
     monotonicNow: () => 100
   });
   assert.equal(result.ok, false);
-  assert.equal(result.error, "HTTPS_AUTHORITY_ENDPOINT_REQUIRED");
+  assert.match(result.providers[0].error, /HTTPS_ENDPOINT_REQUIRED/);
 });
 
-test("authority client rejects non-success HTTP responses", async () => {
+test("client rejects malformed timestamp payloads and reports provider failures", async () => {
   const sandbox = loadAuthorityClient();
   const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
-    endpoint: "https://authority.example/time",
-    fetchImpl: async () => ({ ok: false, status: 503 }),
-    monotonicNow: () => 100
+    providers: [{ id: "bad", endpoint: "https://bad.example/now" }],
+    fetchImpl: async () => ({ ok: true, json: async () => ({ nonsense: true }) }),
+    monotonicNow: (() => { let n = 0; return () => n += 1; })()
   });
   assert.equal(result.ok, false);
-  assert.match(result.detail, /TIME_AUTHORITY_HTTP_503/);
+  assert.equal(result.error, "ALL_PUBLIC_TIME_PROVIDERS_FAILED");
+  assert.match(result.providers[0].error, /INVALID_UNIX_TIME_PAYLOAD/);
+  assert.equal(sandbox.WorldClockService.snapshot(10).status, "UNSYNCED");
 });
 
-test("authority client rejects invalid authority payloads without synchronizing", async () => {
+test("default providers are public HTTPS APIs and status exposes synchronization diagnostics", () => {
   const sandbox = loadAuthorityClient();
-  const result = await sandbox.HavenTimeAuthorityClient.syncOnce({
-    endpoint: "https://authority.example/time",
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schema: "wrong" }) }),
-    monotonicNow: (() => { let n = 100; return () => n += 10; })()
+  const client = sandbox.HavenTimeAuthorityClient;
+  assert.equal(client.providers.length, 2);
+  assert.ok(client.providers.every(provider => provider.endpoint.startsWith("https://")));
+  assert.match(client.providers[0].endpoint, /utctime\.app\/api\/now/);
+  assert.match(client.providers[1].endpoint, /worldtime\.timezone\.io/);
+  assert.ok(source.includes("HavenTimeAuthorityClient.start()"));
+  assert.ok(!source.includes("window.KEPLER_WORLD_TIME_AUTHORITY_URL"));
+  assert.equal(client.status().clock.status, "UNSYNCED");
+});
+
+test("authority sequence remains monotonic when a provider changes", async () => {
+  const sandbox = loadAuthorityClient();
+  const epoch = sandbox.HavenWorldTimeConfig.realEpochUnixMs;
+  let monotonic = 0;
+  const client = sandbox.HavenTimeAuthorityClient;
+  const first = await client.syncOnce({
+    providers: [{ id: "a", endpoint: "https://a.example/now" }],
+    fetchImpl: async () => ({ ok: true, json: async () => ({ unix_ms: epoch + 10000 }) }),
+    monotonicNow: () => monotonic += 10
   });
-  assert.equal(result.ok, false);
-  assert.match(result.detail, /INVALID_TIME_AUTHORITY_SCHEMA/);
-  assert.equal(sandbox.WorldClockService.snapshot(120).status, "UNSYNCED");
-});
-
-test("authority client exposes endpoint, sample and synchronization diagnostics", () => {
-  const sandbox = loadAuthorityClient();
-  assert.ok(source.includes("authorityClient:HavenTimeAuthorityClient"));
-  assert.ok(source.includes("window.KEPLER_WORLD_TIME_AUTHORITY_URL"));
-  assert.ok(source.includes("MAX_SAMPLE_AGE_MS = 600000"));
-  assert.equal(sandbox.HavenTimeAuthorityClient.status().clock.status, "UNSYNCED");
+  const second = await client.syncOnce({
+    providers: [{ id: "b", endpoint: "https://b.example/now" }],
+    fetchImpl: async () => ({ ok: true, json: async () => ({ unix_ms: epoch + 20000 }) }),
+    monotonicNow: () => monotonic += 10
+  });
+  assert.equal(first.authorityId, second.authorityId);
+  assert.ok(second.sequence > first.sequence);
 });
