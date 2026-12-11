@@ -23,7 +23,6 @@ test("current release filename, header and runtime metadata agree", () => {
   assert.match(source, new RegExp(`KEPLER REACH ${escapedVersion}`),
     "release header must declare the filename version");
   assert.ok(source.includes('version: "' + expectedVersion + '"'), "runtime CONFIG.version must match the release filename");
-    "runtime CONFIG.version must match the release filename");
 });
 
 test("current release parses as JavaScript without executing browser code", () => {
