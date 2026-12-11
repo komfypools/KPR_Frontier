@@ -515,3 +515,21 @@ The world calendar now has a fixed epoch and a pure calendar conversion API.
 **The epoch is now a code-level project default and can be revised before a public world launch if the intended start date should differ.** Its UTC representation is fixed; California time is only the reference used to choose the epoch. Daylight-saving changes do not shift the world clock.
 
 **Still outstanding:** the game does not yet obtain authoritative Unix timestamps from a shared server. The conversion and calendar are deterministic, but a provider must supply the same trusted UTC timestamp to all clients. Do not replace this with each player's `Date.now()`. Offline progression is represented by the timestamp math, but NPC, business, ecology and economy catch-up are not yet connected.
+
+## 12. v0.6.158 — replaceable UTC authority connection
+
+The clock can now obtain samples from a configurable HTTPS endpoint through `HavenTimeAuthorityClient`, exposed as `KeplerReach.time.authorityClient`.
+
+- The client validates the endpoint scheme, response schema, authority ID, sequence and UTC Unix-millisecond timestamp.
+- It converts the server UTC timestamp through the fixed Haven epoch and 4:1 rate, then submits a sample to `WorldClockService`.
+- It measures request round-trip time using `performance.now()`, uses the midpoint as the monotonic sample reference, and reports half the round-trip as uncertainty.
+- Default polling is every five minutes; samples remain fresh for ten minutes. It extrapolates between samples with the monotonic clock.
+- Small sample jitter is clamped to prevent world-time rollback; large regressions, duplicate sequences and backwards monotonic receive times are rejected.
+- A host page may set `window.KEPLER_WORLD_TIME_AUTHORITY_URL` before loading the game script for automatic connection, or call `KeplerReach.time.authorityClient.start({endpoint})` after load.
+- No third-party endpoint is silently selected.
+
+A separate Cloudflare Worker implementation is now in `services/haven-time-authority/worker.mjs`, with deployment configuration in the same directory and instructions in `docs/HAVEN_TIME_AUTHORITY_DEPLOYMENT.md`. It serves a public read-only UTC timestamp with CORS and no-store headers. It does not persist game state or player data.
+
+**Not deployed:** no Cloudflare account or deployment credentials were available in this repository session. The worker is source-controlled and contract-tested, but the user must deploy it and configure its URL before clients share the same clock. Until then, clients remain on the documented unsynchronized legacy fallback.
+
+The game clock now has a complete code path from an HTTPS server timestamp to a permanent Haven calendar and timestamp-derived celestial transforms. The wider world is still not authoritative: NPCs, jobs, businesses, ecology, inventory, trains, ships, ownership and transactions still require shared-state persistence and offline catch-up integration.
