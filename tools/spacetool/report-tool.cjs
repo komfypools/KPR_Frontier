@@ -104,7 +104,8 @@ function acceptedMatch(f, key, conditions, now) {
   const ev = f.evidence || {};
   for (const condition of conditions || []) {
     const matchesKey = condition.findingKey && condition.findingKey === key;
-    const matchesSelector = condition.code === f.code &&
+    const hasSelector = Boolean(condition.evidenceId || condition.feature);
+    const matchesSelector = hasSelector && condition.code === f.code &&
       (!condition.evidenceId || condition.evidenceId === ev.id) &&
       (!condition.feature || condition.feature === ev.feature);
     if (!matchesKey && !matchesSelector) continue;
