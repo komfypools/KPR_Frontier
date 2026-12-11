@@ -77,7 +77,7 @@ async function capture(options = {}) {
     await page.waitForFunction(() => {
       const api = window.KeplerReach && window.KeplerReach.spatialInspection;
       return !!(api && typeof api.inspect === "function");
-    }, { timeout: timeoutMs });
+    }, undefined, { timeout: timeoutMs });
 
     const capturedAt = new Date().toISOString();
     const raw = await page.evaluate(() => {
