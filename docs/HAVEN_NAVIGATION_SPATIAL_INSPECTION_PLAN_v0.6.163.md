@@ -215,4 +215,4 @@ This is an initial functional implementation, not completion of the full milesto
 
 ### Automated verification result
 
-<code>PASS</code> GitHub Actions run [48726904212](https://github.com/komfypools/KPR_Frontier/actions/runs/48726904212), commit `4255ac96cc5358ea2169abef35338331450f2cf2`: **85 tests passed, 0 failed**. This covers syntax/release integrity and deterministic model tests. It does not constitute browser/gameplay acceptance or prove complete scene registration.
+<code>PASS</code> GitHub Actions run [48727382475](https://github.com/komfypools/KPR_Frontier/actions/runs/48727382475), commit `546721bac98dd90b3891b04b8056eb56b29e8ba6`: **85 tests passed, 0 failed**. This covers syntax/release integrity and deterministic model tests. It does not constitute browser/gameplay acceptance or prove complete scene registration.
