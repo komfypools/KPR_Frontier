@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.168.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.169.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadNavigationSpatialModel() {
@@ -127,7 +127,7 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /waypoints:\s*\{/);
   assert.match(source, /planMultiLeg\(ids,options=\{\}\)/);
   assert.match(source, /function inspectHavenSpatialScene/);
-  assert.match(source, /coverageComplete:false/);
+  assert.match(source, /coverage:{complete:false/);
   assert.match(source, /registered solid colliders only/);
   assert.match(source, /SURFACE ROUTE CHECK/);
   assert.match(source, /CHECK ROUTE/);
@@ -159,4 +159,36 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /RUN SPATIAL AUDIT/);
   assert.match(source, /COPY JSON/);
   assert.match(source, /COVERAGE IS NOT COMPLETE/);
+  assert.match(source, /analyzeSpatialInventory/);
+  assert.match(source, /kepler-spatial-audit\/2/);
+  assert.match(source, /MISSING_COLLIDER_REGISTRATION/);
+  assert.match(source, /BUILDING_FEATURES_UNVERIFIED/);
+});
+
+test("spatial inventory audit detects railway-spaceport and settlement-rail overlaps",()=>{
+  const model=loadNavigationSpatialModel();
+  const bounds=(x0,x1)=>({min:[x0,0,0],max:[x1,2,2]});
+  const report=model.analyzeSpatialInventory([
+    {id:"rail",name:"Equatorial railway",kind:"track",category:"railway",bounds:bounds(0,10)},
+    {id:"port",name:"L'Astrolabe spaceport",kind:"spaceport",category:"spaceport",bounds:bounds(8,14)},
+    {id:"shop",name:"Armory",kind:"building",category:"settlement",bounds:bounds(9,12),features:{walls:true,roof:true,floor:true,doors:false,windows:false,interior:false}}
+  ]);
+  assert.equal(report.schema,"kepler-spatial-audit/2");
+  assert.equal(report.status,"ISSUES_FOUND");
+  assert.ok(report.findings.some(x=>x.code==="RAILWAY_SPACEPORT_OVERLAP"));
+  assert.ok(report.findings.some(x=>x.code==="SETTLEMENT_RAILWAY_OVERLAP"));
+  assert.ok(report.findings.some(x=>x.code==="BUILDING_FEATURE_MISSING"&&x.evidence.feature==="doors"));
+});
+test("spatial audit treats absent building metadata and untested pairs as UNVERIFIED",()=>{
+  const model=loadNavigationSpatialModel();
+  const report=model.analyzeSpatialInventory([{id:"shop",name:"Shop",kind:"building",category:"settlement",bounds:{min:[0,0,0],max:[2,2,2]}}]);
+  assert.ok(report.findings.some(x=>x.code==="BUILDING_FEATURES_UNVERIFIED"));
+  assert.equal(report.checks.find(x=>x.name==="railway-spaceport").status,"UNVERIFIED");
+  assert.equal(report.coverage.complete,false);
+});
+test("spatial audit detects missing required collider and walkable registrations",()=>{
+  const model=loadNavigationSpatialModel();
+  const report=model.analyzeSpatialInventory([{id:"deck",name:"Port deck",kind:"platform",category:"spaceport",bounds:{min:[0,0,0],max:[2,1,2]},registration:{collisionRequired:true,walkableRequired:true},collisionRegistered:false,walkableRegistered:false}]);
+  assert.ok(report.findings.some(x=>x.code==="MISSING_COLLIDER_REGISTRATION"));
+  assert.ok(report.findings.some(x=>x.code==="MISSING_WALKABLE_REGISTRATION"));
 });
