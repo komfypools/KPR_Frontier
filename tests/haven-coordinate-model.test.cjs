@@ -6,12 +6,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.162.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.163.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadCoordinateModel() {
   const start = source.indexOf("// HAVEN GEOGRAPHIC COORDINATE MODEL");
-  const end = source.indexOf("// WORLD CLOCK SERVICE", start);
+  const end = source.indexOf("// HAVEN NAVIGATION + SPATIAL INSPECTION MODEL", start);
   assert.ok(start >= 0 && end > start, "geographic coordinate model must be present before the world clock");
   const sandbox = {};
   vm.runInNewContext(source.slice(start, end) + "\nthis.HavenCoordinateModel = HavenCoordinateModel;", sandbox, {
