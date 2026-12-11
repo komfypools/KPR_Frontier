@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.160.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.161.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadAstronomyModel() {
@@ -26,11 +26,11 @@ test("astronomy model is exposed separately from clock math and physics scheduli
   assert.ok(source.includes("simulation:{fixedStepScheduler:FixedStepScheduler}"));
 });
 
-test("default Haven calendar uses the six-hour day and 360-day year design", () => {
+test("default Haven calendar uses a 24-hour clock day, six-hour real rotation and 360-day year", () => {
   const model = loadAstronomyModel();
-  assert.equal(model.defaults.havenDaySeconds, 21_600);
+  assert.equal(model.defaults.havenDaySeconds, 86_400);
   assert.equal(model.defaults.havenYearDays, 360);
-  assert.equal(model.defaults.havenDaySeconds * model.defaults.havenYearDays, 7_776_000);
+  assert.equal(model.defaults.havenDaySeconds * model.defaults.havenYearDays, 31_104_000);
   assert.equal(model.defaults.axialTiltDegrees, 23.44);
 });
 
@@ -43,7 +43,7 @@ test("the same world timestamp always produces identical orbital and seasonal st
 
 test("seasonal solar declination reaches both solstices and both equinoxes", () => {
   const model = loadAstronomyModel();
-  const year = 21_600 * 360;
+  const year = 86_400 * 360;
   const spring = model.stateAt(0);
   const summer = model.stateAt(year / 4);
   const autumn = model.stateAt(year / 2);
@@ -61,7 +61,7 @@ test("seasonal solar declination reaches both solstices and both equinoxes", () 
 
 test("day, year, Luna and station phases wrap deterministically", () => {
   const model = loadAstronomyModel();
-  const state = model.stateAt(21_600 * 360);
+  const state = model.stateAt(86_400 * 360);
   assert.equal(state.dayPhase, 0);
   assert.equal(state.yearPhase, 0);
   assert.equal(state.lunaPhase, 0);
@@ -78,7 +78,7 @@ test("equinox daylight is twelve hours at the equator and high latitudes", () =>
 
 test("axial tilt changes daylight length in opposite hemispheres", () => {
   const model = loadAstronomyModel();
-  const summer = model.stateAt(21_600 * 360 / 4);
+  const summer = model.stateAt(86_400 * 360 / 4);
   const north = model.daylightHoursAtLatitude(65, summer.solarDeclinationRadians);
   const south = model.daylightHoursAtLatitude(-65, summer.solarDeclinationRadians);
   assert.ok(north > 12);
@@ -120,21 +120,21 @@ test("live celestial transforms use the synchronized world timestamp and freeze 
   assert.ok(source.includes('planetWorld.rotation.set(celestial.axialTiltRadians,celestial.spinRadians,0,"XYZ")'));
 });
 
-test("legacy unsynchronized fallback preserves the canonical 90-minute Haven rotation", () => {
-  assert.match(source, /const HAVEN_DAY_SECONDS=5400, HAVEN_YEAR_SECONDS=1944000, LUNA_ORBIT_SECONDS=162000, LAST_STOP_ORBIT_SECONDS=10800;/);
-  assert.match(source, /90 real minutes per Haven day/);
+test("legacy unsynchronized fallback preserves the canonical six-hour Haven rotation", () => {
+  assert.match(source, /const HAVEN_DAY_SECONDS=21600, HAVEN_YEAR_SECONDS=7776000, LUNA_ORBIT_SECONDS=648000, LAST_STOP_ORBIT_SECONDS=43200;/);
+  assert.match(source, /six-hour rotation/);
 });
 
-test("solar events are reported in Haven's six-hour local solar clock", () => {
+test("solar events are reported in Haven's 24-hour local solar clock", () => {
   const model = loadAstronomyModel();
   const primeMeridian = model.solarEventsAt(0, 0, 0);
   assert.equal(primeMeridian.type, "normal");
-  assert.ok(Math.abs(primeMeridian.daylightHavenHours - 3) < 1e-10);
-  assert.ok(Math.abs(primeMeridian.sunriseHavenHour - 1.5) < 1e-10);
-  assert.ok(Math.abs(primeMeridian.sunsetHavenHour - 4.5) < 1e-10);
+  assert.ok(Math.abs(primeMeridian.daylightHavenHours - 12) < 1e-10);
+  assert.ok(Math.abs(primeMeridian.sunriseHavenHour - 6) < 1e-10);
+  assert.ok(Math.abs(primeMeridian.sunsetHavenHour - 18) < 1e-10);
   const east = model.solarEventsAt(0, 90, 0);
-  assert.ok(Math.abs(east.sunriseHavenHour - 0) < 1e-10);
-  assert.ok(Math.abs(east.sunsetHavenHour - 3) < 1e-10);
+  assert.ok(Math.abs(east.sunriseHavenHour - 3) < 1e-10);
+  assert.ok(Math.abs(east.sunsetHavenHour - 15) < 1e-10);
 });
 
 test("solar events identify polar day and polar night without fabricated sunrise times", () => {
@@ -144,7 +144,7 @@ test("solar events identify polar day and polar night without fabricated sunrise
   const polarDay = model.solarEventsAt(90, 0, summer);
   const polarNight = model.solarEventsAt(-90, 0, summer);
   assert.equal(polarDay.type, "polar-day");
-  assert.equal(polarDay.daylightHavenHours, 6);
+  assert.equal(polarDay.daylightHavenHours, 24);
   assert.equal(polarDay.sunriseHavenHour, null);
   assert.equal(polarNight.type, "polar-night");
   assert.equal(polarNight.daylightHavenHours, 0);
