@@ -16,6 +16,7 @@ The Node.js built-in test runner and JavaScript parser currently check:
 - Fixed UTC-backed epoch, 4:1 time rate, Haven calendar rollover and seasons.
 - HTTPS authority-client payload validation, UTC-to-world-time conversion and synchronization diagnostics.
 - Daily schedule interval evaluation, overnight shifts, priority conflicts, calendar/season filters and next-transition calculations.
+- Haven geographic coordinate convention, latitude/longitude round trips, great-circle distance, initial bearing, destination-point calculations, and public geography/navigation API presence.
 - Standalone time-authority Worker response, CORS, no-store behavior and method/path validation.
 
 Run locally with Node.js 22 or a compatible modern Node.js release:
@@ -42,10 +43,22 @@ No large ship is required for automated verification. Integration tests should u
 1. **Static and deterministic tests (implemented):** release integrity, syntax, time math, world clock, calendar, astronomy, authority client, Worker contract and fixed-step scheduler factory.
 2. **Deploy and connect time authority:** deploy the Worker, configure the endpoint, verify live samples, clock monotonicity and agreement between separate browsers/devices.
 3. **Browser and visual astronomy acceptance:** start the actual client, verify timestamp-derived orbital transforms, player support-frame carry, axial tilt, sunlight, terminator, sunrise/sunset and seasonal lighting at repeatable viewpoints.
-4. **Fixed-step simulation integration:** introduce the scheduler subsystem-by-subsystem with movement/collision/train regression fixtures and measured frame-time budgets.
-5. **Persistent world progression:** connect NPC schedules, jobs, businesses, production, inventory, economy, ecology, railway and maritime systems to the permanent world calendar and bounded offline catch-up.
-6. **Spatial observation and visual regression:** camera checkpoint capture, coordinate metadata, persistent map markers, view restoration and repeatable image comparisons.
+4. **Complete player-facing navigation:** add waypoint selection, route planning, terrain/obstruction-aware path checks, and travel-time estimates. v0.6.160 currently reports live destinations with direct world-space distance/bearing only; it does not claim route planning.
+5. **Deploy and connect time authority:** deploy the Worker, configure the endpoint, verify live samples, clock monotonicity and agreement between separate browsers/devices.
+6. **Browser and visual astronomy acceptance:** start the actual client, verify timestamp-derived orbital transforms, player support-frame carry, axial tilt, sunlight, terminator, sunrise/sunset and seasonal lighting at repeatable viewpoints.
+7. **Fixed-step simulation integration:** introduce the scheduler subsystem-by-subsystem with movement/collision/train regression fixtures and measured frame-time budgets.
+8. **Persistent world progression:** connect NPC schedules, jobs, businesses, production, inventory, economy, ecology, railway and maritime systems to the permanent world calendar and bounded offline catch-up.
+9. **Spatial observation and visual regression:** camera checkpoint capture, coordinate metadata, persistent map markers, view restoration and repeatable image comparisons.
 
 Every report must label checks as `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`. Static checks must never be described as proof of live gameplay.
 
 The Worker tests use mocked requests and inspect response contracts. The client tests use mocked fetch responses and monotonic samples. They do not deploy the Worker, verify a live endpoint, or establish browser-to-browser synchronization.
+
+
+## v0.6.160 geography and HUD additions
+
+The release now publishes `KeplerReach.geography` and `KeplerReach.navigation`, adds geographic coordinates to agent state, and displays a compact in-game Haven World Data panel. The panel reports synchronized calendar/time and solar data only when a trusted world-clock sample is fresh; otherwise it explicitly displays the unsynchronized state. It also reports live player latitude/longitude, terrain-relative altitude, landform, heading and the nearest curated destination.
+
+The geographic convention is body-local and matches the existing terrain/landing-site generator: +Y is north, +X is the 0° longitude meridian, and +Z is east; longitude is east-positive. Surface distances use a great-circle calculation against the supplied body radius.
+
+The navigation API currently exposes curated scene destinations and direct world-space distance/bearing observations. Terrain-following routes, obstacle clearance, waypoint persistence, route ETA and multi-client browser acceptance remain unfinished. The HUD is not evidence of a deployed shared time authority: the Worker still must be deployed and its HTTPS URL configured.
