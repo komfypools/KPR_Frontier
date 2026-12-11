@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { validateTargetUrl, reportFilename, attachCaptureMetadata } = require("../tools/spacetool/capture-runner.cjs");
+const { validateTargetUrl, reportFilename, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
 
 test("capture runner accepts HTTPS on an explicitly allowed host", () => {
   assert.equal(validateTargetUrl("https://cytu.be/r/MediaEmpire", ["cytu.be"]), "https://cytu.be/r/MediaEmpire");
@@ -32,4 +32,36 @@ test("capture metadata identifies the actual origin, runner and release", () => 
 test("capture runner uses Playwright's explicit waitForFunction options argument", () => {
   const source = fs.readFileSync(path.join(__dirname, "../tools/spacetool/capture-runner.cjs"), "utf8");
   assert.match(source, /waitForFunction\([\s\S]*?undefined, \{ timeout: timeoutMs \}\)/);
+});
+
+test("permission handler leaves the page alone when CyTube prompt is absent", async () => {
+  let evaluated = false;
+  const page = {
+    waitForFunction: async () => {},
+    evaluate: async () => { evaluated = true; return { promptDetected: false, remembered: false, clickedAllow: false }; },
+    waitForTimeout: async () => { throw new Error("Unexpected wait after no prompt."); }
+  };
+  const result = await acceptCyTubeScriptPermission(page);
+  assert.equal(evaluated, true);
+  assert.equal(result.promptDetected, false);
+});
+test("permission handler requires both remembered choice and Allow confirmation", async () => {
+  let delay = 0;
+  const page = {
+    waitForFunction: async () => {},
+    evaluate: async () => ({ promptDetected: true, remembered: true, clickedAllow: true }),
+    waitForTimeout: async ms => { delay = ms; }
+  };
+  const result = await acceptCyTubeScriptPermission(page);
+  assert.equal(result.clickedAllow, true);
+  assert.equal(result.remembered, true);
+  assert.equal(delay, 1500);
+});
+test("permission handler fails closed if the remember-choice checkbox is unavailable", async () => {
+  const page = {
+    waitForFunction: async () => {},
+    evaluate: async () => ({ promptDetected: true, remembered: false, clickedAllow: false, error: "Remember-choice checkbox not found." }),
+    waitForTimeout: async () => {}
+  };
+  await assert.rejects(() => acceptCyTubeScriptPermission(page), /could not safely complete it/);
 });
