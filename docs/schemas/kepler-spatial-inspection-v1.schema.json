@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/komfypools/KPR_Frontier/main/docs/schemas/kepler-spatial-inspection-v1.schema.json",
+  "title": "KEPLER REACH Spatial Inspection Report",
+  "description": "Portable report exported by KeplerReach.spatialInspection.inspect()/exportJSON(). Registered inventory only; not a claim of complete mesh-level coverage.",
+  "type": "object",
+  "required": ["schema", "status", "scope", "coordinateFrame", "counts", "checks", "findings", "auditCounts", "registrationAudit", "objects", "coverage", "limitations"],
+  "properties": {
+    "schema": { "const": "kepler-spatial-inspection/2" },
+    "status": { "enum": ["ISSUES_FOUND", "WARNINGS", "REVIEW_REQUIRED", "UNVERIFIED", "CLEAR"] },
+    "scope": { "type": "string", "minLength": 1 },
+    "coordinateFrame": { "type": "string", "minLength": 1 },
+    "counts": { "type": "object", "required": ["inspected", "activeWorldEntities", "railway", "spaceport", "settlement", "buildings", "solidColliders", "walkableSurfaces"], "additionalProperties": true },
+    "checks": { "type": "array", "items": { "type": "object", "required": ["name", "status", "comparisons", "overlapCount"], "additionalProperties": true } },
+    "findings": { "type": "array", "items": { "type": "object", "required": ["severity", "code", "message", "evidence"], "properties": { "severity": { "enum": ["info", "warning", "error"] }, "code": { "type": "string", "minLength": 1 }, "message": { "type": "string" }, "evidence": { "type": "object" } }, "additionalProperties": true } },
+    "auditCounts": { "type": "object", "additionalProperties": true },
+    "registrationAudit": { "type": "object", "additionalProperties": true },
+    "objects": { "type": "array", "items": { "type": "object" } },
+    "coverage": { "type": "object", "required": ["complete", "registeredInventoryOnly", "meshLevelConfirmation"], "properties": { "complete": { "type": "boolean" }, "registeredInventoryOnly": { "type": "boolean" }, "meshLevelConfirmation": { "type": "boolean" } }, "additionalProperties": true },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": true
+}
