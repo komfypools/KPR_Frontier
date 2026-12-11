@@ -936,15 +936,19 @@
       if (elapsedMs < 0) throw new RangeError("monotonicNowMs cannot precede the accepted sample.");
       return current.worldSeconds + (elapsedMs / 1000) * (current.rateNumerator / current.rateDenominator);
     }
-    function snapshot(monotonicNowMs) {
+    function snapshot(monotonicNowMs, maxSampleAgeMs = 30000) {
       if (!current) return { schema: "kepler-world-clock/1", synchronized: false, status: "UNSYNCED", worldSeconds: null, sampleAgeMs: null, authorityId: null, sequence: null };
       const nowMs = finite(monotonicNowMs, "monotonicNowMs");
+      const sampleAgeMs = nowMs - current.receivedAt;
+      const maxAgeMs = Math.max(0, finite(maxSampleAgeMs, "maxSampleAgeMs"));
+      const fresh = sampleAgeMs <= maxAgeMs;
       return {
         schema: "kepler-world-clock/1",
-        synchronized: true,
-        status: "SYNCED",
+        synchronized: fresh,
+        status: fresh ? "SYNCED" : "STALE",
         worldSeconds: now(nowMs),
-        sampleAgeMs: nowMs - current.receivedAt,
+        sampleAgeMs,
+        maxSampleAgeMs: maxAgeMs,
         authorityId: current.authorityId,
         sequence: current.sequence,
         rateNumerator: current.rateNumerator,
