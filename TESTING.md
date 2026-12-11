@@ -86,7 +86,7 @@ KeplerReach.spatialInspection.inspect();
 
 Waypoints use browser localStorage when available and do not sync between browsers or devices. Route travel-time estimates are deliberately unavailable until a validated movement-speed model is connected. Spatial inspection covers registered objects only; `coverageComplete` remains false, and AABB overlaps are broad-phase findings rather than final mesh-level collision proof.
 
-Automated tests exercise waypoint validation/persistence, route status decisions, route geometry, deviation checks, and AABB separation/overlap. GitHub Actions run [48726904212](https://github.com/komfypools/KPR_Frontier/actions/runs/48726904212) passed **85 tests, 0 failed**. This does not prove live browser movement, route visualization, or scene-wide geometry coverage.
+Automated tests exercise waypoint validation/persistence, route status decisions, route geometry, deviation checks, and AABB separation/overlap. GitHub Actions run [48727382475](https://github.com/komfypools/KPR_Frontier/actions/runs/48727382475) passed **85 tests, 0 failed**. This does not prove live browser movement, route visualization, or scene-wide geometry coverage.
 
 ### Manual acceptance record
 
