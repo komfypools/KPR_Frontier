@@ -22,7 +22,7 @@ function loadWorldTimeMath() {
 
 test("world-time math is exposed through the public astronomy API", () => {
   assert.match(source, /worldTimeMath:WorldTimeMath/);
-  assert.match(source, /caller-supplied authoritative timestamps/);
+  assert.match(source, /model:HavenAstronomyModel/);
 });
 
 test("four-times rate maps one real hour to four game hours", () => {
