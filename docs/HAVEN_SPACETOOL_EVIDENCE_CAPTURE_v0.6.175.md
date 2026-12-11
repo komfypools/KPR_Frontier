@@ -37,6 +37,6 @@ Use two or more captures from the same room/release under comparable conditions 
 
 - Runtime implementation: committed in KEPLER-REACH_v0.6.175.js.
 - Runner/workflow/schema/tests: committed.
-- Static CI execution: pending the repository GitHub Actions run for this commit.
+- Static CI execution: passed; release verification run #353 (116 tests, 0 failures) and SpaceTool report validation run #46 both succeeded.
 - Live screenshot capture: pending a manually dispatched workflow run in the target CyTube room.
 - Triangle-level geometry verification: not implemented.
