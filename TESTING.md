@@ -35,10 +35,13 @@ No large ship is required for automated verification. Integration tests should u
 
 ## Verification roadmap
 
-1. **Static and pure-function verification (implemented):** release integrity, syntax, world-time math, world-clock sample service, agent-state clock diagnostics, fixed-step scheduler factory, timestamp-derived Haven astronomy/seasonal calculations and fixed-epoch calendar progression.
+1. **Static and pure-function verification (implemented):** release integrity, syntax, world-time math, world-clock sample service, agent-state clock diagnostics, fixed-step scheduler factory, timestamp-derived Haven astronomy/seasonal calculations and fixed-epoch calendar progression, HTTPS authority-client validation, monotonic resynchronization and the standalone time-authority Worker contract.
 2. **Service integration tests:** world registry, coordinate transforms, terrain support, walkable surfaces, train movement, bridge interlocks, docking clearances and schedule boundaries.
 3. **Clock/astronomy integration:** connect a trusted time authority, remove the unsynchronized local astronomy fallback after provider validation, and test offline catch-up.
 4. **Browser smoke tests:** start the actual client in a controlled browser host and verify initialization, scene creation and clean teardown.
 5. **Visual/gameplay acceptance:** capture repeatable camera viewpoints and inspect town layout, building entrances/interiors, dock landing surfaces, railway clearance, navigation, day/night and seasonal lighting.
 
 Every report must label checks as `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`. Static checks must never be described as proof of live gameplay.
+
+
+The time-authority Worker tests use mocked requests and inspect response contracts. The client tests use mocked fetch responses and monotonic samples. They do not deploy the Worker, verify a live endpoint, or establish browser-to-browser synchronization. Those remain deployment and runtime acceptance checks.
