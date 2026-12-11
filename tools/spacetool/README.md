@@ -72,7 +72,7 @@ The CommonJS module exports `validate`, `compare`, `stableFindingKey`, `validate
 
 ## Live capture
 
-An opt-in Playwright runner and manually dispatched GitHub Actions workflow can capture a real in-page `window.KeplerReach.spatialInspection.inspect()` report from an HTTPS CyTube room. See [the capture runbook](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#opt-in-live-capture) for host allowlisting, optional session-state configuration, and limitations. The runner fails closed if the live API is unavailable or the report fails validation.
+An opt-in Playwright runner and manually dispatched GitHub Actions workflow can capture a real in-page `window.KeplerReach.spatialInspection.inspect()` report and PNG screenshot from an HTTPS CyTube room. v0.6.175 reports include scene mesh inventory and camera viewpoint metadata; see [the evidence-capture specification](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#spacetool-evidence-capture-v06175). See [the capture runbook](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#opt-in-live-capture) for host allowlisting, optional session-state configuration, and limitations. The runner fails closed if the live API is unavailable or the report fails validation.
 
 ## Live-scene boundary
 
