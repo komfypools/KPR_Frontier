@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.154.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.155.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadScheduler() {
@@ -21,7 +21,7 @@ function loadScheduler() {
 }
 
 test("fixed-step scheduler is exposed separately from the world clock", () => {
-  assert.ok(source.includes("fixedStepScheduler:FixedStepScheduler"));
+  assert.ok(source.includes("simulation:{fixedStepScheduler:FixedStepScheduler}"));
   assert.ok(source.includes("not the world clock"));
 });
 
