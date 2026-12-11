@@ -6,9 +6,10 @@
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs",
-    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs",
+    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs tests/spacetool-capture-runner.test.cjs",
     "spacetool:validate": "node tools/spacetool/report-tool.cjs validate",
     "spacetool:compare": "node tools/spacetool/report-tool.cjs compare",
-    "spacetool:mcp": "node tools/spacetool/mcp-server.cjs"
+    "spacetool:mcp": "node tools/spacetool/mcp-server.cjs",
+    "spacetool:capture": "node tools/spacetool/capture-runner.cjs"
   }
 }
