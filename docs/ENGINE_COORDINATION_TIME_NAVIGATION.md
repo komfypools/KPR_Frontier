@@ -539,3 +539,23 @@ The game clock now has a complete code path from an HTTPS server timestamp to a 
 **PASS — GitHub Actions:** [run 48709181590](https://github.com/komfypools/KPR_Frontier/actions/runs/48709181590) completed successfully with 53 tests passed and 0 failed. This includes release integrity/syntax, world-time math, monotonic clock behavior, fixed-step scheduler, seasonal astronomy, fixed epoch/calendar, authority-client contracts and Worker response behavior.
 
 **NOT RUN — live deployment and browser acceptance:** the Cloudflare Worker has not been deployed; no live authority endpoint has been configured; no separate-browser synchronization, live celestial transform, player surface-carry, day/night or seasonal lighting test has been performed. The fixed-step scheduler is still not connected to live movement/train/collision loops. The world calendar is not yet driving NPC/economy/ecology offline catch-up.
+
+## 14. Existing NPC, business and ecology time audit
+
+A source search of v0.6.158 found no implemented daily business hours, NPC shift scheduler, work/lunch/home routine, or world-calendar-driven NPC schedule. The only relevant existing schedule field found is train passenger metadata `schedule: "train-route"`; it describes train-route membership, not a time-of-day routine.
+
+The functions `updateSaloonPerformers(time)`, `updateLastStopPerformers(time)`, `updateSolarCommonsLife(time)` and the fauna/character animation updates are called from the render loop using its elapsed/page-relative time. They animate presentation; they do not evaluate Haven calendar hours or implement daily NPC lives.
+
+Ecology already has explicit-step entry points:
+- `simulateHabitatEcology(id, { elapsedHours })`
+- `PlanetaryEcologyService.simulateRegion({ elapsedHours, ... })`
+
+These are useful foundations because callers choose elapsed simulation time; no hidden timer is required. However, they are not connected to the permanent Haven calendar or an offline catch-up coordinator. Several ecology observation/state fields still stamp `Date.now()`, including habitat observations, plant/animal `lastEcologyStepAt`, and regional `lastStepAt`. Those currently represent device wall-clock timestamps, not world-calendar time.
+
+Other `Date.now()` usages include generic world-entity created/updated metadata, character claim `since` values, generated temporary IDs and acceptance-test IDs. These usages must be classified rather than blindly replaced:
+- IDs should use stable counters/UUIDs, not time as identity.
+- audit/diagnostic metadata may remain real UTC timestamps if clearly labeled.
+- gameplay events, schedule transitions and ecology simulation stamps should use explicit world seconds/calendar values.
+- `performance.now()` remains correct for local monotonic durations, request timing, control TTLs and render diagnostics.
+
+**Conclusion:** v0.6.158 establishes the clock and astronomy path, but the project still lacks the actual daily-life scheduler and world-time-driven offline simulation. The next world-simulation layer should derive NPC/business state from the calendar and use bounded, idempotent catch-up for stateful events; it must not replay every missed render frame or fabricate activity while nobody is online.
