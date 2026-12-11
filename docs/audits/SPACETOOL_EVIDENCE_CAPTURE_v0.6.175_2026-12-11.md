@@ -41,7 +41,8 @@ This is a meaningful evidence upgrade, not a completed mesh physics engine.
 
 - Runtime release file: committed as v0.6.175 under the canonical versioned path.
 - Runner, workflow, schema, tests and documentation: committed to main.
-- GitHub release-verification workflow: run #350 was observed in progress at audit preparation; final result must be checked before calling CI green.
+- GitHub release-verification workflow: run #353 completed successfully (116 tests passed, 0 failed). Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192081.
+- SpaceTool report-validation workflow: run #46 completed successfully, including the repository test suite, accepted-condition register validation and archived spatial report validation. Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192146.
 - Live screenshot capture: not yet run. It requires a manual dispatch of SpaceTool live scene capture against the target CyTube room.
 - Hardware GPU parity: not evaluated; CI requests headless Chromium with SwiftShader.
 - No claim is made that the new mesh inventory has been validated against the full live Haven scene until a v0.6.175 capture is archived and reviewed.
