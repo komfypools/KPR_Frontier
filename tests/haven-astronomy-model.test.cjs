@@ -119,3 +119,8 @@ test("live celestial transforms use the synchronized world timestamp and freeze 
   assert.ok(source.includes('STALE authority samples deliberately freeze'));
   assert.ok(source.includes('planetWorld.rotation.set(celestial.axialTiltRadians,celestial.spinRadians,0,"XYZ")'));
 });
+
+test("legacy unsynchronized fallback preserves the canonical 90-minute Haven rotation", () => {
+  assert.match(source, /const HAVEN_DAY_SECONDS=5400, HAVEN_YEAR_SECONDS=1944000, LUNA_ORBIT_SECONDS=162000, LAST_STOP_ORBIT_SECONDS=10800;/);
+  assert.match(source, /90 real minutes per Haven day/);
+});
