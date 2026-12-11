@@ -17012,6 +17012,7 @@ const ControllableRegistryService = (() => {
       const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a destination or waypoint";destination.appendChild(placeholder);
       const frame=getControlFrame();
       if(frame)for(const item of destinationsList(frame)){
+        if(!["moon-pad","planet-pad","offshore-spaceport","shore-dock"].includes(item.kind))continue;
         const bodyId=item.kind==="moon-pad"?"luna":"haven";
         try{getGeographicPositionAt(bodyId,item.positionM);const option=document.createElement("option");option.value="destination:"+item.id;option.textContent=item.name;destination.appendChild(option);}catch(_){}
       }
