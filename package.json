@@ -1,7 +1,7 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.150",
+  "version": "0.6.151",
   "description": "Verification tooling for the KEPLER REACH CyTube game client.",
   "scripts": {
     "test": "node --test",
