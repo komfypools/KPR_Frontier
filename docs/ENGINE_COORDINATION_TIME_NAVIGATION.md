@@ -457,3 +457,9 @@ The release adds a `FixedStepScheduler` factory, exposed under `KeplerReach.phys
 ### v0.6.155 — API placement correction
 
 The fixed-step scheduler factory is exposed at `KeplerReach.physics.simulation.fixedStepScheduler`, not inside `physics.astronomy`. This keeps the public API aligned with the architecture: astronomy derives positions from world time, while the scheduler bounds physics work.
+
+## 9. Verification status after v0.6.155
+
+**PASS — GitHub Actions static verification:** run [48707521171](https://github.com/komfypools/KPR_Frontier/actions/runs/48707521171) completed successfully with 25 tests passed and 0 failed. This includes release integrity/syntax, pure world-time math, authority-sample clock behavior, agent-state clock diagnostics and bounded fixed-step scheduler behavior.
+
+**NOT RUN — browser/runtime integration:** the clock still has no connected authoritative time provider; the frame-driven astronomy has not yet been replaced; the fixed-step scheduler is not yet connected to movement, train or collision updates; no live CyTube multi-client synchronization or visual day/night/season validation has been performed.
