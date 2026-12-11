@@ -2,7 +2,7 @@
 
 ## Runtime API
 
-KEPLER REACH v0.6.174 exposes:
+KEPLER REACH v0.6.175 exposes:
 
 ```js
 window.KeplerReach.spatialInspection.describe()
@@ -14,7 +14,7 @@ window.KeplerReach.spatialInspection.downloadJSON()
 
 The SpaceTool panel has RUN SPATIAL AUDIT, COPY JSON and DOWNLOAD JSON actions. The download is a browser-local JSON file; no report server or account credential is involved. Filename format: `haven-spatial-<UTC timestamp>.json`.
 
-The inspection scope remains active registered world entities, registered solid colliders and registered walkable surfaces. Unregistered scene objects are excluded; AABB overlaps are broad-phase only. Coverage is not complete or mesh-confirmed.
+The inspection retains the registered-entity/collider/support inventory and now also emits a descriptive scene-wide meshInventory plus a viewpoint snapshot (camera world position, quaternion, forward/up vectors, projection settings and renderer viewport). Mesh records include geometry type, vertex/triangle counts, index/group/morph counts, material types, world bounds and collider/walkable registration ancestry. This is a geometry inventory—not triangle-level intersection testing. coverage.meshLevelConfirmation remains false; AABB overlaps remain broad-phase findings.
 
 ## Consumers
 
@@ -82,6 +82,18 @@ The workflow accepts an HTTPS CyTube room URL, detects the specifically describe
 Setup:
 - The default allowed host is `cytu.be`. For a different trusted CyTube host, set the repository variable `SPACETOOL_ALLOWED_HOSTS` to a comma-separated host allowlist.
 - If the room requires an authenticated browser session, add repository secret `SPACETOOL_STORAGE_STATE_B64` containing base64-encoded Playwright storage-state JSON. The secret is passed only to the capture process; it is not printed, committed or uploaded as an artifact. Do not use a personal session unless you are comfortable granting the repository's Actions environment access to it.
-- Dispatch **SpaceTool live scene capture** and supply the room URL. The workflow uses headless Chromium with SwiftShader requested; this is a software-rendered CI environment, not a guarantee of hardware-GPU parity.
+- Dispatch **SpaceTool live scene capture** and supply the room URL. The workflow uses headless Chromium with SwiftShader requested; this is a software-rendered CI environment, not a guarantee of hardware-GPU parity. Each capture saves a PNG screenshot under docs/reports/spatial/evidence/, records its relative path, SHA-256, byte size and viewport in the JSON report, and commits both files together. The report also preserves the runtime camera viewpoint and scene-mesh inventory. Screenshot evidence is a single captured viewport, not a complete visual walkthrough.
 
 On success, the runner validates the report, writes a uniquely named immutable JSON capture under `docs/reports/spatial/`, and the workflow commits it to `main`. The normal report-validation workflow then runs. The permission-prompt handler is covered by automated tests; the first successful live capture is recorded in [the live spatial audit](audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md).
+
+
+## SpaceTool Evidence Capture v0.6.175
+
+The runtime report now includes:
+- meshInventory: a scene traversal of reachable Three.js Mesh objects, with geometry counts, world bounds, materials, visibility and registered collider/walkable ancestry. The inventory is capped at 5,000 detailed mesh records while retaining aggregate totals and a truncation flag.
+- viewpoint: camera world-space position, quaternion, forward/up vectors, projection values and renderer viewport.
+- Existing registered-object findings and coverage declarations remain unchanged.
+
+The Playwright runner captures a PNG at the same inspection session, computes SHA-256, and links the screenshot to the report through capture.evidence. The workflow commits the immutable JSON and PNG together. Captures remain comparable through the existing report comparator; differences in object counts and coverage must still be interpreted conservatively.
+
+**Important boundary:** v0.6.175 does not perform triangle-triangle intersection, mesh penetration, watertightness, UV, normal, or visual quality checks. World-space mesh AABBs are descriptive broad-phase evidence only. A screenshot is one viewport at one instant; it does not prove hidden interiors, collision behavior, or complete scene coverage. Do not mark meshLevelConfirmation true on this basis.
