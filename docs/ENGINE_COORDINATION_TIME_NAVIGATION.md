@@ -433,3 +433,11 @@ The next slice adds `WorldClockService`, exposed as `KeplerReach.physics.astrono
 - The service reads neither `Date.now()` nor `performance.now()`; the integration layer must supply a monotonic reading and trusted sample.
 
 **Still not integrated:** there is no server/network adapter, no authority sample is currently delivered by CyTube, and the existing `advanceAstronomy(delta)` render-loop behavior is unchanged. This service is a tested synchronization boundary, not a claim that multiple live clients are already synchronized. A later release must connect a real authority, expose sync diagnostics and switch astronomy to timestamp-derived transforms only after the integration is verified.
+
+### v0.6.153 — clock diagnostics in agent state
+
+The public agent state now includes `worldClock`, populated from `WorldClockService.snapshot(performance.now())`. It reports `UNSYNCED` until an authority sample has actually been accepted, and later reports `SYNCED` or `STALE` with the sample details.
+
+The legacy `state.timeS` field was found to be `performance.now()/1000`: it is page-relative runtime uptime, not Haven time. v0.6.153 preserves that field for compatibility, adds the explicit `runtimeUptimeS` alias, and adds the separate `worldClock` object. Consumers must not interpret `timeS` as the world calendar.
+
+A further source audit found that `Date.now()` is used for world-registry creation/update stamps, several generated diagnostic/vehicle IDs, character claim timestamps, and ecological observations/step stamps. `performance.now()` is used for control TTLs, route durations, cache ages, fault windows, and page-relative uptime. The latter are operational durations and should remain monotonic real-time values; the ecology and world-record timestamp fields need deliberate migration to the world-time domain, while generated IDs should use stable sequences/UUIDs rather than pretending their wall-clock component is game time.
