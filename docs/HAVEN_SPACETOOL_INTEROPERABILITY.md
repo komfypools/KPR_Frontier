@@ -49,7 +49,7 @@ If coverage regresses, findings that disappear from the new report are classifie
 Register: [accepted-conditions.json](spacetool/accepted-conditions.json)  
 Schema: [kepler-spatial-accepted-conditions-v1.schema.json](schemas/kepler-spatial-accepted-conditions-v1.schema.json)
 
-An accepted condition is a documented, time-bounded exception—not a suppression. It requires a stable finding key or evidence ID, code, rationale, owner, acceptance time, review time and expiry time. Optional feature narrows a match. The register starts empty.
+An accepted condition is a documented, time-bounded exception—not a suppression. It requires a stable finding key or evidence ID, code, rationale, evidence reference, owner, acceptance time, review time and expiry time. Optional feature narrows a match. The register starts empty.
 
 Matched findings remain in all finding totals and remain visible. Comparison annotates them as `ACCEPTED`, `REVIEW_DUE` or `EXPIRED`; expiry does not silently close the underlying finding. The CLI and MCP expose the register and validation. See [the SpaceTool runbook](../tools/spacetool/README.md#accepted-conditions).
 
