@@ -1,0 +1,133 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.163.js");
+const source = fs.readFileSync(releasePath, "utf8");
+
+function loadNavigationSpatialModel() {
+  const coordinateStart = source.indexOf("// HAVEN GEOGRAPHIC COORDINATE MODEL");
+  const navigationStart = source.indexOf("// HAVEN NAVIGATION + SPATIAL INSPECTION MODEL");
+  const runtimeStoreStart = source.indexOf("  let HavenWaypointStore=", navigationStart);
+  const clockStart = source.indexOf("// WORLD CLOCK SERVICE", navigationStart);
+  assert.ok(coordinateStart >= 0 && navigationStart > coordinateStart && runtimeStoreStart > navigationStart && clockStart > runtimeStoreStart);
+  const sandbox = {};
+  const code = source.slice(coordinateStart, navigationStart) +
+    source.slice(navigationStart, runtimeStoreStart) +
+    "\nthis.HavenNavigationSpatialModel = HavenNavigationSpatialModel;";
+  vm.runInNewContext(code, sandbox, { filename: "HavenNavigationSpatialModel.extract.js" });
+  return sandbox.HavenNavigationSpatialModel;
+}
+
+class MemoryStorage {
+  constructor() { this.values = new Map(); }
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; }
+  setItem(key, value) { this.values.set(key, String(value)); }
+}
+
+test("waypoints validate coordinates, normalize longitude and persist locally", () => {
+  const model = loadNavigationSpatialModel();
+  const storage = new MemoryStorage();
+  const store = model.createWaypointStore(storage, "test-waypoints");
+  const created = store.create({ id: "home", name: "Home", body: "haven", latitudeDegrees: 12, longitudeDegrees: 190 });
+  assert.equal(created.longitudeDegrees, -170);
+  assert.equal(store.persistent, true);
+  assert.equal(store.get("home").name, "Home");
+  assert.equal(store.rename("home", "Base").waypoint.name, "Base");
+  const reloaded = model.createWaypointStore(storage, "test-waypoints");
+  assert.equal(reloaded.list().length, 1);
+  assert.equal(reloaded.get("home").name, "Base");
+  assert.equal(reloaded.remove("home"), true);
+  assert.equal(reloaded.remove("home"), false);
+});
+
+test("waypoint store rejects invalid names, latitude and body", () => {
+  const model = loadNavigationSpatialModel();
+  const store = model.createWaypointStore(new MemoryStorage());
+  assert.throws(() => store.create({ name: "", body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 }), /name/);
+  assert.throws(() => store.create({ name: "Bad", body: "haven", latitudeDegrees: 91, longitudeDegrees: 0 }), /latitude/);
+  assert.throws(() => store.create({ name: "Bad", body: "mars", latitudeDegrees: 0, longitudeDegrees: 0 }), /body/);
+});
+
+test("flat sampled terrain and verified collider checks produce CLEAR route", () => {
+  const model = loadNavigationSpatialModel();
+  const route = model.planRoute({
+    origin: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 },
+    destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0.02 },
+    radiusM: 330, sampleIntervalM: 2,
+    sampleTerrain: () => ({ ready: true, elevationM: 0, slopeDegrees: 0, land: true }),
+    checkObstacle: () => ({ verified: true, blocked: false })
+  });
+  assert.equal(route.status, "CLEAR");
+  assert.ok(route.sampleCount > 2);
+  assert.ok(route.distanceM > 0);
+  assert.equal(route.estimatedTravelTimeSeconds, null);
+});
+
+test("route planner reports slope, non-land and obstacle hits as BLOCKED", () => {
+  const model = loadNavigationSpatialModel();
+  const base = {
+    origin: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 },
+    destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0.01 },
+    radiusM: 330, sampleIntervalM: 2,
+    checkObstacle: () => ({ verified: true, blocked: false })
+  };
+  assert.equal(model.planRoute({ ...base, sampleTerrain: () => ({ elevationM: 0, slopeDegrees: 60, land: true }) }).status, "BLOCKED");
+  assert.equal(model.planRoute({ ...base, sampleTerrain: () => ({ elevationM: 0, slopeDegrees: 0, land: false }) }).status, "BLOCKED");
+  assert.equal(model.planRoute({ ...base, sampleTerrain: () => ({ elevationM: 0, slopeDegrees: 0, land: true }), checkObstacle: () => ({ verified: true, blocked: true, reason: "TEST_WALL" }) }).status, "BLOCKED");
+});
+
+test("missing terrain or obstacle coverage returns UNVERIFIED, never CLEAR", () => {
+  const model = loadNavigationSpatialModel();
+  const base = {
+    origin: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 },
+    destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0.01 },
+    radiusM: 330, sampleIntervalM: 2
+  };
+  const noTerrain = model.planRoute({ ...base, sampleTerrain: () => null, checkObstacle: () => ({ verified: true, blocked: false }) });
+  assert.equal(noTerrain.status, "UNVERIFIED");
+  const noColliderCoverage = model.planRoute({ ...base, sampleTerrain: () => ({ elevationM: 0, slopeDegrees: 0, land: true }) });
+  assert.equal(noColliderCoverage.status, "UNVERIFIED");
+});
+
+test("cross-body routes and invalid route inputs are rejected", () => {
+  const model = loadNavigationSpatialModel();
+  assert.throws(() => model.planRoute({
+    origin: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 },
+    destination: { body: "luna", latitudeDegrees: 0, longitudeDegrees: 0 },
+    radiusM: 330
+  }), /Cross-body/);
+});
+
+test("route deviation is measured against sampled points", () => {
+  const model = loadNavigationSpatialModel();
+  const route = { body: "haven", points: [{ latitudeDegrees: 0, longitudeDegrees: 0 }, { latitudeDegrees: 0, longitudeDegrees: 1 }] };
+  assert.equal(model.checkDeviation({ body: "haven", latitudeDegrees: 0, longitudeDegrees: 0 }, route, 5).offRoute, false);
+  assert.equal(model.checkDeviation({ body: "haven", latitudeDegrees: 20, longitudeDegrees: 20 }, route, 5).offRoute, true);
+  assert.equal(model.checkDeviation({ body: "luna", latitudeDegrees: 0, longitudeDegrees: 0 }, route).reason, "BODY_MISMATCH");
+});
+
+test("spatial AABB comparison detects overlap and reports axis clearance", () => {
+  const model = loadNavigationSpatialModel();
+  const overlap = model.compareBounds({ min: [0, 0, 0], max: [2, 2, 2] }, { min: [1, 1, 1], max: [3, 3, 3] });
+  assert.equal(overlap.verified, true);
+  assert.equal(overlap.overlap, true);
+  assert.equal(overlap.clearanceM, 0);
+  const separated = model.compareBounds({ min: [0, 0, 0], max: [1, 1, 1] }, { min: [4, 5, 1], max: [5, 6, 2] });
+  assert.equal(separated.overlap, false);
+  assert.equal(separated.clearanceM, 5);
+  assert.equal(model.compareBounds(null, separated).verified, false);
+});
+
+test("runtime exposes waypoint, route and spatial inspection APIs without overstating coverage", () => {
+  assert.match(source, /waypoints:\s*\{/);
+  assert.match(source, /planMultiLeg\(ids,options=\{\}\)/);
+  assert.match(source, /function inspectHavenSpatialScene/);
+  assert.match(source, /coverageComplete:false/);
+  assert.match(source, /registered solid colliders only/);
+  assert.match(source, /estimatedTravelTimeSeconds:null/);
+});
