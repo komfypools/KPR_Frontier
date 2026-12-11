@@ -1,62 +1,32 @@
-# Haven World-Time Authority Deployment
+# Haven Public HTTPS Time Synchronization
 
-## Purpose
+## Current design (v0.6.162)
 
-KEPLER REACH now has a fixed world epoch, a deterministic 4:1 game-time rate, a 24-hour Haven clock with a six-real-hour axial rotation, timestamp-derived orbital/seasonal calculations and a browser client that can consume a trusted UTC timestamp.
+KEPLER REACH uses public HTTPS JSON time APIs directly from the browser. No project-owned server, Cloudflare Worker deployment, Linux host, NTP daemon, API key or GitHub Action is required.
 
-The game repository does not host a server. This small Cloudflare Worker must be separately deployed as the UTC timestamp endpoint before the game has shared live time. Until then the game remains unsynchronized and the local animation is only a compatibility fallback. It does not store player data, game state or credentials.
+Default providers, in priority order:
 
-## Deploy the Worker
+1. Primary: `https://utctime.app/api/now` — reads the `unix_ms` field.
+2. Fallback: `https://worldtime.timezone.io/api/timezone/Etc/UTC` — reads the `unixtime` field (seconds, converted to milliseconds).
 
-Requirements: a Cloudflare account and Node.js/npm on the machine used for deployment.
+Both endpoints are requested over HTTPS. The client sends `Accept: application/json` and `cache: no-store`. If the primary request fails or returns an invalid payload, the fallback is tried immediately. If both fail, the last accepted sample continues to extrapolate using `performance.now()`; if no sample has ever been accepted, the existing local unsynchronized fallback remains active and the HUD must not label it SYNCED.
 
-From a terminal:
+## Polling and clock behavior
 
-```sh
-cd services/haven-time-authority
-npx wrangler@latest login
-npx wrangler@latest deploy
-```
+- The first synchronization attempt happens automatically when the game script initializes.
+- Default polling interval is five minutes.
+- The client extrapolates between network samples with the browser monotonic clock, not repeated wall-clock reads.
+- Samples older than ten minutes become STALE.
+- The same internal authority identity is used across providers so a provider failover does not create an artificial authority-change event.
+- A local monotonically increasing sequence is assigned to accepted provider samples.
+- Round-trip time is measured with `performance.now()`; half the round-trip is reported as a rough uncertainty estimate.
+- The permanent Haven epoch and 4:1 game-time rate remain unchanged.
+- Haven completes one rotation every six real Earth hours; the civil-style clock divides it into 24 military-time hours.
+- No API response is treated as an atomic-clock guarantee. These are ordinary public web APIs, adequate for casual game-world synchronization but dependent on third-party availability and clock quality.
 
-Wrangler prints a deployment URL similar to:
+## Diagnostics
 
-```text
-https://haven-world-time-authority.<your-account>.workers.dev
-```
-
-The game endpoint is the URL plus `/time`:
-
-```text
-https://haven-world-time-authority.<your-account>.workers.dev/time
-```
-
-The Worker:
-- Accepts read-only `GET /time` and browser CORS preflight.
-- Returns `schema`, stable `authorityId`, `sequence` and server-generated `unixTimeMs`.
-- Uses server-side `Date.now()`; it never reads a player's device clock.
-- Sends `Cache-Control: no-store` so intermediaries should not reuse old samples.
-- Has no authentication because it exposes only the current public UTC timestamp.
-
-## Connect the game
-
-Before the KEPLER REACH script loads, set:
-
-```js
-window.KEPLER_WORLD_TIME_AUTHORITY_URL =
-  "https://haven-world-time-authority.<your-account>.workers.dev/time";
-```
-
-The game detects this setting and starts the client automatically.
-
-Alternatively, after the game has loaded, start it from the browser console or the host page's integration code:
-
-```js
-window.KeplerReach.physics.time.authorityClient.start({
-  endpoint: "https://haven-world-time-authority.<your-account>.workers.dev/time"
-});
-```
-
-Useful diagnostics:
+Open the browser console:
 
 ```js
 window.KeplerReach.physics.time.authorityClient.status();
@@ -64,47 +34,32 @@ window.KeplerReach.state().worldClock;
 window.KeplerReach.state().worldCalendar;
 ```
 
-Stop polling without clearing the last accepted sample:
+Status includes provider order, last successful provider, fallback use, last provider errors, round-trip time, estimated uncertainty, sample age and SYNCED/STALE/UNSYNCED state.
+
+To force a one-off synchronization:
+
+```js
+window.KeplerReach.physics.time.authorityClient.syncOnce();
+```
+
+To stop periodic requests for the current page session:
 
 ```js
 window.KeplerReach.physics.time.authorityClient.stop();
 ```
 
-## Synchronization behavior
+## Provider limits and operational caveats
 
-- First request happens immediately.
-- Default polling interval is five minutes.
-- A sample remains fresh for up to ten minutes.
-- Request round-trip time is measured with `performance.now()`; the midpoint is used as the monotonic receive reference and half the round-trip is reported as uncertainty.
-- UTC Unix milliseconds are converted through the repository's fixed epoch and 4:1 rate. No client timezone or daylight-saving logic participates.
-- Between samples, the game extrapolates with monotonic elapsed time.
-- Small sample jitter is clamped so the world clock cannot move backward. Large regressions, duplicate sequences and old samples are rejected.
-- If the authority becomes stale, timestamp-derived celestial transforms freeze. They do not silently revert to each client's frame clock.
-- If no authority has ever synchronized, the legacy local animation remains as a temporary compatibility fallback. Multi-client agreement is not guaranteed until the authority is connected.
+- UTCtime.app documents keyless browser CORS access, a 10-requests-per-second per-IP limit, and a 5,000-requests-per-IP-per-UTC-day limit. Five-minute polling is approximately 288 requests per day per active browser tab.
+- Timezone.io documents a 60-requests-per-minute per-IP keyless limit and explicitly provides the service without an uptime guarantee. It is only contacted when the primary provider fails.
+- These limits and service terms can change. The game uses low-frequency polling and has a provider list that can be replaced in a future release.
+- A public API can fail, be blocked by a content filter, or return an inaccurate timestamp. The client reports failure and does not fabricate a successful sync.
+- This is a casual shared game clock, not a high-precision scientific or financial time service.
 
-## Operational notes
+## Legacy Worker
 
-This Worker is a small clock endpoint, not a full authoritative game server. It does not synchronize NPC state, inventory, ownership, trains, ships, transactions or player positions. Those systems still need their own shared-state and persistence design.
+The previous `services/haven-time-authority/worker.mjs` and `wrangler.toml` are retained for historical/optional self-hosted use. v0.6.162 does not call them by default and does not require their deployment. The old `window.KEPLER_WORLD_TIME_AUTHORITY_URL` bootstrap setting is no longer required.
 
-For a production-scale world, monitor the Worker and consider a dedicated time service or a more resilient provider strategy. The game client is endpoint-configurable so the time source can be replaced without changing the calendar or astronomy mathematics.
+## Verification boundary
 
-## Two-client acceptance
-
-After deployment, load the game in two independent browser sessions with the same configured HTTPS endpoint. In both consoles run:
-
-```js
-window.KeplerReach.physics.time.authorityClient.status();
-window.KeplerReach.state().worldClock;
-window.KeplerReach.state().worldCalendar;
-```
-
-Both clients should report a fresh SYNCED clock and matching calendar values. Reload one client and confirm it converges again. Let one client miss the ten-minute freshness window and confirm the status becomes STALE and the shared celestial transforms freeze instead of falling back to its local frame clock. Record this as browser acceptance evidence; the automated mocks do not substitute for it.
-
-## Verification
-
-The Worker is covered by `tests/time-authority-worker.test.cjs`. The browser client is covered by `tests/world-time-authority-client.test.cjs`. These tests validate contracts with mocked fetch responses; they do not deploy the Worker or prove live network availability.
-
-
-## Canonical Haven periods
-
-The synchronized design is 86,400 Haven clock-seconds per rotation (24 equal Haven hours) at four game clock-seconds per real second. That equals one full Haven rotation every 21,600 real seconds (six real Earth hours). Each Haven hour lasts 15 real minutes; NPC schedules use military time (for example, 17:00). The year remains 360 Haven days and therefore lasts 90 real Earth days. The local fallback uses the same physical periods but remains client-local and is not authoritative or multiplayer-safe.
+Automated tests use mocked fetch responses to verify parsing, primary/fallback selection, monotonic sample sequencing, timestamp-to-Haven conversion, stale-state reporting and malformed-response rejection. They do not prove third-party uptime or accuracy. Live endpoint checks and two-browser agreement must be recorded separately when network/browser testing is available.
