@@ -11,11 +11,14 @@ test("MCP server negotiates and exposes SpaceTool report tools over stdio", asyn
   child.stdout.on("data", chunk => { output += chunk; });
   child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "test", version: "1" } } }) + "\n");
   child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
-  await new Promise(resolve => setTimeout(resolve, 100));
+  child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "spacetool_get_report", arguments: { report_path: "../../package.json" } } }) + "\n");
+  await new Promise(resolve => setTimeout(resolve, 150));
   child.kill();
   const messages = output.trim().split("\n").map(line => JSON.parse(line));
   assert.equal(messages[0].result.serverInfo.name, "kepler-reach-spacetool");
   assert.deepEqual(messages[1].result.tools.map(tool => tool.name), [
     "spacetool_list_reports", "spacetool_get_report", "spacetool_validate_report", "spacetool_compare_reports"
   ]);
+  assert.equal(messages[2].result.isError, true);
+  assert.match(messages[2].result.content[0].text, /inside docs\\/reports\\/spatial/);
 });
