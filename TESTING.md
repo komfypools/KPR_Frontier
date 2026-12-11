@@ -25,8 +25,7 @@ Run locally with Node.js 22 or a compatible modern Node.js release:
 npm test
 ```
 
-The latest recorded verification for v0.6.159 completed with **64 tests passed and 0 failed**:
-[GitHub Actions run 48709642538](https://github.com/komfypools/KPR_Frontier/actions/runs/48709642538).
+The v0.6.160 verification run is tracked by the GitHub Actions workflow; consult the latest run before treating this release as verified.
 
 ## What this does not prove
 
@@ -40,15 +39,13 @@ No large ship is required for automated verification. Integration tests should u
 
 ## Verification roadmap
 
-1. **Static and deterministic tests (implemented):** release integrity, syntax, time math, world clock, calendar, astronomy, authority client, Worker contract and fixed-step scheduler factory.
+1. **Static and deterministic tests:** release integrity, syntax, time math, world clock, calendar, astronomy, authority client, Worker contract, coordinate math and API/HUD source contracts.
 2. **Deploy and connect time authority:** deploy the Worker, configure the endpoint, verify live samples, clock monotonicity and agreement between separate browsers/devices.
 3. **Browser and visual astronomy acceptance:** start the actual client, verify timestamp-derived orbital transforms, player support-frame carry, axial tilt, sunlight, terminator, sunrise/sunset and seasonal lighting at repeatable viewpoints.
-4. **Complete player-facing navigation:** add waypoint selection, route planning, terrain/obstruction-aware path checks, and travel-time estimates. v0.6.160 currently reports live destinations with direct world-space distance/bearing only; it does not claim route planning.
-5. **Deploy and connect time authority:** deploy the Worker, configure the endpoint, verify live samples, clock monotonicity and agreement between separate browsers/devices.
-6. **Browser and visual astronomy acceptance:** start the actual client, verify timestamp-derived orbital transforms, player support-frame carry, axial tilt, sunlight, terminator, sunrise/sunset and seasonal lighting at repeatable viewpoints.
-7. **Fixed-step simulation integration:** introduce the scheduler subsystem-by-subsystem with movement/collision/train regression fixtures and measured frame-time budgets.
-8. **Persistent world progression:** connect NPC schedules, jobs, businesses, production, inventory, economy, ecology, railway and maritime systems to the permanent world calendar and bounded offline catch-up.
-9. **Spatial observation and visual regression:** camera checkpoint capture, coordinate metadata, persistent map markers, view restoration and repeatable image comparisons.
+4. **Complete player-facing navigation:** add waypoint selection, terrain/obstruction-aware path checks, multi-leg route planning, route recalculation and travel-time estimates. v0.6.160 currently reports live destinations with direct world-space distance/bearing only.
+5. **Spatial inspection and visual regression:** add building/rail/spaceport clearance reports, camera checkpoints, coordinate metadata, persistent map markers, view restoration and repeatable visual comparisons.
+6. **Fixed-step simulation integration:** introduce the scheduler subsystem-by-subsystem with movement/collision/train regression fixtures and measured frame-time budgets.
+7. **Persistent world progression:** connect NPC schedules, jobs, businesses, production, inventory, economy, ecology, railway and maritime systems to the permanent world calendar and bounded offline catch-up.
 
 Every report must label checks as `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`. Static checks must never be described as proof of live gameplay.
 
