@@ -78,4 +78,5 @@ test("live geography and navigation APIs are exposed and explicitly label route 
   assert.match(source, /SUNRISE .*SUNSET .*LOCAL SOLAR/);
   assert.match(source, /updateWorldInfoPanel\(time\)/);
   assert.match(source, /geography: getCurrentGeographicPosition\(frame\)/);
+  assert.match(source, /east.applyQuaternion\(bodyRotation\);north.applyQuaternion\(bodyRotation\)/);
 });
