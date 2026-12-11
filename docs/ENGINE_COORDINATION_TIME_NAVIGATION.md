@@ -463,3 +463,38 @@ The fixed-step scheduler factory is exposed at `KeplerReach.physics.simulation.f
 **PASS — GitHub Actions static verification:** run [48707521171](https://github.com/komfypools/KPR_Frontier/actions/runs/48707521171) completed successfully with 25 tests passed and 0 failed. This includes release integrity/syntax, pure world-time math, authority-sample clock behavior, agent-state clock diagnostics and bounded fixed-step scheduler behavior.
 
 **NOT RUN — browser/runtime integration:** the clock still has no connected authoritative time provider; the frame-driven astronomy has not yet been replaced; the fixed-step scheduler is not yet connected to movement, train or collision updates; no live CyTube multi-client synchronization or visual day/night/season validation has been performed.
+
+## 10. v0.6.156 — timestamp-derived Haven astronomy
+
+The release introduces `HavenAstronomyModel`, a pure model exposed at `KeplerReach.physics.astronomy.model`. Its initial, explicitly configurable design defaults are:
+
+- Haven day: 21,600 world seconds (six game hours).
+- Haven year: 360 Haven days (7,776,000 world seconds).
+- Axial tilt: 23.44 degrees.
+- Luna orbit: 30 Haven days.
+- Last Stop orbit: 2 Haven days.
+
+The model derives day, year, Luna and Last Stop phases from one supplied world timestamp. It derives seasonal solar declination from axial tilt and year phase, identifies northern/southern seasons, computes daylight duration for a latitude (including polar day/night), and computes solar altitude from latitude, longitude and world time.
+
+### Live scene integration
+
+`advanceAstronomy(delta)` now checks the world-clock service:
+- With a fresh `SYNCED` authority sample, Haven orbit, planetary spin, axial tilt, Luna orbit and Last Stop orbit are assigned directly from `HavenAstronomyModel.stateAt(worldSeconds)`.
+- With `UNSYNCED`, the historical incremental animation remains as a compatibility fallback so the scene does not stop animating before a provider is connected.
+- With a `STALE` sample, the shared celestial transforms freeze rather than silently reverting to independent per-client frame time.
+- Existing player-on-surface transform carry is preserved around the celestial transform update.
+
+The model's six-hour day, 360-day year and 23.44-degree tilt are initial world-design defaults, not a claim that Haven's physical parameters have been established by lore or observation. They are centralized and overrideable in the pure model; epoch phase offsets remain explicit configuration points.
+
+### Important integration limits
+
+- **No live authority provider yet:** no CyTube event or external service currently supplies world-time samples. Until one does, the scene remains on the unsynchronized legacy fallback. Multiple clients are therefore not yet guaranteed to share identical astronomy.
+- **Lighting:** the existing Three.js directional light remains aimed from the central star toward Haven. The tilted, timestamp-driven planet transform makes the surface orientation change relative to the star, but ambient-light tuning, atmospheric scattering, terminator quality, sunrise/sunset presentation and seasonal visual acceptance remain unverified.
+- **Coordinate convention:** the initial axial tilt is applied in the orbital frame using the existing Three.js XYZ transform. This is a first implementation of the season cycle, not a complete astronomical ephemeris or precession/nutation model.
+- **Other orbiting objects:** solar habitat, station ring and asteroid-belt visual spins remain on their existing delta-driven animations. They need separate ownership/period decisions before conversion.
+- **Offline simulation:** calendar time can be evaluated at any timestamp, but NPC/economy/ecology catch-up is not yet connected.
+- **Physics:** the fixed-step scheduler remains a tested factory, not yet wired into movement, train, collision or vehicle updates.
+
+### Verification
+
+A dedicated `tests/haven-astronomy-model.test.cjs` suite covers six-hour/360-day defaults, deterministic phases, equinoxes/solstices, opposite-hemisphere daylight, polar day/night, solar altitude, input validation and the live timestamp integration branch. This is pure-function/source-level verification; it does not replace browser-based visual testing.
