@@ -75,7 +75,7 @@ test("a finding can resolve only when coverage has not regressed", () => {
 });
 test("accepted conditions annotate but never remove or resolve findings", () => {
   const f = finding("error", "BUILDING_FEATURE_MISSING", "shop", "missing wall", { feature: "walls" });
-  const conditions = [{ id: "AC-1", code: f.code, evidenceId: "shop", feature: "walls", rationale: "Temporary legacy structure pending rebuild.", owner: "world team", acceptedAt: "2026-12-01T00:00:00Z", reviewAt: "2027-01-01T00:00:00Z", expiresAt: "2027-02-01T00:00:00Z" }];
+  const conditions = [{ id: "AC-1", code: f.code, evidenceId: "shop", feature: "walls", rationale: "Temporary legacy structure pending rebuild.", evidence: "Captured live feature inventory; building rebuild is tracked in BLDG-001.", owner: "world team", acceptedAt: "2026-12-01T00:00:00Z", reviewAt: "2027-01-01T00:00:00Z", expiresAt: "2027-02-01T00:00:00Z" }];
   const diff = compare(report([]), report([f]), { acceptedConditions: conditions, now: "2026-12-15T00:00:00Z" });
   assert.equal(diff.summary.added, 1);
   assert.equal(diff.summary.accepted, 1);
@@ -83,7 +83,7 @@ test("accepted conditions annotate but never remove or resolve findings", () => 
 });
 test("accepted conditions surface review-due and expired states", () => {
   const f = finding("error", "BUILDING_FEATURE_MISSING", "shop", "missing wall");
-  const c = { id: "AC-2", code: f.code, evidenceId: "shop", rationale: "Temporary.", owner: "team", acceptedAt: "2026-01-01T00:00:00Z", reviewAt: "2026-02-01T00:00:00Z", expiresAt: "2026-03-01T00:00:00Z" };
+  const c = { id: "AC-2", code: f.code, evidenceId: "shop", rationale: "Temporary.", evidence: "Recorded live spatial capture.", owner: "team", acceptedAt: "2026-01-01T00:00:00Z", reviewAt: "2026-02-01T00:00:00Z", expiresAt: "2026-03-01T00:00:00Z" };
   assert.equal(compare(report([]), report([f]), { acceptedConditions: [c], now: "2026-02-10T00:00:00Z" }).added[0].acceptedCondition.status, "REVIEW_DUE");
   assert.equal(compare(report([]), report([f]), { acceptedConditions: [c], now: "2026-04-10T00:00:00Z" }).added[0].acceptedCondition.status, "EXPIRED");
 });
