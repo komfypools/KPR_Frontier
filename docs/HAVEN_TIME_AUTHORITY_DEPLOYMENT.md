@@ -2,7 +2,7 @@
 
 ## Purpose
 
-KEPLER REACH now has a fixed world epoch, a deterministic 4:1 game-time rate, a six-hour Haven day, timestamp-derived orbital/seasonal calculations and a browser client that can consume a trusted UTC timestamp.
+KEPLER REACH now has a fixed world epoch, a deterministic 4:1 game-time rate, a 24-hour Haven clock with a six-real-hour axial rotation, timestamp-derived orbital/seasonal calculations and a browser client that can consume a trusted UTC timestamp.
 
 The game repository does not host a server. This small Cloudflare Worker must be separately deployed as the UTC timestamp endpoint before the game has shared live time. Until then the game remains unsynchronized and the local animation is only a compatibility fallback. It does not store player data, game state or credentials.
 
@@ -107,4 +107,4 @@ The Worker is covered by `tests/time-authority-worker.test.cjs`. The browser cli
 
 ## Canonical Haven periods
 
-The synchronized design is 21,600 game seconds per Haven day (six Haven hours) at four game seconds per real second. That equals one full Haven rotation every 5,400 real seconds (90 minutes). The year remains 360 Haven days. The v0.6.160 local fallback now uses the same day/year and satellite orbital periods, but it is still client-local and is not authoritative or multiplayer-safe.
+The synchronized design is 86,400 Haven clock-seconds per rotation (24 equal Haven hours) at four game clock-seconds per real second. That equals one full Haven rotation every 21,600 real seconds (six real Earth hours). Each Haven hour lasts 15 real minutes; NPC schedules use military time (for example, 17:00). The year remains 360 Haven days and therefore lasts 90 real Earth days. The local fallback uses the same physical periods but remains client-local and is not authoritative or multiplayer-safe.
