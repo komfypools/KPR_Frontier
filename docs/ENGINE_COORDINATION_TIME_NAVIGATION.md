@@ -1,0 +1,408 @@
+# KEPLER REACH — Engine Coordination, World Time, Astronomy, Navigation and Spatial Records
+
+**Audit baseline:** `main` / `v0.6.150`  
+**Audited source:** `v-0-6-XXX/KEPLER-REACH_v0.6.150.js`  
+**Status:** code-grounded static audit and target architecture; browser/runtime behavior remains unverified unless explicitly stated below.
+
+## 1. Purpose and non-negotiable design decisions
+
+KEPLER REACH is intended to behave as one persistent, coherent universe. It is not a set of unrelated animations or client-local clocks.
+
+The following decisions are established:
+
+1. **One shared world timeline.** Every player sees the same Haven date/time, planetary positions, lighting, NPC schedule phase and world events at a given world timestamp, regardless of their real-world location or time zone.
+2. **Persistent progression.** The calendar and astronomical state continue advancing while no player is online. Rejoining computes the current state; the client does not replay every missed render frame.
+3. **Astronomy is derived from world time.** Rotation, orbit, axial orientation, seasons, solar direction and derived lighting must be functions of a shared timestamp plus stable body/system parameters. Animation is presentation, not the source of astronomical truth.
+4. **Simulation and rendering are separate.** Rendering may run at the display refresh rate. Gameplay simulation uses explicit, bounded time steps or event/schedule boundaries. A slow frame must not change the amount of world time that has elapsed.
+5. **One coordinate contract.** Geographic, body-local, parent-local, world-space and camera-space values must be labelled and converted explicitly. Persisted locations must not silently depend on a moving scene hierarchy.
+6. **Reproducibility.** Pure calculations should accept explicit timestamps and inputs, enabling deterministic tests, replay, saved viewpoints and comparable screenshots.
+
+### Proposed time scale — not yet approved as a final constant
+
+The working proposal is a **six-hour Haven solar day**:
+
+| Quantity | Proposed value |
+|---|---:|
+| Real elapsed time per Haven day | 6 hours |
+| Haven days per 24 real hours | 4 |
+| Game hours per real hour | 4 |
+| Real time per game hour | 10 minutes |
+| Real time per game minute | 10 seconds |
+
+This is a design proposal, not a value to force into the current code until orbital relationships, schedule cadence, lighting and player experience have been checked together. Keep the world-time rate in one configuration object; do not scatter independent multipliers through subsystems.
+
+A calendar epoch and calendar definition are also still required: the starting Haven date/time, calendar day/month/year lengths, and whether the current 21,600-second orbital-year value is retained or redesigned.
+
+## 2. Current implementation audit — v0.6.150
+
+### 2.1 Astronomy and time
+
+**Verified in source**
+
+- The orbital constants are declared together near the world registry:
+  - `HAVEN_DAY_SECONDS = 7200` (2 hours).
+  - `HAVEN_YEAR_SECONDS = 21600` (6 hours).
+  - `LUNA_ORBIT_SECONDS = 2700` (45 minutes).
+  - `LAST_STOP_ORBIT_SECONDS = 43200` (12 hours).
+- `createHavenOrbitalSystem()` builds a hierarchy with a Haven solar-orbit root, attaches the planet and moon orbit, and creates a separate Last Stop orbital root. The orbit paths are visual torus meshes.
+- `advanceAstronomy(delta)` increments:
+  - Haven's solar-orbit root by `delta * 2π / HAVEN_YEAR_SECONDS`.
+  - Haven's spin by `delta * 2π / HAVEN_DAY_SECONDS`.
+  - Luna's orbit by `delta * 2π / LUNA_ORBIT_SECONDS`.
+  - Last Stop's orbit by `delta * 2π / LAST_STOP_ORBIT_SECONDS`.
+  - Several station/ring/asteroid visual rotations by additional independent rates.
+- The renderer creates a visible star mesh, a point light and a directional light. The directional light is moved to the star position and its target is updated to Haven's world position in `advanceAstronomy()`.
+- The main `animate(time)` loop calls `advanceAstronomy(delta)` once per rendered frame.
+- The current `delta` is calculated from requestAnimationFrame's timestamp and capped at 0.05 seconds. A long pause or suspended tab therefore does not catch astronomy up to elapsed real time; it drops the excess frame time.
+- The public physics/astronomy description exposes the four orbital constants, but does not expose a calendar or a shared authoritative timestamp.
+
+**Not found in this release**
+
+- No `worldTime`, `gameTime`, calendar epoch, calendar conversion, world-clock synchronization API, or authoritative server-time exchange.
+- No named Haven axial-tilt model, seasonal solver, solstice/equinox model, or season calendar.
+- No derivation of solar declination or local sunrise/noon/sunset from latitude, longitude, axial tilt and orbital phase.
+- No explicit astronomical calculation that places moons from a timestamp; orbital transforms are incrementally advanced from frame delta.
+- No deterministic catch-up path for astronomy after the tab/client has been suspended or nobody is online.
+
+**Assessment: PARTIAL / NOT YET A SHARED WORLD CLOCK**
+
+There is an orbital scene hierarchy and frame-driven rotation, but it is not a persistent shared clock. The current two-hour day and six-hour year are internally separate animation periods, not a complete calendar/astronomy model. The year currently equals three Haven solar days. The moon orbit is 45 minutes and Last Stop is 12 hours. Those ratios may be intentional arcade pacing, but they have not been justified as a coherent orbital system.
+
+The sun is visually present and illuminates the scene, but the current code does not calculate seasons or the sun's local apparent path from a tilted rotating planet. The current ambient light also means the dark side is not governed solely by direct sunlight. This is not necessarily wrong for readability, but day/night contrast and atmospheric scattering need an intentional lighting model.
+
+**Required direction**
+
+- Store a canonical world timestamp, not a collection of accumulated rotation angles.
+- Calculate body orientation and orbital phase directly from that timestamp and stable orbital elements. Use modular arithmetic for periodic phase.
+- Define each body's rotation period, orbital period, inclination, eccentricity (if modeled), axial tilt, epoch phase and parent reference frame in one astronomy data model.
+- Derive solar direction at each body's location. Derive local illumination from surface normal and sun direction; use that result for day/night, solar lighting and seasonal effects.
+- Keep the star's apparent visual scale separate from its physical light behavior. Directional sunlight should be coherent across the planet; point lights should not be relied upon as a planet-wide sun.
+- Treat moons and other bodies as secondary illumination/occlusion contributors only when implemented deliberately.
+- The six-hour day proposal must be reconciled with the calendar year and orbit lengths before release.
+
+### 2.2 Main loop and simulation scheduling
+
+**Verified in source**
+
+- The client has one `requestAnimationFrame` render loop, `animate(time)`, near the end of the script.
+- Each frame calculates a variable delta, capped at 50 ms.
+- The same frame loop calls astronomy, the embedded Haven frontier update, player/vehicle movement, fauna and performer animation, character animation, equipment, controllable actors, navigation and HUD, then renders the Three.js scene.
+- The main loop has frame-fault recovery: repeated faults within a short operational-time window stop the loop.
+- No general-purpose fixed-step accumulator or scheduler named `fixedStep` / `accumulator` exists in this release.
+- The script uses `performance.now()` for operational durations, TTLs, route/control deadlines and cache timing. These are appropriate monotonic-clock uses and should not be converted blindly to world time.
+- The script uses `Date.now()` for a mixture of observation/update timestamps, IDs and ecology record timestamps. Those are not currently one unified game-time domain.
+- No `setInterval` loop was found. Several bounded `setTimeout` uses exist for UI/agent/operational behavior.
+
+**Assessment: PARTIAL**
+
+The 50 ms delta cap protects movement and frame updates from huge single-frame jumps, but it is not a fixed-step simulation. It also means the current astronomy and any delta-driven subsystem do not account for the full elapsed time after a stall. Systems driven by requestAnimationFrame timestamps can animate at different rates or stop while the page is suspended.
+
+**Required direction**
+
+Use separate clocks and update lanes:
+
+| Lane | Time source / cadence | Examples |
+|---|---|---|
+| World clock | Authoritative world timestamp | calendar, astronomy, schedules |
+| Fixed simulation | Accumulator with bounded fixed delta | player/vehicle physics, train movement, collisions |
+| Scheduled/event-driven | World-time boundary or explicit event | NPC shift transitions, business opening, train departures |
+| Coarse catch-up | Elapsed world-time chunks with caps | ecology, inventory decay, production, offline progression |
+| Render/presentation | requestAnimationFrame | camera interpolation, particles, animation, HUD |
+| Operational timeout | performance.now / real timers | input TTL, network retry, UI timeout, fault window |
+
+A fixed-step accumulator must cap work per rendered frame and define what happens when the backlog exceeds the cap. Calendar time still advances to the authoritative timestamp; physics catch-up may be bounded or reconciled rather than attempting millions of missed frames.
+
+### 2.3 Ecology, climate and seasons
+
+**Verified in source**
+
+- `HabitatEcologyService` provides observation, environment snapshot, environment update, explicit simulation and state APIs.
+- `simulateHabitatEcology(id, {elapsedHours})` requires positive elapsed game-hours and caps a single call at 24 hours.
+- The habitat ecology function updates water reserve, plant biomass, animal hunger, energy, hydration and health, and returns a structured report.
+- Its own comments and returned limits explicitly say there is no hidden timer or automatic ticking; callers choose elapsed game-hours.
+- It uses `Date.now()` for `updatedAt` and per-entity `lastEcologyStepAt` timestamps, rather than a canonical world timestamp.
+- Terrain climate queries are explicitly described as latitude/elevation temperature proxies and ocean-adjacency moisture proxies. The documented limitations say there is no atmospheric circulation, precipitation, seasonal cycle, water flow or weather simulation.
+- Terrain hydrology exposes deterministic drainage and candidate river/lake geography, but its documented limitations exclude rainfall, discharge and seasonal flow.
+- Separate planetary ecology/fauna services exist, but their elapsed-time integration and timestamp authority need a focused follow-up audit before they can be connected to a persistent world clock.
+
+**Assessment: PARTIAL**
+
+There are useful explicit-step ecology foundations, but they are not yet driven by world time. A 24-hour maximum single call is a safety bound, not proof that large catch-up intervals are numerically stable. The current climate model is not seasonal.
+
+**Required direction**
+
+- Pass an explicit world timestamp and elapsed game-time into ecological simulation.
+- Use one timestamp per simulation step for all records changed by that step.
+- Break large offline intervals into deterministic bounded chunks, with a defined maximum catch-up policy.
+- Derive solar/daylight and season inputs from astronomy; feed those into habitat and planetary ecology.
+- Keep observation APIs read-only.
+- Do not claim rainfall, weather, river discharge, tides or seasonal ecology until those processes are actually modeled.
+
+### 2.4 Coordinate systems, terrain and navigation
+
+**Verified in source**
+
+- Haven and Luna terrain are generated from deterministic procedural surface profiles.
+- Public terrain methods include body/direction and body/position sampling, geographic region queries, named features, climate and hydrology.
+- The terrain API describes units as metres / approximately one world unit per metre.
+- Terrain queries convert world positions into body-local directions through the relevant body root.
+- The Haven approach navigation marker is parented to Haven and therefore follows its rotation.
+- The script includes a world entity registry, spatial queries, gravity fields, collision/support registries and a shared actor movement solver.
+- The public API exposes world entities, terrain queries, physical interactions, and actor/world state. The agent guide explicitly distinguishes world-space position and moving support frames.
+- Navigation/HUD update occurs each rendered frame.
+
+**Assessment: STRONG FOUNDATIONS / FRAME CONTRACT NEEDS FORMALIZATION**
+
+The project has deterministic terrain and a shared world-space spatial registry. However, the public contracts need one consistent explicit declaration of coordinate frame, body identity, datum, units and transform epoch for persistent records. A world-space transform can change as a body or parent rotates; a saved geographic location should be represented by body ID plus latitude/longitude or body-local direction and elevation, not only a transient world XYZ.
+
+**Required direction**
+
+- Standardize location records with `bodyId`, latitude, longitude, elevation/datum, body-local direction/position, units, and a schema version.
+- Include world-space XYZ as a derived snapshot, with an explicit coordinate-frame label and world timestamp.
+- Store headings relative to a declared local tangent frame (north/east/up or another explicitly chosen convention).
+- Document handedness, axis conventions, longitude sign, latitude range, altitude datum and transform order.
+- Treat camera-space coordinates separately from world/body-local coordinates.
+- Add round-trip tests for geographic-to-body-local-to-world transforms and heading conversion.
+
+### 2.5 Buildings and settlement
+
+**Verified in source**
+
+- The embedded Haven Equatorial Frontier is installed into the main scene and receives the terrain profile, planet transform, world registry and walkable-surface registration callback.
+- The settlement contains substantial hand-built structures and walkable surfaces.
+- The generic `buildingSpecs` array is empty; its generic building loop therefore constructs no buildings.
+- `createShopBillboard()` constructs simplified box-shaped storefronts for Moon Man's Rx and Sancho's Armory. These are not yet complete architectural buildings with verified room interiors, door operation and full wall/opening structure.
+- Whizz's Dance House has a more developed open-front physical scene, dance floor and props.
+
+**Assessment: PARTIAL**
+
+Some physical structures exist, but the presence of a named shop or billboard is not evidence of a complete building. A building acceptance test should verify geometry, entrance, collision, walkable floor, interior, roof, lighting, placement and functional interaction.
+
+### 2.6 Railway, train and bridges
+
+**Verified in source**
+
+- The frontier is embedded in the main single-file release and uses the shared terrain, scene and world registry.
+- The source contains train cars, stations, walkable platforms, gangways, roof support surfaces, passenger actors and train passenger update logic.
+- The bridge acceptance diagnostic checks fixed/movable bridge structure, hinges, bascule counterweights, walkable decks, train roof supports, train NPC attachment, passenger actor bindings, gangways, station platforms, station-stop service and vessel-passage lifecycle APIs.
+- The v0.6.150 bridge acceptance API checks large-vessel bridge opening, train interlock, passage lock/completion, fixed-span clearance and beam limits.
+- The diagnostic itself documents limitations: no physical torque/motor/wind loading, rigid movable spans, swept ship-hull collision not implemented, no cross-carriage gangway navigation, no station disembarking schedules, no autonomous wildlife boarding, no large-ship controller, and proximity detection uses center-distance thresholds rather than swept-hull collision.
+
+**Assessment: SUBSTANTIAL IMPLEMENTATION / IMPORTANT GAMEPLAY LIMITATIONS**
+
+The train and bridge systems are more than decorative placeholders. The acceptance function is still primarily structural and service-availability validation; it does not prove a live ride, correct route traversal, all collision edge cases or real vessel navigation. Those require disposable integration fixtures and browser gameplay checks.
+
+### 2.7 Character identity and control handoff
+
+**Verified in source**
+
+- `CharacterOwnershipService` owns a roster, claims, held state, username bindings and active character ID.
+- The ownership service stores character identity metadata and optional body/spawn accessors; it does not itself create or persist a full NPC actor.
+- `CharacterWorldPublicationService` publishes the currently embodied character into the shared world registry.
+- Claim/release logic changes held state, body visibility, control intent, active character, name tag and world publication. Release includes explicit removal/publication checks and can return failure if cleanup is incomplete.
+- The agent API documents human, agent and script control modes, TTL-based intent and reclaim behavior.
+- This is a local client-side ownership/embodiment model; it is not a server-backed multi-user character authority or persistent cross-client identity database.
+
+**Assessment: PARTIAL**
+
+Identity/claim plumbing exists, but durable identity, NPC lifecycle, multi-client ownership arbitration and complete state persistence must be verified separately for each character. A skin/body handoff alone must not be treated as a complete NPC takeover.
+
+### 2.8 Screenshot capture and spatial observations
+
+**Verified in source**
+
+- The script has a Three.js WebGL renderer and a camera in the main scene.
+- No dedicated screenshot capture/export API, saved camera observation schema, persistent photo marker registry, or screenshot-to-location association was found by source search.
+- No explicit `preserveDrawingBuffer` setting was found.
+
+**Assessment: MISSING AS A GAME FEATURE**
+
+Start with browser-level capture rather than changing renderer settings globally. A capture record should include release version, body ID, world timestamp, UTC capture timestamp, camera world position, body-local position/geographic location, altitude/datum, camera forward/up vectors, heading/pitch/roll, FOV, target, viewport dimensions and coordinate-frame schema. A persistent marker should store the camera location plus viewing direction and optional FOV footprint, and link to the image using a stable ID.
+
+### 2.9 Testing and CI
+
+**Verified in repository**
+
+- `npm test` runs Node's built-in test runner.
+- The current static suite checks canonical release path, filename/header/runtime version agreement, JavaScript parsing without executing browser code, previous release preservation and filename convention.
+- GitHub Actions runs static tests on pushes to main, pull requests to main and manual dispatch.
+- `TESTING.md` correctly states that a green static run does not prove browser startup, rendering, collision, movement or gameplay quality.
+
+**Assessment: STATIC FOUNDATION ONLY**
+
+Add pure unit tests first. Do not execute the complete browser script in Node as a substitute for a real browser host. Integration and visual tests should use disposable fixtures and avoid permanent gameplay entities.
+
+## 3. Target architecture
+
+### 3.1 Canonical world clock
+
+The clock should be represented as an authoritative monotonic world timestamp, preferably an integer count of world milliseconds or seconds from a fixed epoch. Calendar labels are derived from that timestamp.
+
+Conceptual mapping:
+
+```
+worldTimestamp = worldEpoch + (authoritativeRealElapsed - realEpoch) * timeRate
+```
+
+The formula is deterministic, but **a local `Date.now()` value on each player's device is not a sufficient authority** for strict cross-player synchronization. Device clocks can be wrong, changed or drift. The final implementation needs one of:
+
+1. A server/host-issued timestamp and epoch/rate configuration, periodically refreshed; clients interpolate between trusted samples using a monotonic clock such as `performance.now()`.
+2. A trusted shared time service with a documented error tolerance, if a game backend is deliberately out of scope.
+
+The client should not poll a server every frame. It should estimate world time between authoritative samples, record sample age/uncertainty, and resynchronize gradually or at defined boundaries. The current release comment says no server is required and CyTube network sync is not implemented; strict authoritative multiplayer time is therefore a dependency, not an already-solved feature.
+
+A time authority message should include at least:
+- schema/version;
+- world epoch and calendar definition ID;
+- world timestamp at sample;
+- real/monotonic sample metadata or server-issued sequence;
+- time-rate numerator/denominator;
+- authority ID and sequence number;
+- validity/uncertainty metadata.
+
+### 3.2 Astronomy model
+
+Each body should have stable orbital elements and a reference epoch. A first practical model can use circular orbits and constant axial tilt; later refinements may add eccentricity and perturbations.
+
+For a periodic rotation:
+
+```
+rotationPhase(t) = wrap(phaseAtEpoch + 2π * elapsedWorldSeconds / rotationPeriod)
+```
+
+For orbit:
+
+```
+orbitalPhase(t) = wrap(phaseAtEpoch + 2π * elapsedWorldSeconds / orbitalPeriod)
+```
+
+The model must define coordinate frames and orbital-plane orientation. Axial tilt should be represented as a fixed orientation relative to the orbital plane, not guessed from a visual mesh rotation. Seasons emerge from axial tilt plus orbital position. The solar vector at a surface point determines direct illumination; atmospheric/ambient lighting is a separate artistic layer.
+
+Do not simply change `HAVEN_DAY_SECONDS` and leave `HAVEN_YEAR_SECONDS`, lunar orbit and other independent constants untouched. Define a coherent calendar/orbital specification first.
+
+### 3.3 Simulation coordinator
+
+A coordinator should consume world-time deltas and schedule work:
+
+- **Every fixed physics step:** player movement, train/vehicle movement, collision/support resolution.
+- **On world-time boundary:** NPC schedule state transitions, business open/close, train timetable events.
+- **Coarse deterministic chunks:** ecological and economy simulation, inventory decay and production.
+- **Derived on demand:** planet orientation, orbital positions, local solar altitude and calendar display.
+- **Every render frame:** interpolation, camera, particles, visual animation and UI.
+
+All catch-up work must be bounded. For long offline periods, systems should calculate elapsed effects using stable formulas or process a capped sequence of coarse steps. A calendar that advances offline does not require every NPC to execute every missed frame.
+
+### 3.4 Coordinate and observation record
+
+A saved camera observation should use a versioned record similar to:
+
+```json
+{
+  "schema": "kepler-observation/1",
+  "release": "0.6.xxx",
+  "worldTimestamp": 0,
+  "capturedAtUtc": "ISO-8601",
+  "bodyId": "haven",
+  "geographic": {
+    "latitudeDeg": 0,
+    "longitudeDeg": 0,
+    "elevationM": 0,
+    "datum": "body-surface"
+  },
+  "bodyLocalPositionM": [0, 0, 0],
+  "worldPositionM": [0, 0, 0],
+  "camera": {
+    "positionWorldM": [0, 0, 0],
+    "forwardWorld": [0, 0, -1],
+    "upWorld": [0, 1, 0],
+    "headingDeg": 0,
+    "pitchDeg": 0,
+    "rollDeg": 0,
+    "fovDeg": 60,
+    "targetWorldM": [0, 0, 0]
+  },
+  "viewport": { "width": 1920, "height": 1080 },
+  "imageId": "stable-image-id"
+}
+```
+
+This is a schema example, not a claim that capture exists. The actual schema must be reconciled with the project's coordinate axes and datum before implementation.
+
+A map marker should persist the observation's body-local/geographic anchor and viewing ray. Its world-space position is recomputed as the body rotates. A cone/footprint is derived from camera FOV and range where a meaningful ground intersection can be calculated.
+
+## 4. Prioritized implementation plan
+
+### Phase A — protect and expose deterministic foundations
+1. Add pure tests for time-rate conversion, wrapping, calendar conversion and orbital phase from explicit timestamps.
+2. Define the Haven calendar and astronomy configuration in one place. Keep six-hour day as a configurable proposal until product validation.
+3. Define a versioned world-time sample/authority contract. Do not pretend local wall-clock time is authoritative.
+4. Define coordinate frame and observation schemas; add round-trip tests.
+
+### Phase B — integrate shared world time
+1. Add a clock service that accepts authoritative samples and advances with a monotonic local clock between samples.
+2. Expose read-only world timestamp/calendar state through `KeplerReach`.
+3. Replace incremental astronomical rotation as the source of truth with timestamp-derived transforms.
+4. Preserve player attachment to rotating bodies by calculating the before/after body transform delta or keeping actors in stable body-local coordinates.
+5. Add a visible diagnostic readout for world time, authority sample age and sync status.
+
+### Phase C — connect simulation systems
+1. Add a bounded fixed-step coordinator.
+2. Route train, vehicles and actor physics through fixed steps without changing their current movement behavior until regression tests exist.
+3. Convert NPC schedules, business hours and train timetables to world-time boundaries.
+4. Convert ecology/economy explicit-step inputs to world time and replace mixed timestamps with one step timestamp.
+5. Add offline catch-up policies and deterministic tests.
+
+### Phase D — seasons, lighting and environment
+1. Implement axial tilt and orbital phase.
+2. Derive solar position and local solar altitude.
+3. Add sunrise/sunset, polar/seasonal daylight and direct-light tests.
+4. Connect solar exposure and seasons to climate/ecology only after the astronomy model is verified.
+5. Add seasonal weather/hydrology only as separate, explicitly modeled systems.
+
+### Phase E — observation and visual regression
+1. Implement browser-level screenshot capture.
+2. Save observation metadata and stable image IDs.
+3. Add persistent spatial markers, viewing rays and FOV footprints.
+4. Create named camera checkpoints and return-to-viewpoint behavior.
+5. Compare repeatable screenshots at the same world timestamp and viewpoint.
+
+## 5. Test and reporting rules
+
+Every report must use:
+- `PASS`: executed and passed.
+- `FAIL`: executed and failed.
+- `NOT RUN`: not executed.
+- `BLOCKED`: cannot run because a dependency or environment is unavailable.
+
+Static inspection is not runtime validation. A structural acceptance function is not proof of gameplay. Browser rendering and visual quality require a real browser run.
+
+Initial pure-test targets:
+- same timestamp => same calendar and astronomy state;
+- different device time zones do not alter world time;
+- a changed local wall clock does not alter a synchronized clock between authority samples;
+- modular phases remain bounded and wrap correctly;
+- offline elapsed time produces the same derived astronomy as uninterrupted elapsed time;
+- geographic/body-local/world transforms round-trip within tolerance;
+- local solar altitude and illumination are correct at equator, poles, solstices and equinoxes;
+- schedule transitions fire once across a boundary and do not duplicate after catch-up;
+- fixed-step backlog is bounded and reported.
+
+## 6. Known risks and decisions still required
+
+- The shared clock authority cannot be guaranteed across separate clients without a trusted shared source. Current release has no CyTube network sync.
+- The six-hour day is proposed, not final.
+- The Haven calendar year and seasonal model are not defined.
+- Existing orbital periods are independent animation constants and need a coherent system decision.
+- The current renderer's ambient and directional light mix may need adjustment for a convincing day/night cycle.
+- The existing ecology code uses wall-clock timestamps and explicit caller-supplied hours; it must be migrated carefully.
+- A single-file game architecture makes isolated testing harder. Prefer small pure functions and stable service APIs without splitting the runtime game client into multiple required files.
+- Train/bridge acceptance still has explicitly documented gameplay limitations.
+- Buildings, screenshot capture and persistent spatial observations need their own acceptance tests.
+
+## 7. Audit conclusion
+
+v0.6.150 already contains meaningful foundations: deterministic terrain profiles, orbital scene hierarchy, animated planetary rotation, a visible sun and directional light, world/spatial registries, shared movement/support services, explicit habitat ecology steps, a developed railway/bridge subsystem and local character claim/publication logic.
+
+It does **not** yet contain the persistent synchronized world clock, timestamp-derived astronomy, axial tilt and seasonal model, fixed-step simulation coordinator, authoritative offline catch-up, formal spatial observation capture or persistent screenshot markers described by the target design.
+
+The correct next move is to build and test deterministic time/astronomy calculations first, establish the authority contract, then integrate the clock into the current animation and simulation services in small releases. Do not rewrite the whole renderer or all gameplay systems at once.
