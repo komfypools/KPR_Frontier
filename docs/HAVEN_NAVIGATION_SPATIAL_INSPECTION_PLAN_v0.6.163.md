@@ -183,3 +183,31 @@ Once this gate passes, use the survey findings to produce the Haven master plan 
 ## Reporting rules
 
 Every verification item must be labeled `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`. Keep automated test evidence separate from manual browser acceptance. Do not claim a route is safe, a clearance is adequate, a provider is live, or a feature works in-game unless the corresponding evidence exists.
+
+
+## v0.6.163 implementation snapshot
+
+The first implementation is now present in `KEPLER-REACH_v0.6.163.js`:
+
+| Capability | Implementation status | Acceptance status |
+|---|---|---|
+| Browser-local waypoint store | Implemented | Automated tests added; browser test NOT RUN |
+| Terrain-sampled route model | Implemented | Automated tests added; browser test NOT RUN |
+| Runtime terrain slope sampling | Implemented against deterministic terrain profile | Browser test NOT RUN |
+| Obstacle checks | Registered solid-collider ray checks | Coverage limited to registered colliders; browser test NOT RUN |
+| Multi-leg route aggregation | Implemented | Automated tests added |
+| Route deviation measurement | Implemented against sampled route points | Automated tests added |
+| Spatial scene bounds | Registered world entities, colliders and walkable surfaces | Browser survey NOT RUN |
+| Railway/spaceport and settlement/rail comparison | Category-based broad-phase AABB checks | UNVERIFIED until live category coverage is confirmed |
+| Camera bookmarks | NOT IMPLEMENTED | NOT RUN |
+| Scene-wide geometry completeness | NOT IMPLEMENTED; report explicitly says `coverageComplete:false` | BLOCKED pending registry coverage |
+
+Important implementation limits:
+- Waypoints are local to the browser profile; they do not sync between clients.
+- The route planner uses great-circle surface samples and authoritative terrain slope. It does not yet solve around obstacles or search for alternate paths; a detected obstacle produces `BLOCKED`.
+- `CLEAR` means sampled terrain and the currently registered collider set passed at the declared resolution. It is not a guarantee against unsampled or unregistered geometry.
+- Travel-time estimates remain unavailable until a validated movement-speed model is integrated.
+- Spatial categorization depends on registered entity IDs, names, and tags. Missing category matches produce `UNVERIFIED`, not a fabricated clearance.
+- AABB comparisons are a first-pass broad phase; rotated geometry and actual mesh intersections need deeper confirmation.
+
+This is an initial functional implementation, not completion of the full milestone gate. Do not start town/building reconstruction until the live browser survey and registry-coverage gaps are addressed.
