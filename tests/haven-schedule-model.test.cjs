@@ -105,7 +105,7 @@ test("season filters honor the selected hemisphere", () => {
   const northern = {
     id: "north-summer",
     seasons: ["summer"],
-    segments: [{ id: "season-work", startSecond: 0, endSecond: DAY, state: "working" }]
+    segments: [{ id: "season-work", startSecond: 0, endSecond: DAY - 1, state: "working" }]
   };
   const southern = { ...northern, id: "south-winter", hemisphere: "south", seasons: ["winter"] };
   const summerTimestamp = 90 * DAY;
