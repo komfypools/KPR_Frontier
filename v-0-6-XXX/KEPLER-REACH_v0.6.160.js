@@ -16915,7 +16915,7 @@ const ControllableRegistryService = (() => {
       }else lines.push("SUN DECL "+astronomy.solarDeclinationDegrees.toFixed(2)+"°");
     }else{
       lines.push("WORLD CLOCK: "+clock.status);
-      lines.push("SHARED TIME AUTHORITY NOT CONNECTED");
+      lines.push(clock.status==="STALE"?"AUTHORITY SAMPLE EXPIRED":"SHARED TIME AUTHORITY NOT CONNECTED");
     }
     if(position.ready){
       lines.push(position.body.toUpperCase()+"  "+position.latitudeDegrees.toFixed(4)+"°, "+position.longitudeDegrees.toFixed(4)+"°");
