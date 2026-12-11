@@ -66,6 +66,7 @@ The v0.6.163 client adds:
 - Terrain sampling from the authoritative Haven/Luna deterministic terrain profile, including measured terrain slope.
 - Obstacle ray checks against registered solid colliders only. Unavailable collider coverage produces `UNVERIFIED`; a clear route is limited to the reported sample interval and registered geometry.
 - Route deviation checks through `navigation.checkDeviation(position, route, thresholdM)`.
+- In-game Haven World Data panel now includes a surface destination/waypoint selector, a route-status preview, a save-current-position control and a destination refresh control.
 - Read-only spatial bounds inspection through `KeplerReach.spatialInspection.inspect()`, including registered world entities, solid colliders and walkable surfaces, plus broad-phase AABB comparisons for railway/spaceport and settlement/rail categories.
 
 Useful browser-console calls:
