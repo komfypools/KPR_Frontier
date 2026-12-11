@@ -124,3 +124,30 @@ test("legacy unsynchronized fallback preserves the canonical 90-minute Haven rot
   assert.match(source, /const HAVEN_DAY_SECONDS=5400, HAVEN_YEAR_SECONDS=1944000, LUNA_ORBIT_SECONDS=162000, LAST_STOP_ORBIT_SECONDS=10800;/);
   assert.match(source, /90 real minutes per Haven day/);
 });
+
+test("solar events are reported in Haven's six-hour local solar clock", () => {
+  const model = loadAstronomyModel();
+  const primeMeridian = model.solarEventsAt(0, 0, 0);
+  assert.equal(primeMeridian.type, "normal");
+  assert.ok(Math.abs(primeMeridian.daylightHavenHours - 3) < 1e-10);
+  assert.ok(Math.abs(primeMeridian.sunriseHavenHour - 1.5) < 1e-10);
+  assert.ok(Math.abs(primeMeridian.sunsetHavenHour - 4.5) < 1e-10);
+  const east = model.solarEventsAt(0, 90, 0);
+  assert.ok(Math.abs(east.sunriseHavenHour - 0) < 1e-10);
+  assert.ok(Math.abs(east.sunsetHavenHour - 3) < 1e-10);
+});
+
+test("solar events identify polar day and polar night without fabricated sunrise times", () => {
+  const model = loadAstronomyModel();
+  const year = model.defaults.havenDaySeconds * model.defaults.havenYearDays;
+  const summer = year / 4;
+  const polarDay = model.solarEventsAt(90, 0, summer);
+  const polarNight = model.solarEventsAt(-90, 0, summer);
+  assert.equal(polarDay.type, "polar-day");
+  assert.equal(polarDay.daylightHavenHours, 6);
+  assert.equal(polarDay.sunriseHavenHour, null);
+  assert.equal(polarNight.type, "polar-night");
+  assert.equal(polarNight.daylightHavenHours, 0);
+  assert.equal(polarNight.sunsetHavenHour, null);
+  assert.throws(() => model.solarEventsAt(91, 0, summer), /latitudeDegrees/);
+});
