@@ -72,5 +72,8 @@ test("live geography and navigation APIs are exposed and explicitly label route 
   assert.match(source, /navigation:\s*\{/);
   assert.match(source, /obstacleClearance:"not-evaluated"/);
   assert.match(source, /terrain-following route planner/);
+  assert.match(source, /HAVEN WORLD DATA/);
+  assert.match(source, /SHARED TIME AUTHORITY NOT CONNECTED/);
+  assert.match(source, /updateWorldInfoPanel\\(time\\)/);
   assert.match(source, /geography: getCurrentGeographicPosition\(frame\)/);
 });
