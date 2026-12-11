@@ -13,23 +13,62 @@ Configure an MCP-capable client with a stdio server command of `node`, argument 
 Available read-only tools:
 
 - `spacetool_list_reports` — list archived reports.
-- `spacetool_get_latest_report` — retrieve the newest report without knowing its filename.
-- `spacetool_compare_latest_reports` — compare the two newest reports by stable finding identity.
+- `spacetool_get_latest_report` — retrieve and validate the newest report.
+- `spacetool_compare_latest_reports` — compare the two newest reports; requires at least two captures.
 - `spacetool_get_report` — retrieve a report and validation results.
 - `spacetool_validate_report` — validate structure and coverage claims.
-- `spacetool_compare_reports` — compare two reports by stable finding identity.
+- `spacetool_compare_reports` — compare two reports, including duplicate finding multiplicity and coverage regression.
+- `spacetool_get_accepted_conditions` — retrieve the explicit exception register.
 
-For safety, report paths are restricted to `docs/reports/spatial/`; symlinks resolving outside that directory are rejected. The MCP server cannot read arbitrary repository files, write files, or connect to a live game session. Latest-report tools operate only on JSON files already archived in the permitted report directory.
+For safety, report paths are restricted to `docs/reports/spatial/`; symlinks resolving outside that directory are rejected. The accepted-condition register is separately restricted to `docs/spacetool/`. The server cannot read arbitrary repository files, write files, or connect to a live game session. Unknown tool arguments are rejected.
+
+## Comparison semantics
+
+The comparison engine uses stable finding identities while preserving repeated occurrences. It reports:
+
+- added, resolved, unverified and persisting findings;
+- severity changes and message changes;
+- per-count deltas and coverage-regression reasons;
+- accepted-condition annotations and their review/expiry state.
+
+A finding absent from a later capture is **not** marked resolved if coverage regresses. It is marked **unverified**. A decrease in inspected objects, active world entities, solid colliders or walkable surfaces is treated conservatively as a coverage regression.
+
+## Accepted conditions
+
+Register: [accepted-conditions.json](../../docs/spacetool/accepted-conditions.json)  
+Schema: [kepler-spatial-accepted-conditions-v1.schema.json](../../docs/schemas/kepler-spatial-accepted-conditions-v1.schema.json)
+
+An accepted condition must identify a finding by `findingKey` or by `code` plus `evidenceId` (optionally narrowed by `feature`). It requires:
+
+- a non-empty rationale and accountable owner;
+- an acceptance timestamp;
+- a review timestamp;
+- an expiry timestamp, not earlier than the review timestamp.
+
+Conditions are annotations, **not suppressions**. Accepted findings remain in added/persisting totals and remain visible to LLMs and reports. The diff marks each matched condition as `ACCEPTED`, `REVIEW_DUE` or `EXPIRED`. No default conditions are pre-approved; the committed register starts empty.
+
+Validate it with:
+
+```sh
+npm run spacetool:validate-accepted
+```
+
+Compare reports with an optional register:
+
+```sh
+node tools/spacetool/report-tool.cjs compare previous.json current.json docs/spacetool/accepted-conditions.json
+```
 
 ## CLI
 
 ```sh
 node tools/spacetool/report-tool.cjs validate docs/reports/spatial/report.json
-node tools/spacetool/report-tool.cjs compare docs/reports/spatial/previous.json docs/reports/spatial/current.json
+node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json
+node tools/spacetool/report-tool.cjs compare previous.json current.json
 npm run test:spacetool
 ```
 
-The CommonJS module exports `validate`, `compare`, and `stableFindingKey` without running the CLI when imported.
+The CommonJS module exports `validate`, `compare`, `stableFindingKey`, `validateAcceptedConditions` and `coverageRegression` without running the CLI when imported.
 
 ## Live capture
 
