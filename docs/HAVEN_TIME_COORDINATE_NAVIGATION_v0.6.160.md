@@ -1,10 +1,12 @@
-# Haven Time, Coordinates and Navigation Milestone — v0.6.160
+# Haven Time, Coordinates and Navigation Milestone — v0.6.161
 
 ## Design decisions locked
 
-- Haven's astronomical day is 21,600 Haven seconds (six Haven hours).
-- The world clock advances at 4 Haven seconds per real second.
-- One complete Haven rotation therefore takes 90 real minutes.
+- One complete Haven axial rotation takes six real Earth hours.
+- Haven's clock divides each rotation into 24 equal Haven hours, displayed in military time (00:00–23:59).
+- Each Haven clock hour lasts 15 real minutes; 12:00 is the clock midpoint and 17:00 is a valid evening schedule time.
+- The world clock advances at 4 Haven clock-seconds per real second; one full rotation is 86,400 world seconds.
+- A 360-day Haven year lasts 90 real Earth days.
 - Haven's year remains 360 Haven days, divided into four 90-day seasons.
 - Axial tilt remains 23.44 degrees.
 - Geographic coordinates are body-local and follow the terrain generator's existing axes: +Y north, +X at 0° latitude/0° longitude, +Z east. Latitude is geocentric; longitude is east-positive in [-180°, 180°).
@@ -18,7 +20,7 @@
 - Public KeplerReach.navigation observations: current() returns live geographic position and local compass heading; destinations() returns curated scene destinations with direct distance/bearing and body coordinates where applicable; to(destinationId) resolves a known destination and returns direct world-space distance/bearing.
 - Agent state now includes live geography data.
 - In-game Haven World Data panel reports synchronized Haven calendar/time, solar altitude, local sunrise/sunset, daylight duration scaled to Haven's six-hour day, player coordinates, terrain-relative altitude, landform, body-relative compass heading and nearest curated destination. It distinguishes an unconfigured authority from an expired sample.
-- The unsynchronized local astronomy fallback now uses the same 90-minute Haven day, 360-day year, 30-day Luna orbit and 2-day Last Stop orbit periods. It remains local-only and is not a substitute for the shared authority.
+- The unsynchronized local astronomy fallback now uses a six-real-hour Haven rotation, 360-day year, 30-day Luna orbit and 2-day Last Stop orbit periods. It remains local-only and is not a substitute for the shared authority.
 - Automated tests cover the coordinate convention, representative coordinate round trips, great-circle distance, bearing, destination calculation, local Haven sunrise/sunset, polar day/night, canonical fallback periods, stale calendar suppression, invalid input handling and public API/HUD presence.
 - GitHub Actions static verification: 73 tests passed, 0 failed in run 48717005393. This is not browser or multiplayer acceptance.
 
@@ -64,3 +66,8 @@ This milestone is complete only when all of the following are demonstrated:
 7. Automated tests pass and browser acceptance evidence is recorded separately.
 
 Only after this gate should we treat the time/coordinate/navigation/inspection tools as complete and move the primary workstream to the Haven town/building/railway rebuild.
+
+
+## v0.6.161 clock correction
+
+The v0.6.160 implementation mistakenly treated six conventional 3,600-second hours as the entire Haven day and, at 4× world-time rate, produced a 90-minute real rotation. The corrected model treats the day as 24 Haven hours: 86,400 world seconds per rotation at 4× rate, which equals six real Earth hours. The calendar's existing hour/minute/second fields now naturally produce 00:00–23:59. Schedules continue to use seconds from Haven midnight, so a 17:00 shift begins at world-second offset 61,200 within the day. The local unsynchronized frame fallback uses real-time periods: 21,600 seconds per rotation, 7,776,000 seconds per year, 648,000 seconds per Luna orbit and 43,200 seconds per Last Stop orbit.
