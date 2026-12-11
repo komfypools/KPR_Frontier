@@ -533,3 +533,9 @@ A separate Cloudflare Worker implementation is now in `services/haven-time-autho
 **Not deployed:** no Cloudflare account or deployment credentials were available in this repository session. The worker is source-controlled and contract-tested, but the user must deploy it and configure its URL before clients share the same clock. Until then, clients remain on the documented unsynchronized legacy fallback.
 
 The game clock now has a complete code path from an HTTPS server timestamp to a permanent Haven calendar and timestamp-derived celestial transforms. The wider world is still not authoritative: NPCs, jobs, businesses, ecology, inventory, trains, ships, ownership and transactions still require shared-state persistence and offline catch-up integration.
+
+## 13. v0.6.158 verification result
+
+**PASS — GitHub Actions:** [run 48709181590](https://github.com/komfypools/KPR_Frontier/actions/runs/48709181590) completed successfully with 53 tests passed and 0 failed. This includes release integrity/syntax, world-time math, monotonic clock behavior, fixed-step scheduler, seasonal astronomy, fixed epoch/calendar, authority-client contracts and Worker response behavior.
+
+**NOT RUN — live deployment and browser acceptance:** the Cloudflare Worker has not been deployed; no live authority endpoint has been configured; no separate-browser synchronization, live celestial transform, player surface-carry, day/night or seasonal lighting test has been performed. The fixed-step scheduler is still not connected to live movement/train/collision loops. The world calendar is not yet driving NPC/economy/ecology offline catch-up.
