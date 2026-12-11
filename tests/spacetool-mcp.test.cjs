@@ -20,5 +20,5 @@ test("MCP server negotiates and exposes SpaceTool report tools over stdio", asyn
     "spacetool_list_reports", "spacetool_get_report", "spacetool_validate_report", "spacetool_compare_reports"
   ]);
   assert.equal(messages[2].result.isError, true);
-  assert.match(messages[2].result.content[0].text, /inside docs\\/reports\\/spatial/);
+  assert.ok(messages[2].result.content[0].text.includes("inside docs/reports/spatial/"));
 });
