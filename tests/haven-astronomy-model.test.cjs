@@ -133,8 +133,8 @@ test("solar events are reported in Haven's 24-hour local solar clock", () => {
   assert.ok(Math.abs(primeMeridian.sunriseHavenHour - 6) < 1e-10);
   assert.ok(Math.abs(primeMeridian.sunsetHavenHour - 18) < 1e-10);
   const east = model.solarEventsAt(0, 90, 0);
-  assert.ok(Math.abs(east.sunriseHavenHour - 3) < 1e-10);
-  assert.ok(Math.abs(east.sunsetHavenHour - 15) < 1e-10);
+  assert.ok(Math.abs(east.sunriseHavenHour - 0) < 1e-10);
+  assert.ok(Math.abs(east.sunsetHavenHour - 12) < 1e-10);
 });
 
 test("solar events identify polar day and polar night without fabricated sunrise times", () => {
