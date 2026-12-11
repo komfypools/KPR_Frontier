@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.166.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.167.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadNavigationSpatialModel() {
@@ -133,9 +133,19 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /CHECK ROUTE/);
   assert.match(source, /SAVE WAYPOINT/);
   assert.match(source, /estimatedTravelTimeSeconds:null/);
-  assert.match(source, /placeTopAction\(toggle\)/);
-  assert.match(source, /toggle\.style\.order="-999"/);
-  assert.match(source, /toggle\.textContent="🔭SpaceTool📐"/);
+  assert.match(source, /placeTopAction\(worldInfoToggle\)/);
+  assert.match(source, /worldInfoToggle\.textContent="🔭SpaceTool📐"/);
+  assert.match(source, /worldInfoToggle\.style/);
+  assert.match(source, /const toggle=worldInfoToggle/);
+  assert.doesNotMatch(source, /const toggle=document\.createElement\("button"\)/);
+  const buttonDeclaration = source.indexOf('worldInfoToggle=document.createElement("button")');
+  const panelInitializer = source.indexOf("function createWorldInfoPanel()");
+  assert.ok(buttonDeclaration > 0 && panelInitializer > buttonDeclaration,
+    "SpaceTool button must be declared with the primary UI controls before deferred panel initialization");
+  assert.equal((source.match(/placeTopAction\(worldInfoToggle\)/g) || []).length, 1,
+    "SpaceTool must be inserted into the top action bar exactly once");
+  assert.match(source, /explorerSelectorButton\.style/);
+  assert.doesNotMatch(source, /explorerSelectorButton\.style,\{order:"-1000",marginRight:"auto"/);
   assert.match(source, /toggle\.textContent=worldInfoPanelCollapsed\?"🔭SpaceTool📐":"🔭SpaceTool📐  ▾"/);
   assert.match(source, /worldInfoPanelCollapsed=true/);
   assert.match(source, /RUN SPATIAL AUDIT/);
