@@ -559,3 +559,20 @@ Other `Date.now()` usages include generic world-entity created/updated metadata,
 - `performance.now()` remains correct for local monotonic durations, request timing, control TTLs and render diagnostics.
 
 **Conclusion:** v0.6.158 establishes the clock and astronomy path, but the project still lacks the actual daily-life scheduler and world-time-driven offline simulation. The next world-simulation layer should derive NPC/business state from the calendar and use bounded, idempotent catch-up for stateful events; it must not replay every missed render frame or fabricate activity while nobody is online.
+
+## 15. v0.6.159 — daily schedule evaluation foundation
+
+`HavenScheduleModel` is now exposed at `KeplerReach.time.schedules`. It evaluates a supplied schedule directly against a world timestamp and the six-hour Haven calendar.
+
+- Half-open intervals: `[startSecond, endSecond)`.
+- Overnight intervals are supported when the start is later than the end.
+- Optional day-of-year and northern/southern season filters are supported.
+- Overlapping segments resolve by highest priority, then stable ascending segment ID.
+- The result includes current state/location/action, active segment, calendar context and the next absolute world-time transition.
+- It is a pure evaluator: it does not create NPCs, move actors, mutate businesses, run timers or persist events. Callers own state transitions and idempotent persistence.
+
+This is the scheduling foundation, not yet a populated daily-life simulation. No existing NPC or business has been assigned a canonical schedule by this release. The next integration should attach explicit schedules to stable character/business identities and derive current behavior from the world calendar. Stateful consequences (payroll, inventory consumption, production, sales, train departures) need bounded, idempotent event processing rather than replaying every missed minute or render frame.
+
+### Settlement/building audit cross-check
+
+The current source has a real, open-front Whizz's Dance House group with walkable floor/roof and dance-floor props. The source search found no Whizz character identity/body registration associated with it. `buildingSpecs` is still an empty array; the generic building loop therefore creates nothing. Moon Man's Rx and Sancho's Armory still use `createShopBillboard()` rather than full building shells/interiors. Their character identity records do not by themselves prove that physical NPC bodies exist. These remain explicit building/NPC integration gaps and must stay on the project roadmap; the schedule model does not conceal or solve them.
