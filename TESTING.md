@@ -27,7 +27,7 @@ npm test
 
 ## v0.6.162 time synchronization design
 
-The game now requests UTC directly from public HTTPS JSON services. Primary: `https://utctime.app/api/now` (`unix_ms`). Fallback: `https://worldtime.timezone.io/api/timezone/Etc/UTC` (`unixtime`, seconds). It synchronizes on startup, polls every five minutes, and extrapolates between samples using `performance.now()`. No project-owned server, Cloudflare Worker deployment, Linux time daemon, API key or scheduled GitHub Action is required.
+The game now requests UTC directly from public HTTPS JSON services. Primary: `https://utctime.app/api/now` (`unix_ms`). Fallback: `https://worldtime.timezone.io/api/timezone/Etc/UTC` (`unixtime`, seconds). It synchronizes on startup, polls every 15 minutes, and extrapolates between samples using `performance.now()`. No project-owned server, Cloudflare Worker deployment, Linux time daemon, API key or scheduled GitHub Action is required.
 
 If both providers fail, the last accepted sample is extrapolated until it becomes stale; with no accepted sample the game remains explicitly UNSYNCED and uses its documented local compatibility fallback. The legacy Worker remains in the repository but is not used by the default v0.6.162 client.
 
