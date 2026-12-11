@@ -77,6 +77,6 @@ The report comparator tests cover:
 
 ## Validation status
 
-The changes have been committed to `main`. GitHub Actions execution is not yet confirmed in this audit record. Do not treat the code as CI-passing until the corresponding workflow run is observed as successful.
+The changes have been committed to `main`. GitHub Actions validation completed successfully against commit `63627b8a04ae04b950946514cfc28970fba1ad48`:\n- SpaceTool report validation run [#39 / 48898197045](https://github.com/komfypools/KPR_Frontier/actions/runs/48898197045): success.\n- Full repository test suite: **114 passed, 0 failed**.\n- Accepted-condition register validation: success (0 conditions; register intentionally starts empty).\n- Archived live report validation: success (637 findings, 1,479 inspected objects; report correctly remains coverage-incomplete).\n- Release verification run [#338 / 48898197012](https://github.com/komfypools/KPR_Frontier/actions/runs/48898197012): success.\n\nThe later documentation-only commits do not change the code tested by that run.
 
 No game JavaScript release was created: this is development/report tooling and documentation only. The current game release remains v0.6.174. No live browser capture, mesh-level inspection, visual verification or in-game repair was performed as part of this work.
