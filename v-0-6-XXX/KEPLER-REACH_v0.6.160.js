@@ -3033,6 +3033,7 @@ const FaunaWorldPublicationService = (() => {
   let approachLine = null;
   let approachLinePositions = null;
   let navLabel = null;
+  let worldInfoPanel=null, worldInfoPanelBody=null, worldInfoPanelCollapsed=false, worldInfoLastUpdateMs=0;
   let landingButton = null;
   let disembarkButton = null;
   let boardShipButton = null;
@@ -15319,6 +15320,7 @@ const KineticFieldFlightService = (() => {
       // RENDER LOOP
       // ========================================================
 
+      createWorldInfoPanel();
       function animate(time) {
         if (destroyed) return;
         animationFrame = requestAnimationFrame(animate);
@@ -15369,6 +15371,7 @@ const KineticFieldFlightService = (() => {
           runControllables(delta);
           updateNavigation();
           updateHUD();
+          updateWorldInfoPanel(time);
           renderer.render(scene, camera);
         } catch (error) {
           // v0.4.06: one transient fault no longer ends the session; a burst of faults does.
@@ -16830,6 +16833,72 @@ const ControllableRegistryService = (() => {
     if(forward.lengthSq()<1e-10)return null;
     forward.normalize();
     return roundTo((Math.atan2(forward.dot(east),forward.dot(north))*180/Math.PI+360)%360,1);
+  }
+
+  function createWorldInfoPanel() {
+    if(worldInfoPanel||!root)return;
+    const panel=document.createElement("section");
+    panel.id="kr-world-info";
+    Object.assign(panel.style,{
+      position:"absolute",top:"58px",right:"12px",zIndex:"180",width:"min(286px,calc(100% - 24px))",
+      padding:"8px 10px",boxSizing:"border-box",border:"1px solid rgba(137,190,214,.48)",
+      borderRadius:"6px",background:"rgba(5,12,20,.82)",color:"#d8edf7",
+      font:"11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace",letterSpacing:".2px",
+      textShadow:"0 1px 2px #000",pointerEvents:"auto",backdropFilter:"blur(5px)"
+    });
+    const toggle=document.createElement("button");
+    toggle.type="button";
+    toggle.textContent="HAVEN WORLD DATA  −";
+    Object.assign(toggle.style,{display:"block",width:"100%",padding:"2px 0 6px",border:"0",borderBottom:"1px solid rgba(137,190,214,.3)",background:"transparent",color:"#9edcff",font:"bold 11px ui-monospace,monospace",textAlign:"left",cursor:"pointer"});
+    const body=document.createElement("div");
+    body.setAttribute("aria-live","polite");
+    body.textContent="WORLD CLOCK: WAITING FOR SAMPLE";
+    toggle.addEventListener("click",()=>{
+      worldInfoPanelCollapsed=!worldInfoPanelCollapsed;
+      body.style.display=worldInfoPanelCollapsed?"none":"block";
+      toggle.textContent=worldInfoPanelCollapsed?"HAVEN WORLD DATA  +":"HAVEN WORLD DATA  −";
+    });
+    panel.append(toggle,body);
+    root.appendChild(panel);
+    worldInfoPanel=panel;
+    worldInfoPanelBody=body;
+    cleanup.push(()=>{if(panel.parentNode)panel.remove();worldInfoPanel=null;worldInfoPanelBody=null;});
+  }
+  function updateWorldInfoPanel(monotonicNowMs) {
+    if(!worldInfoPanelBody||worldInfoPanelCollapsed||monotonicNowMs-worldInfoLastUpdateMs<500)return;
+    worldInfoLastUpdateMs=monotonicNowMs;
+    const clock=WorldClockService.snapshot(monotonicNowMs);
+    const frame=getControlFrame();
+    const position=frame?getCurrentGeographicPosition(frame):{ready:false};
+    const lines=[];
+    if(clock.status==="SYNCED"&&Number.isFinite(clock.worldSeconds)){
+      const cal=HavenCalendarModel.calendarAt(clock.worldSeconds);
+      const astronomy=HavenAstronomyModel.stateAt(clock.worldSeconds);
+      const pad=n=>String(n).padStart(2,"0");
+      lines.push("HAVEN  Y"+cal.year+" · DAY "+pad(cal.dayOfYear));
+      lines.push("LOCAL "+pad(cal.hour)+":"+pad(cal.minute)+":"+pad(cal.second)+"  "+String(cal.season).toUpperCase());
+      if(position.ready){
+        const sunAlt=HavenAstronomyModel.solarAltitudeAt(position.latitudeDegrees,position.longitudeDegrees,clock.worldSeconds);
+        const daylight=HavenAstronomyModel.daylightHoursAtLatitude(position.latitudeDegrees,astronomy.solarDeclinationRadians);
+        lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  DAYLIGHT "+daylight.toFixed(2)+"h");
+      }else lines.push("SUN DECL "+astronomy.solarDeclinationDegrees.toFixed(2)+"°");
+    }else{
+      lines.push("WORLD CLOCK: "+clock.status);
+      lines.push("SHARED TIME AUTHORITY NOT CONNECTED");
+    }
+    if(position.ready){
+      lines.push(position.body.toUpperCase()+"  "+position.latitudeDegrees.toFixed(4)+"°, "+position.longitudeDegrees.toFixed(4)+"°");
+      lines.push("ALT "+position.altitudeM.toFixed(1)+" m  "+position.landform.toUpperCase());
+      const heading=frame?headingOnBody(frame,position):null;
+      if(heading!==null)lines.push("HEADING "+heading.toFixed(0)+"°");
+    }else lines.push("POSITION: "+(position.reason||position.error||"UNAVAILABLE"));
+    if(frame){
+      const destinations=destinationsList(frame);
+      const nearest=destinations[0];
+      if(nearest)lines.push("NEAREST "+nearest.name.toUpperCase()+" · "+nearest.distanceM.toFixed(0)+" m / "+nearest.bearingDeg.toFixed(0)+"°");
+    }
+    worldInfoPanelBody.textContent=lines.join("\n");
+    worldInfoPanelBody.style.whiteSpace="pre-line";
   }
 
   function getAgentState() {
