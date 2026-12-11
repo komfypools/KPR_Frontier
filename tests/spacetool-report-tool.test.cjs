@@ -87,6 +87,13 @@ test("accepted conditions surface review-due and expired states", () => {
   assert.equal(compare(report([]), report([f]), { acceptedConditions: [c], now: "2026-02-10T00:00:00Z" }).added[0].acceptedCondition.status, "REVIEW_DUE");
   assert.equal(compare(report([]), report([f]), { acceptedConditions: [c], now: "2026-04-10T00:00:00Z" }).added[0].acceptedCondition.status, "EXPIRED");
 });
+test("findingKey-only exceptions do not overmatch every finding with the same code", () => {
+  const f = finding("error", "FEATURE", "shop", "missing wall");
+  const condition = { id: "AC-3", code: "FEATURE", findingKey: "different-key", rationale: "Temporary.", evidence: "Captured report.", owner: "team", acceptedAt: "2026-01-01T00:00:00Z", reviewAt: "2026-02-01T00:00:00Z", expiresAt: "2026-03-01T00:00:00Z" };
+  const diff = compare(report([]), report([f]), { acceptedConditions: [condition], now: "2026-01-15T00:00:00Z" });
+  assert.equal(diff.summary.accepted, 0);
+  assert.equal(diff.added[0].acceptedCondition, undefined);
+});
 test("accepted-condition register rejects missing rationale, evidence identity and invalid dates", () => {
   const invalid = { schema: "kepler-spatial-accepted-conditions/1", conditions: [{ id: "x", code: "Y", rationale: "", owner: "team", acceptedAt: "yesterday", reviewAt: "2027-03-01T00:00:00Z", expiresAt: "2027-02-01T00:00:00Z" }] };
   assert.ok(validateAcceptedConditions(invalid).length >= 4);
