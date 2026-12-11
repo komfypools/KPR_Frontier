@@ -16983,28 +16983,71 @@ const ControllableRegistryService = (() => {
     const panel=document.createElement("section");
     panel.id="kr-world-info";
     Object.assign(panel.style,{
-      position:"absolute",top:"58px",right:"12px",zIndex:"180",width:"min(286px,calc(100% - 24px))",
-      padding:"8px 10px",boxSizing:"border-box",border:"1px solid rgba(137,190,214,.48)",
-      borderRadius:"6px",background:"rgba(5,12,20,.82)",color:"#d8edf7",
+      position:"absolute",top:"58px",right:"12px",zIndex:"180",width:"min(300px,calc(100% - 24px))",
+      maxHeight:"min(72vh,620px)",overflowY:"auto",padding:"8px 10px",boxSizing:"border-box",border:"1px solid rgba(137,190,214,.48)",
+      borderRadius:"6px",background:"rgba(5,12,20,.86)",color:"#d8edf7",
       font:"11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace",letterSpacing:".2px",
       textShadow:"0 1px 2px #000",pointerEvents:"auto",backdropFilter:"blur(5px)"
     });
     const toggle=document.createElement("button");
-    toggle.type="button";
-    toggle.textContent="HAVEN WORLD DATA  −";
+    toggle.type="button";toggle.textContent="HAVEN WORLD DATA  −";
     Object.assign(toggle.style,{display:"block",width:"100%",padding:"2px 0 6px",border:"0",borderBottom:"1px solid rgba(137,190,214,.3)",background:"transparent",color:"#9edcff",font:"bold 11px ui-monospace,monospace",textAlign:"left",cursor:"pointer"});
-    const body=document.createElement("div");
-    body.setAttribute("aria-live","polite");
-    body.textContent="WORLD CLOCK: WAITING FOR SAMPLE";
+    const body=document.createElement("div");body.setAttribute("aria-live","polite");body.textContent="WORLD CLOCK: WAITING FOR SAMPLE";
+    const nav=document.createElement("div");
+    Object.assign(nav.style,{marginTop:"8px",paddingTop:"8px",borderTop:"1px solid rgba(137,190,214,.28)"});
+    const heading=document.createElement("div");heading.textContent="SURFACE NAVIGATION";heading.style.cssText="color:#9edcff;font-weight:bold;margin-bottom:5px";
+    const destination=document.createElement("select");
+    destination.setAttribute("aria-label","Route destination");
+    Object.assign(destination.style,{display:"block",width:"100%",padding:"5px",marginBottom:"5px",background:"#101e2a",color:"#e6f5ff",border:"1px solid rgba(137,190,214,.45)",borderRadius:"3px",font:"11px ui-monospace,monospace"});
+    const name=document.createElement("input");name.type="text";name.maxLength=48;name.placeholder="Name current position";
+    Object.assign(name.style,{boxSizing:"border-box",width:"100%",padding:"5px",marginBottom:"5px",background:"#101e2a",color:"#e6f5ff",border:"1px solid rgba(137,190,214,.45)",borderRadius:"3px",font:"11px ui-monospace,monospace"});
+    const actions=document.createElement("div");Object.assign(actions.style,{display:"flex",gap:"5px"});
+    const makeButton=(label)=>{const button=document.createElement("button");button.type="button";button.textContent=label;Object.assign(button.style,{flex:"1",padding:"5px 3px",background:"#183246",color:"#d8edf7",border:"1px solid rgba(137,190,214,.5)",borderRadius:"3px",font:"10px ui-monospace,monospace",cursor:"pointer"});return button;};
+    const planButton=makeButton("PLAN ROUTE"),saveButton=makeButton("SAVE HERE"),refreshButton=makeButton("REFRESH");
+    actions.append(planButton,saveButton,refreshButton);
+    const routeOutput=document.createElement("div");routeOutput.setAttribute("aria-live","polite");routeOutput.textContent="Select a destination to inspect a surface route.";
+    Object.assign(routeOutput.style,{marginTop:"6px",whiteSpace:"pre-wrap",color:"#c5dbe8",overflowWrap:"anywhere"});
+    function refreshDestinations(){
+      destination.replaceChildren();
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a destination or waypoint";destination.appendChild(placeholder);
+      const frame=getControlFrame();
+      if(frame)for(const item of destinationsList(frame)){
+        const bodyId=item.kind==="moon-pad"?"luna":"haven";
+        try{getGeographicPositionAt(bodyId,item.positionM);const option=document.createElement("option");option.value="destination:"+item.id;option.textContent=item.name;destination.appendChild(option);}catch(_){}
+      }
+      for(const item of HavenWaypointStore.list()){const option=document.createElement("option");option.value="waypoint:"+item.id;option.textContent="★ "+item.name;destination.appendChild(option);}
+    }
+    function resolveSelected(){
+      const value=destination.value;
+      if(value.startsWith("waypoint:"))return HavenWaypointStore.get(value.slice(9));
+      if(value.startsWith("destination:")){
+        const id=value.slice(12),frame=getControlFrame(),item=frame&&destinationsList(frame).find(entry=>entry.id===id);
+        if(!item)return null;
+        try{return getGeographicPositionAt(item.kind==="moon-pad"?"luna":"haven",item.positionM);}catch(_){return null;}
+      }
+      return null;
+    }
+    planButton.addEventListener("click",()=>{
+      const frame=getControlFrame(),current=frame&&getCurrentGeographicPosition(frame),target=resolveSelected();
+      if(!current||!current.ready||!target){routeOutput.textContent="UNVERIFIED — player position or destination unavailable.";return;}
+      const result=planHavenSurfaceRoute(current,target);
+      if(!result.ok){routeOutput.textContent="UNVERIFIED — "+(result.error||"route planning failed");return;}
+      routeOutput.textContent=result.status+" · "+result.distanceM.toFixed(1)+" m · "+result.sampleCount+" terrain samples\n"+(result.blockedReason||result.unverifiedReason||"No sampled blocker detected.")+"\nCollider coverage: "+result.obstacleCoverage+" registered objects. No travel-time estimate.";
+    });
+    saveButton.addEventListener("click",()=>{
+      const frame=getControlFrame(),current=frame&&getCurrentGeographicPosition(frame);
+      if(!current||!current.ready){routeOutput.textContent="Cannot save: player geographic position unavailable.";return;}
+      try{const item=HavenWaypointStore.create({name:name.value.trim()||("Waypoint "+(HavenWaypointStore.list().length+1)),body:current.body,latitudeDegrees:current.latitudeDegrees,longitudeDegrees:current.longitudeDegrees,altitudeM:0});refreshDestinations();destination.value="waypoint:"+item.id;name.value="";routeOutput.textContent="Saved locally: "+item.name+" · "+item.latitudeDegrees.toFixed(5)+"°, "+item.longitudeDegrees.toFixed(5)+"°";}catch(error){routeOutput.textContent="Waypoint save failed: "+String(error&&error.message||error);}
+    });
+    refreshButton.addEventListener("click",()=>{refreshDestinations();routeOutput.textContent="Destination list refreshed.";});
+    refreshDestinations();nav.append(heading,destination,name,actions,routeOutput);
     toggle.addEventListener("click",()=>{
       worldInfoPanelCollapsed=!worldInfoPanelCollapsed;
-      body.style.display=worldInfoPanelCollapsed?"none":"block";
+      body.style.display=worldInfoPanelCollapsed?"none":"block";nav.style.display=worldInfoPanelCollapsed?"none":"block";
       toggle.textContent=worldInfoPanelCollapsed?"HAVEN WORLD DATA  +":"HAVEN WORLD DATA  −";
     });
-    panel.append(toggle,body);
-    root.appendChild(panel);
-    worldInfoPanel=panel;
-    worldInfoPanelBody=body;
+    panel.append(toggle,body,nav);root.appendChild(panel);
+    worldInfoPanel=panel;worldInfoPanelBody=body;
     cleanup.push(()=>{if(panel.parentNode)panel.remove();worldInfoPanel=null;worldInfoPanelBody=null;});
   }
   function updateWorldInfoPanel(monotonicNowMs) {
