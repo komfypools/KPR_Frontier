@@ -74,6 +74,7 @@ test("live geography and navigation APIs are exposed and explicitly label route 
   assert.match(source, /terrain-following route planner/);
   assert.match(source, /HAVEN WORLD DATA/);
   assert.match(source, /SHARED TIME AUTHORITY NOT CONNECTED/);
+  assert.match(source, /clock.status==="STALE"\?"AUTHORITY SAMPLE EXPIRED"/);
   assert.match(source, /solarEventsAt\(position.latitudeDegrees,position.longitudeDegrees,clock.worldSeconds\)/);
   assert.match(source, /SUNRISE .*SUNSET .*LOCAL SOLAR/);
   assert.match(source, /updateWorldInfoPanel\(time\)/);
