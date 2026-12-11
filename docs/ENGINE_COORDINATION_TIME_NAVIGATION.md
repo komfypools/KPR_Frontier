@@ -498,3 +498,20 @@ The model's six-hour day, 360-day year and 23.44-degree tilt are initial world-d
 ### Verification
 
 A dedicated `tests/haven-astronomy-model.test.cjs` suite covers six-hour/360-day defaults, deterministic phases, equinoxes/solstices, opposite-hemisphere daylight, polar day/night, solar altitude, input validation and the live timestamp integration branch. This is pure-function/source-level verification; it does not replace browser-based visual testing.
+
+## 11. v0.6.157 — permanent Haven epoch and calendar
+
+The world calendar now has a fixed epoch and a pure calendar conversion API.
+
+- Real epoch: `2026-12-10T08:00:00.000Z`, corresponding to midnight in California on 2026-12-10 (PST).
+- World epoch: Haven Year 1, Day 1, 00:00.
+- Time rate: 4 world seconds per real second (4:1).
+- Haven day: six world-hours (21,600 world seconds).
+- Haven year: 360 Haven days; four 90-day seasons.
+- At the 4:1 rate, one Haven calendar day passes every 90 real minutes, and one 360-day Haven year takes 22.5 real days.
+
+`HavenWorldTimeConfig.worldSecondsAtAuthorityUnixMs(unixMs)` converts an authoritative UTC Unix timestamp into world seconds using the fixed epoch and rational rate. It does not read the local device clock or timezone. `HavenCalendarModel.calendarAt(worldSeconds)` returns year, day-of-year, six-hour-day hour/minute/second and season. The public API exposes these under `KeplerReach.time`; agent state includes `worldCalendar` when a clock sample is available.
+
+**The epoch is now a code-level project default and can be revised before a public world launch if the intended start date should differ.** Its UTC representation is fixed; California time is only the reference used to choose the epoch. Daylight-saving changes do not shift the world clock.
+
+**Still outstanding:** the game does not yet obtain authoritative Unix timestamps from a shared server. The conversion and calendar are deterministic, but a provider must supply the same trusted UTC timestamp to all clients. Do not replace this with each player's `Date.now()`. Offline progression is represented by the timestamp math, but NPC, business, ecology and economy catch-up are not yet connected.
