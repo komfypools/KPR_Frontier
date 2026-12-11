@@ -17,7 +17,7 @@ test("MCP server negotiates and exposes SpaceTool report tools over stdio", asyn
   const messages = output.trim().split("\n").map(line => JSON.parse(line));
   assert.equal(messages[0].result.serverInfo.name, "kepler-reach-spacetool");
   assert.deepEqual(messages[1].result.tools.map(tool => tool.name), [
-    "spacetool_list_reports", "spacetool_get_report", "spacetool_validate_report", "spacetool_compare_reports"
+    "spacetool_list_reports", "spacetool_get_latest_report", "spacetool_compare_latest_reports", "spacetool_get_report", "spacetool_validate_report", "spacetool_compare_reports"
   ]);
   assert.equal(messages[2].result.isError, true);
   assert.ok(messages[2].result.content[0].text.includes("inside docs/reports/spatial/"));
