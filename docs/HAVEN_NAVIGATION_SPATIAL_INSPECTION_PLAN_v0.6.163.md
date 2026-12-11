@@ -193,11 +193,11 @@ The first implementation is now present in `KEPLER-REACH_v0.6.163.js`:
 |---|---|---|
 | Browser-local waypoint store | Implemented | PASS — 85 automated tests; browser test NOT RUN |
 | Terrain-sampled route model | Implemented | PASS — included in 85-test CI run; browser test NOT RUN |
-| Runtime terrain slope sampling | Implemented against deterministic terrain profile | Browser test NOT RUN |
-| Obstacle checks | Registered solid-collider ray checks | Coverage limited to registered colliders; browser test NOT RUN |
-| Multi-leg route aggregation | Implemented | Automated tests added |
-| Route deviation measurement | Implemented against sampled route points | Automated tests added |
-| Spatial scene bounds | Registered world entities, colliders and walkable surfaces | Browser survey NOT RUN |
+| Runtime terrain slope sampling | Implemented against deterministic terrain profile | Automated contract covered; browser test NOT RUN |
+| Obstacle checks | Registered solid-collider ray checks | Automated status logic covered; live collider coverage NOT RUN |
+| Multi-leg route aggregation | Implemented | PASS — included in 85-test CI run |
+| Route deviation measurement | Implemented against sampled route points | PASS — included in 85-test CI run |
+| Spatial scene bounds | Registered world entities, colliders and walkable surfaces | Browser survey NOT RUN; actual registry coverage unverified |
 | Railway/spaceport and settlement/rail comparison | Category-based broad-phase AABB checks | UNVERIFIED until live category coverage is confirmed |
 | Camera bookmarks | NOT IMPLEMENTED | NOT RUN |
 | Scene-wide geometry completeness | NOT IMPLEMENTED; report explicitly says `coverageComplete:false` | BLOCKED pending registry coverage |
@@ -215,4 +215,4 @@ This is an initial functional implementation, not completion of the full milesto
 
 ### Automated verification result
 
-<code>PASS</code> GitHub Actions run [48726615243](https://github.com/komfypools/KPR_Frontier/actions/runs/48726615243), commit `be111360d26b8e6c63013c9080847e36c7e66fc6`: **85 tests passed, 0 failed**. This covers syntax/release integrity and deterministic model tests. It does not constitute browser/gameplay acceptance or prove complete scene registration.
+<code>PASS</code> GitHub Actions run [48726904212](https://github.com/komfypools/KPR_Frontier/actions/runs/48726904212), commit `4255ac96cc5358ea2169abef35338331450f2cf2`: **85 tests passed, 0 failed**. This covers syntax/release integrity and deterministic model tests. It does not constitute browser/gameplay acceptance or prove complete scene registration.
