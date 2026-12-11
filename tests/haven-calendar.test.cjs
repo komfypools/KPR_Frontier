@@ -13,10 +13,13 @@ function loadCalendar() {
   const start = source.indexOf("// HAVEN WORLD-TIME EPOCH AND CALENDAR");
   const end = source.indexOf("// FIXED-STEP SCHEDULER FACTORY", start);
   assert.ok(start >= 0 && end > start, "Haven epoch and calendar model must exist before the scheduler");
+  const mathStart = source.indexOf("// WORLD TIME MATH");
+  const mathEnd = source.indexOf("// WORLD CLOCK SERVICE", mathStart);
   const astronomyStart = source.indexOf("// HAVEN ASTRONOMY MODEL");
   const astronomyEnd = source.indexOf("// HAVEN WORLD-TIME EPOCH AND CALENDAR", astronomyStart);
   const sandbox = {};
   vm.runInNewContext(
+    source.slice(mathStart, mathEnd) +
     source.slice(astronomyStart, astronomyEnd) +
     source.slice(start, end) +
     "\nthis.HavenWorldTimeConfig = HavenWorldTimeConfig; this.HavenCalendarModel = HavenCalendarModel;",
