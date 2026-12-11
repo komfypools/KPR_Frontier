@@ -16,7 +16,9 @@ on:
       - "docs/reports/spatial/**/*.json"
       - "docs/schemas/kepler-spatial-inspection-v1.schema.json"
       - "tools/spacetool/**"
-      - "tests/spacetool-report-tool.test.cjs"
+      - "tests/spacetool-*.test.cjs"
+      - "tests/release-integrity.test.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.174.js"
       - "package.json"
       - ".github/workflows/spacetool-report-validation.yml"
   workflow_dispatch:
