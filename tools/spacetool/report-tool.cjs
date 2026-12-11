@@ -89,5 +89,5 @@ function main(argv) {
   }
   usage(); process.exitCode = 2;
 }
-try { main(process.argv.slice(2)); } catch (error) { fail(error.message); }
+if (require.main === module) { try { main(process.argv.slice(2)); } catch (error) { fail(error.message); } }
 module.exports = { validate, compare, stableFindingKey };
