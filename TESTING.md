@@ -54,3 +54,43 @@ Every report must label checks as `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`. Static
 ## Canonical Haven clock
 
 Haven completes one full axial rotation every **six real Earth hours**. The Haven clock divides that rotation into **24 equal Haven hours**, displayed in military time from 00:00 through 23:59. Each Haven hour lasts 15 real minutes; 12:00 is the clock midpoint and 17:00 is a valid evening NPC shift time. The world-time rate remains 4 Haven clock-seconds per real second, while the astronomy model's day is 86,400 world seconds. One Haven year remains 360 Haven rotations (90 real Earth days).
+
+
+## v0.6.163 navigation and spatial inspection
+
+The v0.6.163 client adds:
+
+- Browser-local waypoint create/list/get/rename/remove/clear/export through `KeplerReach.navigation.waypoints`.
+- Terrain-sampled surface route planning through `navigation.plan(origin, destination)`, `planTo(destinationId)` and `planMultiLeg(ids)`.
+- Explicit route statuses: `CLEAR`, `BLOCKED` and `UNVERIFIED`.
+- Terrain sampling from the authoritative Haven/Luna deterministic terrain profile, including measured terrain slope.
+- Obstacle ray checks against registered solid colliders only. Unavailable collider coverage produces `UNVERIFIED`; a clear route is limited to the reported sample interval and registered geometry.
+- Route deviation checks through `navigation.checkDeviation(position, route, thresholdM)`.
+- Read-only spatial bounds inspection through `KeplerReach.spatialInspection.inspect()`, including registered world entities, solid colliders and walkable surfaces, plus broad-phase AABB comparisons for railway/spaceport and settlement/rail categories.
+
+Useful browser-console calls:
+
+```js
+KeplerReach.navigation.waypoints.list();
+KeplerReach.navigation.waypoints.create({
+  name: "My waypoint",
+  body: "haven",
+  latitudeDegrees: 0.12,
+  longitudeDegrees: 0.08
+});
+KeplerReach.navigation.planTo("haven-landing-site");
+KeplerReach.navigation.planMultiLeg(["haven-landing-site", "l-astrolabe"]);
+KeplerReach.spatialInspection.inspect();
+```
+
+Waypoints use browser localStorage when available and do not sync between browsers or devices. Route travel-time estimates are deliberately unavailable until a validated movement-speed model is connected. Spatial inspection covers registered objects only; `coverageComplete` remains false, and AABB overlaps are broad-phase findings rather than final mesh-level collision proof.
+
+Automated tests exercise waypoint validation/persistence, route status decisions, route geometry, deviation checks, and AABB separation/overlap. They do not prove that live browser movement, route visualization, or scene-wide geometry coverage is correct.
+
+### Manual acceptance record
+
+- Two independent browsers (one cellular, one Wi-Fi) previously displayed Haven times within a few seconds: PASS for the user's reported spot check.
+- Long-duration time drift check: NOT RUN.
+- v0.6.163 waypoint/browser persistence acceptance: NOT RUN.
+- v0.6.163 live route/obstacle acceptance: NOT RUN.
+- v0.6.163 spatial survey against actual railway/spaceport/settlement scene: NOT RUN.
