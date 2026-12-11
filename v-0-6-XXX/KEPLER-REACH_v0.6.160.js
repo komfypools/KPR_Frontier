@@ -16946,7 +16946,7 @@ const ControllableRegistryService = (() => {
     const runtimeNowMs = performance.now();
     const runtimeUptimeS = roundTo(runtimeNowMs / 1000, 2);
     const worldClockSnapshot = WorldClockService.snapshot(runtimeNowMs);
-    const worldCalendar = Number.isFinite(worldClockSnapshot.worldSeconds)
+    const worldCalendar = worldClockSnapshot.status === "SYNCED" && Number.isFinite(worldClockSnapshot.worldSeconds)
       ? HavenCalendarModel.calendarAt(worldClockSnapshot.worldSeconds) : null;
     const state = {
       api: API_SCHEMA_VERSION, version: CONFIG.version, ready: true,
