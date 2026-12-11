@@ -1,0 +1,73 @@
+name: SpaceTool live scene capture
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "HTTPS CyTube room URL (the configured KEPLER REACH client must load in this session)"
+        required: true
+        type: string
+      wait_timeout_ms:
+        description: "Maximum wait for the live SpaceTool API (15000–300000 ms)"
+        required: false
+        default: "120000"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spacetool-live-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Capture live SpaceTool report
+        env:
+          SPACETOOL_TARGET_URL: ${{ inputs.target_url }}
+          SPACETOOL_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
+          SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
+          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+        run: node tools/spacetool/capture-runner.cjs
+      - name: Validate captured report
+        run: |
+          shopt -s nullglob
+          reports=(docs/reports/spatial/haven-spatial-*.json)
+          if (( ${#reports[@]} == 0 )); then
+            echo "No capture report was produced." >&2
+            exit 1
+          fi
+          latest="$(printf '%s\n' "${reports[@]}" | sort | tail -n 1)"
+          node tools/spacetool/report-tool.cjs validate "$latest"
+          echo "SPACETOOL_CAPTURE_PATH=$latest" >> "$GITHUB_ENV"
+      - name: Commit immutable live capture
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$SPACETOOL_CAPTURE_PATH"
+          git commit -m "Archive live SpaceTool capture $SPACETOOL_CAPTURE_PATH"
+          git push origin HEAD:main
+      - name: Upload capture artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spacetool-live-capture-${{ github.run_id }}
+          path: docs/reports/spatial/haven-spatial-*.json
+          if-no-files-found: ignore
+          retention-days: 30
