@@ -16,9 +16,9 @@ The game tries the primary first and uses the fallback only if the primary fails
 ## Runtime
 
 - Automatic first request on game initialization.
-- Five-minute polling interval.
+- 15-minute polling interval.
 - Monotonic extrapolation between requests using `performance.now()`.
-- Ten-minute sample freshness window.
+- 30-minute sample freshness window.
 - Request cache disabled.
 - No credentials or API keys.
 - If both providers fail, retain/extrapolate the last accepted sample; report STALE after the freshness window. If no sample has ever been accepted, remain UNSYNCED rather than claiming synchronization.
