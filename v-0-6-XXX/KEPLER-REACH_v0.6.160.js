@@ -16881,8 +16881,20 @@ const ControllableRegistryService = (() => {
       lines.push("LOCAL "+pad(cal.hour)+":"+pad(cal.minute)+":"+pad(cal.second)+"  "+String(cal.season).toUpperCase());
       if(position.ready){
         const sunAlt=HavenAstronomyModel.solarAltitudeAt(position.latitudeDegrees,position.longitudeDegrees,clock.worldSeconds);
-        const daylight=HavenAstronomyModel.daylightHoursAtLatitude(position.latitudeDegrees,astronomy.solarDeclinationRadians);
-        lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  DAYLIGHT "+daylight.toFixed(2)+"h");
+        const daylightEquivalentHours=HavenAstronomyModel.daylightHoursAtLatitude(position.latitudeDegrees,astronomy.solarDeclinationRadians);
+        const daylightHavenHours=daylightEquivalentHours*(HavenAstronomyModel.defaults.havenDaySeconds/86400);
+        const latitudeRad=position.latitudeDegrees*Math.PI/180,longitudeRad=position.longitudeDegrees*Math.PI/180;
+        const cosHourAngle=-Math.tan(latitudeRad)*Math.tan(astronomy.solarDeclinationRadians);
+        if(cosHourAngle<=-1) lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR DAY");
+        else if(cosHourAngle>=1) lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR NIGHT");
+        else {
+          const halfDayPhase=Math.acos(cosHourAngle)/(2*Math.PI);
+          const solarNoonPhase=((.5-longitudeRad/(2*Math.PI))%1+1)%1;
+          const formatSolarTime=phase=>{const minutes=Math.round((((phase%1)+1)%1)*HavenAstronomyModel.defaults.havenDaySeconds/60)%(HavenAstronomyModel.defaults.havenDaySeconds/60);return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");};
+          const sunrise=formatSolarTime(solarNoonPhase-halfDayPhase),sunset=formatSolarTime(solarNoonPhase+halfDayPhase);
+          lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  DAYLIGHT "+daylightHavenHours.toFixed(2)+"h");
+          lines.push("SUNRISE "+sunrise+"  SUNSET "+sunset+" (HAVEN TIME)");
+        }
       }else lines.push("SUN DECL "+astronomy.solarDeclinationDegrees.toFixed(2)+"°");
     }else{
       lines.push("WORLD CLOCK: "+clock.status);
