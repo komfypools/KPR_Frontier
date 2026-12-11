@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.155";
+const expectedVersion = "0.6.156";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -31,8 +31,8 @@ test("current release parses as JavaScript without executing browser code", () =
 });
 
 test("previous release is preserved", () => {
-  const previous = path.join(releaseDirectory, "KEPLER-REACH_v0.6.154.js");
-  assert.ok(fs.existsSync(previous), "v0.6.154 must remain available as a historical release");
+  const previous = path.join(releaseDirectory, "KEPLER-REACH_v0.6.155.js");
+  assert.ok(fs.existsSync(previous), "v0.6.155 must remain available as a historical release");
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
