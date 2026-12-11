@@ -23,7 +23,7 @@ The inspection scope remains active registered world entities, registered solid 
 - GitHub Actions validates committed reports and runs the repository tests.
 - External browser automation can call the runtime API in a loaded game session and save the exported JSON.
 
-The MCP server reads only reports committed under `docs/reports/spatial/`. It exposes list, get, validate and compare tools. It does not provide live browser access.
+The MCP server reads only reports committed under `docs/reports/spatial/`. It exposes list, get-latest, compare-latest, get-by-path, validate and compare-by-path tools. It does not provide live browser access.
 
 GitHub Actions cannot inspect a live browser/WebGL world by itself. A live capture runner still needs a provisioned browser session able to load CyTube and execute the runtime API. No credentials, cookies or authenticated browser workflow are configured in this change.
 
