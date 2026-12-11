@@ -22,9 +22,9 @@ function loadCoordinateModel() {
 
 test("geographic coordinate convention matches the terrain generator axes", () => {
   const model = loadCoordinateModel();
-  assert.deepEqual(model.directionFromLatLon(0, 0).map(v => Math.round(v * 1e9) / 1e9), [1, 0, 0]);
-  assert.deepEqual(model.directionFromLatLon(0, 90).map(v => Math.round(v * 1e9) / 1e9), [0, 0, 1]);
-  assert.deepEqual(model.directionFromLatLon(90, 0).map(v => Math.round(v * 1e9) / 1e9), [0, 1, 0]);
+  assert.equal(Array.from(model.directionFromLatLon(0, 0), v => Math.round(v * 1e9) / 1e9).join(","), "1,0,0");
+  assert.equal(Array.from(model.directionFromLatLon(0, 90), v => Math.round(v * 1e9) / 1e9).join(","), "0,0,1");
+  assert.equal(Array.from(model.directionFromLatLon(90, 0), v => Math.round(v * 1e9) / 1e9).join(","), "0,1,0");
   assert.match(model.convention, /\+X prime meridian/);
 });
 
