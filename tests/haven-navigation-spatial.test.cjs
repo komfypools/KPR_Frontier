@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.169.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.170.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadNavigationSpatialModel() {
@@ -191,4 +191,25 @@ test("spatial audit detects missing required collider and walkable registrations
   const report=model.analyzeSpatialInventory([{id:"deck",name:"Port deck",kind:"platform",category:"spaceport",bounds:{min:[0,0,0],max:[2,1,2]},registration:{collisionRequired:true,walkableRequired:true},collisionRegistered:false,walkableRegistered:false}]);
   assert.ok(report.findings.some(x=>x.code==="MISSING_COLLIDER_REGISTRATION"));
   assert.ok(report.findings.some(x=>x.code==="MISSING_WALKABLE_REGISTRATION"));
+});
+
+test("spatial audit suppresses intersections between parts of the same logical building",()=>{
+  const model=loadNavigationSpatialModel();
+  const bounds={min:[0,0,0],max:[3,3,3]};
+  const report=model.analyzeSpatialInventory([
+    {id:"root",logicalRootId:"root",name:"Armory",kind:"building",category:"settlement",bounds},
+    {id:"wall",logicalRootId:"root",ancestorIds:["root"],name:"Armory wall",kind:"solid-collider",category:"settlement",bounds},
+    {id:"roof",logicalRootId:"root",ancestorIds:["root"],name:"Armory roof",kind:"solid-collider",category:"settlement",bounds},
+    {id:"other",logicalRootId:"other",name:"Rx",kind:"building",category:"settlement",bounds:{min:[2,0,0],max:[5,3,3]}}
+  ]);
+  const overlaps=report.findings.filter(x=>x.code==="BUILDING_BUILDING_OVERLAP");
+  assert.equal(overlaps.length,1);
+  assert.deepEqual([overlaps[0].evidence.a.id,overlaps[0].evidence.b.id],["root","other"]);
+});
+test("Haven storefronts and Whizz dance house publish logical building feature inventories",()=>{
+  assert.match(source,/haven:building:/);
+  assert.match(source,/kind:"building",name,tags:\["settlement","building","shop"\]/);
+  assert.match(source,/features:\{walls:false,roof:true,floor:false,doors:false,windows:false,interior:false\}/);
+  assert.match(source,/haven:building:whizz-dance-house/);
+  assert.match(source,/features:\{walls:true,roof:true,floor:true,doors:false,windows:false,interior:true,openFront:true\}/);
 });
