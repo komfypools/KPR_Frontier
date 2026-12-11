@@ -81,3 +81,8 @@ The game client must first export a report using the SpaceTool panel's DOWNLOAD 
 ## Audit history
 
 - [SpaceTool Report Intelligence Audit — 2026-12-11](../../docs/audits/SPACETOOL_REPORT_INTELLIGENCE_AUDIT_2026-12-11.md)
+
+
+### Repeat-capture identity normalization
+
+The report comparator normalizes runtime-generated UUIDs in `collider:<uuid>` identifiers to a stable runtime-collider token for finding identity and fingerprint comparison. The stable counterpart (for example, a named railway support segment) and multiplicity are retained. This prevents a fresh browser session's regenerated collider UUIDs from being reported as physical-world changes. It does not merge distinct stable endpoints or erase multiplicity changes.
