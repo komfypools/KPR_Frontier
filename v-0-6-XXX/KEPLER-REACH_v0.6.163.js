@@ -16948,8 +16948,9 @@ const ControllableRegistryService = (() => {
     const info=terrainBodyInfo(point.body);if(!info||!info.root)return {ready:false,reason:"TERRAIN_BODY_UNAVAILABLE"};
     const direction=HavenCoordinateModel.directionFromLatLon(point.latitudeDegrees,point.longitudeDegrees),sample=terrainDirectionSample(info.id,direction);
     info.root.updateWorldMatrix(true,false);
-    const local=new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(info.radius+sample.elevation+1.25),world=info.root.localToWorld(local);
-    return {ready:true,elevationM:sample.elevation,slopeDegrees:sample.slopeDegrees===undefined?0:sample.slopeDegrees,land:sample.land,landform:sample.landform,positionM:[world.x,world.y,world.z]};
+    const local=new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(info.radius+sample.elevation),surfaceWorld=info.root.localToWorld(local);
+    const measured=terrainWorldSample(info.id,surfaceWorld),normal=new THREE.Vector3(...measured.terrainNormal).normalize(),routePoint=new THREE.Vector3(...measured.surfacePosition).addScaledVector(normal,1.25);
+    return {ready:true,elevationM:measured.elevation,slopeDegrees:measured.slopeDegrees,land:measured.land,landform:measured.landform,positionM:routePoint.toArray()};
   }
   function havenRouteObstacleCheck(previous,current){
     if(!previous||!current||!previous.positionM||!current.positionM||!solidColliders.length)return {verified:false,reason:"REGISTERED_COLLIDER_SET_EMPTY"};
