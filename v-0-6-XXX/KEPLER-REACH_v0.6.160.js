@@ -1157,13 +1157,34 @@
       const hourAngle = state.dayPhase * TAU - Math.PI + longitude * Math.PI / 180;
       return solarAltitudeRadians(latitudeDegrees, state.solarDeclinationRadians, hourAngle);
     }
+    function solarEventsAt(latitudeDegrees, longitudeDegrees, worldSeconds, overrides = {}) {
+      const latitude=finite(latitudeDegrees,"latitudeDegrees"),longitude=finite(longitudeDegrees,"longitudeDegrees");
+      if(latitude < -90 || latitude > 90)throw new RangeError("latitudeDegrees must be in [-90, 90].");
+      if(longitude < -180 || longitude > 180)throw new RangeError("longitudeDegrees must be in [-180, 180].");
+      const state=stateAt(worldSeconds,overrides),lat=latitude*Math.PI/180,lon=longitude*Math.PI/180;
+      const cosHourAngle=-Math.tan(lat)*Math.tan(state.solarDeclinationRadians);
+      const daylightHavenHours=daylightHoursAtLatitude(latitude,state.solarDeclinationRadians)*(state.havenDaySeconds/86400);
+      if(cosHourAngle<=-1)return Object.freeze({type:"polar-day",daylightHavenHours:state.havenDaySeconds/3600,sunrisePhase:null,sunsetPhase:null,sunriseHavenHour:null,sunsetHavenHour:null});
+      if(cosHourAngle>=1)return Object.freeze({type:"polar-night",daylightHavenHours:0,sunrisePhase:null,sunsetPhase:null,sunriseHavenHour:null,sunsetHavenHour:null});
+      const halfDayPhase=Math.acos(cosHourAngle)/TAU;
+      const solarNoonPhase=unitPhase(.5-lon/TAU);
+      const sunrisePhase=unitPhase(solarNoonPhase-halfDayPhase),sunsetPhase=unitPhase(solarNoonPhase+halfDayPhase);
+      return Object.freeze({
+        type:"normal",daylightHavenHours,
+        sunrisePhase,sunsetPhase,
+        sunriseHavenHour: sunrisePhase*state.havenDaySeconds/3600,
+        sunsetHavenHour: sunsetPhase*state.havenDaySeconds/3600,
+        solarNoonHavenHour: solarNoonPhase*state.havenDaySeconds/3600
+      });
+    }
     return Object.freeze({
       schema: "kepler-haven-astronomy/1",
       defaults: DEFAULTS,
       stateAt,
       daylightHoursAtLatitude,
       solarAltitudeRadians,
-      solarAltitudeAt
+      solarAltitudeAt,
+      solarEventsAt
     });
   })();
 
@@ -16881,19 +16902,13 @@ const ControllableRegistryService = (() => {
       lines.push("LOCAL "+pad(cal.hour)+":"+pad(cal.minute)+":"+pad(cal.second)+"  "+String(cal.season).toUpperCase());
       if(position.ready){
         const sunAlt=HavenAstronomyModel.solarAltitudeAt(position.latitudeDegrees,position.longitudeDegrees,clock.worldSeconds);
-        const daylightEquivalentHours=HavenAstronomyModel.daylightHoursAtLatitude(position.latitudeDegrees,astronomy.solarDeclinationRadians);
-        const daylightHavenHours=daylightEquivalentHours*(HavenAstronomyModel.defaults.havenDaySeconds/86400);
-        const latitudeRad=position.latitudeDegrees*Math.PI/180,longitudeRad=position.longitudeDegrees*Math.PI/180;
-        const cosHourAngle=-Math.tan(latitudeRad)*Math.tan(astronomy.solarDeclinationRadians);
-        if(cosHourAngle<=-1) lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR DAY");
-        else if(cosHourAngle>=1) lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR NIGHT");
+        const solarEvents=HavenAstronomyModel.solarEventsAt(position.latitudeDegrees,position.longitudeDegrees,clock.worldSeconds);
+        if(solarEvents.type==="polar-day") lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR DAY");
+        else if(solarEvents.type==="polar-night") lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  POLAR NIGHT");
         else {
-          const halfDayPhase=Math.acos(cosHourAngle)/(2*Math.PI);
-          const solarNoonPhase=((.5-longitudeRad/(2*Math.PI))%1+1)%1;
-          const formatSolarTime=phase=>{const minutes=Math.round((((phase%1)+1)%1)*HavenAstronomyModel.defaults.havenDaySeconds/60)%(HavenAstronomyModel.defaults.havenDaySeconds/60);return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");};
-          const sunrise=formatSolarTime(solarNoonPhase-halfDayPhase),sunset=formatSolarTime(solarNoonPhase+halfDayPhase);
-          lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  DAYLIGHT "+daylightHavenHours.toFixed(2)+"h");
-          lines.push("SUNRISE "+sunrise+"  SUNSET "+sunset+" (HAVEN TIME)");
+          const formatSolarTime=hour=>{const minutes=Math.round(hour*60)%(HavenAstronomyModel.defaults.havenDaySeconds/60);return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");};
+          lines.push("SUN ALT "+(sunAlt*180/Math.PI).toFixed(1)+"°  DAYLIGHT "+solarEvents.daylightHavenHours.toFixed(2)+"h");
+          lines.push("SUNRISE "+formatSolarTime(solarEvents.sunriseHavenHour)+"  SUNSET "+formatSolarTime(solarEvents.sunsetHavenHour)+" (LOCAL SOLAR)");
         }
       }else lines.push("SUN DECL "+astronomy.solarDeclinationDegrees.toFixed(2)+"°");
     }else{
