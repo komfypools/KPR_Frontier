@@ -116,6 +116,7 @@ async function main() {
   try {
     const result = await capture();
     process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "report_path=" + result.outputPath + "\n", "utf8");
   } catch (error) {
     process.stderr.write("SpaceTool live capture failed: " + String(error && error.message || error) + "\n");
     process.exitCode = 1;
