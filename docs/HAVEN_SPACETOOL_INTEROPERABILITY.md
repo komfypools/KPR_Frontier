@@ -65,6 +65,10 @@ node tools/spacetool/mcp-server.cjs
 
 Workflow: [SpaceTool report validation](../.github/workflows/spacetool-report-validation.yml). It validates committed JSON reports, validates the accepted-condition register, runs the full repository test suite, and uploads report/schema artifacts when present. The first real report must be downloaded from a running game session and committed under `docs/reports/spatial/` before Actions or MCP can query it.
 
+## Audit record
+
+The comparator, accepted-condition and MCP changes are recorded in [the SpaceTool Report Intelligence Audit — 2026-12-11](audits/SPACETOOL_REPORT_INTELLIGENCE_AUDIT_2026-12-11.md). The audit distinguishes implemented code from CI, external MCP-host and live-world verification.
+
 ## Evidence discipline
 
 A report is evidence only for its stated scope and capture time. A successful schema validation is not evidence that the physical world is correct. The comparison tool is a triage aid, not proof that a physical defect was repaired. Accepted conditions do not make defects disappear; they record who accepted what, why, and until when.
