@@ -19,7 +19,12 @@ function reportPath(relative) {
     throw new Error("Reports must be inside docs/reports/spatial/");
   }
   if (path.extname(full).toLowerCase() !== ".json") throw new Error("Report path must end in .json");
-  return full;
+  const realDirectory = fs.realpathSync(REPORT_DIR);
+  const realFile = fs.realpathSync(full);
+  if (realFile !== realDirectory && !realFile.startsWith(realDirectory + path.sep)) {
+    throw new Error("Report symlinks must resolve inside docs/reports/spatial/");
+  }
+  return realFile;
 }
 function readReport(relative) {
   const full = reportPath(relative);
