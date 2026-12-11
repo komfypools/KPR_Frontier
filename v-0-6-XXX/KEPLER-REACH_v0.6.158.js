@@ -1147,7 +1147,7 @@
     async function syncOnce(options = {}) {
       if (inFlight) return { ok: false, error: "SYNC_ALREADY_IN_PROGRESS" };
       const target = String(options.endpoint || endpoint || "").trim();
-      const requestFetch = options.fetchImpl || fetchImpl || (typeof fetch === "function" ? fetch.bind(window) : null);
+      const requestFetch = options.fetchImpl || fetchImpl || (typeof fetch === "function" ? fetch.bind(typeof window !== "undefined" ? window : null) : null);
       const readMonotonic = options.monotonicNow || monotonicNow;
       if (!target) return { ok: false, error: "AUTHORITY_ENDPOINT_REQUIRED" };
       if (!/^https:\/\//i.test(target)) return { ok: false, error: "HTTPS_AUTHORITY_ENDPOINT_REQUIRED" };
