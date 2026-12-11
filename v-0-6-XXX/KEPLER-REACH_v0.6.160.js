@@ -693,7 +693,9 @@
     return {schema:WORLD_SCHEMA_VERSION,revision:worldRevision,entityCount:worldEntities.size,matched,returned:entities.length,truncated:matched>entities.length,entities};
   }
 
-  const HAVEN_DAY_SECONDS=7200, HAVEN_YEAR_SECONDS=21600, LUNA_ORBIT_SECONDS=2700, LAST_STOP_ORBIT_SECONDS=43200;
+  // Transitional local fallback preserves the same orbital periods as the authoritative 4:1 Haven timeline.
+  // 90 real minutes per Haven day; 360 days per year; Luna 30 days; Last Stop 2 days.
+  const HAVEN_DAY_SECONDS=5400, HAVEN_YEAR_SECONDS=1944000, LUNA_ORBIT_SECONDS=162000, LAST_STOP_ORBIT_SECONDS=10800;
   // WORLD TIME MATH
   // Pure deterministic calculations. This service deliberately does not read
   // Date.now(), performance.now(), browser clocks or network state. Callers
