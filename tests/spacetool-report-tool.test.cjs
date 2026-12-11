@@ -101,3 +101,19 @@ test("accepted-condition register rejects missing rationale, evidence identity a
   const invalid = { schema: "kepler-spatial-accepted-conditions/1", conditions: [{ id: "x", code: "Y", rationale: "", owner: "team", acceptedAt: "yesterday", reviewAt: "2027-03-01T00:00:00Z", expiresAt: "2027-02-01T00:00:00Z" }] };
   assert.ok(validateAcceptedConditions(invalid).length >= 4);
 });
+
+test("normalizes ephemeral collider UUIDs so repeated live captures retain finding identity", () => {
+  const before = report([{ severity: "error", code: "RAILWAY_SPACEPORT_OVERLAP", message: "AABB intersection between support:bridge-deck-74 and collider:11111111-1111-4111-8111-111111111111.", evidence: { a: { id: "support:bridge-deck-74" }, b: { id: "collider:11111111-1111-4111-8111-111111111111" } } }]);
+  const after = report([{ severity: "error", code: "RAILWAY_SPACEPORT_OVERLAP", message: "AABB intersection between support:bridge-deck-74 and collider:22222222-2222-4222-8222-222222222222.", evidence: { a: { id: "support:bridge-deck-74" }, b: { id: "collider:22222222-2222-4222-8222-222222222222" } } }]);
+  assert.equal(stableFindingKey(before.findings[0]), stableFindingKey(after.findings[0]));
+  const diff = compare(before, after);
+  assert.equal(diff.summary.persisting, 1);
+  assert.equal(diff.summary.added, 0);
+  assert.equal(diff.summary.resolved, 0);
+  assert.equal(diff.summary.messageChanged, 0);
+});
+test("ephemeral collider normalization does not merge distinct stable spatial endpoints", () => {
+  const a = finding("error", "OVERLAP", null, "collision", { a: { id: "support:deck-1" }, b: { id: "collider:11111111-1111-4111-8111-111111111111" } });
+  const b = finding("error", "OVERLAP", null, "collision", { a: { id: "support:deck-2" }, b: { id: "collider:22222222-2222-4222-8222-222222222222" } });
+  assert.notEqual(stableFindingKey(a), stableFindingKey(b));
+});
