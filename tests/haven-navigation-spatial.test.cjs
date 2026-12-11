@@ -137,6 +137,11 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /actionButtons\.insertBefore\(worldInfoToggle,actionButtons\.firstChild\)/);
   assert.match(source, /display:"inline-flex",visibility:"visible",opacity:"1",flex:"0 0 auto",flexShrink:"0",minWidth:"max-content"/);
   assert.match(source, /actionButtons\.insertBefore\(toggle,actionButtons\.firstChild\)/);
+  const startupInsert = source.indexOf("actionButtons.insertBefore(worldInfoToggle,actionButtons.firstChild)");
+  const worldPanel = source.indexOf("function createWorldInfoPanel()");
+  const panelInsert = source.indexOf("actionButtons.insertBefore(toggle,actionButtons.firstChild)", worldPanel);
+  assert.ok(startupInsert > 0 && worldPanel > startupInsert && panelInsert > worldPanel,
+    "SpaceTool must be inserted at startup and reasserted during world-panel initialization");
   assert.match(source, /worldInfoToggle\.textContent="🔭SpaceTool📐"/);
   assert.match(source, /worldInfoToggle\.style/);
   assert.match(source, /const toggle=worldInfoToggle/);
