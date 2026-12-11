@@ -14,3 +14,5 @@ node tools/spacetool/report-tool.cjs validate docs/reports/spatial/<capture>.jso
 ```
 
 GitHub Actions validates every committed JSON report in this directory. A report must retain its declared scope, limitations and incomplete-coverage flags. Never relabel a source-only/mock inspection as a live Haven scan.
+
+After a capture is committed, MCP-capable LLM clients can list, retrieve, validate and compare it through `tools/spacetool/mcp-server.cjs`. The MCP server reads only files in this archive directory. No live report has been fabricated or pre-populated by CI.
