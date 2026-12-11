@@ -406,3 +406,17 @@ v0.6.150 already contains meaningful foundations: deterministic terrain profiles
 It does **not** yet contain the persistent synchronized world clock, timestamp-derived astronomy, axial tilt and seasonal model, fixed-step simulation coordinator, authoritative offline catch-up, formal spatial observation capture or persistent screenshot markers described by the target design.
 
 The correct next move is to build and test deterministic time/astronomy calculations first, establish the authority contract, then integrate the clock into the current animation and simulation services in small releases. Do not rewrite the whole renderer or all gameplay systems at once.
+
+## 8. Implementation progress — v0.6.151
+
+The first implementation slice adds `WorldTimeMath`, a pure deterministic calculation service, and exposes it as `KeplerReach.physics.astronomy.worldTimeMath`.
+
+Implemented functions:
+- `worldSecondsAt(realNowMs, realEpochMs, worldEpochSeconds, rateNumerator, rateDenominator)`: maps an explicitly supplied authority timestamp into world seconds using a rational rate.
+- `phaseAt(worldSeconds, periodSeconds, phaseAtEpochRadians)`: derives a bounded orbital/rotation phase from an explicit world timestamp.
+- `dayFractionAt(worldSeconds, daySeconds, phaseAtEpochSeconds)`: derives a normalized day fraction.
+- `wrapRadians(value)`: normalizes an angle into the range [0, 2π).
+
+**Critical limitation:** this is a math foundation, not yet the active world clock. It deliberately does not read `Date.now()`, `performance.now()`, the device timezone or a network source. The existing frame-driven `advanceAstronomy(delta)` remains active in v0.6.151. The authority/sample contract and timestamp-derived scene integration are still pending. The six-hour Haven day is exposed only as a test/design proposal; the existing 7,200-second live animation period has not been changed.
+
+A dedicated Node test file extracts and executes only the pure math block in an isolated VM context. The static release-integrity test now targets v0.6.151 and preserves v0.6.150 as the previous release. GitHub Actions run status must be checked before describing these tests as passed.
