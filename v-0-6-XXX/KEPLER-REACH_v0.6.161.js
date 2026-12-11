@@ -1063,8 +1063,8 @@
   })();
 
   // HAVEN ASTRONOMY MODEL
-  // All outputs are pure functions of shared world seconds. The initial
-  // design uses a 6-hour Haven day, a 360-day year and 23.44-degree axial tilt.
+  // All outputs are pure functions of shared world seconds. Haven's 24-hour
+  // clock maps one complete axial rotation to six real Earth hours.
   const HavenAstronomyModel = (() => {
     const TAU = Math.PI * 2;
     const DEFAULTS = Object.freeze({
