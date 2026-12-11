@@ -9,7 +9,8 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.163: Adds local waypoints, terrain-sampled route planning and registered-scene spatial inspection.\n  // - v0.6.162: Uses public HTTPS UTC APIs with automatic fallback; removes the project-owned time-server requirement.
+  // - v0.6.163: Adds local waypoints, terrain-sampled route planning and registered-scene spatial inspection.
+  // - v0.6.162: Uses public HTTPS UTC APIs with automatic fallback; removes the project-owned time-server requirement.
   // - v0.6.160: Adds a documented Haven body-local geographic coordinate model, live player coordinates and destination navigation observations.
   // - v0.6.159: Adds pure Haven daily schedule evaluation with overnight intervals, seasonal filters and deterministic priority.
   // - v0.6.158: Adds HTTPS UTC authority polling, bounded resynchronization and monotonic world-time correction.
