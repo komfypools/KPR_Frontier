@@ -453,3 +453,7 @@ The release adds a `FixedStepScheduler` factory, exposed under `KeplerReach.phys
 - The scheduler is deliberately separate from the persistent world clock. It must be used for bounded physics work, not for calendar, astronomy or offline elapsed-time progression.
 
 **Not yet wired into the live movement loop.** Existing movement systems still receive the render loop's variable delta. The scheduler factory is a tested building block; integration must be done subsystem by subsystem after regression fixtures are in place. A physics backlog cap is a gameplay policy and must be tuned from measured behavior, not assumed correct because unit tests pass.
+
+### v0.6.155 — API placement correction
+
+The fixed-step scheduler factory is exposed at `KeplerReach.physics.simulation.fixedStepScheduler`, not inside `physics.astronomy`. This keeps the public API aligned with the architecture: astronomy derives positions from world time, while the scheduler bounds physics work.
