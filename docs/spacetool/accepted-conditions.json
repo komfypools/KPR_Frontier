@@ -1,0 +1,5 @@
+{
+  "schema": "kepler-spatial-accepted-conditions/1",
+  "description": "Explicit, time-bounded exceptions for known SpaceTool findings. Conditions annotate findings; they never suppress or resolve them.",
+  "conditions": []
+}
