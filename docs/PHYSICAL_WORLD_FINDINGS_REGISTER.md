@@ -18,6 +18,7 @@ This is the running index of known physical-world findings. Historical reports a
 - [Physical World Audit v0.6.159](PHYSICAL_WORLD_AUDIT_v0.6.159.md)
 - [SpaceTool comparison correction v0.6.172](HAVEN_SPACETOOL_v0.6.172.md)
 - [Physical-World Inspection Report v0.6.173](audits/PHYSICAL_WORLD_INSPECTION_v0.6.173.md)
+- [SpaceTool interoperability and report contract](HAVEN_SPACETOOL_INTEROPERABILITY.md)
 
 ## Reporting rule
 
