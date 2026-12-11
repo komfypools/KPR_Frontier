@@ -99,7 +99,7 @@ test("solar altitude is highest at local noon and lowest at local midnight", () 
   const noon = model.solarAltitudeRadians(0, state.solarDeclinationRadians, 0);
   const midnight = model.solarAltitudeRadians(0, state.solarDeclinationRadians, Math.PI);
   assert.ok(noon > midnight);
-  assert.ok(Math.abs(noon) < 1e-10);
+  assert.ok(Math.abs(noon - Math.PI / 2) < 1e-10);
   assert.ok(Math.abs(midnight + Math.PI / 2) < 1e-10);
 });
 
