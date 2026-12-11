@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.160.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.161.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadCalendar() {
@@ -52,24 +52,26 @@ test("calendar epoch begins at Year 1, Day 1, 00:00", () => {
 
 test("six real hours of elapsed time advances one Haven calendar day at 4x rate", () => {
   const { config, calendar } = loadCalendar();
-  const worldSeconds = config.worldSecondsAtAuthorityUnixMs(config.realEpochUnixMs + 90 * 60 * 1000);
+  const worldSeconds = config.worldSecondsAtAuthorityUnixMs(config.realEpochUnixMs + 6 * 60 * 60 * 1000);
   const dayTwo = calendar.calendarAt(worldSeconds);
   assert.equal(dayTwo.year, 1);
   assert.equal(dayTwo.dayOfYear, 2);
   assert.equal(dayTwo.hour, 0);
 });
 
-test("calendar hour range follows the six-hour Haven day", () => {
+test("calendar hour range follows the 24-hour military clock within a six-real-hour rotation", () => {
   const { calendar } = loadCalendar();
   assert.equal(calendar.calendarAt(3_600).hour, 1);
-  assert.equal(calendar.calendarAt(18_000).hour, 5);
-  assert.equal(calendar.calendarAt(21_599).hour, 5);
-  assert.equal(calendar.calendarAt(21_600).dayOfYear, 2);
+  assert.equal(calendar.calendarAt(43_200).hour, 12);
+  assert.equal(calendar.calendarAt(61_200).hour, 17);
+  assert.equal(calendar.calendarAt(82_800).hour, 23);
+  assert.equal(calendar.calendarAt(86_399).hour, 23);
+  assert.equal(calendar.calendarAt(86_400).dayOfYear, 2);
 });
 
 test("360-day year and four 90-day seasons advance deterministically", () => {
   const { calendar } = loadCalendar();
-  const daySeconds = 21_600;
+  const daySeconds = 86_400;
   assert.equal(calendar.calendarAt(89 * daySeconds).season, "spring");
   assert.equal(calendar.calendarAt(90 * daySeconds).season, "summer");
   assert.equal(calendar.calendarAt(180 * daySeconds).season, "autumn");
@@ -85,7 +87,7 @@ test("calendar supports negative elapsed timestamps without invalid day or hour 
   const beforeEpoch = calendar.calendarAt(-1);
   assert.equal(beforeEpoch.year, 0);
   assert.equal(beforeEpoch.dayOfYear, 360);
-  assert.equal(beforeEpoch.hour, 5);
+  assert.equal(beforeEpoch.hour, 23);
   assert.equal(beforeEpoch.minute, 59);
   assert.equal(beforeEpoch.second, 59);
 });
