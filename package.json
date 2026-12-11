@@ -5,6 +5,9 @@
   "description": "Verification tooling for the KEPLER REACH CyTube game client, including Haven SpaceTool spatial audit and navigation checks.",
   "scripts": {
     "test": "node --test",
-    "test:syntax": "node --test tests/release-integrity.test.cjs"
+    "test:syntax": "node --test tests/release-integrity.test.cjs",
+    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs",
+    "spacetool:validate": "node tools/spacetool/report-tool.cjs validate",
+    "spacetool:compare": "node tools/spacetool/report-tool.cjs compare"
   }
 }
