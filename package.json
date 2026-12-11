@@ -1,8 +1,8 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.168",
-  "description": "Verification tooling for the KEPLER REACH CyTube game client, including Haven SpaceTool UI checks.",
+  "version": "0.6.169",
+  "description": "Verification tooling for the KEPLER REACH CyTube game client, including Haven SpaceTool spatial audit and navigation checks.",
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs"
