@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.157.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.158.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadWorldClockService() {
@@ -90,6 +90,22 @@ test("sample freshness is reported separately from the estimated world timestamp
   assert.equal(stale.status, "STALE");
   assert.equal(stale.synchronized, false);
   assert.equal(stale.worldSeconds, 10_059.6);
+});
+
+test("small synchronization jitter is clamped so the permanent world clock never moves backward", () => {
+  const clock = loadWorldClockService();
+  clock.synchronize(sample({ sequence: 1, worldSeconds: 10_000, uncertaintyMs: 50 }), 100);
+  const result = clock.synchronize(sample({ sequence: 2, worldSeconds: 10_000.2, uncertaintyMs: 100 }), 200);
+  assert.equal(result.ok, true);
+  assert.equal(clock.now(200), 10_000.4);
+});
+
+test("large authority time regressions and backward receive samples are rejected", () => {
+  const clock = loadWorldClockService();
+  clock.synchronize(sample({ sequence: 1, worldSeconds: 10_000 }), 100);
+  assert.equal(clock.synchronize(sample({ sequence: 2, worldSeconds: 9_000 }), 200).error, "WORLD_TIME_REGRESSION");
+  assert.equal(clock.synchronize(sample({ sequence: 3, worldSeconds: 10_001 }), 90).error, "MONOTONIC_RECEIVE_TIME_REGRESSION");
+  assert.equal(clock.now(200), 10_000.4);
 });
 
 test("clock rejects backward monotonic time and can be reset", () => {
