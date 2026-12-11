@@ -441,3 +441,15 @@ The public agent state now includes `worldClock`, populated from `WorldClockServ
 The legacy `state.timeS` field was found to be `performance.now()/1000`: it is page-relative runtime uptime, not Haven time. v0.6.153 preserves that field for compatibility, adds the explicit `runtimeUptimeS` alias, and adds the separate `worldClock` object. Consumers must not interpret `timeS` as the world calendar.
 
 A further source audit found that `Date.now()` is used for world-registry creation/update stamps, several generated diagnostic/vehicle IDs, character claim timestamps, and ecological observations/step stamps. `performance.now()` is used for control TTLs, route durations, cache ages, fault windows, and page-relative uptime. The latter are operational durations and should remain monotonic real-time values; the ecology and world-record timestamp fields need deliberate migration to the world-time domain, while generated IDs should use stable sequences/UUIDs rather than pretending their wall-clock component is game time.
+
+### v0.6.154 — bounded fixed-step scheduler foundation
+
+The release adds a `FixedStepScheduler` factory, exposed under `KeplerReach.physics.astronomy.fixedStepScheduler`.
+
+- It accumulates caller-supplied elapsed simulation seconds and emits a bounded number of complete fixed steps.
+- Defaults are 1/60-second steps, at most five steps per advance, a 0.25-second accepted frame delta and a 0.5-second maximum backlog.
+- The result reports step count, simulated time, backlog, interpolation alpha, dropped time and cumulative diagnostics.
+- Excess elapsed time and backlog trimming are explicit in the result; they are not silently represented as simulated time.
+- The scheduler is deliberately separate from the persistent world clock. It must be used for bounded physics work, not for calendar, astronomy or offline elapsed-time progression.
+
+**Not yet wired into the live movement loop.** Existing movement systems still receive the render loop's variable delta. The scheduler factory is a tested building block; integration must be done subsystem by subsystem after regression fixtures are in place. A physics backlog cap is a gameplay policy and must be tuned from measured behavior, not assumed correct because unit tests pass.
