@@ -47,7 +47,7 @@ function validateAcceptedConditions(document) {
   if (Array.isArray(document.conditions)) document.conditions.forEach((c, i) => {
     const p = "conditions[" + i + "]";
     if (!c || typeof c !== "object" || Array.isArray(c)) { errors.push(p + " must be an object"); return; }
-    for (const k of ["id","code","rationale","acceptedAt","reviewAt","expiresAt","owner"]) {
+    for (const k of ["id","code","rationale","evidence","acceptedAt","reviewAt","expiresAt","owner"]) {
       if (typeof c[k] !== "string" || !c[k].trim()) errors.push(p + "." + k + " must be a non-empty string");
     }
     for (const k of ["acceptedAt","reviewAt","expiresAt"]) {
@@ -57,6 +57,7 @@ function validateAcceptedConditions(document) {
     if (c.evidenceId != null && typeof c.evidenceId !== "string") errors.push(p + ".evidenceId must be a string when supplied");
     if (c.feature != null && typeof c.feature !== "string") errors.push(p + ".feature must be a string when supplied");
     if (!c.findingKey && !c.evidenceId) errors.push(p + " must identify a finding with findingKey or evidenceId");
+    if (Date.parse(c.acceptedAt) > Date.parse(c.reviewAt)) errors.push(p + ".acceptedAt must not be later than reviewAt");
     if (Date.parse(c.reviewAt) > Date.parse(c.expiresAt)) errors.push(p + ".reviewAt must not be later than expiresAt");
   });
   return errors;
@@ -68,7 +69,7 @@ function evidenceIdentity(f) {
   const names = [ev.name, ev.a && ev.a.name, ev.b && ev.b.name].filter(Boolean).map(String).sort();
   const semantic = [ev.identity, ev.kind, ev.category].filter(Boolean).map(String);
   // A message fallback prevents unrelated anonymous findings with the same code collapsing together.
-  return { names, semantic, feature: ev.feature || null, message: f.message || "" };
+  return { names, semantic, feature: ev.feature || null, ...(names.length || semantic.length ? {} : { message: f.message || "" }) };
 }
 function stableFindingKey(f) {
   const raw = JSON.stringify([f.code, evidenceIdentity(f)]);
