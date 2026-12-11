@@ -77,3 +77,7 @@ An opt-in Playwright runner and manually dispatched GitHub Actions workflow can 
 ## Live-scene boundary
 
 The game client must first export a report using the SpaceTool panel's DOWNLOAD JSON action or `window.KeplerReach.spatialInspection.downloadJSON()`. The MCP server then makes that archived report available to compatible LLM clients. It does not itself capture the active browser/WebGL scene.
+
+## Audit history
+
+- [SpaceTool Report Intelligence Audit — 2026-12-11](../../docs/audits/SPACETOOL_REPORT_INTELLIGENCE_AUDIT_2026-12-11.md)
