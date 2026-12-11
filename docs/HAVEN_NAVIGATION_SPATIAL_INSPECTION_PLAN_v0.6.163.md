@@ -191,8 +191,8 @@ The first implementation is now present in `KEPLER-REACH_v0.6.163.js`:
 
 | Capability | Implementation status | Acceptance status |
 |---|---|---|
-| Browser-local waypoint store | Implemented | Automated tests added; browser test NOT RUN |
-| Terrain-sampled route model | Implemented | Automated tests added; browser test NOT RUN |
+| Browser-local waypoint store | Implemented | PASS — 85 automated tests; browser test NOT RUN |
+| Terrain-sampled route model | Implemented | PASS — included in 85-test CI run; browser test NOT RUN |
 | Runtime terrain slope sampling | Implemented against deterministic terrain profile | Browser test NOT RUN |
 | Obstacle checks | Registered solid-collider ray checks | Coverage limited to registered colliders; browser test NOT RUN |
 | Multi-leg route aggregation | Implemented | Automated tests added |
@@ -211,3 +211,8 @@ Important implementation limits:
 - AABB comparisons are a first-pass broad phase; rotated geometry and actual mesh intersections need deeper confirmation.
 
 This is an initial functional implementation, not completion of the full milestone gate. Do not start town/building reconstruction until the live browser survey and registry-coverage gaps are addressed.
+
+
+### Automated verification result
+
+<code>PASS</code> GitHub Actions run [48726615243](https://github.com/komfypools/KPR_Frontier/actions/runs/48726615243), commit `be111360d26b8e6c63013c9080847e36c7e66fc6`: **85 tests passed, 0 failed**. This covers syntax/release integrity and deterministic model tests. It does not constitute browser/gameplay acceptance or prove complete scene registration.
