@@ -10,6 +10,7 @@ const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
 const expectedVersion = "0.6.150";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
+const escapedVersion = expectedVersion.replaceAll(".", "\\\\.");
 const releasePath = path.join(releaseDirectory, expectedFilename);
 
 test("current release exists at the canonical versioned path", () => {
@@ -19,7 +20,7 @@ test("current release exists at the canonical versioned path", () => {
 
 test("current release filename, header and runtime metadata agree", () => {
   const source = fs.readFileSync(releasePath, "utf8");
-  assert.match(source, new RegExp(`KEPLER REACH ${expectedVersion.replace(/\\./g, "\\\\.")}`),
+  assert.match(source, new RegExp(`KEPLER REACH ${escapedVersion}`),
     "release header must declare the filename version");
   assert.match(source, new RegExp(`version\\s*:\\s*["']${expectedVersion.replace(/\\./g, "\\\\.")}["']`),
     "runtime CONFIG.version must match the release filename");
