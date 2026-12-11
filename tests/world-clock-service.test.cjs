@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.152.js");
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.153.js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadWorldClockService() {
@@ -33,7 +33,7 @@ function sample(overrides = {}) {
   };
 }
 
-test("clock begins unsynchronized and accepts a valid authority sample", () => {
+test("agent state exposes the clock snapshot and labels legacy time as uptime", () => {\n  assert.match(source, /worldClock: WorldClockService\\.snapshot\\(runtimeNowMs\\)/);\n  assert.match(source, /timeS: runtimeUptimeS, runtimeUptimeS/);\n});\n\ntest("clock begins unsynchronized and accepts a valid authority sample", () => {
   const clock = loadWorldClockService();
   assert.equal(clock.snapshot(100).status, "UNSYNCED");
   assert.deepEqual({ ...clock.synchronize(sample(), 100) }, {
