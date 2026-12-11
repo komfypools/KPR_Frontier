@@ -576,3 +576,9 @@ This is the scheduling foundation, not yet a populated daily-life simulation. No
 ### Settlement/building audit cross-check
 
 The current source has a real, open-front Whizz's Dance House group with walkable floor/roof and dance-floor props. The source search found no Whizz character identity/body registration associated with it. `buildingSpecs` is still an empty array; the generic building loop therefore creates nothing. Moon Man's Rx and Sancho's Armory still use `createShopBillboard()` rather than full building shells/interiors. Their character identity records do not by themselves prove that physical NPC bodies exist. These remain explicit building/NPC integration gaps and must stay on the project roadmap; the schedule model does not conceal or solve them.
+
+## 16. v0.6.159 verification result
+
+**PASS — GitHub Actions:** [run 48709642538](https://github.com/komfypools/KPR_Frontier/actions/runs/48709642538) completed successfully with 64 tests passed and 0 failed. The new schedule-model tests cover normal and overnight intervals, priority conflicts, default state, day-of-year and hemisphere/season filters, absolute next-transition times, deterministic evaluation and invalid input rejection.
+
+**NOT RUN — live schedule integration:** no NPC or business consumes `HavenScheduleModel` yet. No Whizz character body, daily routine, shop hours, payroll, production, sales, train timetable or offline economic catch-up has been activated by this release.
