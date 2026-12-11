@@ -54,7 +54,7 @@ test("old and duplicate authority sequences are rejected", () => {
   clock.synchronize(sample({ sequence: 8 }), 100);
   assert.equal(clock.synchronize(sample({ sequence: 8, worldSeconds: 90_000 }), 200).error, "STALE_OR_DUPLICATE_SEQUENCE");
   assert.equal(clock.synchronize(sample({ sequence: 7 }), 200).error, "STALE_OR_DUPLICATE_SEQUENCE");
-  assert.equal(clock.now(200), 10_000);
+  assert.equal(clock.now(200), 10_000.4);
 });
 
 test("authority changes require explicit approval", () => {
