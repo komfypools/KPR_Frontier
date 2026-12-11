@@ -17,8 +17,10 @@
 - Public KeplerReach.geography API: describe(), at({body, position}), current(), and deterministic model.
 - Public KeplerReach.navigation observations: current() returns live geographic position and local compass heading; destinations() returns curated scene destinations with direct distance/bearing and body coordinates where applicable; to(destinationId) resolves a known destination and returns direct world-space distance/bearing.
 - Agent state now includes live geography data.
-- In-game Haven World Data panel reports synchronized Haven calendar/time, solar altitude/daylight, player coordinates, terrain-relative altitude, landform, heading and nearest curated destination. It explicitly labels the clock unsynchronized when no fresh authority sample exists.
-- Automated tests cover the coordinate convention, representative coordinate round trips, great-circle distance, bearing, destination calculation, invalid input handling and public API/HUD presence.
+- In-game Haven World Data panel reports synchronized Haven calendar/time, solar altitude, local sunrise/sunset, daylight duration scaled to Haven's six-hour day, player coordinates, terrain-relative altitude, landform, body-relative compass heading and nearest curated destination. It distinguishes an unconfigured authority from an expired sample.
+- The unsynchronized local astronomy fallback now uses the same 90-minute Haven day, 360-day year, 30-day Luna orbit and 2-day Last Stop orbit periods. It remains local-only and is not a substitute for the shared authority.
+- Automated tests cover the coordinate convention, representative coordinate round trips, great-circle distance, bearing, destination calculation, local Haven sunrise/sunset, polar day/night, canonical fallback periods, stale calendar suppression, invalid input handling and public API/HUD presence.
+- GitHub Actions static verification: 73 tests passed, 0 failed in run 48717005393. This is not browser or multiplayer acceptance.
 
 ## Not yet complete — do not represent as complete
 
