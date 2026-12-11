@@ -49,6 +49,19 @@ test("normal daily intervals use inclusive start and exclusive end", () => {
   assert.equal(model.evaluate(schedule, HOUR).state, "closed");
 });
 
+test("NPC military-time shifts use 17:00 as the correct Haven clock boundary", () => {
+  const model = loadScheduleModel();
+  const schedule = {
+    id: "evening-shift",
+    default: { state: "off-duty" },
+    segments: [{ id: "work", startSecond: 17 * HOUR, endSecond: 22 * HOUR, state: "working" }]
+  };
+  assert.equal(model.evaluate(schedule, 17 * HOUR - 1).state, "off-duty");
+  assert.equal(model.evaluate(schedule, 17 * HOUR).state, "working");
+  assert.equal(model.evaluate(schedule, 21 * HOUR + 59 * 60).state, "working");
+  assert.equal(model.evaluate(schedule, 22 * HOUR).state, "off-duty");
+});
+
 test("overnight intervals remain active across Haven midnight", () => {
   const model = loadScheduleModel();
   const schedule = {
