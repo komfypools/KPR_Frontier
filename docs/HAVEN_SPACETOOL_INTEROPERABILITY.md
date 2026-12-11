@@ -97,3 +97,8 @@ The runtime report now includes:
 The Playwright runner captures a PNG at the same inspection session, computes SHA-256, and links the screenshot to the report through capture.evidence. The workflow commits the immutable JSON and PNG together. Captures remain comparable through the existing report comparator; differences in object counts and coverage must still be interpreted conservatively.
 
 **Important boundary:** v0.6.175 does not perform triangle-triangle intersection, mesh penetration, watertightness, UV, normal, or visual quality checks. World-space mesh AABBs are descriptive broad-phase evidence only. A screenshot is one viewport at one instant; it does not prove hidden interiors, collision behavior, or complete scene coverage. Do not mark meshLevelConfirmation true on this basis.
+
+
+### Repeated-capture collider identities
+
+Some registered collider IDs are generated UUIDs and change between browser sessions even when the associated physical arrangement is unchanged. The report comparator normalizes only the `collider:<uuid>` portion of finding identities/fingerprints while retaining stable endpoint IDs and duplicate counts. This avoids false added/resolved/message-changed churn across equivalent captures. Raw UUIDs remain in the archived source reports for traceability.
