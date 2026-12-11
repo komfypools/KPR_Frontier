@@ -43,10 +43,24 @@ This is a meaningful evidence upgrade, not a completed mesh physics engine.
 - Runner, workflow, schema, tests and documentation: committed to main.
 - GitHub release-verification workflow: run #353 completed successfully (116 tests passed, 0 failed). Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192081.
 - SpaceTool report-validation workflow: run #46 completed successfully, including the repository test suite, accepted-condition register validation and archived spatial report validation. Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192146.
-- Live screenshot capture: not yet run. It requires a manual dispatch of SpaceTool live scene capture against the target CyTube room.
+- Live capture workflow #2 succeeded: https://github.com/komfypools/KPR_Frontier/actions/runs/48901742135.
+- Archived report: docs/reports/spatial/haven-spatial-2026-12-11T23-55-56-150Z.json.
+- Archived screenshot: docs/reports/spatial/evidence/haven-evidence-2026-12-11T23-55-56-150Z.png.
+- Report validated as ISSUES_FOUND: 1,479 inspected objects; 637 findings; 5,754 meshes; 323,620 vertices; 344,852 triangles; 5,000 detailed mesh records with truncation=true; 1,123 meshes with stable world IDs.
+- Viewpoint captured at [-985.200, 50.888, -645.736] metres, looking approximately down -Z and 22.5 degrees below horizontal; viewport 1440x1000. This pose is recorded but has not been visually confirmed as a useful Haven inspection viewpoint.
+- Coverage remains complete=false, registeredInventoryOnly=true, meshLevelConfirmation=false.
+- The earlier v0.6.174 capture and this v0.6.175 capture both report 90 railway/spaceport and 14 settlement/railway broad-phase overlap pairs, with identical entity counts. After normalizing runtime-generated collider UUIDs, the semantic overlap pair sets match. This supports repeatability of those broad-phase counts across these two captures; it does not establish mesh penetration.
+- The 5,000-record detail cap is reached; the 754 remaining meshes contribute to aggregate totals but do not have per-mesh records in this report.
+- Screenshot was saved and linked by SHA-256, but automated visual interpretation has not yet been performed.
 - Hardware GPU parity: not evaluated; CI requests headless Chromium with SwiftShader.
-- No claim is made that the new mesh inventory has been validated against the full live Haven scene until a v0.6.175 capture is archived and reviewed.
 
 ## Next acceptance step
 
 Run the SpaceTool live scene capture workflow against https://cytu.be/r/Kepler-Frontier. Inspect the archived JSON and PNG together; verify camera pose, screenshot digest, mesh totals, truncation state and report validation. Then repeat a capture under comparable conditions and compare the two reports before using them as a baseline for physical-world reconstruction.
+
+
+## Repeat-capture review
+
+The second live capture matches the earlier capture's registered counts and broad-phase totals exactly: 1,479 inspected entities, 2,003 active entities, 90 railway/spaceport pairs and 14 settlement/railway pairs. The overlap findings reference runtime-generated collider UUIDs that differ between browser sessions. Those UUIDs are not stable physical identities; the report comparator was hardened to normalize only the collider UUID token while retaining stable endpoint IDs and multiplicity. Regression tests cover this behavior.
+
+This is the first repeatability baseline. It is not yet a multi-view visual audit, a mesh intersection test, or a full-scene coverage claim.
