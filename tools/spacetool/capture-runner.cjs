@@ -9,7 +9,7 @@ const { validate } = require("./report-tool.cjs");
 
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
-const RELEASE = "0.6.174";
+const RELEASE = "0.6.175";
 
 function allowedHosts(value) {
   return String(value || "cytu.be").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -82,7 +82,7 @@ async function acceptCyTubeScriptPermission(page) {
   return result;
 }
 
-function attachCaptureMetadata(report, targetUrl, capturedAt) {
+function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("SpaceTool returned no JSON report object.");
   return {
     ...report,
@@ -90,9 +90,10 @@ function attachCaptureMetadata(report, targetUrl, capturedAt) {
       ...(report.capture && typeof report.capture === "object" ? report.capture : {}),
       capturedAt,
       targetOrigin: new URL(targetUrl).origin,
-      runner: "spacetool-playwright-capture/1",
+      runner: "spacetool-playwright-capture/2",
       release: RELEASE,
-      browser: "Chromium (headless; SwiftShader requested)"
+      browser: "Chromium (headless; SwiftShader requested)",
+      evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
     }
   };
 }
@@ -138,24 +139,39 @@ async function capture(options = {}) {
       if (report && typeof report.then === "function") throw new Error("Asynchronous inspect() is not supported by this capture runner.");
       return report;
     });
-    const report = attachCaptureMetadata(raw, targetUrl, capturedAt);
-    const errors = validate(report);
-    if (errors.length) throw new Error("Live report failed contract validation: " + errors.join("; "));
-
     fs.mkdirSync(REPORT_DIR, { recursive: true });
     const filename = reportFilename(new Date(capturedAt));
     const outputPath = path.join(REPORT_DIR, filename);
+    const evidenceDir = path.join(REPORT_DIR, "evidence");
+    fs.mkdirSync(evidenceDir, { recursive: true });
+    const screenshotName = filename.replace(/^haven-spatial-/, "haven-evidence-").replace(/\.json$/, ".png");
+    const screenshotPath = path.join(evidenceDir, screenshotName);
+    const screenshot = await page.screenshot({ type: "png", fullPage: false, animations: "disabled" });
+    const screenshotSha256 = require("node:crypto").createHash("sha256").update(screenshot).digest("hex");
+    const relativeScreenshotPath = path.relative(ROOT, screenshotPath).split(path.sep).join("/");
+    const evidence = { screenshotPath: relativeScreenshotPath, screenshotSha256, screenshotBytes: screenshot.length, viewport: page.viewportSize() };
+    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence);
+    const errors = validate(report);
+    if (errors.length) throw new Error("Live report failed contract validation: " + errors.join("; "));
+
     const json = JSON.stringify(report, null, 2) + "\n";
+    const screenshotFd = fs.openSync(screenshotPath, "wx");
+    try { fs.writeFileSync(screenshotFd, screenshot); } finally { fs.closeSync(screenshotFd); }
     const fd = fs.openSync(outputPath, "wx");
     try { fs.writeFileSync(fd, json, "utf8"); } finally { fs.closeSync(fd); }
     return {
       ok: true,
       outputPath: path.relative(ROOT, outputPath).split(path.sep).join("/"),
+      screenshotPath: relativeScreenshotPath,
+      screenshotSha256,
+      screenshotBytes: screenshot.length,
       bytes: Buffer.byteLength(json),
       capturedAt,
       status: report.status,
       inspected: report.counts.inspected,
       findings: report.findings.length,
+      meshInventory: report.meshInventory ? report.meshInventory.totals : null,
+      viewpoint: report.viewpoint || null,
       coverage: report.coverage,
       permission,
       pageErrors: pageErrors.slice(0, 10)
@@ -169,7 +185,7 @@ async function main() {
   try {
     const result = await capture();
     process.stdout.write(JSON.stringify(result, null, 2) + "\n");
-    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "report_path=" + result.outputPath + "\n", "utf8");
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "report_path=" + result.outputPath + "\nscreenshot_path=" + result.screenshotPath + "\n", "utf8");
   } catch (error) {
     process.stderr.write("SpaceTool live capture failed: " + String(error && error.message || error) + "\n");
     process.exitCode = 1;
