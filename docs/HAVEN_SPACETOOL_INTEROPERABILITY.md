@@ -20,12 +20,12 @@ The inspection scope remains active registered world entities, registered solid 
 
 - Other LLMs can read a saved JSON report and this contract.
 - MCP-capable LLM clients can call the local read-only MCP server in [tools/spacetool/README.md](../tools/spacetool/README.md).
-- GitHub Actions validates committed reports and runs the repository tests.
+- GitHub Actions validates committed reports, the accepted-condition register and the repository test suite.
 - External browser automation can call the runtime API in a loaded game session and save the exported JSON.
 
-The MCP server reads only reports committed under `docs/reports/spatial/`. It exposes list, get-latest, compare-latest, get-by-path, validate and compare-by-path tools. It does not provide live browser access.
+The MCP server reads only reports committed under `docs/reports/spatial/` and the accepted-condition register at `docs/spacetool/accepted-conditions.json`. It exposes list, get-latest, compare-latest, get-by-path, validate, compare-by-path and get-accepted-conditions tools. It does not provide live browser access. Its stdio protocol test initializes the server, lists tools, invokes each tool, checks validation and comparison output, rejects unexpected arguments and rejects path traversal.
 
-GitHub Actions cannot inspect a live browser/WebGL world by itself. A live capture runner still needs a provisioned browser session able to load CyTube and execute the runtime API. No credentials, cookies or authenticated browser workflow are configured in this change.
+GitHub Actions cannot inspect a live browser/WebGL world by itself. A live capture runner still needs a provisioned browser session able to load CyTube and execute the runtime API. No credentials, cookies or authenticated browser workflow are configured by default.
 
 ## Report schema
 
@@ -38,20 +38,36 @@ Coverage safeguards:
 - `complete: true` requires `meshLevelConfirmation: true`.
 - Current runtime reports explicitly mark coverage incomplete.
 
+## Comparison and regression semantics
+
+The report comparator uses stable finding identities and preserves duplicate occurrences instead of collapsing them into a single map entry. It reports added, resolved, unverified and persisting findings; severity and message changes; count deltas; and coverage-regression reasons.
+
+If coverage regresses, findings that disappear from the new report are classified as **unverified**, not resolved. A decrease in inspected objects, active world entities, solid colliders or walkable surfaces triggers conservative coverage-regression handling. This prevents a smaller or less complete scan from making the world appear healthier.
+
+## Accepted conditions
+
+Register: [accepted-conditions.json](spacetool/accepted-conditions.json)  
+Schema: [kepler-spatial-accepted-conditions-v1.schema.json](schemas/kepler-spatial-accepted-conditions-v1.schema.json)
+
+An accepted condition is a documented, time-bounded exception—not a suppression. It requires a stable finding key or evidence ID, code, rationale, owner, acceptance time, review time and expiry time. Optional feature narrows a match. The register starts empty.
+
+Matched findings remain in all finding totals and remain visible. Comparison annotates them as `ACCEPTED`, `REVIEW_DUE` or `EXPIRED`; expiry does not silently close the underlying finding. The CLI and MCP expose the register and validation. See [the SpaceTool runbook](../tools/spacetool/README.md#accepted-conditions).
+
 ## CLI, MCP and Actions
 
 ```sh
 node tools/spacetool/report-tool.cjs validate path/to/report.json
-node tools/spacetool/report-tool.cjs compare previous.json current.json
+node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json
+node tools/spacetool/report-tool.cjs compare previous.json current.json docs/spacetool/accepted-conditions.json
 npm run test:spacetool
 node tools/spacetool/mcp-server.cjs
 ```
 
-Workflow: [SpaceTool report validation](../.github/workflows/spacetool-report-validation.yml). It validates committed JSON reports and uploads report/schema artifacts when present. The first real report must be downloaded from a running game session and committed under `docs/reports/spatial/` before Actions or MCP can query it.
+Workflow: [SpaceTool report validation](../.github/workflows/spacetool-report-validation.yml). It validates committed JSON reports, validates the accepted-condition register, runs the full repository test suite, and uploads report/schema artifacts when present. The first real report must be downloaded from a running game session and committed under `docs/reports/spatial/` before Actions or MCP can query it.
 
 ## Evidence discipline
 
-A report is evidence only for its stated scope and capture time. A successful schema validation is not evidence that the physical world is correct. The comparison tool is a triage aid, not proof that a physical defect was repaired.
+A report is evidence only for its stated scope and capture time. A successful schema validation is not evidence that the physical world is correct. The comparison tool is a triage aid, not proof that a physical defect was repaired. Accepted conditions do not make defects disappear; they record who accepted what, why, and until when.
 
 ## Opt-in live capture
 
@@ -64,4 +80,4 @@ Setup:
 - If the room requires an authenticated browser session, add repository secret `SPACETOOL_STORAGE_STATE_B64` containing base64-encoded Playwright storage-state JSON. The secret is passed only to the capture process; it is not printed, committed or uploaded as an artifact. Do not use a personal session unless you are comfortable granting the repository's Actions environment access to it.
 - Dispatch **SpaceTool live scene capture** and supply the room URL. The workflow uses headless Chromium with SwiftShader requested; this is a software-rendered CI environment, not a guarantee of hardware-GPU parity.
 
-On success, the runner validates the report, writes a uniquely named immutable JSON capture under `docs/reports/spatial/`, and the workflow commits it to `main`. The normal report-validation workflow then runs. The permission-prompt handler is covered by automated tests, but no capture has yet been run against a live room; actual dialog markup, custom-script loading, WebGL compatibility and successful report archival still require a real dispatch.
+On success, the runner validates the report, writes a uniquely named immutable JSON capture under `docs/reports/spatial/`, and the workflow commits it to `main`. The normal report-validation workflow then runs. The permission-prompt handler is covered by automated tests; the first successful live capture is recorded in [the live spatial audit](audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md).
