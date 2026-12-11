@@ -1,0 +1,64 @@
+name: SpaceTool report validation
+
+on:
+  push:
+    paths:
+      - "docs/reports/spatial/**/*.json"
+      - "docs/schemas/kepler-spatial-inspection-v1.schema.json"
+      - "tools/spacetool/**"
+      - "tests/spacetool-report-tool.test.cjs"
+      - "package.json"
+      - ".github/workflows/spacetool-report-validation.yml"
+  pull_request:
+    paths:
+      - "docs/reports/spatial/**/*.json"
+      - "docs/schemas/kepler-spatial-inspection-v1.schema.json"
+      - "tools/spacetool/**"
+      - "tests/spacetool-report-tool.test.cjs"
+      - "package.json"
+      - ".github/workflows/spacetool-report-validation.yml"
+  workflow_dispatch:
+    inputs:
+      report_path:
+        description: "Optional repository path to one exported SpaceTool JSON report"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  validate-reports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run repository test suite
+        run: npm test
+      - name: Validate committed spatial reports
+        shell: bash
+        run: |
+          shopt -s globstar nullglob
+          reports=(docs/reports/spatial/**/*.json)
+          if (( ${#reports[@]} == 0 )); then
+            echo "No captured live reports are committed yet; schema/tool tests passed."
+          else
+            for report in "${reports[@]}"; do
+              node tools/spacetool/report-tool.cjs validate "$report"
+            done
+          fi
+      - name: Validate manually selected report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.report_path != '' }}
+        run: node tools/spacetool/report-tool.cjs validate "${{ inputs.report_path }}"
+      - name: Upload report-validation summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spacetool-validation-${{ github.run_id }}
+          path: |
+            docs/reports/spatial/**/*.json
+            docs/schemas/kepler-spatial-inspection-v1.schema.json
+          if-no-files-found: ignore
+          retention-days: 30
