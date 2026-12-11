@@ -16852,6 +16852,8 @@ const ControllableRegistryService = (() => {
     const lat=geographicPosition.latitudeDegrees*Math.PI/180,lon=geographicPosition.longitudeDegrees*Math.PI/180;
     const east=new THREE.Vector3(-Math.sin(lon),0,Math.cos(lon));
     const north=new THREE.Vector3(-Math.sin(lat)*Math.cos(lon),Math.cos(lat),-Math.sin(lat)*Math.sin(lon));
+    const bodyInfo=terrainBodyInfo(geographicPosition.body);
+    if(bodyInfo&&bodyInfo.root){bodyInfo.root.updateWorldMatrix(true,false);const bodyRotation=bodyInfo.root.getWorldQuaternion(new THREE.Quaternion());east.applyQuaternion(bodyRotation);north.applyQuaternion(bodyRotation);}
     const forward=frame.forward.clone().addScaledVector(frame.up,-frame.forward.dot(frame.up));
     if(forward.lengthSq()<1e-10)return null;
     forward.normalize();
