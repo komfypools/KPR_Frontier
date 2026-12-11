@@ -4,7 +4,7 @@
 
 KEPLER REACH now has a fixed world epoch, a deterministic 4:1 game-time rate, a six-hour Haven day, timestamp-derived orbital/seasonal calculations and a browser client that can consume a trusted UTC timestamp.
 
-The game repository does not host a server. This small Cloudflare Worker is an optional, separately deployed UTC timestamp endpoint. It does not store player data, game state or credentials.
+The game repository does not host a server. This small Cloudflare Worker must be separately deployed as the UTC timestamp endpoint before the game has shared live time. Until then the game remains unsynchronized and the local animation is only a compatibility fallback. It does not store player data, game state or credentials.
 
 ## Deploy the Worker
 
@@ -51,7 +51,7 @@ The game detects this setting and starts the client automatically.
 Alternatively, after the game has loaded, start it from the browser console or the host page's integration code:
 
 ```js
-window.KeplerReach.time.authorityClient.start({
+window.KeplerReach.physics.time.authorityClient.start({
   endpoint: "https://haven-world-time-authority.<your-account>.workers.dev/time"
 });
 ```
@@ -59,7 +59,7 @@ window.KeplerReach.time.authorityClient.start({
 Useful diagnostics:
 
 ```js
-window.KeplerReach.time.authorityClient.status();
+window.KeplerReach.physics.time.authorityClient.status();
 window.KeplerReach.state().worldClock;
 window.KeplerReach.state().worldCalendar;
 ```
@@ -67,7 +67,7 @@ window.KeplerReach.state().worldCalendar;
 Stop polling without clearing the last accepted sample:
 
 ```js
-window.KeplerReach.time.authorityClient.stop();
+window.KeplerReach.physics.time.authorityClient.stop();
 ```
 
 ## Synchronization behavior
@@ -88,6 +88,23 @@ This Worker is a small clock endpoint, not a full authoritative game server. It 
 
 For a production-scale world, monitor the Worker and consider a dedicated time service or a more resilient provider strategy. The game client is endpoint-configurable so the time source can be replaced without changing the calendar or astronomy mathematics.
 
+## Two-client acceptance
+
+After deployment, load the game in two independent browser sessions with the same configured HTTPS endpoint. In both consoles run:
+
+```js
+window.KeplerReach.physics.time.authorityClient.status();
+window.KeplerReach.state().worldClock;
+window.KeplerReach.state().worldCalendar;
+```
+
+Both clients should report a fresh SYNCED clock and matching calendar values. Reload one client and confirm it converges again. Let one client miss the ten-minute freshness window and confirm the status becomes STALE and the shared celestial transforms freeze instead of falling back to its local frame clock. Record this as browser acceptance evidence; the automated mocks do not substitute for it.
+
 ## Verification
 
 The Worker is covered by `tests/time-authority-worker.test.cjs`. The browser client is covered by `tests/world-time-authority-client.test.cjs`. These tests validate contracts with mocked fetch responses; they do not deploy the Worker or prove live network availability.
+
+
+## Canonical Haven periods
+
+The synchronized design is 21,600 game seconds per Haven day (six Haven hours) at four game seconds per real second. That equals one full Haven rotation every 5,400 real seconds (90 minutes). The year remains 360 Haven days. The v0.6.160 local fallback now uses the same day/year and satellite orbital periods, but it is still client-local and is not authoritative or multiplayer-safe.
