@@ -11,7 +11,7 @@ This is the running index of known physical-world findings. Historical reports a
 | TRANS-002 | Settlement / equatorial rail corridor clearance | P1 | Live capture confirms 14 broad-phase overlap pairs involving Whizz's Dance House, bridge segments 0–2 / 287, station and locomotive; mesh confirmation and site redesign required | v0.6.159 |
 | NPC-001 | Sancho and Moon Man missing embodied character bodies | P1 | Open; implement and verify | v0.6.159 |
 | NPC-002 | Whizz embodiment and interaction verification | P1 | Open; verify and complete | v0.6.159 |
-| AUDIT-001 | Registered AABB coverage is not mesh-level physical verification | P1 | Known limitation; expand live inspection | v0.6.159 |
+| AUDIT-001 | Registered AABB coverage is not mesh-level physical verification | P1 | v0.6.175 adds scene-wide mesh inventory and camera viewpoint evidence; triangle-level intersection/penetration verification remains open | v0.6.159 |
 
 ## Report history
 
@@ -21,6 +21,7 @@ This is the running index of known physical-world findings. Historical reports a
 - [SpaceTool interoperability and report contract](HAVEN_SPACETOOL_INTEROPERABILITY.md)
 - [Haven Live Spatial Audit — 2026-12-11](audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md)
 - [Raw live capture JSON](reports/spatial/haven-spatial-2026-12-11T22-44-03-737Z.json)
+- [SpaceTool Evidence Capture v0.6.175](HAVEN_SPACETOOL_EVIDENCE_CAPTURE_v0.6.175.md)
 
 ## Reporting rule
 
