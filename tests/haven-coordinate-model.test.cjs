@@ -52,9 +52,9 @@ test("great-circle distance and initial bearing are physically coherent", () => 
 test("destination calculation reverses great-circle distance and bearing", () => {
   const model = loadCoordinateModel();
   const origin = { latitudeDegrees: 12.5, longitudeDegrees: -44.2 };
-  const destination = model.destinationPoint(origin, 123, 1250, 330);
+  const destination = model.destinationPoint(origin, 123, 125, 330);
   const distance = model.surfaceDistanceM(origin, destination, 330);
-  assert.ok(Math.abs(distance - 1250) < 1e-7);
+  assert.ok(Math.abs(distance - 125) < 1e-7);
   assert.ok(Math.abs(model.initialBearingDegrees(origin, destination) - 123) < 1e-8);
 });
 
