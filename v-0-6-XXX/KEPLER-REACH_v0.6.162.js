@@ -1218,7 +1218,7 @@
   // Reads UTC from public JSON APIs; no project-owned server or API key is required.
   // The browser monotonic clock extrapolates between low-frequency samples.
   const HavenTimeAuthorityClient = (() => {
-    const MAX_SAMPLE_AGE_MS = 600000;
+    const MAX_SAMPLE_AGE_MS = 1800000;
     const DEFAULT_PROVIDERS = Object.freeze([
       Object.freeze({ id: "utctime.app", endpoint: "https://utctime.app/api/now" }),
       Object.freeze({ id: "timezone.io", endpoint: "https://worldtime.timezone.io/api/timezone/Etc/UTC" })
@@ -1226,7 +1226,7 @@
     const AUTHORITY_ID = "kepler-public-https-utc";
     let providers = DEFAULT_PROVIDERS.slice();
     let fetchImpl = null;
-    let intervalMs = 300000;
+    let intervalMs = 900000;
     let timer = null;
     let running = false;
     let inFlight = false;
@@ -1318,7 +1318,7 @@
       providers = Array.isArray(options.providers) && options.providers.length
         ? options.providers.map(p => ({ id: String(p.id || "custom"), endpoint: String(p.endpoint || "") }))
         : DEFAULT_PROVIDERS.slice();
-      intervalMs = Math.max(60000, Math.floor(Number(options.intervalMs) || 300000));
+      intervalMs = Math.max(60000, Math.floor(Number(options.intervalMs) || 900000));
       fetchImpl = options.fetchImpl || null;
       running = true;
       const result = await syncOnce(options.endpoint ? { endpoint: options.endpoint } : {});
