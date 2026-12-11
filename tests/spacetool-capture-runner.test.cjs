@@ -1,6 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { validateTargetUrl, reportFilename, attachCaptureMetadata } = require("../tools/spacetool/capture-runner.cjs");
 
 test("capture runner accepts HTTPS on an explicitly allowed host", () => {
@@ -25,4 +27,9 @@ test("capture metadata identifies the actual origin, runner and release", () => 
   assert.equal(result.capture.release, "0.6.174");
   assert.equal(result.capture.runner, "spacetool-playwright-capture/1");
   assert.equal(result.status, "OK");
+});
+
+test("capture runner uses Playwright's explicit waitForFunction options argument", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../tools/spacetool/capture-runner.cjs"), "utf8");
+  assert.match(source, /waitForFunction\([\s\S]*?undefined, \{ timeout: timeoutMs \}\)/);
 });
