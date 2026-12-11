@@ -43,7 +43,7 @@ test("SpaceTool MCP server completes real stdio protocol calls for every tool", 
   }
 
   const list = await tool("spacetool_list_reports");
-  assert.equal(list.result.isError, undefined);
+  assert.equal(list.result.isError, false);
   const reports = JSON.parse(list.result.content[0].text);
   const reportPath = "docs/reports/spatial/haven-spatial-2026-12-11T22-44-03-737Z.json";
   assert.ok(reports.some(x => x.path === reportPath));
