@@ -4,7 +4,9 @@ on:
   push:
     paths:
       - "docs/reports/spatial/**/*.json"
+      - "docs/spacetool/**"
       - "docs/schemas/kepler-spatial-inspection-v1.schema.json"
+      - "docs/schemas/kepler-spatial-accepted-conditions-v1.schema.json"
       - "tools/spacetool/**"
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
@@ -14,7 +16,9 @@ on:
   pull_request:
     paths:
       - "docs/reports/spatial/**/*.json"
+      - "docs/spacetool/**"
       - "docs/schemas/kepler-spatial-inspection-v1.schema.json"
+      - "docs/schemas/kepler-spatial-accepted-conditions-v1.schema.json"
       - "tools/spacetool/**"
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
@@ -41,6 +45,8 @@ jobs:
           node-version: 20
       - name: Run repository test suite
         run: npm test
+      - name: Validate accepted-condition register
+        run: node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json
       - name: Validate committed spatial reports
         shell: bash
         run: |
@@ -64,5 +70,7 @@ jobs:
           path: |
             docs/reports/spatial/**/*.json
             docs/schemas/kepler-spatial-inspection-v1.schema.json
+            docs/schemas/kepler-spatial-accepted-conditions-v1.schema.json
+            docs/spacetool/accepted-conditions.json
           if-no-files-found: ignore
           retention-days: 30
