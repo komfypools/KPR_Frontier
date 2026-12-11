@@ -129,5 +129,8 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /function inspectHavenSpatialScene/);
   assert.match(source, /coverageComplete:false/);
   assert.match(source, /registered solid colliders only/);
+  assert.match(source, /SURFACE NAVIGATION/);
+  assert.match(source, /PLAN ROUTE/);
+  assert.match(source, /SAVE HERE/);
   assert.match(source, /estimatedTravelTimeSeconds:null/);
 });
