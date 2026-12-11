@@ -29,8 +29,9 @@ test("current release parses as JavaScript without executing browser code", () =
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
 
-test("previous release is preserved", () => {
+test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.161.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.162.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
