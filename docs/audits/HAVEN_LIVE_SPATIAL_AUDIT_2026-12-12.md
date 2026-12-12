@@ -224,3 +224,29 @@ Every report continues to state `coverage.complete: false`, `registeredInventory
 6. Only then begin the agreed one-building-at-a-time bespoke construction workflow.
 
 **Acceptance conclusion:** the six-viewpoint live capture campaign is complete and its manifest-level coverage audit passes. The Haven physical environment itself is not yet accepted as collision-, support-, access-, or terrain-correct.
+
+
+## 11. Active-entity inventory reconciliation instrumentation — v0.6.178
+
+The source trace now narrows the 2,003-versus-1,479 discrepancy without assuming that the 524-record difference represents unregistered scene objects.
+
+In v0.6.177, `activeWorldEntities` counted every world-registry record whose lifecycle was `active`. The inspected-entry builder then admitted only records whose `object` was an Object3D, had not already been encountered by object identity, and produced a non-empty finite world-space bounding box. It subsequently supplemented those entries with registered solid-collider and walkable-surface objects, using the same shared identity set. The original report did not record why individual candidates were skipped.
+
+The v0.6.178 diagnostic release adds `inventoryReconciliation` to the spatial report. It separately accounts for active entity records and supplemental physical objects, with mutually exclusive outcomes:
+
+- included;
+- missing Object3D reference;
+- non-Object3D reference;
+- duplicate Object3D reference;
+- empty or non-finite bounds;
+- inspection exception.
+
+Each group reports candidate and accounted totals plus an `accountingComplete` invariant. The report also records how many inspected entries came from active entities versus supplemental physical objects. This should make the inventory arithmetic explicit without changing the existing spatial classification or collision checks.
+
+**Verification:** the v0.6.178 release-integrity/syntax workflow passed, including the new counter unit test and report-wiring assertions. This is static verification only; no new live v0.6.178 spatial report has been captured yet.
+
+**Live acceptance still required:** load the v0.6.178 client in the Kepler-Frontier CyTube room, then run the calibrated live-capture workflow using its new campaign ID `haven-inventory-reconciliation-2026-12-12`. A new campaign ID is required because the earlier six-viewpoint campaign is already complete and immutable; rerunning it would verify the old archive and return without capturing the new runtime. The existing six calibrated camera presets remain the approved poses.
+
+The resulting live report must show both accounting groups complete and reconcile:
+`entriesFromActiveEntityObjects + entriesFromSupplementalPhysicalObjects = totalInspectedEntries`.
+Only then can we state which causes account for the 524-record difference. This diagnostic does not yet inventory unregistered render-scene objects or prove mesh-level collision geometry.
