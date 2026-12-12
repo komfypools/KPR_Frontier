@@ -510,3 +510,92 @@ The audit continuation now contains corrections and source traces covering:
 This is a materially deeper audit, but it is still not a claim that every line and every call path in v0.6.177 has been reviewed. Remaining work includes complete constructor-by-constructor location inventory, dynamic body/support lifecycle callers, railway and maritime acceptance traces, terrain/coordinate edge cases, resource ownership across all constructors, and live browser evidence.
 
 **Runtime changes:** none. **Release status:** no new runtime release authorized.
+
+
+## 11. Additional location-constructor findings (v0.6.177)
+
+### SITE-003 — Haven's intended landing-to-town promenade is disabled in the current constructor (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`createHavenSettlement()` contains a commented design intent for a broad pedestrian promenade from the landing pad through the settlement gate, but the construction loop is `for (let i = 0; i < 0; i++)`. The loop therefore creates no promenade segments. The constructor later creates other paths and a western street grid, but those do not make this specifically described landing-to-gate promenade exist.
+
+**Consequence:** a written spatial intention is not evidence of a traversable route. The site plan must distinguish intended connections from geometry actually present and test route continuity between landing, gate, districts and building entrances.
+
+**Repair:** define pedestrian routes as first-class site-plan/right-of-way records, then generate their surface geometry and navigation/collision evidence from the same route definition. Remove the disabled legacy loop only when its replacement is implemented and verified.
+
+Source: `createHavenSettlement()`, lines 9299–9306; nearby street construction begins around line 9372.
+
+### BLDG-006 — Haven shop collision declaration is not matched by explicit component collision tags in the shop helper (P1, needs runtime confirmation)
+
+**SOURCE VERIFIED**
+
+The shop root is marked `krSolidRoot` and its One World metadata says `collisionRequired:true`, but the helper's body and roof meshes are created without setting `krSolidCollider`. The roof is tagged as a walkable surface. This differs from nearby settlement helper geometry, where `box()` and `cylinder()` set `krSolidCollider` according to size thresholds. The root-level marker may be consumed by another collision path, so this finding is a metadata-to-runtime mismatch requiring a direct trace and live collision test rather than a claim that the shop is definitely non-colliding.
+
+**Repair:** the building contract must declare collision roles per component (solid wall, non-solid glazing, floor, roof/support surface, decorative-only). Runtime registration and acceptance tests must verify those roles against actual collider results. Do not infer physical correctness from `collisionRequired:true` or `krSolidRoot` alone.
+
+Source: `createHavenSettlement()` helpers at lines 9285–9297 and `createShopBillboard()` at lines 9309–9325.
+
+### BLDG-007 — Solar Commons publishes its biosphere and residents, but not the station/orbit roots as logical facilities (P2, confirmed in constructor)
+
+**SOURCE VERIFIED**
+
+`createSolarHabitatStation()` creates an orbit root and station root, then builds the geodesic habitat under the station. It publishes the biosphere dome as `habitat:solar-commons-geode` and publishes flora, fauna and staff with that habitat as their `parentId`. In the traced constructor, neither the orbit root nor the station root is registered as a One World facility entity, and the biosphere entity has no registered station parent record. The Three.js parent hierarchy exists, but the logical hierarchy is incomplete.
+
+**Consequence:** querying the biosphere can find a habitat and residents, but the same entity model does not provide a complete facility → station → habitat → resident hierarchy. This will complicate construction lifecycle, facility-level services, ownership, access control and inspection.
+
+**Repair:** introduce stable IDs for orbital facility, station, dock/apron, habitat, rooms and residents. Register parent records before children and use explicit logical parent IDs that mirror—but do not depend on—the Three.js transform tree.
+
+Source: `createSolarHabitatStation()`, lines 11335–11338 and 11474–11506.
+
+### BLDG-008 — The Last Stop's visual facility hierarchy is not published as a corresponding logical building hierarchy (P2, confirmed in traced constructors)
+
+**SOURCE VERIFIED**
+
+`createStation()` creates an unnamed station group, adds core/tower/ring/docking arms and places it in the scene, but does not assign a stable facility ID or register it with `WorldService` in the constructor. `createLastStopDiner()` creates a named diner group and a detailed interior/apron, while `createLastStopDockScene()` creates a named dock-scene child containing jail, NPCs, truck and service props. The traced constructors establish Three.js containment but do not publish the station, diner or dock-scene roots as corresponding parent facility/building entities. Some individual actors and vehicles may be published through other services; that does not substitute for parent facility identity.
+
+**Consequence:** location descriptions and interaction code rely on retained object references, names and local bounds. The facility lacks a stable queryable parent hierarchy for ownership, rooms, services, access and construction lifecycle.
+
+**Repair:** model the orbital station as a stable facility entity with explicit child IDs for diner, apron, docks, jail and services. Preserve actor/vehicle entities as children of the appropriate logical locations.
+
+Sources: `createStation()`, lines 11265–11331; `createLastStopDiner()`, lines 11509–11517 and 11561–11586; `createLastStopDockScene()`, lines 11591–11639.
+
+### MAR-003 — L'Astrolabe and Quai de Haven have physical profiles, but their constructor does not publish matching facility entities (P2, confirmed in traced constructor)
+
+**SOURCE VERIFIED**
+
+`createHavenMaritimeInfrastructure()` creates the offshore port root and mainland shore-dock root with `krPhysicsProfile` metadata, and also gives the passenger launch and personal watercraft physical profiles. The same constructor creates deck, quay, pier, terminal, landing marker and vehicle geometry. In the traced constructor body, these roots are not registered as matching One World facility/vehicle entities. The later startup physical-registration pass can discover pre-existing physical profiles, but that is not the same as stable logical facility publication or a dynamic construction transaction.
+
+**Consequence:** physical-body discovery and logical-world identity remain separate, inconsistently connected mechanisms for the maritime locations. A profile ID alone does not establish a queryable parent facility, named dock assets, service ownership or lifecycle.
+
+**Repair:** publish stable entities for the port, shore dock, piers, terminal, passenger launch and personal watercraft, with parent relationships and explicit component roles. Have the construction transaction register both logical and physical records atomically and roll them back together.
+
+Source: `createHavenMaritimeInfrastructure()`, lines 10685–10754; startup physical registration is covered by SITE-002.
+
+### SITE-004 — major location constructors use different local-frame and parent conventions (P1, confirmed; full transform audit remains open)
+
+**SOURCE VERIFIED**
+
+Haven's settlement uses a body-local tangent approximation derived from latitude/longitude and a local `surfaceFrame(x,z)`. L'Astrolabe and Quai de Haven use a different spherical placement/orientation setup with a hand-derived shore offset and rotation. Solar Commons uses a scene-space orbit root and a station child offset; the older orbital station and Last Stop use scene-space positions and local facility frames. These approaches may be individually serviceable, but there is no single shared site/facility frame contract visible across the constructors.
+
+**Consequence:** moving or rescaling a location, reconciling navigation with survey coordinates, or placing roads/utilities between surface and orbital facilities requires constructor-specific transform knowledge. A single town plan cannot safely assume all authored coordinates share the same frame.
+
+**Repair:** specify named coordinate frames and transform ownership: planetary body-fixed, local ENU/site, facility-local, room-local, vehicle-local and world-space. Every constructor should declare its parent frame and expose reversible transforms; surveyed coordinates and route geometry must use the same transform service.
+
+Sources: Haven settlement `surfaceFrame()`, lines 9210–9275; maritime placement, lines 10685–10716; Solar Commons roots, lines 11335–11338; orbital station placement, lines 11321–11331.
+
+---
+
+## 12. Updated constructor coverage and remaining audit scope
+
+The additional source pass now confirms that the location problem is broader than the Haven storefront placeholders:
+
+- Haven's intended promenade is disabled, and shop collision metadata needs a direct runtime verification.
+- Solar Commons has useful logical identity for its biosphere and residents, but lacks a complete station/facility parent hierarchy.
+- The older orbital station and Last Stop have detailed geometry and interactions but lack corresponding logical parent facility publication in their traced constructors.
+- L'Astrolabe and Quai de Haven have physical profiles but no matching logical facility publication in the traced maritime constructor.
+- Surface, maritime and orbital locations use different transform conventions that must be normalized by a named coordinate-frame contract.
+
+The next source pass should continue with Luna construction and support surfaces, the railway/bridge/train/launch-cradle constructor chain, the rest of Haven's district and building geometry, and disposal/ownership of materials, geometries, textures and dynamic entities. These findings are source-level only; the v0.6.177 live spatial survey and runtime collision/access checks are still required.
+
+**Runtime changes:** none. **Release status:** no new runtime release authorized.
