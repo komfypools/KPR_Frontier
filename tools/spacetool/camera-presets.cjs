@@ -5,13 +5,13 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const PRESET_SCHEMA = "spacetool-camera-presets/1";
-const RUNTIME_RELEASE = "0.6.178";
+const RUNTIME_RELEASE = "0.6.179";
 // Calibration poses were captured on 0.6.177. Release 0.6.178 adds inventory-
-// reconciliation diagnostics; its camera-navigation implementation and
-// spatialInspection API are byte-for-byte unchanged from 0.6.177.
+// reconciliation diagnostics; camera-navigation behavior remains unchanged.
+// The instance-aware inventory extends spatialInspection report data only.
 // Preserve the original calibration runtime as provenance and explicitly
 // allow only releases verified compatible with those camera presets.
-const CALIBRATION_COMPATIBLE_RELEASES = Object.freeze(["0.6.177", "0.6.178"]);
+const CALIBRATION_COMPATIBLE_RELEASES = Object.freeze(["0.6.177", "0.6.178", "0.6.179"]);
 
 function fingerprintPlan(plan) {
   return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");
