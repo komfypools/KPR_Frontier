@@ -649,6 +649,8 @@ Sources:
 | MINE-001 | P1 | Mining physics | Voxel mining chunks are not registered as One World physical/collision entities | Open |
 | MINE-002 | P1 | Luna mining | Mine-field boulders have no explicit solid collision roles | Open |
 | MINE-003 | P2 | Mining lifecycle | Voxel chunk rebuild/clear leaks per-chunk materials | Open |
+| BIO-001 | P1 | Fauna physics | Fauna are registered actors but have no solid actor collision proxies | Open |
+| BIO-002 | P1 | Flora physics | Vegetation has no explicit blocking/non-blocking collision policy | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
