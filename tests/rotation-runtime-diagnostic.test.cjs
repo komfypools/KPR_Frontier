@@ -82,8 +82,8 @@ test("runtime diagnostic distinguishes Haven surface observations from orbital s
 
 test("runtime diagnostic tracks physics support grounding and player-to-support offset", () => {
   const samples = [
-    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0", supportDistanceM: 0.42 },
-    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0", supportDistanceM: 0.43 },
+    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0", supportDistanceM: 0.42 },
+    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0", supportDistanceM: 0.43 },
     { t: 2000, onFoot: true, grounded: false, supportGrounded: false, supportId: null, supportDistanceM: null }
   ];
   const summary = analyze(samples);
@@ -106,8 +106,8 @@ test("runtime diagnostic detects accidental character/controller handoff during 
 test("runtime diagnostic identifies only verified IRON JUNCTION platform support samples", () => {
   const summary = analyze([
     { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "terrain:haven" },
-    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0" },
-    { t: 2000, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0" }
+    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0" },
+    { t: 2000, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0" }
   ]);
   assert.equal(summary.railwayPlatformSamples, 2);
 });
