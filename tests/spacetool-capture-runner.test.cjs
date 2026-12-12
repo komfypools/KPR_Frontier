@@ -25,7 +25,7 @@ test("capture metadata identifies the actual origin, runner and release", () => 
   const report = { schema: "kepler-spatial-inspection/2", status: "OK" };
   const result = attachCaptureMetadata(report, "https://cytu.be/r/MediaEmpire", "2026-12-11T12:00:00.000Z");
   assert.equal(result.capture.targetOrigin, "https://cytu.be");
-  assert.equal(result.capture.release, "0.6.175");
+  assert.equal(result.capture.release, "0.6.176");
   assert.equal(result.capture.runner, "spacetool-playwright-capture/3");
   assert.equal(result.status, "OK");
 });
@@ -73,10 +73,10 @@ test("capture metadata binds a screenshot path, SHA-256 and viewport to the repo
   assert.equal(result.capture.evidence.screenshotPath, evidence.screenshotPath);
   assert.equal(result.capture.evidence.screenshotSha256, evidence.screenshotSha256);
   assert.deepEqual(result.capture.evidence.viewport, evidence.viewport);
-  assert.equal(result.capture.release, "0.6.175");
+  assert.equal(result.capture.release, "0.6.176");
 });
 test("runtime evidence API reports mesh inventory and viewpoint without claiming mesh intersections", () => {
-  const source = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.175.js"), "utf8");
+  const source = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.176.js"), "utf8");
   assert.match(source, /meshInventory/);
   assert.match(source, /geometryLevelIntersectionTest:false/);
   assert.match(source, /viewpoint/);
