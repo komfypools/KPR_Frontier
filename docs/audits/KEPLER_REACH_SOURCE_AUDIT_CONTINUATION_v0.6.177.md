@@ -936,3 +936,20 @@ The three reports remain `ISSUES_FOUND`, with 153–156 errors, six warnings and
 
 The report-level error counts include broad-phase overlap findings and explicit missing-building-feature metadata. Informational unclassified fauna/support-surface entities are classification work, not 521 confirmed physical defects.
 
+
+
+### CAP-006 — Six-viewpoint v0.6.177 campaign completed (P2 evidence milestone, accepted with explicit scope limits)
+
+The resumed calibrated campaign `haven-six-viewpoints-2026-12-12` completed in GitHub Actions run `48956557214` on source commit `b528ae46ed1589db84058d0231309035d2425756`. The campaign manifest reports `status: COMPLETE`; the coverage audit reports `PASS`: six required viewpoints, six captures, six measured distinct poses, zero duplicate pose pairs, zero unassigned/overridden captures, six source reports inspected, zero campaign failures and zero campaign warnings. The original three successful captures were hash-verified and retained; the corrected Playwright screenshot timeout allowed the railway, spaceport and terrain viewpoints to complete.
+
+All six reports are for runtime v0.6.177. Each has stable before/after camera samples. The final report's capture preflight records unique pose deltas against all five other views. The manifest and six screenshot SHA-256 hashes are documented in `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md`.
+
+**Scope distinction:** campaign coverage PASS is not physical-environment acceptance. Each underlying report remains `ISSUES_FOUND`, with `coverage.complete: false`, `registeredInventoryOnly: true` and `meshLevelConfirmation: false`. The survey inspected 1,479 registered objects, while the active-world-entity count is 2,003; scope excludes unregistered scene objects. This discrepancy is unresolved.
+
+Across the six reports, broad-phase AABB checks repeatedly find 114–121 railway/spaceport candidates and 25–29 settlement/railway candidates; building/building overlaps remain zero. The recurring candidate pairs involve Haven water-bridge deck/walkway/rail segments against the `L'Astrolabe` offshore-spaceport root, and bridge segments against settlement structures including Sancho's Armory. These require oriented/mesh-level confirmation and cannot be called confirmed penetrations.
+
+The final terrain-perimeter report records 1,479 inspected registered objects, 2,003 active world entities, 846 railway, 22 spaceport, 90 settlement, 3 buildings, 402 solid colliders and 710 walkable surfaces. Its closest building pair is Sancho's Armory / Whizz's Dance House at 40.7766 m (AABB clearance). Building metadata explicitly marks Moon Man's Rx and Sancho's Armory as roof-only proxies without walls/floor/doors/windows/interior; Whizz's Dance House has walls/roof/floor/interior but no doors/windows and an open-front flag.
+
+Operator-approved notes include "Stuck in two boundary layers" for the spaceport-interface view and "Towns underwater" for the terrain-perimeter view. These are investigation prompts, not independently verified diagnoses: camera framing verifies a focus point in the frustum but does not check occlusion or semantic identity.
+
+The full six-viewpoint evidence and follow-up sequence are in `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md`. The physical site plan must address inventory reconciliation, bridge/spaceport clearances, settlement/railway interfaces, boundary-layer and terrain observations before bespoke buildings are implemented.
