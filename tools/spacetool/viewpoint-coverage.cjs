@@ -84,7 +84,7 @@ function inspectScreenshot(report, root) {
   if (actual !== evidence.screenshotSha256.toLowerCase()) return { status: "FAIL", reason: "Screenshot file SHA-256 does not match the report metadata." };
   return { status: "PASS", reason: "Screenshot exists and its SHA-256 matches.", bytes: fs.statSync(file).size };
 }
-function summarizeCapture(file, report, root) {
+function summarizeCapture(file, report, repositoryRoot) {
   const guided = report.capture && report.capture.guidedViewpoint;
   return {
     file: path.relative(root, file).split(path.sep).join("/"),
@@ -93,7 +93,7 @@ function summarizeCapture(file, report, root) {
     viewpointName: guided && guided.name || null,
     sequence: guided && guided.sequence || null,
     pose: poseOf(report),
-    screenshot: inspectScreenshot(report, root),
+    screenshot: inspectScreenshot(report, repositoryRoot),
     reportErrors: validate(report)
   };
 }
@@ -111,13 +111,14 @@ function latestByViewpoint(captures) {
 function auditCoverage(options = {}) {
   const directory = path.resolve(options.directory || path.resolve(__dirname, "../../docs/reports/spatial"));
   const plan = loadPlan(options.planPath || PLAN_PATH);
+  const repositoryRoot = path.resolve(options.repositoryRoot || path.resolve(__dirname, "../.."));
   const files = options.files || listReportFiles(directory);
   const captures = [];
   const inputErrors = [];
   for (const file of files) {
     try {
       const report = readJson(file);
-      const summary = summarizeCapture(file, report, directory);
+      const summary = summarizeCapture(file, report, repositoryRoot);
       if (summary.reportErrors.length) inputErrors.push({ file: summary.file, errors: summary.reportErrors });
       if (summary.viewpointId) captures.push(summary);
     } catch (error) {
