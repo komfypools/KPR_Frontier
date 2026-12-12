@@ -57,6 +57,9 @@ function validateAndExpandBundle(bundlePath, options = {}) {
     if (!Array.isArray(quaternion) || quaternion.length !== 4 || !quaternion.every(Number.isFinite) || Math.hypot(...quaternion) < 1e-8) throw new Error(required.id + ".quaternion must contain four finite non-zero components.");
     if (Math.hypot(...targetM.map((value, i) => value - positionM[i])) < 1e-6) throw new Error(required.id + ".targetM must differ from positionM.");
     if (Math.hypot(...upM) < 1e-8) throw new Error(required.id + ".upM cannot be zero.");
+    const direction = targetM.map((value, i) => value - positionM[i]);
+    const cross = [direction[1] * upM[2] - direction[2] * upM[1], direction[2] * upM[0] - direction[0] * upM[2], direction[0] * upM[1] - direction[1] * upM[0]];
+    if (Math.hypot(...cross) < 1e-8) throw new Error(required.id + ".upM cannot be parallel to the camera viewing direction.");
     const framing = source.framing || {};
     if (framing.operatorApproved !== true) throw new Error(required.id + " has not been explicitly approved.");
     if (typeof framing.approvalNote !== "string" || framing.approvalNote.trim().length < 8) throw new Error(required.id + " requires a framing note of at least eight characters.");
