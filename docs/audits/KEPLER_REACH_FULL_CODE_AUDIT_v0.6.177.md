@@ -340,6 +340,14 @@ Replace dimension thresholds with explicit component roles (wall, frame, furnish
 
 Source: [Settlement primitive helpers and collider heuristics](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9265-L9305)
 
+**Finding TOWN-002 — central street/sidewalk meshes are visual-only and vertically offset from terrain support (P1, open).**
+
+The settlement's street-grid boxes are created at centre height 0.18 m with 0.20 m thickness (top surface 0.28 m above the local terrain frame); curbs are 0.34 m high with centre 0.25 m (top 0.42 m). The generic helper only marks boxes ≥0.72 m high as solid colliders, and none of these road/curb meshes are registered as walkable support surfaces. The explorer therefore continues to use the underlying analytical terrain support (with sole clearance), not the visible pavement top. This can leave the avatar visually embedded in the road surface and lets the player pass through curbs as if they were not there.
+
+The replacement town system should create explicit road/sidewalk support surfaces and deliberate curb/crossing collision roles, or keep pavement flush with the authoritative terrain support. Verify walking, curb steps, crossings and visual foot contact in the live game.
+
+Source: [Settlement road/curb geometry and primitive role helper](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9265-L9305) and [street-grid construction](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9380-L9405)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -676,6 +684,7 @@ Sources:
 | LIFE-005 | P2 | Lifecycle | Runtime destroy is not explicitly idempotent | Open |
 | LIFE-006 | P2 | Lifecycle | Initialization failure does not roll back partially allocated resources | Open |
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
+| TOWN-002 | P1 | Town/physics | Street and curb meshes are visual-only and do not match terrain support height | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | NAV-003 | P2 | Navigation | Route deviation uses hard-coded 330 m / 48 m body radii | Open |
