@@ -5,7 +5,7 @@ const path = require("node:path");
 const {
   RUNTIME_RELEASE, loadCalibration, poseDifference
 } = require("./camera-presets.cjs");
-const { validateTargetUrl, acceptCyTubeScriptPermission } = require("./capture-runner.cjs");
+const { validateTargetUrl, acceptCyTubeScriptPermission, screenshotTimeoutMs } = require("./capture-runner.cjs");
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -141,7 +141,12 @@ function createAdapter(options = {}) {
 
   async function screenshot({ session }) {
     await session.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(true))));
-    return session.page.screenshot({ type: "png", fullPage: false, animations: "disabled" });
+    return session.page.screenshot({
+      type: "png",
+      fullPage: false,
+      animations: "disabled",
+      timeout: screenshotTimeoutMs(process.env.SPACETOOL_SCREENSHOT_TIMEOUT_MS)
+    });
   }
 
   async function close({ session }) {
