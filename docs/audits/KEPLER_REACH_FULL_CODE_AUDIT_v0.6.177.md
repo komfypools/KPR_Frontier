@@ -254,6 +254,20 @@ Sources:
 
 Source: [Luna terrain and landing marker](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L11907-L11957)
 
+**Finding SITE-004 — polar observatory and south-pole saloon/ranch lack explicit One World and walkable-surface registration (P1, open).**
+
+`createPolarDestinations()` creates the north observatory and south-pole hospitality/ranch complex as plain Three.js groups. The site helper records a display landmark but does not register either root in One World. The north deck and south interior floor are rendered meshes but are not marked `krWalkableSurface`; the local geometry helpers also do not assign collision roles. The south site has many architectural elements but no explicit physical floor contract in this constructor.
+
+The player may still interact with the underlying analytical terrain support, but that does not prove the built deck/floor is physically represented. These places need dedicated root IDs, explicit floor/support surfaces, intentional wall/door collision and access tests.
+
+Source: [Polar observatory and south-pole site constructors](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10045-L10288)
+
+**Finding SITE-005 — south-pole facility naming is internally inconsistent (P2, open).**
+
+The source comment labels the south-pole site “THE LAST CHANCE SALOON”, but `makePoleSite()` names the group “LEMMY'S RANCH”, stores it in `southSaloonRef`, and constructs a western saloon interior. This creates ambiguity for stable feature identity, UI labels, navigation destinations and survey reports. The redesigned location register must choose one canonical facility identity and treat any alternate name as an alias or a separate nearby facility only if the world design explicitly requires both.
+
+Source: [South-pole facility identity and constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10140-L10160)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -470,6 +484,8 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | SITE-001 | P1 | Landing site | Landing apron/deck/pads are not explicitly registered as walkable surfaces | Open |
 | SITE-002 | P1 | Orbital facilities | Last Stop diner and dock-scene roots lack independent One World identities | Open |
 | SITE-003 | P1 | Luna | Rendered Moon terrain mesh is not explicitly marked as a physical/support surface | Open |
+| SITE-004 | P1 | Polar facilities | Observatory deck and south-pole saloon floor lack explicit One World/support registration | Open |
+| SITE-005 | P2 | Location identity | South-pole site alternates between Last Chance Saloon and Lemmy's Ranch identity | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
