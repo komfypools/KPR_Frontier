@@ -250,3 +250,35 @@ Each group reports candidate and accounted totals plus an `accountingComplete` i
 The resulting live report must show both accounting groups complete and reconcile:
 `entriesFromActiveEntityObjects + entriesFromSupplementalPhysicalObjects = totalInspectedEntries`.
 Only then can we state which causes account for the 524-record difference. This diagnostic does not yet inventory unregistered render-scene objects or prove mesh-level collision geometry.
+
+## 12. SpaceTool runtime-version regression — v0.6.178
+
+The first v0.6.178 inventory-reconciliation campaign (`haven-inventory-reconciliation-2026-12-12`, GitHub Actions run [#15 / 48961267228](https://github.com/komfypools/KPR_Frontier/actions/runs/48961267228)) captured zero of six viewpoints and paused before the first capture. The browser job timed out while waiting for the exact runtime version and required APIs.
+
+The regression was a stale tooling constant, not a demonstrated CyTube permission failure:
+
+- The room had been updated to KEPLER REACH v0.6.178.
+- `tools/spacetool/camera-presets.cjs` still declared `RUNTIME_RELEASE = "0.6.177"`.
+- `playwright-bridge-adapter.cjs` imports that constant and requires `window.KeplerReach.version` to match it before proceeding.
+- The approved camera calibration document correctly retains `runtimeRelease: "0.6.177"`, recording the release on which its poses were measured.
+- The capture metadata helper also still labelled reports as release 0.6.177.
+
+The earlier six-viewpoint campaign completed on 0.6.177, confirming the capture workflow had worked before the room update. Source comparison then verified that the v0.6.178 `CameraNavigationService` block and public `spatialInspection` API block are byte-for-byte identical to v0.6.177. The v0.6.178 runtime change in this area is the added inventory-reconciliation instrumentation, not a camera API change.
+
+### Tooling correction committed to main
+
+- Set the active runtime expected by SpaceTool to `0.6.178`.
+- Kept the calibration file's original `runtimeRelease: "0.6.177"` unchanged as provenance.
+- Added an explicit calibration compatibility allowlist for `0.6.177` and `0.6.178`, justified by the byte-for-byte camera/API comparison. Other runtime releases are rejected until separately verified.
+- Updated capture-report metadata to identify the actual active runtime as `0.6.178`.
+- Added tests for the active runtime, accepted calibration provenance, rejection of an unverified older calibration release, adapter runtime wait target, and report release metadata.
+- Left the existing CyTube permission handler unchanged.
+
+Commits:
+- `31a92c0` — runtime target and explicit calibration compatibility.
+- `fc9ddf4` — capture metadata release correction.
+- `e393743`, `e96cc21`, `5e0c244` — regression tests.
+
+**Verification:** the full repository test suite passed in the SpaceTool report-validation workflow's “Run repository test suite” step. The static release-verification workflow also passed its release-integrity and syntax tests. The report-validation workflow was still completing its remaining validation steps when this section was prepared.
+
+**Next live step:** do not change the room script or recalibrate the cameras. Run the inventory-reconciliation campaign again using the same paused campaign ID `haven-inventory-reconciliation-2026-12-12`. The manifest has zero completed viewpoints, so it can resume from the first viewpoint. The adapter should now wait for 0.6.178 while accepting the existing, provenance-preserving 0.6.177 camera calibration. A successful connection must still prove the runtime API is present; only a completed fresh campaign can establish the new inventory reconciliation counts.
