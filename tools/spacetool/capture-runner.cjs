@@ -20,7 +20,7 @@ function cameraPoseStability(beforeReport, afterReport) {
 
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
-const RELEASE = "0.6.175";
+const RELEASE = "0.6.176";
 const VIEWPOINT_PLAN_PATH = path.join(ROOT, "docs/spacetool/guided-viewpoints-v2.json");
 const CAPTURE_RUNNER = "spacetool-playwright-capture/3";
 
@@ -121,7 +121,7 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, g
       preflight,
       cameraSampling,
       release: RELEASE,
-      browser: "Chromium (headless; SwiftShader requested)",
+      browser: evidence && evidence.browser ? evidence.browser : "Chromium (headless; SwiftShader requested)",
       evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
     }
   };
