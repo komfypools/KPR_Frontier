@@ -96,7 +96,7 @@ test("campaign pauses on failure and resumes completed viewpoints without recapt
   assert.equal(adapter.calls.close, 2);
 });
 
-test("campaign refuses to resume against a different target origin", async t => {
+test("campaign refuses to resume against a different target room URL", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-campaign-origin-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let tick = 0;
@@ -108,5 +108,5 @@ test("campaign refuses to resume against a different target origin", async t => 
     validateReport: () => []
   };
   await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://cytu.be/r/Kepler-Frontier" }), /Campaign paused/);
-  await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://example.org/r/Kepler-Frontier" }), /different target origin/);
+  await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://example.org/r/Kepler-Frontier" }), /different target room URL/);
 });
