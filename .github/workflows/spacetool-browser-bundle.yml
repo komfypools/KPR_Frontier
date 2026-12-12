@@ -3,6 +3,7 @@ name: SpaceTool browser capture bundle
 on:
   push:
     paths:
+      - "docs/reports/spatial/inbox/*.json"
       - "docs/reports/spatial/inbox/**/*.json"
 
 permissions:
@@ -37,7 +38,9 @@ jobs:
           fi
           echo "path=$FILE" >> "$GITHUB_OUTPUT"
       - name: Validate bundle and expand immutable calibration evidence
-        run: node tools/spacetool/validate-capture-bundle.cjs "${{ steps.bundle.outputs.path }}"
+        env:
+          BUNDLE_PATH: ${{ steps.bundle.outputs.path }}
+        run: node tools/spacetool/validate-capture-bundle.cjs "$BUNDLE_PATH"
       - name: Run repository tests
         run: npm test
       - name: Archive normalized calibration in main
