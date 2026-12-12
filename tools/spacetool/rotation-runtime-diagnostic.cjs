@@ -267,7 +267,7 @@ async function main() {
         const entity = api.world.get(targetSupportId);
         const position = entity && entity.transform && entity.transform.position;
         if (!position || position.length !== 3 || !position.every(Number.isFinite)) {
-          throw new Error("IRON JUNCTION platform transform became unavailable.");
+          throw new Error(targetStationName + " platform transform became unavailable.");
         }
         return position;
       };
@@ -471,7 +471,7 @@ async function main() {
       preparation,
       summary,
       classification: summary.onFootSamples > 0 && summary.groundedSamples > 0 && summary.geographyLocalPositionDeltaM !== null
-        ? (summary.railwayPlatformSamples > 0 ? "GROUNDED_IRON_JUNCTION_PLATFORM_OBSERVATION" : summary.surfaceBodySamples > 0 ? "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION" : "ON_FOOT_GROUNDED_NON_SURFACE_OBSERVATION")
+        ? (summary.railwayPlatformSamples > 0 ? "GROUNDED_RAILWAY_PLATFORM_OBSERVATION" : summary.surfaceBodySamples > 0 ? "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION" : "ON_FOOT_GROUNDED_NON_SURFACE_OBSERVATION")
         : "NO_GROUNDED_ON_FOOT_PLAYER_OBSERVED",
       samples
     };
@@ -494,7 +494,7 @@ async function main() {
       "- Geography local-position delta: " + summary.geographyLocalPositionDeltaM,
       "- Navigation local-position delta: " + summary.navigationLocalPositionDeltaM,
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
-      "- IRON JUNCTION platform-local player delta: " + summary.supportLocalPositionDeltaM,
+      "- Nearest railway platform-local player delta: " + summary.supportLocalPositionDeltaM,
       "- Platform-local maximum deviation: " + summary.supportLocalPositionMaxDeviationM,
       "- Target platform-local samples: " + summary.supportLocalPositionSamples,
       "- Current support-local player delta: " + summary.currentSupportLocalPositionDeltaM,
@@ -504,7 +504,7 @@ async function main() {
       "- Railway platform samples: " + summary.railwayPlatformSamples,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
-      "- IRON JUNCTION platform samples: " + summary.railwayPlatformSamples,
+      "- Nearest railway platform samples: " + summary.railwayPlatformSamples,
       "- Character IDs: " + summary.characterIds.join(", "),
       "- Controller sources: " + summary.controllerSources.join(", "),
       "- Character identity changes: " + summary.characterIdentityChanges,
@@ -516,7 +516,7 @@ async function main() {
       "",
       "## Interpretation limits",
       "",
-      "The probe claims Moon Man, walks the temporary headless-browser actor to the IRON JUNCTION equatorial railway corridor, then sends neutral zero-input agent keepalives to prevent the 20-second controller handoff. It does not send room messages or apply movement input.",
+      "The probe claims Moon Man, walks the temporary headless-browser actor to the nearest live railway station platform, then sends neutral zero-input agent keepalives to prevent the 20-second controller handoff. It does not send room messages or apply movement input.",
       "",
       "The geography/navigation deltas are calculated only when the public API exposes a stable body-local position field. Raw samples and initial API state are retained in the JSON report.",
       ""
