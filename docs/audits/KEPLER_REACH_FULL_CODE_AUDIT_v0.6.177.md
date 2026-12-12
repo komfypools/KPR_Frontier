@@ -719,6 +719,7 @@ Sources:
 | TERRAIN-003 | P2 | Terrain | Equirectangular DEM sampling clamps rather than wraps/interpolates at the longitude seam | Open |
 | ASTRO-001 | P1 | Orbital system | Asteroid belt remains at initial planetCenter instead of following Haven's orbital frame | Open |
 | ASTRO-002 | P2 | Orbital system | Haven range HUD measures from initial static planetCenter after orbital movement | Open |
+| ASTRO-003 | P1 | Asteroid lifecycle | Mining damage changes instance scale/alive state without updating/removing One World mass record | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
