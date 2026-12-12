@@ -599,3 +599,131 @@ The additional source pass now confirms that the location problem is broader tha
 The next source pass should continue with Luna construction and support surfaces, the railway/bridge/train/launch-cradle constructor chain, the rest of Haven's district and building geometry, and disposal/ownership of materials, geometries, textures and dynamic entities. These findings are source-level only; the v0.6.177 live spatial survey and runtime collision/access checks are still required.
 
 **Runtime changes:** none. **Release status:** no new runtime release authorized.
+
+
+## 13. Luna, railway and resource-lifecycle source findings (v0.6.177)
+
+### LUNA-001 — Luna's terrain is rendered but is not explicitly registered as a walkable or collidable surface (P1, confirmed in constructor)
+
+**SOURCE VERIFIED**
+
+`createMoon()` builds a displaced spherical terrain mesh from `moonTerrainProfile()`, marks it only with `krTerrainMesh=true`, and adds it to `moonWorld`. The constructor does not tag the terrain mesh with a `krWalkableSurface` ID, register it through the walkable-surface service, add a `krSolidCollider` role, or publish it as a One World terrain entity. The landing beacon is also a visual-only group. The rover is reparented to `moonWorld`, but this constructor does not itself establish a Luna terrain support/collision contract for the rover or player.
+
+**Consequence:** the presence of a rendered lunar surface and a landing marker does not establish that the general actor-support, collision, terrain-query and world-identity systems treat Luna as a fully registered physical environment. This is especially important before adding lunar settlements or facilities.
+
+**Repair:** give each planetary terrain body an explicit terrain-surface registration contract, including stable body/terrain IDs, support sampling, collision representation, actor body-frame context and lifecycle. Validate player and rover grounding on slopes, crater floors/rims, seams and body transitions before treating Luna as construction-ready.
+
+Source: `createMoon()`, lines 11907–11957; `moonTerrainProfile()`, lines 7961–7983.
+
+### LUNA-002 — Luna's named crater catalogue is descriptive metadata, not surveyed or constructed crater infrastructure (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+The lunar terrain feature catalogue creates six stable crater records from the same six authored direction/radius tuples used by `moonTerrainProfile()`. The records include names, center directions, approximate radii and influence radii, but they are derived descriptors. They do not create separate crater scene entities, surveyed boundary geometry, access routes, or construction sites.
+
+**Consequence:** named crater identities are useful for geographic description and future site selection, but should not be presented as surveyed landing zones, parcels or fully modeled landmarks.
+
+**Repair:** retain the deterministic feature catalogue as the geographic naming layer. Add survey evidence, measured boundaries, slope/roughness/visibility/access analysis and explicit site records before assigning lunar facilities or routes.
+
+Source: `terrainFeatureCatalogue()`, lines 8066–8120; lunar profile at lines 7961–7983.
+
+### RAIL-001 — the railway's land track, sleepers and station structures do not receive a complete component-level physical collision contract (P1, confirmed source metadata gap; runtime behavior needs verification)
+
+**SOURCE VERIFIED**
+
+The equatorial land track is generated as TubeGeometry rails and shared sleeper boxes. These track objects are not tagged with `krSolidCollider` in the traced builder. The station helper creates platform and station buildings from generic mesh/box helpers that likewise do not set solid-collider metadata. Platforms and selected bridge/carriage floors are registered as walkable support surfaces, and station parent groups are registered as logical entities, but these are distinct services and do not prove that walls, track obstacles, edge barriers or train components block movement correctly.
+
+**Consequence:** the railway has route geometry, support surfaces and logical station records, but its collision behavior is not described by an explicit per-component role contract. Players may be supported on selected floors without the expected collision boundaries around the station or railway assets.
+
+**Repair:** define rail, sleeper, ballast, platform, edge, barrier, wall, glazing, vehicle and decorative roles. Register collision and support separately but atomically. Acceptance tests must cover walking across platforms, falling from platform edges, crossing tracks, carriage boarding, train passage and collision against station buildings.
+
+Sources: `buildTrack()`, lines 14329–14371; `buildWaterBridges()`, lines 14373–14428; `addStationBuilding()` and `buildStations()`, lines 14848–14905; `addWalkableSurface()`, lines 14210–14235.
+
+### RAIL-002 — railway station specializations are metadata labels, not completed station services or bespoke buildings (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+The twelve station records are created from a fixed array of names and specialization strings. Each station receives a platform, two simple block-based building shells, a sign label and a logical station entity. Freight delivery uses specialization-string matching to apply a small category bonus. The constructor does not create a distinct room/service graph, individual building entities, parcel/access records, inventories or dedicated station service implementations for those named specializations.
+
+**Consequence:** the stations are valid route stops and basic freight endpoints, but names such as Cattle Cross, Salt Flats and Blackwater should not be interpreted as fully realized ranch markets, chemical works or spaceports. This distinction matters when designing the overall town and deciding which services are actually available.
+
+**Repair:** preserve station IDs and route positions as infrastructure anchors. Model each station as a site with parcels, individually addressable buildings, rooms, doors, access routes, inventories and service contracts. Keep the specialization as a design brief, not as proof of implemented service behavior.
+
+Sources: `stationTypes`, lines 14861–14874; `buildStations()`, lines 14876–14905; `deliverFreight()`, lines 15338–15349.
+
+### RAIL-003 — train launch cradle and carried spacecraft exist visually, but the flight handoff remains unwired in the runtime initializer (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+The launch carriage creates and registers a carried spacecraft, records the launch-car relationship and exposes `launchCraft()`. That function returns `FLIGHT_HANDOFF_NOT_WIRED` whenever `onLaunchCraft` is not supplied. The runtime's `installHavenEquatorialFrontier({...})` initializer supplies the planet radius, support registration, player-position/on-foot adapters and freight load/unload adapters, but does not supply `onLaunchCraft`. Therefore the currently wired runtime cannot complete the launch-car-to-Space-RV flight-state handoff through this API.
+
+**Consequence:** the cradle is a visual and registry representation, not a functioning launch path. It must not be counted as operational spacecraft launch gameplay.
+
+**Repair:** define a transactional handoff contract that validates player/vehicle state, transfers or reuses the craft's canonical flight identity, updates occupancy and active-body state, detaches it safely from the moving carriage, and rolls back if the flight controller rejects the transition. Add a live acceptance test that launches, flies, lands and returns without duplicate craft or stale carriage references.
+
+Sources: `installHavenEquatorialFrontier()` dependency contract, lines 14121–14132; `launchCraft()`, lines 15359–15368; runtime initializer, lines 15590–15614.
+
+### RAIL-004 — train and carriage identity is published, but logical parent relationships are incomplete for the moving consist (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+The frontier registers the locomotive, tender, passenger/freight/security/launch carriages, carried spacecraft and NPCs as individual session entities. The Three.js hierarchy attaches these objects to the frontier root or carriage groups, but the registration helper does not assign logical `parentId` values. Thus the moving visual hierarchy and the One World entity graph are not guaranteed to express the same train → carriage → room/component → passenger/craft structure.
+
+**Consequence:** queries can find individual entities by ID, but cannot reliably traverse the consist as a logical owned/contained facility or determine which train/carriage a passenger, carried craft or service belongs to from the One World parent graph.
+
+**Repair:** add stable parent IDs and containment/occupancy relationships for train, carriage, interior/roof, gangway, passenger, cargo manifest and carried craft. Distinguish physical containment from current occupancy and movement attachment.
+
+Sources: frontier `register()`, lines 14193–14207; `buildConsist()`, lines 15188–15231; `buildLaunchCar()`, lines 15119–15163; `makePerson()`, lines 14908–14953.
+
+### MAR-004 — bridge passage proximity is a point-distance heuristic, not a swept-vessel corridor check (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`updateVesselBridgeProximity()` compares the vessel's supplied world-position point with each bridge's support/group center. It starts a passage when the nearest bridge center is within 28 units and completes an active passage when the point is more than 34 units from the bridge center. Vessel height and beam are checked against configured limits, but the code does not use the vessel's oriented hull, velocity, swept path, bridge opening polygon, current, or a corridor-clearance volume to establish that the vessel has physically entered or cleared the span.
+
+**Consequence:** a point near the bridge can trigger passage state even if the hull is not aligned with the navigation corridor; conversely, a long vessel may still overlap the span after its reference point has crossed the completion threshold.
+
+**Repair:** represent each bridge's navigation corridor in its local frame and test the vessel's oriented hull/swept volume against approach, opening and clearance regions. Keep passage state locked until the complete hull is outside the corridor. Test both travel directions and edge cases with long/wide vessels.
+
+Source: `updateVesselBridgeProximity()`, lines 14628–14664; `requestBridgePassage()`, lines 14590–14625.
+
+### RES-001 — GLB/model disposal releases geometry and materials but does not explicitly release material textures (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`disposeModularModelObject()` traverses an imported model and disposes each geometry and material, but does not inspect or dispose texture-valued material properties such as `map`, `normalMap`, `roughnessMap`, `metalnessMap`, `emissiveMap`, `aoMap`, or environment textures. The workshop preview/apply/remove flow delegates to this function. The global runtime teardown likewise disposes scene geometries and materials but does not explicitly dispose material textures.
+
+**Consequence:** imported GLB textures and other texture resources may remain allocated after a preview is replaced, a model is removed, or the runtime is destroyed. Material disposal alone does not release the texture resources referenced by that material.
+
+**Repair:** establish explicit resource ownership with deduplicated geometry/material/texture sets. Dispose only resources owned by the model/runtime, include texture-valued material properties and render targets, and avoid releasing shared resources while another live object still references them. Test repeated import → preview → replace → remove → destroy cycles while observing renderer memory/resource counts.
+
+Sources: `disposeModularModelObject()`, lines 6716–6729; `disposeWorkshopObject()`, lines 11068–11072; runtime `destroy()`, lines 19022–19060.
+
+### RES-002 — runtime teardown traverses and disposes the entire scene graph, making ownership boundaries implicit (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+The runtime's `destroy()` method traverses the complete `scene` and disposes every object's geometry and material, rather than traversing only resources created and owned by the KEPLER REACH runtime. It also disposes selected objects earlier in teardown (including modular model instances and explorer targets/beams), so shared references can be disposed more than once. The scene-wide sweep does not use deduplicated ownership sets and does not release textures explicitly.
+
+**Consequence:** teardown correctness depends on the assumption that the runtime exclusively owns every resource attached to its private scene and that duplicate disposal is harmless. That assumption is fragile as the code grows to include shared assets, plugins, external integrations and dynamically constructed locations. It also makes it difficult to prove that all resources are released exactly once.
+
+**Repair:** give each subsystem a resource scope/ledger and explicit ownership or reference-counted sharing. Teardown should dispose only resources owned by that scope, deduplicate each resource type, remove logical entities/support/colliders first, then detach scene roots and dispose geometry/material/texture/render-target resources in dependency order.
+
+Sources: runtime `destroy()`, lines 18987–19064; modular model disposal, lines 6716–6729.
+
+---
+
+## 14. Updated audit status and next dependencies
+
+This pass adds source traces for Luna terrain registration, lunar feature semantics, railway collision-role gaps, station specialization limits, the unwired launch cradle, moving-consist parent identity, maritime bridge passage geometry and model/runtime resource ownership.
+
+The findings reinforce several cross-cutting architecture requirements:
+
+1. **Body-aware terrain and support:** Haven and Luna must use explicit body/frame context and registered terrain support rather than relying on rendered meshes or one globally active surface.
+2. **One physical-role contract:** support, solid collision, terrain collision, navigation clearance and decorative rendering are separate roles and must be registered/verified separately.
+3. **Logical containment:** facility, train, carriage, building, room, actor and carried-craft parentage must be represented in One World as well as in Three.js.
+4. **Transactional lifecycle:** construction, launch handoff, movement between bodies and teardown must register/unregister all affected systems atomically with rollback.
+5. **Resource ownership:** geometries, materials, textures and render targets need explicit ownership and deduplicated disposal.
+6. **Evidence-driven acceptance:** current source traces do not establish live browser correctness. Luna grounding, railway boarding/collision, vessel bridge clearance, launch handoff and repeated model teardown need runtime tests.
+
+**Runtime changes:** none. **Release status:** no new runtime release authorized. The audit remains partial and the v0.6.177 live spatial survey is still outstanding.
