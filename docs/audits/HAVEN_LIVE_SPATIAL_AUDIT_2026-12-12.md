@@ -377,7 +377,7 @@ The previous v0.6.178 release remains preserved. The new release is `v-0-6-XXX/K
 
 ### 14.4 Verification status and next live acceptance
 
-This source change is committed, but it has **not yet been validated by the repository test suite or a live CyTube capture**. Static/source assertions and the new unit tests must pass in CI before the runtime release is accepted.
+The source change and regression tests are committed. CI verification has now passed: release-integrity/syntax workflow [run #654 / 48968537490](https://github.com/komfypools/KPR_Frontier/actions/runs/48968537490) succeeded, and SpaceTool report-validation workflow [run #194 / 48968537449](https://github.com/komfypools/KPR_Frontier/actions/runs/48968537449) succeeded. The full repository test suite, including the new 520-instance identity and transformed-bounds tests, passed. No live CyTube v0.6.179 capture has been performed yet; runtime acceptance remains pending that campaign.
 
 After CI passes, load v0.6.179 in the Kepler-Frontier CyTube room and run a new six-view campaign with ID `haven-instanced-inventory-2026-12-12`. Do not reuse the completed v0.6.178 campaign ID; its manifest is immutable/resumable evidence for that earlier runtime.
 
