@@ -46,6 +46,7 @@ function analyze(samples) {
   const navB = finiteVector(navLast && (navLast.positionM || navLast.bodyLocalPositionM || navLast.localPositionM));
   const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
   const grounded = samples.filter(s => s.grounded === true).length;
+  const supportGrounded = samples.filter(s => s.supportGrounded === true).length;
   const onFoot = samples.filter(s => s.onFoot === true).length;
   const validGeo = samples.filter(s => {
     const position = s.geography && (s.geography.position || s.geography);
@@ -58,6 +59,7 @@ function analyze(samples) {
     elapsedSeconds: Number(elapsedSeconds.toFixed(3)),
     modes,
     groundedSamples: grounded,
+    supportGroundedSamples: supportGrounded,
     onFootSamples: onFoot,
     validGeographySamples: validGeo,
     geographyLocalPositionDeltaM: vectorDistance(localFirst, localLast),
@@ -210,7 +212,14 @@ async function main() {
           : Array.isArray(value) && value.length >= 3 ? value.slice(0, 3) : null;
         const position = player && (player.positionM || player.position || player.worldPosition);
         const support = player && (player.support || player.supportSurface || player.groundSupport);
+        const simulation = state && state.world && state.world.simulation;
+        const sampledSupport = simulation && simulation.support;
         const supportDiagnostics = api.physics && api.physics.supportDiagnostics;
+        const playerPosition = vector(position);
+        const supportPosition = sampledSupport && vector(sampledSupport.position);
+        const supportDistanceM = playerPosition && supportPosition
+          ? Math.hypot(playerPosition[0] - supportPosition[0], playerPosition[1] - supportPosition[1], playerPosition[2] - supportPosition[2])
+          : null;
         return {
           t: Date.now(),
           stateKeys: state && Object.keys(state),
@@ -218,13 +227,19 @@ async function main() {
           onFoot: !!(player && (player.onFoot === true || player.mode === "on-foot" || player.mode === "foot")),
           grounded: !!(player && (player.grounded === true || player.isGrounded === true)),
           speedMS: player && Number.isFinite(player.speedMS) ? player.speedMS : null,
-          playerWorldPosition: vector(position),
-          supportId: support && (support.id || support.name || support.userData && support.userData.krWalkableSurface) || null,
+          playerWorldPosition: playerPosition,
+          supportId: sampledSupport && sampledSupport.supportId || support && (support.id || support.name || support.userData && support.userData.krWalkableSurface) || null,
+          supportGrounded: sampledSupport ? sampledSupport.grounded === true : null,
+          supportPosition,
+          supportNormal: sampledSupport && sampledSupport.normal || null,
+          supportSlopeDegrees: sampledSupport && Number.isFinite(sampledSupport.slopeDegrees) ? sampledSupport.slopeDegrees : null,
+          supportTerrain: sampledSupport && sampledSupport.terrain || null,
+          supportDistanceM,
           support: support && typeof support === "object" ? { id: support.id || null, name: support.name || null, distance: support.distance || null } : support || null,
           location: state && state.location ? { station: state.location.station || null, structure: state.location.structure || null, surfaceBody: state.location.surfaceBody || null, gravityField: state.location.gravityField || null } : null,
           selfSnapshot: player ? { onFoot: player.onFoot === true, grounded: player.grounded === true, speedMS: Number.isFinite(player.speedMS) ? player.speedMS : null, positionM: vector(player.positionM) } : null,
           supportDiagnostics: supportDiagnostics ? JSON.parse(JSON.stringify(supportDiagnostics)) : null,
-          geography: geography == null ? geography : JSON.parse(JSON.stringify(geography)),
+          geography: state && state.geography ? JSON.parse(JSON.stringify(state.geography)) : (geography == null ? geography : JSON.parse(JSON.stringify(geography))),
           navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
           pageErrors: []
         };
@@ -265,6 +280,7 @@ async function main() {
       "- Samples: " + summary.sampleCount + " over " + summary.elapsedSeconds + " s",
       "- On-foot samples: " + summary.onFootSamples,
       "- Grounded samples: " + summary.groundedSamples,
+      "- Physics support-grounded samples: " + summary.supportGroundedSamples,
       "- Valid geography samples: " + summary.validGeographySamples,
       "- Geography local-position delta: " + summary.geographyLocalPositionDeltaM,
       "- Navigation local-position delta: " + summary.navigationLocalPositionDeltaM,
