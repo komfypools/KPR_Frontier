@@ -155,6 +155,29 @@ Whizz's Dance House is more developed than the shops, but still has an open fron
 
 The loop at the start of the settlement constructor is `for (let i = 0; i < 0; i++)`. This is a direct source fact for v0.6.177. Reconstruct the promenade as part of the new district circulation plan, not by merely changing the loop bound.
 
+**Finding ID-001 — several constructed place roots lack stable logical One World identity (P1, open).**
+
+The current source directly registers the two shop roots and Whizz's Dance House as `kind: "building"`. L'Astrolabe and the mainland shipping dock carry `krPhysicsProfile` records and are published by `registerCorePhysics()`. Solar Commons' station root and biosphere dome also have world identity paths. By contrast, the inspected landing-site root and central settlement district are created as Three.js groups without their own explicit stable world registration/profile in their constructors. Their child colliders/support surfaces may be registered individually during cache rebuild, but that does not provide one stable identity for the whole place. The Last Stop diner is also a nested group whose NPCs are registered independently; the diner root itself is not explicitly registered by `createLastStopDiner()`.
+
+The redesign should give every district, parcel, site, building, station, dock and named facility a stable logical root ID, then register child components with parent IDs. This is required for unambiguous selection, navigation, inspection, construction updates and evidence references.
+
+Sources:
+- [Landing site group and child geometry](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9044-L9105)
+- [Settlement district and registered building roots](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9209-L9340)
+- [Last Stop diner group](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L11509-L11530)
+- [Core physics publication pass](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L841-L859)
+
+**Finding BLDG-003 — procedural surface settlements are instanced visual proxies, not addressable physical buildings (P1, open).**
+
+`createSurfaceSettlements()` creates one `THREE.InstancedMesh` containing `CONFIG.settlementCount` small coloured blocks distributed in seven broad clusters. The mesh is tagged as `krPlacementObstacleInstances` for placement avoidance, but the constructor does not publish per-instance One World identities, individual building definitions or per-instance colliders. The current spatial inspector also documents that InstancedMesh instances are represented by their parent mesh record rather than expanded individually.
+
+This may remain useful as a distant visual/LOD layer, but it cannot serve as the canonical representation of settlements that players can navigate to, inspect, enter or modify. The redesign should distinguish distant procedural settlement silhouettes from promoted, addressable nearby districts/buildings with stable instance IDs and physical behavior.
+
+Sources:
+- [Instanced surface settlements](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L7751-L7809)
+- [Placement-obstacle instance handling](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10396-L10418)
+- [Inspector's InstancedMesh limitation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17268-L17288)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -333,6 +356,8 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
+| BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
+| ID-001 | P1 | World identity | Several named place/district roots lack explicit stable One World identity | Open |
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
