@@ -57,6 +57,12 @@ function analyze(samples) {
   const navLast = last.navigation && (last.navigation.position || last.navigation);
   const navA = finiteVector(navFirst && (navFirst.positionM || navFirst.bodyLocalPositionM || navFirst.localPositionM));
   const navB = finiteVector(navLast && (navLast.positionM || navLast.bodyLocalPositionM || navLast.localPositionM));
+  const supportLocalFirst = finiteVector(first.supportLocalPositionM);
+  const supportLocalLast = finiteVector(last.supportLocalPositionM);
+  const supportLocalSamples = samples.map(s => finiteVector(s.supportLocalPositionM)).filter(Boolean);
+  const supportLocalMaxDeviationM = supportLocalFirst && supportLocalSamples.length
+    ? Math.max(...supportLocalSamples.map(p => vectorDistance(supportLocalFirst, p)))
+    : null;
   const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
   const grounded = samples.filter(s => s.grounded === true).length;
   const supportGrounded = samples.filter(s => s.supportGrounded === true).length;
@@ -78,6 +84,9 @@ function analyze(samples) {
     geographyLocalPositionDeltaM: vectorDistance(localFirst, localLast),
     navigationLocalPositionDeltaM: vectorDistance(navA, navB),
     playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
+    supportLocalPositionDeltaM: vectorDistance(supportLocalFirst, supportLocalLast),
+    supportLocalPositionMaxDeviationM: supportLocalMaxDeviationM,
+    supportLocalPositionSamples: supportLocalSamples.length,
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
     railwayPlatformSamples: samples.filter(s => s.supportId === "haven-station-platform-0").length,
@@ -345,6 +354,24 @@ async function main() {
         const supportDistanceM = playerPosition && supportPosition
           ? Math.hypot(playerPosition[0] - supportPosition[0], playerPosition[1] - supportPosition[1], playerPosition[2] - supportPosition[2])
           : null;
+        let supportLocalPositionM = null;
+        if (playerPosition && api.world && typeof api.world.get === "function") {
+          const platform = api.world.get("support:haven-station-platform-0");
+          const transform = platform && platform.transform;
+          const p = transform && vector(transform.position);
+          const q = transform && transform.quaternion;
+          const scale = transform && vector(transform.scale) || [1, 1, 1];
+          if (p && Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && scale.every(Number.isFinite)) {
+            const v = playerPosition.map((value, i) => value - p[i]);
+            const inverse = [-q[0], -q[1], -q[2], q[3]];
+            const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+            const u = inverse.slice(0, 3);
+            const t = cross(u, v).map(value => value * 2);
+            const rotated = v.map((value, i) => value + inverse[3] * t[i] + cross(u, t)[i]);
+            supportLocalPositionM = rotated.map((value, i) => scale[i] ? value / scale[i] : null);
+            if (!supportLocalPositionM.every(Number.isFinite)) supportLocalPositionM = null;
+          }
+        }
         return {
           t: Date.now(),
           stateKeys: state && Object.keys(state),
@@ -362,6 +389,7 @@ async function main() {
           supportSlopeDegrees: sampledSupport && Number.isFinite(sampledSupport.slopeDegrees) ? sampledSupport.slopeDegrees : null,
           supportTerrain: sampledSupport && sampledSupport.terrain || null,
           supportDistanceM,
+          supportLocalPositionM,
           support: support && typeof support === "object" ? { id: support.id || null, name: support.name || null, distance: support.distance || null } : support || null,
           location: state && state.location ? { station: state.location.station || null, structure: state.location.structure || null, surfaceBody: state.location.surfaceBody || null, gravityField: state.location.gravityField || null } : null,
           selfSnapshot: player ? { onFoot: player.onFoot === true, grounded: player.grounded === true, speedMS: Number.isFinite(player.speedMS) ? player.speedMS : null, positionM: vector(player.positionM) } : null,
@@ -416,6 +444,9 @@ async function main() {
       "- Geography local-position delta: " + summary.geographyLocalPositionDeltaM,
       "- Navigation local-position delta: " + summary.navigationLocalPositionDeltaM,
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
+      "- IRON JUNCTION platform-local player delta: " + summary.supportLocalPositionDeltaM,
+      "- Platform-local maximum deviation: " + summary.supportLocalPositionMaxDeviationM,
+      "- Platform-local samples: " + summary.supportLocalPositionSamples,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
       "- IRON JUNCTION platform samples: " + summary.railwayPlatformSamples,
