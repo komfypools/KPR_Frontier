@@ -282,3 +282,60 @@ Commits:
 **Verification:** the full repository test suite passed in the SpaceTool report-validation workflow's “Run repository test suite” step. The static release-verification workflow also passed its release-integrity and syntax tests. The report-validation workflow was still completing its remaining validation steps when this section was prepared.
 
 **Next live step:** do not change the room script or recalibrate the cameras. Run the inventory-reconciliation campaign again using the same paused campaign ID `haven-inventory-reconciliation-2026-12-12`. The manifest has zero completed viewpoints, so it can resume from the first viewpoint. The adapter should now wait for 0.6.178 while accepting the existing, provenance-preserving 0.6.177 camera calibration. A successful connection must still prove the runtime API is present; only a completed fresh campaign can establish the new inventory reconciliation counts.
+
+## 13. v0.6.178 live inventory reconciliation — six viewpoints complete
+
+**Campaign:** `haven-inventory-reconciliation-2026-12-12`  
+**GitHub Actions:** [run #16 / 48963974937](https://github.com/komfypools/KPR_Frontier/actions/runs/48963974937)  
+**Manifest:** `docs/reports/spatial/campaigns/haven-inventory-reconciliation-2026-12-12.json`  
+**Runtime:** KEPLER REACH v0.6.178
+
+The resumed live campaign completed successfully. The manifest is `COMPLETE`; all six required viewpoints were captured, all six have measured stable camera poses, all six poses are distinct, and the coverage audit is `PASS` (zero duplicate pose pairs, unassigned captures, overridden captures, failures or warnings). Each of the six reports identifies runtime release 0.6.178.
+
+### 13.1 Reconciliation result
+
+All six independent viewpoint reports returned exactly the same inventory accounting:
+
+| Active world-entity registry outcome | Records |
+|---|---:|
+| Active entity records examined | 2,003 |
+| Included as unique inspected Object3D entries | 1,479 |
+| Duplicate Object3D references | 519 |
+| Non-Object3D references | 5 |
+| Missing object references | 0 |
+| Invalid bounds | 0 |
+| Inspection exceptions | 0 |
+| **Accounted total** | **2,003** |
+
+The arithmetic is complete: **1,479 + 519 + 5 = 2,003**. Thus the original 524-record difference is explained by 519 active entity records that point to Object3D instances already counted through another active entity record, plus five references that are not Three.js Object3D instances. No active entity records were excluded for missing references, invalid bounds or inspection exceptions in these captures.
+
+The separate supplemental physical-object pass examined 1,112 registered solid-collider and walkable-surface candidates. It included zero additional entries because all 1,112 object references were already present in the shared identity set populated by active world entities. This is expected de-duplication by object identity, not evidence that the collider or walkable registries are empty.
+
+| Supplemental physical-object accounting | Candidates | Included | Duplicate references |
+|---|---:|---:|---:|
+| Solid-collider and walkable-surface candidates | 1,112 | 0 | 1,112 |
+
+Every report has `accountingComplete: true` for both groups and for the combined inventory. The final inspected total remains 1,479 unique entries, all sourced from active entity Object3D references; supplemental registries add no new object identities.
+
+### 13.2 Six-viewpoint consistency
+
+| Viewpoint | Runtime | Inspected | Active records | Errors | Warnings | Camera stable |
+|---|---:|---:|---:|---:|---:|---|
+| Orbital overview | 0.6.178 | 1,479 | 2,003 | 140 | 6 | Yes |
+| Haven approach | 0.6.178 | 1,479 | 2,003 | 144 | 6 | Yes |
+| Central settlement | 0.6.178 | 1,479 | 2,003 | 144 | 6 | Yes |
+| Railway corridor | 0.6.178 | 1,479 | 2,003 | 144 | 6 | Yes |
+| Spaceport interface | 0.6.178 | 1,479 | 2,003 | 144 | 6 | Yes |
+| Terrain perimeter | 0.6.178 | 1,479 | 2,003 | 145 | 6 | Yes |
+
+The counts and reconciliation outcomes are stable across all six reports. Finding totals vary slightly by viewpoint because spatial checks depend on the sampled view and its report context; they do not affect the inventory accounting.
+
+### 13.3 Interpretation and limits
+
+The 2,003-versus-1,479 discrepancy is now reconciled at the registry-record/object-identity level. It is not a count of missing render meshes, and the 519 duplicates should not be described as 519 missing objects: they are multiple active entity records sharing Object3D references already included in the inspection set. The five non-Object3D references are accounted for but this aggregate counter does not identify their entity IDs or explain why those records carry non-Object3D values; that can be a targeted follow-up if those records need remediation.
+
+The 1,112 supplemental candidates likewise do not represent 1,112 additional scene objects. They are collider/walkable registry references that resolve to object identities already included through active world entities.
+
+All six per-view reports still have status `ISSUES_FOUND`. Their `coverage` remains `complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. This is not a contradiction with the campaign manifest's six-viewpoint coverage audit `PASS`: the campaign coverage audit means the six planned camera viewpoints were captured correctly; it does not mean the physical environment passed collision, support, terrain, building-feature or full-scene inspection.
+
+**Acceptance conclusion:** the six-viewpoint v0.6.178 live capture is complete, and the 2,003 active entity records are fully accounted for. The original 524-record difference is explained as 519 duplicate object references plus five non-Object3D references. The broader Haven physical-environment audit remains open.
