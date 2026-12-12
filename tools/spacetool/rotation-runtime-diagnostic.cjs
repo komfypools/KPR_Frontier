@@ -196,93 +196,93 @@ async function main() {
       if (!characterPlacement || characterPlacement.ok !== true) {
         throw new Error("Moon Man character claim failed: " + JSON.stringify(characterPlacement));
       }
-      const target = { latitudeDegrees: 0.8, longitudeDegrees: 0 };
-      const radians = degrees => degrees * Math.PI / 180;
-      const degrees = radiansValue => radiansValue * 180 / Math.PI;
-      const normalizeAngle = value => ((value + 540) % 360) - 180;
-      const distanceToTarget = (lat1, lon1) => {
-        const p1 = radians(lat1), p2 = radians(target.latitudeDegrees);
-        const dp = p2 - p1, dl = radians(target.longitudeDegrees - lon1);
-        const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-        return 660 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, a))));
+      const targetSupportId = "support:haven-station-platform-0";
+      const targetEntity = api.world && typeof api.world.get === "function" ? api.world.get(targetSupportId) : null;
+      const targetPosition = targetEntity && targetEntity.transform && targetEntity.transform.position;
+      if (!targetPosition || targetPosition.length !== 3 || !targetPosition.every(Number.isFinite)) {
+        throw new Error("IRON JUNCTION platform support is not available in the live world registry: " + targetSupportId);
+      }
+      const vector = value => Array.isArray(value) && value.length >= 3
+        ? value.slice(0, 3)
+        : value && [value.x, value.y, value.z].every(Number.isFinite) ? [value.x, value.y, value.z] : null;
+      const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+      const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+      const normalize = value => {
+        const length = Math.hypot(value[0], value[1], value[2]);
+        return length > 1e-9 ? value.map(v => v / length) : null;
       };
-      const bearingToTarget = (lat1, lon1) => {
-        const p1 = radians(lat1), p2 = radians(target.latitudeDegrees), dl = radians(target.longitudeDegrees - lon1);
-        const y = Math.sin(dl) * Math.cos(p2);
-        const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-        return (degrees(Math.atan2(y, x)) + 360) % 360;
+      const getBasis = () => {
+        const state = api.state(), self = state && state.self;
+        const position = vector(self && self.positionM);
+        const up = normalize(vector(self && self.up) || []);
+        const forwardRaw = vector(self && self.forward);
+        const forward = position && up && forwardRaw
+          ? normalize(forwardRaw.map((v, i) => v - up[i] * dot(forwardRaw, up)))
+          : null;
+        if (!position || !up || !forward) throw new Error("Live player position/up/forward basis is unavailable.");
+        return { position, up, forward };
       };
       const start = api.geography.current();
       if (!start || !Number.isFinite(start.latitudeDegrees) || !Number.isFinite(start.longitudeDegrees)) {
         throw new Error("Geographic position unavailable after Moon Man spawn.");
       }
-      const initialNavigation = api.navigation.current();
-      const initialHeadingDegrees = initialNavigation && initialNavigation.headingDegrees;
-      const turnProbe = await api.agent.command({
-        intent: { turn: 1 },
-        by: "rotation-runtime-probe",
-        hold: 250,
-        ttlMs: 1250,
-        stop: true
+      const startBasis = getBasis();
+      const targetNow = () => {
+        const entity = api.world.get(targetSupportId);
+        const position = entity && entity.transform && entity.transform.position;
+        if (!position || position.length !== 3 || !position.every(Number.isFinite)) {
+          throw new Error("IRON JUNCTION platform transform became unavailable.");
+        }
+        return position;
+      };
+      const initialDistanceM = vectorDistance(startBasis.position, targetNow());
+      const turnProbeBefore = getBasis();
+      await api.agent.command({
+        intent: { turn: 1 }, by: "rotation-runtime-probe",
+        hold: 300, ttlMs: 1300, stop: true
       });
-      const headingAfterProbe = api.navigation.current();
-      const probeDelta = initialHeadingDegrees != null && headingAfterProbe
-        ? normalizeAngle(headingAfterProbe.headingDegrees - initialHeadingDegrees)
-        : 0;
-      const positiveTurnHeadingSign = Math.sign(probeDelta) || -1;
+      const turnProbeAfter = getBasis();
+      const probeTurnSign = Math.sign(dot(turnProbeBefore.up, cross(turnProbeBefore.forward, turnProbeAfter.forward)));
+      if (!probeTurnSign) throw new Error("Could not calibrate the live turn direction.");
       let steps = 0, turnCommands = 0, walkCommands = 0;
       const movementTrace = [];
-      let current = api.geography.current();
-      let remainingM = distanceToTarget(current.latitudeDegrees, current.longitudeDegrees);
-      while (remainingM > 6 && steps < 8) {
-        const nav = api.navigation.current();
-        const bearing = bearingToTarget(current.latitudeDegrees, current.longitudeDegrees);
-        const heading = nav && Number.isFinite(nav.headingDegrees) ? nav.headingDegrees : bearing;
-        const delta = normalizeAngle(bearing - heading);
-        if (Math.abs(delta) > 7) {
-          const hold = Math.min(1800, Math.max(60, Math.abs(delta) / 1.9 * 1000));
-          const before = { headingDegrees: nav && nav.headingDegrees, latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees };
+      let currentBasis = getBasis();
+      let remainingM = vectorDistance(currentBasis.position, targetNow());
+      while (remainingM > 4 && steps < 60) {
+        const target = targetNow();
+        const delta = target.map((v, i) => v - currentBasis.position[i]);
+        const tangent = normalize(delta.map((v, i) => v - currentBasis.up[i] * dot(delta, currentBasis.up)));
+        if (!tangent) throw new Error("Railway target direction collapsed to zero.");
+        const angleCross = dot(currentBasis.up, cross(currentBasis.forward, tangent));
+        const angleDot = Math.max(-1, Math.min(1, dot(currentBasis.forward, tangent)));
+        const angleDegrees = Math.atan2(angleCross, angleDot) * 180 / Math.PI;
+        if (Math.abs(angleDegrees) > 5) {
+          const hold = Math.min(1200, Math.max(100, Math.abs(angleDegrees) / 2.0 * 1000));
           const result = await api.agent.command({
-            intent: { turn: Math.sign(delta) * positiveTurnHeadingSign },
+            intent: { turn: Math.sign(angleDegrees) * probeTurnSign },
             by: "rotation-runtime-probe",
-            hold: Math.ceil(hold),
-            ttlMs: Math.ceil(hold + 1000),
-            stop: true
+            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1000), stop: true
           });
           turnCommands++;
           movementTrace.push({
-            kind: "turn", intent: Math.sign(delta) * positiveTurnHeadingSign, holdMs: Math.ceil(hold),
-            ok: result && result.ok === true,
-            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
-            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
-            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
-            before
+            kind: "turn", angleDegrees: Number(angleDegrees.toFixed(2)),
+            holdMs: Math.ceil(hold), ok: result && result.ok === true
           });
         } else {
-          const hold = Math.min(5000, Math.max(500, remainingM / 5.2 * 1000));
-          const before = { headingDegrees: nav && nav.headingDegrees, latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees };
+          const hold = Math.min(1500, Math.max(250, remainingM / 5.2 * 1000));
           const result = await api.agent.command({
             intent: { forward: 1 },
             by: "rotation-runtime-probe",
-            hold: Math.ceil(hold),
-            ttlMs: Math.ceil(hold + 1000),
-            stop: true
+            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1000), stop: true
           });
           walkCommands++;
           movementTrace.push({
-            kind: "walk", intent: 1, holdMs: Math.ceil(hold),
-            ok: result && result.ok === true,
-            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
-            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
-            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
-            before
+            kind: "walk", distanceBeforeM: Number(remainingM.toFixed(2)),
+            holdMs: Math.ceil(hold), ok: result && result.ok === true
           });
         }
-        current = api.geography.current();
-        if (!current || !Number.isFinite(current.latitudeDegrees) || !Number.isFinite(current.longitudeDegrees)) {
-          throw new Error("Geographic position lost during railway approach.");
-        }
-        remainingM = distanceToTarget(current.latitudeDegrees, current.longitudeDegrees);
+        currentBasis = getBasis();
+        remainingM = vectorDistance(currentBasis.position, targetNow());
         steps++;
       }
       void api.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe", wait: 0, stop: true }).catch(() => {});
@@ -292,24 +292,22 @@ async function main() {
         characterPlacement,
         railwayApproach: {
           station: "IRON JUNCTION",
-          target,
+          supportId: targetSupportId,
+          targetWorldPositionM: targetNow(),
           start: { latitudeDegrees: start.latitudeDegrees, longitudeDegrees: start.longitudeDegrees },
           finish: { latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees },
+          initialDistanceM,
           remainingDistanceM: remainingM,
-          startHeadingDegrees: initialHeadingDegrees,
-          finishHeadingDegrees: api.navigation.current() && api.navigation.current().headingDegrees,
-          turnProbeHeadingDeltaDegrees: probeDelta,
-          positiveTurnHeadingSign,
           steps,
           turnCommands,
           walkCommands,
           movementTrace,
-          reachedTarget: remainingM <= 6
+          reachedTarget: remainingM <= 4
         },
         current: compact(state),
         initialSupport: state && state.world && state.world.simulation ? state.world.simulation.support || null : null
       };
-    }, 60000, "railway approach and placement snapshot");
+    }, 120000, "railway approach and placement snapshot");
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
