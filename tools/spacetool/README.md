@@ -191,9 +191,23 @@ The live capture workflow supports six labeled inspection checkpoints: orbital o
 The live capture workflow exposes a separate Chromium screenshot-render timeout (default 90 seconds, bounded to 30–180 seconds). This is independent of the SpaceTool API readiness timeout; increase it for slow headless/WebGL rendering when the API becomes available but screenshot generation exceeds Playwright's default timeout.
 
 
+## Browser-native guided viewpoint calibration
+
+The preferred calibration workflow runs inside the existing authenticated CyTube page. Update the room's injected script to v0.6.177 and reload. Open the **📷 GUIDED VIEWPOINT CAPTURE** control, follow the six on-screen viewpoint descriptions, move the camera using normal game controls, approve the framing, add a short note and capture each view.
+
+The game page exports one JSON bundle containing measured poses, approvals, JPEG screenshots and SHA-256 hashes. No local Playwright install, second browser, terminal commands or GitHub token are required.
+
+Upload that bundle to `docs/reports/spatial/inbox/` and commit it to `main`. The `SpaceTool browser capture bundle` GitHub Action validates the six-viewpoint contract, runtime/room identity, pose uniqueness, explicit approval and screenshot hashes. It then expands the bundle into an immutable calibration archive under `docs/reports/spatial/calibrations/<calibration-id>/` and commits the normalized camera presets and screenshots. GitHub Actions validates archived evidence; it does not connect to the live CyTube browser.
+
+Run the validator locally, if desired:
+
+```sh
+npm run spacetool:bundle -- docs/reports/spatial/inbox/<bundle>.json
+```
+
 ## Shared live integration and automated campaigns
 
-See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the v0.6.176 camera-navigation API, live capability surface, production Playwright adapter, calibration procedure and campaign runbook.
+See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the v0.6.177 camera-navigation API, live capability surface, production Playwright adapter, calibration procedure and campaign runbook.
 
 Install the optional browser dependency:
 
@@ -219,6 +233,6 @@ npm run spacetool:campaign
 
 The production adapter is the default; `SPACETOOL_BRIDGE_MODULE` is only needed to inject an alternative adapter. The browser opens visibly by default so the operator can log in and approve CyTube's room-script permission prompt. The adapter does not auto-accept that prompt. An optional Playwright storage-state file may be supplied with `SPACETOOL_STORAGE_STATE_PATH`; keep that sensitive file outside the repository. Headless mode is opt-in via `SPACETOOL_HEADLESS=true`.
 
-The calibration and campaign evidence are immutable. Calibration output is pinned to the exact room URL, v0.6.176 runtime and guided-viewpoint plan fingerprint. The campaign rechecks pose tolerance and landmark frustum inclusion, brackets screenshots with camera-pose samples, archives reports/screenshots and runs the final coverage audit. Frustum checks do not detect occlusion or semantic scene identity; the operator's approval is retained with the calibration record.
+The calibration and campaign evidence are immutable. Calibration output is pinned to the exact room URL, v0.6.177 runtime and guided-viewpoint plan fingerprint. The campaign rechecks pose tolerance and landmark frustum inclusion, brackets screenshots with camera-pose samples, archives reports/screenshots and runs the final coverage audit. Frustum checks do not detect occlusion or semantic scene identity; the operator's approval is retained with the calibration record.
 
 **Current live boundary:** camera navigation and the Playwright adapter are implemented, but the six real camera presets have not yet been calibrated and no live room run has been claimed. The game still does not synchronize gameplay state over CyTube. Local agent actions affect the local browser simulation; room chat and PM/DM remain separate future communication capabilities. The archive MCP remains read-only.
