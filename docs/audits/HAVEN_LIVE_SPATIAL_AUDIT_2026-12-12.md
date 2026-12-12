@@ -375,12 +375,68 @@ The new tests cover:
 
 The previous v0.6.178 release remains preserved. The new release is `v-0-6-XXX/KEPLER-REACH_v0.6.179.js`; package metadata, SpaceTool runtime wait target, capture metadata, and camera-preset compatibility checks are advanced to 0.6.179. The existing 0.6.177 calibration provenance is retained; the camera-navigation implementation was not changed by this inventory-only release.
 
-### 14.4 Verification status and next live acceptance
+### 14.4 Live acceptance — six viewpoints complete
 
-The source change and regression tests are committed. CI verification has now passed: release-integrity/syntax workflow [run #654 / 48968537490](https://github.com/komfypools/KPR_Frontier/actions/runs/48968537490) succeeded, and SpaceTool report-validation workflow [run #194 / 48968537449](https://github.com/komfypools/KPR_Frontier/actions/runs/48968537449) succeeded. The full repository test suite, including the new 520-instance identity and transformed-bounds tests, passed. No live CyTube v0.6.179 capture has been performed yet; runtime acceptance remains pending that campaign.
+**Campaign:** `haven-instanced-inventory-2026-12-12`  
+**GitHub Actions:** [run #17 / 48969079045](https://github.com/komfypools/KPR_Frontier/actions/runs/48969079045)  
+**Manifest:** `docs/reports/spatial/campaigns/haven-instanced-inventory-2026-12-12.json`  
+**Runtime:** KEPLER REACH v0.6.179
 
-After CI passes, load v0.6.179 in the Kepler-Frontier CyTube room and run a new six-view campaign with ID `haven-instanced-inventory-2026-12-12`. Do not reuse the completed v0.6.178 campaign ID; its manifest is immutable/resumable evidence for that earlier runtime.
+The live campaign completed successfully. Its manifest is `COMPLETE`, with six of six required viewpoints captured, no viewpoint errors, and six stable camera brackets. Every report identifies runtime release 0.6.179. The camera poses are distinct and passed campaign preflight; the evidence screenshots are SHA-256 recorded in the manifest.
 
-For the later uploaded snapshot (2,002 active records: 1,477 ordinary Object3D records, 520 instanced-mesh-instance records, and five data objects), the expected accounting if the same registry population is present is 1,997 included spatial entries plus five non-Object3D records. This is a snapshot-derived expectation, not a live v0.6.179 result; the earlier campaign contained one additional ordinary Object3D record. The next campaign must report its actual counts and confirm complete accounting independently at all six viewpoints.
+### 14.5 Live instance-aware reconciliation
 
-**Acceptance remains conditional.** The instance-aware inventory corrects the known classification defect, but it does not certify asteroid collision coverage, resolve the broader physical-environment findings, or complete mesh-level penetration/support/terrain audits.
+All six independent reports returned the same active-entity accounting:
+
+| Active entity record outcome | Records |
+|---|---:|
+| Active entity candidates | 2,003 |
+| Included spatial entries | 1,998 |
+| Ordinary Object3D entries | 1,478 |
+| InstancedMesh physical instances | 520 |
+| Non-Object3D logical records | 5 |
+| Duplicate ordinary object references | 0 |
+| Duplicate instance identities | 0 |
+| Missing object references | 0 |
+| Invalid instance records | 0 |
+| Invalid bounds | 0 |
+| Inspection exceptions | 0 |
+| **Accounted total** | **2,003** |
+
+The included-entry arithmetic is **1,478 ordinary Object3D entries + 520 instance entries = 1,998**; adding the five legitimate non-Object3D records accounts for all 2,003 active records. Every report has `accountingComplete: true`.
+
+The 520 instance entries have 520 distinct entity IDs and 520 distinct instance IDs covering 0–519, all associated with one shared InstancedMesh parent UUID. All 520 also have distinct computed world-space AABBs. The previous 519 false duplicate exclusions are gone.
+
+The five non-Object3D records remain counted as logical data entities (the world-boundary/gravity-field records identified in the operator snapshot). They are not missing meshes and were not forced into the render inventory.
+
+The supplemental physical-object pass again examined 1,112 collider/walkable candidates. All 1,112 were recognized as already represented object references; zero additional entries were added. Both supplemental and active-entity accounting are complete.
+
+### 14.6 Six-view report consistency and remaining findings
+
+| Viewpoint | Inspected | Active records | AABB overlap errors | Building-feature errors | Warnings | Camera stable |
+|---|---:|---:|---:|---:|---:|---|
+| Orbital overview | 1,998 | 2,003 | 143 | 6 | 6 | Yes |
+| Haven approach | 1,998 | 2,003 | 148 | 6 | 6 | Yes |
+| Central settlement | 1,998 | 2,003 | 150 | 6 | 6 | Yes |
+| Railway corridor | 1,998 | 2,003 | 151 | 6 | 6 | Yes |
+| Spaceport interface | 1,998 | 2,003 | 151 | 6 | 6 | Yes |
+| Terrain perimeter | 1,998 | 2,003 | 154 | 6 | 6 | Yes |
+
+The report-level error totals are respectively 149, 154, 156, 157, 157 and 160. The AABB overlap error subtotal varies by viewpoint: railway–spaceport intersections range from 108 to 114; settlement–railway intersections range from 35 to 40.
+
+Across the six reports there are 167 distinct entity-pair overlap findings: 114 railway–spaceport pairs and 53 settlement–railway pairs. 135 pairs recur in all six views; 32 appear in one to five views. These are still AABB broad-phase findings. Each finding explicitly says to confirm with oriented or mesh-level geometry. They are investigation leads, not 167 proven physical penetrations or collision failures. Repeated pairs largely involve the Haven water-bridge rail/deck/walkway segments and the L'Astrolabe offshore spaceport/deck or registered collider objects.
+
+The six reports continue to identify the same explicit building-feature metadata:
+- **MOON MAN'S RX:** walls, floor and interior marked absent as errors; doors and windows marked absent as warnings.
+- **SANCHO'S ARMORY:** walls, floor and interior marked absent as errors; doors and windows marked absent as warnings.
+- **Whizz's Dance House:** doors and windows marked absent as warnings.
+
+The reports also emit 1,040 informational `UNCLASSIFIED_ENTITY` records per viewpoint. These are informational classification results, not errors. They should be reviewed by entity kind and assigned to meaningful spatial categories where appropriate, rather than suppressed indiscriminately.
+
+### 14.7 Collision and geometry limits
+
+The 520 asteroid entries are present in the spatial inventory with independent bounds and physical mass/density metadata. The report does **not** establish per-instance collision or walkable-surface registration: the instance entries show no instance-specific collision or walkable registration, and the shared-parent registry relationship is explicitly described as insufficient proof. This remains a separate source/runtime physics audit; do not infer that the asteroids are either collision-enabled or collision-disabled solely from the inventory report.
+
+The reports remain `status: "ISSUES_FOUND"`, with `coverage.complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. The campaign manifest's six-view capture completion proves that all planned camera viewpoints were captured; it does not certify collision correctness, mesh penetration, support, terrain or building completeness.
+
+**Acceptance conclusion:** the v0.6.179 instance-aware inventory correction is accepted by CI and verified in all six live viewpoints. All 2,003 active entity records are accounted for, including 520 individual asteroid instances and five logical non-Object3D records. The wider Haven physical-environment audit remains open. The next engineering task is to group and validate the AABB overlap families and audit instance-level physics/collision semantics before changing bridge, spaceport or building geometry.
