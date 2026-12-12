@@ -800,3 +800,48 @@ The shared `worldVector()` helper accepts an array by returning `v.slice(0,3).ma
 **Repair:** split parsing from validation: require exactly three finite numeric components for positions/directions, explicitly distinguish nullable/optional vectors, and reject malformed values before mutating any registry. Apply the same validators to world transforms, local positions, actor movement, gravity fields, support profiles and route inputs. Add tests for empty arrays, short/long arrays, numeric strings, NaN, positive/negative Infinity and valid Vector3 inputs.
 
 Sources: `worldVector()`, lines 380–387; `registerWorldEntity()`, lines 388–425.
+
+
+### PHYS-012 — terrain support is selected from one global active body, not the querying actor's body frame (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`ActorSupportQueryService.sampleSurface(worldPosition)` selects `moonWorld`/Moon radius/`moonTerrainProfile` only when the global `activeSurfaceBody === "moon"`; otherwise it selects Haven. The method receives only a world position, not an actor, body ID, gravity-field ID or explicit surface frame. `sampleFootSupport()` calls this global selector before raycasting the shared `walkableSurfaces` array. `evaluateActorPhysics()` accepts an actor Object3D and derives its position/orientation, but forwards no body context into `sampleFootSupport()`. The shared support-surface registration also records generic `support-surface` identity/tags without a required celestial-body/frame association.
+
+**Consequence:** the built-in player can switch the global selector correctly during ordinary Haven/Luna transitions, but a second actor or external controller querying support on a different body from the player can sample the wrong analytical terrain. The same global state can make a diagnostic or concurrent actor query dependent on whichever body the player most recently selected. This is an architectural multi-body correctness defect even if current gameplay rarely places independent actors on both bodies simultaneously.
+
+**Repair:** resolve body context from an explicit actor/world-frame binding (or nearest authoritative gravity/body frame), pass it through observation and movement to terrain sampling, and associate registered support surfaces with a body/frame ID. Reject ambiguous support candidates across incompatible frames. Add simultaneous Haven/Luna actor tests while the player changes bodies, including moving parent transforms and surface normals.
+
+Sources: `ActorSupportQueryService.sampleSurface()` and `sampleFootSupport()`, lines 4434–4560; `WorldService.evaluateActorPhysics()`, lines 500–590; `registerWalkableSurface()`, lines 12100–12112.
+
+### PHYS-013 — world-transform validation silently truncates oversized arrays and coerces numeric strings (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+`worldFiniteArray(value,length,label)` copies array input using `slice(0,length)` and then checks the truncated array. As a result, a position array with four or more entries is accepted as a three-component position, and a quaternion array with five or more entries is accepted as a four-component quaternion. The validator also applies `Number(v)` before the finite check, so numeric strings are accepted despite the contract describing finite numbers. Object-form values are assembled from x/y/z/w and receive the same coercion.
+
+**Consequence:** malformed caller payloads can be silently normalized instead of rejected at the transform boundary. This makes integration errors harder to detect and differs from the strict finite-three-vector check used by movement resolution.
+
+**Repair:** require exact input length before conversion, decide explicitly whether numeric strings are supported, and use one shared strict vector/quaternion validator across registration, snapshots, transform mutation, navigation and physics. Test extra/missing components, strings, booleans, nulls, NaN and infinities.
+
+Sources: `worldFiniteArray()` and `setWorldEntityTransform()`, lines 612–639.
+
+### RES-003 — modular GLTF disposal omits texture resources and does not account for shared references (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`disposeModularModelObject()` traverses the model and disposes each geometry and material, but never inspects material texture-valued properties (including maps and emissive/normal/roughness/metalness maps). It has no resource ownership or reference-count contract. The same function is used by the local model workshop. Separately, runtime `destroy()` traverses the entire scene and disposes geometries/materials again, without deduplicated resource sets or texture disposal. Some subsystems also perform their own geometry/material disposal before the global teardown.
+
+**Consequence:** GPU texture resources can survive model replacement/disposal, while shared geometry/material resources can receive repeated disposal calls from nested subsystem and runtime cleanup. Conversely, blindly adding texture traversal without ownership tracking could dispose a texture still shared by another live model. The required fix is explicit ownership, not merely adding `texture.dispose()` to every traversal.
+
+**Repair:** introduce a resource ledger that tracks owned geometries, materials, textures and render targets with reference counts or explicit shared-resource handles. Model load/clone/replace operations must declare ownership; failed loads must roll back only newly acquired resources; disposal must release each resource when its last owner is gone. Runtime teardown should dispose only resources owned by the runtime and assert that no owned references remain. Add repeated load/replace/clone/dispose tests with shared materials and textures, plus renderer memory trend checks in a real browser.
+
+Sources: `disposeModularModelObject()`, lines 6716–6730; `disposeWorkshopObject()`, lines 11068–11072; frontier disposal, lines 15400–15420; runtime `destroy()`, lines 18990–19055.
+
+### 16. Updated source-audit status
+
+This pass confirms the multi-body actor-support context gap, permissive transform-array validation, and missing GLTF texture/reference ownership. Together with PHYS-010, these findings show that identity, coordinate frame, support, and resource lifecycle cannot be implemented as separate building-specific patches: they need one explicit lifecycle/ownership contract.
+
+**Remaining before architecture freeze:** inspect all coordinate conversion call sites and body-local frames (including orbital, station, vehicle and interior contexts); finish the resource loader/clone/replace path; inspect current tests and CI definitions; then write the consolidated architecture and implementation dependency order. The v0.6.177 live spatial survey is still required to validate actual runtime placement and physical interactions.
+
+**Runtime changes:** none. **Release status:** no new runtime release. **Live survey:** not yet captured.
