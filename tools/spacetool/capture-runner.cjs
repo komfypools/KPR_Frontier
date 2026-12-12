@@ -20,7 +20,7 @@ function cameraPoseStability(beforeReport, afterReport) {
 
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
-const RELEASE = "0.6.178";
+const RELEASE = "0.6.179";
 const VIEWPOINT_PLAN_PATH = path.join(ROOT, "docs/spacetool/guided-viewpoints-v2.json");
 const CAPTURE_RUNNER = "spacetool-playwright-capture/3";
 
