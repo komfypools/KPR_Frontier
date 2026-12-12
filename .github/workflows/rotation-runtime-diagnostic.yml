@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "tools/spacetool/rotation-runtime-diagnostic.cjs"
+      - "tests/rotation-runtime-diagnostic.test.cjs"
       - ".github/workflows/rotation-runtime-diagnostic.yml"
   workflow_dispatch:
     inputs:
