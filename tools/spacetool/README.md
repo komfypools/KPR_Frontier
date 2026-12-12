@@ -8,7 +8,20 @@ Run from the repository root:
 npm run spacetool:mcp
 ```
 
-Configure an MCP-capable host with a **stdio** server command of `node`, argument `tools/spacetool/mcp-server.cjs`, and the repository root as its working directory. The server supports both the modern MCP `2026-07-28` discovery/per-request-metadata protocol and legacy `2024-11-05` through `2025-11-25` initialize-handshake clients. It implements tools, resources, resource templates and prompts over newline-delimited stdio; modern responses include the required `resultType`, server identity metadata and conservative cache hints. It uses Node built-ins and the repository's existing report modules; no runtime dependency or API key is required.
+Configure an MCP-capable host with a **stdio** server command of `node` and the absolute path to `tools/spacetool/mcp-server.cjs`. The server resolves the repository root relative to its own file, so a working-directory setting is not required. Example host configuration:
+
+```json
+{
+  "mcpServers": {
+    "kepler-reach-spacetool": {
+      "command": "node",
+      "args": ["/absolute/path/to/KPR_Frontier/tools/spacetool/mcp-server.cjs"]
+    }
+  }
+}
+```
+
+Replace the placeholder with the actual local clone path. The server supports both the modern MCP `2026-07-28` discovery/per-request-metadata protocol and legacy `2024-11-05` through `2025-11-25` initialize-handshake clients. It implements tools, resources, resource templates and prompts over newline-delimited stdio; modern responses include the required `resultType`, server identity metadata and conservative cache hints. It uses Node built-ins and the repository's existing report modules; no runtime dependency or API key is required.
 
 Available read-only tools include listing, retrieving, validating and comparing archived reports, retrieving accepted conditions, and running the guided-viewpoint coverage audit. Resources expose the report index, individual immutable reports, the six-viewpoint plan, accepted-condition register and latest coverage audit. Prompts provide repeatable instructions for reviewing a capture or assessing viewpoint coverage.
 
