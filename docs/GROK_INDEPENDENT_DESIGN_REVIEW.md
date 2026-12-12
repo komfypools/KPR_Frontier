@@ -42,6 +42,7 @@ Previously reported limitations:
 - do not assume player/avatar movement is available;
 - do not assume shared multiplayer world synchronization;
 - do not assume arbitrary local file writes or browser download success;
+- a prior session reported WebGL2 SwiftShader software rendering, so that session is not valid evidence of hardware-GPU performance; re-check the current renderer and reserve performance benchmarking for a verified hardware-GPU browser/device;
 - camera navigation is not player movement;
 - do not change room settings, game code, world content or user account settings.
 
