@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { loadPlan, poseOf } = require("./viewpoint-coverage.cjs");
+const { loadPlan, poseOf, auditCoverage } = require("./viewpoint-coverage.cjs");
 const {
   cameraPoseStability, attachCaptureMetadata, reportFilename, validateTargetUrl
 } = require("./capture-runner.cjs");
@@ -38,7 +38,7 @@ function atomicWriteJson(file, value) {
   fs.renameSync(temporary, file);
 }
 
-function readManifest(file, campaignId, viewpointIds) {
+function planFingerprint(plan) {\n  return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");\n}\n\nfunction readManifest(file, campaignId, viewpointIds, expectedPlanSha256) {
   if (!fs.existsSync(file)) return null;
   const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!manifest || manifest.schema !== CAMPAIGN_SCHEMA || manifest.campaignId !== campaignId) {
@@ -112,13 +112,13 @@ async function runCampaign(options = {}) {
   const ids = viewpoints.map(item => item.id);
   const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);
   const timestamp = () => (options.now ? new Date(options.now()).toISOString() : new Date().toISOString());
-  const existingManifest = readManifest(manifestPath, campaignId, ids);
+  const existingManifest = readManifest(manifestPath, campaignId, ids, planFingerprint(plan));
   let manifest = existingManifest || createManifest(campaignId, plan, targetUrl, timestamp());
 
   if (manifest.targetUrl && manifest.targetUrl !== targetUrl) {
     throw new Error("Cannot resume this campaign against a different target room URL. Use a new campaign ID.");
   }
-  if (manifest.status === "COMPLETE" && manifest.viewpoints.every(step => verifyArchivedStep(step, repositoryRoot))) {
+  if (["COMPLETE", "COMPLETE_WITH_FINDINGS"].includes(manifest.status) && manifest.viewpoints.every(step => verifyArchivedStep(step, repositoryRoot))) {
     return { ok: true, resumed: true, manifestPath: path.relative(repositoryRoot, manifestPath), manifest };
   }
   // A stale RUNNING/PAUSED manifest is resumable. Only unverified completed
@@ -269,5 +269,5 @@ if (require.main === module) main();
 
 module.exports = {
   CAMPAIGN_SCHEMA, ADAPTER_METHODS, validateCampaignId, requireAdapter,
-  atomicWriteJson, readManifest, verifyArchivedStep, createManifest, runCampaign, main
+  atomicWriteJson, planFingerprint, readManifest, verifyArchivedStep, createManifest, runCampaign, main
 };
