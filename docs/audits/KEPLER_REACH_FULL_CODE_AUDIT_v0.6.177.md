@@ -178,6 +178,14 @@ Sources:
 - [Placement-obstacle instance handling](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10396-L10418)
 - [Inspector's InstancedMesh limitation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17268-L17288)
 
+**Finding ID-002 — railway station buildings are not separately addressable (P1, open).**
+
+Each of the twelve railway station roots is registered with a stable station ID. However, `addStationBuilding()` creates the station depot and specialization building as child groups without registering either as a separate building entity. The station identity is useful, but it does not let the Surveyor identify or redesign each station building independently. The new content model should give each building a stable child ID and explicit role/parent relationship.
+
+Sources:
+- [Station building constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14848-L14859)
+- [Twelve station definitions and registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14861-L14905)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -210,6 +218,21 @@ Function locations include:
 - `createNavigationSystem` — line 13745
 
 This is a function inventory, not yet a complete location register. Call sites, child constructors, registration paths, geometry, physical behavior and cleanup must still be traced for each.
+
+**Finding TRANS-003 — the railway launch-cradle handoff is not wired by the current initializer (P1, open).**
+
+The Frontier subsystem's `launchCraft()` method returns `FLIGHT_HANDOFF_NOT_WIRED` when the `onLaunchCraft` dependency is absent. The v0.6.177 initialization call supplies freight load/unload callbacks and player-position/on-foot adapters, but does not pass `onLaunchCraft`. The launch cradle is therefore present as geometry, but its documented craft-launch handoff is not connected through this initialization path. Preserve this as an explicit gameplay integration task in the transportation redesign.
+
+Sources:
+- [Frontier launch callback dependency](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14121-L14139)
+- [Launch method and explicit missing-handoff result](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15359-L15368)
+- [Initializer dependency object](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15586-L15614)
+
+**Finding LIFE-001 — Frontier disposal suppresses entity-removal failures (P2, open).**
+
+The Frontier `dispose()` path calls `WorldService.removeEntity(item.id)` for each registered entity inside an empty catch block. It then detaches the root and disposes geometry/materials. This keeps teardown moving, but a registry-removal failure can become invisible and leave stale world records. The redesign should retain best-effort cleanup while collecting failures, verify postconditions (no owned IDs/support surfaces remain), and expose a disposal report.
+
+Source: [Frontier disposal, lines 15399–15417](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15399-L15417)
 
 ### 4.3 Prior live spatial evidence
 
@@ -358,6 +381,9 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
 | ID-001 | P1 | World identity | Several named place/district roots lack explicit stable One World identity | Open |
+| ID-002 | P1 | World identity | Railway station depot/specialization buildings lack individual entity identities | Open |
+| TRANS-003 | P1 | Transport integration | Railway launch cradle callback is not supplied by the v0.6.177 initializer | Open |
+| LIFE-001 | P2 | Lifecycle | Frontier disposal silently suppresses One World entity-removal errors | Open |
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
