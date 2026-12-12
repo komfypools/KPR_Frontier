@@ -118,8 +118,7 @@ async function main() {
         destinations: destinations == null ? destinations : JSON.parse(JSON.stringify(destinations)),
         supportSurfaces: api.physics && api.physics.supportSurfaces,
         supportDiagnostics: api.physics && api.physics.supportDiagnostics,
-        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics,
-        frontierObservation: api.frontier && typeof api.frontier.observe === "function" ? safeJson(api.frontier.observe()) : null
+        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics
       };
     });
     const preparation = await page.evaluate(async () => {
