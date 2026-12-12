@@ -667,6 +667,7 @@ Sources:
 | MINE-003 | P2 | Mining lifecycle | Voxel chunk rebuild/clear leaks per-chunk materials | Open |
 | BIO-001 | P1 | Fauna physics | Fauna are registered actors but have no solid actor collision proxies | Open |
 | BIO-002 | P1 | Flora physics | Vegetation has no explicit blocking/non-blocking collision policy | Open |
+| BIO-003 | P2 | Fauna lifecycle | Initial fauna use unretained UUIDs, so clear/rebuild leaves orphan One World records | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
