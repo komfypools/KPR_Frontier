@@ -255,10 +255,10 @@ async function main() {
       status: result.manifest.status,
       completedCount: result.manifest.completedCount,
       viewpoints: result.manifest.viewpoints.map(item => ({ id: item.id, status: item.status, reportPath: item.reportPath }))
-    }, null, 2) + "\\n");
+    }, null, 2) + "\n");
     if (!result.ok) process.exitCode = 1;
   } catch (error) {
-    process.stderr.write("SpaceTool campaign failed: " + String(error && error.message || error) + "\\n");
+    process.stderr.write("SpaceTool campaign failed: " + String(error && error.message || error) + "\n");
     process.exitCode = 1;
   }
 }
