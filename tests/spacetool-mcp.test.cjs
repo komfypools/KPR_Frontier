@@ -53,7 +53,7 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
 
   const diff = JSON.parse((await tool("spacetool_compare_reports", { previous_report: reportPath, current_report: reportPath })).result.content[0].text);
   assert.equal(diff.schema, "kepler-spatial-report-diff/2");
-  assert.equal(diff.summary.persisting, latest.report.findings.length);
+  assert.equal(diff.summary.persisting, historical.findings.length);
   assert.equal(diff.summary.resolved, 0);
   assert.equal(JSON.parse((await tool("spacetool_get_accepted_conditions")).result.content[0].text).schema, "kepler-spatial-accepted-conditions/1");
 
