@@ -25,7 +25,7 @@ The audit therefore supports this direction:
 4. Build a spatial survey and validation layer that can see both registered logical entities and the full render scene.
 5. Redesign the town, railway, spaceport and all other physical places as one coordinated plan.
 
-No game JavaScript has been changed as part of this audit. The findings register currently contains 68 provisional findings across One World identity, physics/collision, modular assets, terrain/geography, physical locations, transport, ecology, navigation, lifecycle and test coverage. They remain open until each is validated, fixed, explicitly accepted as a design choice, or superseded by the redesign.
+No game JavaScript has been changed as part of this audit. The findings register currently contains 69 provisional findings across One World identity, physics/collision, modular assets, terrain/geography, physical locations, transport, ecology, navigation, lifecycle and test coverage. They remain open until each is validated, fixed, explicitly accepted as a design choice, or superseded by the redesign.
 
 ## 2. Audit method and evidence boundaries
 
