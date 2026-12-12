@@ -221,6 +221,29 @@ Sources:
 - [Station building constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14848-L14859)
 - [Twelve station definitions and registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14861-L14905)
 
+**Finding SITE-001 — Haven landing-site deck is not explicitly registered as walkable (P1, open).**
+
+`createLandingSite()` creates an 82 × 68 m landing deck, three landing pads, a terminal and control-tower geometry. The terminal and tower are marked `krSolidCollider`, but the deck and landing pads are not marked `krWalkableSurface` in this constructor, and the site root is added to the planet without an explicit One World registration. The cache rebuild only discovers explicitly marked walkable surfaces, so the deck is not made a registered support surface by this constructor. This needs live verification because other support/terrain behavior may affect contact, but the source does not express the deck as an intended walkable surface.
+
+The redesign should register landing pads and apron/deck walkability deliberately, give the site and terminal stable logical IDs, and separate vehicle landing collision from pedestrian support.
+
+Source: [Haven landing-site constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9044-L9097)
+
+**Finding SITE-002 — the Last Stop diner and dock-scene root are not independently addressable world entities (P1, open).**
+
+`createLastStopDiner()` and `createLastStopDockScene()` create substantial nested physical/visual environments under the orbital station group. The diner constructor marks selected box meshes as solid colliders, and the dock scene creates many physical-looking props and structures, but neither constructor publishes its root with a stable One World ID. The broader station root is registered separately. This makes selection, survey attribution, rebuild/cleanup and feature-level design less precise than the new location model requires.
+
+Sources:
+- [Last Stop diner](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L11509-L11590)
+- [Last Stop dock scene](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L11591-L11640)
+- [Core physical registration pass](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L841-L859)
+
+**Finding SITE-003 — Luna terrain render mesh is not explicitly connected to the registered physical terrain/support contract in its constructor (P1, open).**
+
+`createMoon()` creates a deformed sphere mesh tagged `krTerrainMesh` and adds it to `moonWorld`. In the inspected constructor it does not mark that mesh as `krWalkableSurface` or `krSolidCollider`. The player support service also has a deterministic analytical terrain-profile path, so this does not prove the Moon surface is unusable; it does mean the rendered terrain mesh and support/collision representation are separate and need explicit validation. The redesign should document the analytical terrain as authoritative support or register a deliberate physical proxy, and test visual/physical agreement.
+
+Source: [Luna terrain and landing marker](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L11907-L11957)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -422,6 +445,9 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
+| SITE-001 | P1 | Landing site | Landing apron/deck/pads are not explicitly registered as walkable surfaces | Open |
+| SITE-002 | P1 | Orbital facilities | Last Stop diner and dock-scene roots lack independent One World identities | Open |
+| SITE-003 | P1 | Luna | Rendered Moon terrain mesh is not explicitly marked as a physical/support surface | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
