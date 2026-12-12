@@ -2,7 +2,8 @@
 "use strict";
 
 // Headless live-room probe for stationary-player planetary rotation.
-// This is observational only: it never sends movement input or mutates game state.
+// It claims the local Moon Man test character to place the temporary browser actor on Haven;
+// no movement input, room chat, persistent world writes or shared-session actions are issued.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -117,7 +118,8 @@ async function main() {
         destinations: destinations == null ? destinations : JSON.parse(JSON.stringify(destinations)),
         supportSurfaces: api.physics && api.physics.supportSurfaces,
         supportDiagnostics: api.physics && api.physics.supportDiagnostics,
-        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics
+        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics,
+        frontierObservation: api.frontier && typeof api.frontier.observe === "function" ? safeJson(api.frontier.observe()) : null
       };
     });
     const preparation = await page.evaluate(async () => {
@@ -132,28 +134,50 @@ async function main() {
         kineticField: state.kineticField || null,
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
-      let home = null, railwayObservation = null;
-      const boundedCommand = async (action, waitMs, timeoutMs) => {
+      let characterPlacement = null, railwayObservation = null;
+      const boundedCommand = async (command, timeoutMs, label) => {
         try {
           return await Promise.race([
-            api.agent.command({ action, wait: waitMs, stop: true }),
-            new Promise(resolve => setTimeout(() => resolve({ ok: false, timedOut: true, error: action + " exceeded " + timeoutMs + " ms" }), timeoutMs))
+            api.agent.command(command),
+            new Promise(resolve => setTimeout(() => resolve({ ok: false, timedOut: true, error: label + " exceeded " + timeoutMs + " ms" }), timeoutMs))
           ]);
         } catch (error) {
           return { ok: false, error: String(error && error.message || error) };
         }
       };
-      home = await boundedCommand("go_home", 1200, 10000);
+      // The default Explorer is placed aboard the Space RV. Claiming Moon Man
+      // uses the game's supported character-spawn path to put the probe actor
+      // on Haven's surface, rather than accidentally sampling ship mode.
+      characterPlacement = await boundedCommand({
+        character: "moonman",
+        by: "rotation-runtime-probe",
+        controller: "agent",
+        wait: 300,
+        stop: true
+      }, 10000, "Moon Man surface placement");
       const availableActions = () => {
         try { return api.actions.list().map(item => ({ name: item.name, available: item.available === true, reason: item.reason || null })); }
         catch (error) { return [{ error: String(error && error.message || error) }]; }
       };
-      railwayObservation = await boundedCommand("observe_frontier_railway", 500, 5000);
+      railwayObservation = await boundedCommand({ action: "observe_frontier_railway", wait: 500, stop: true }, 5000, "railway observation");
       const actionAvailability = availableActions();
       const current = api.state();
       return {
-        home: home && { ok: home.ok === true, timedOut: home.timedOut === true, error: home.error || null, state: compact(home.state), keys: Object.keys(home) },
-        railwayObservation: railwayObservation && { ok: railwayObservation.ok === true, timedOut: railwayObservation.timedOut === true, error: railwayObservation.error || null, state: compact(railwayObservation.state), keys: Object.keys(railwayObservation) },
+        characterPlacement: characterPlacement && {
+          ok: characterPlacement.ok === true,
+          timedOut: characterPlacement.timedOut === true,
+          error: characterPlacement.error || null,
+          character: characterPlacement.character || null,
+          state: compact(characterPlacement.state),
+          keys: Object.keys(characterPlacement)
+        },
+        railwayObservation: railwayObservation && {
+          ok: railwayObservation.ok === true,
+          timedOut: railwayObservation.timedOut === true,
+          error: railwayObservation.error || null,
+          state: compact(railwayObservation.state),
+          keys: Object.keys(railwayObservation)
+        },
         current: compact(current),
         actionAvailability
       };
@@ -237,12 +261,12 @@ async function main() {
       "- Station samples: " + summary.stationSamples,
       "- Structures: " + summary.structures.join(", "),
       "- Gravity fields: " + summary.gravityFields.join(", "),
-      "- Go-home preparation: " + (preparation.home && preparation.home.ok ? "succeeded" : "not confirmed"),
+      "- Moon Man Haven-surface placement: " + (preparation.characterPlacement && preparation.characterPlacement.ok ? "succeeded" : "not confirmed"),
       "- Railway observation action: " + (preparation.railwayObservation && preparation.railwayObservation.ok ? "succeeded" : "not confirmed"),
       "",
       "## Interpretation limits",
       "",
-      "This probe does not inject movement or reposition the player. A no-grounded-player classification means the headless room session did not expose a grounded on-foot avatar; it is not a pass or fail of the railway drift hypothesis.",
+      "The probe claims the local Moon Man roster character to place its temporary headless-browser actor on Haven. It does not inject movement or send room messages. A no-grounded-player classification means the placement did not expose a grounded on-foot avatar; it is not a pass or fail of the railway drift hypothesis.",
       "",
       "The geography/navigation deltas are calculated only when the public API exposes a stable body-local position field. Raw samples and initial API state are retained in the JSON report.",
       ""
