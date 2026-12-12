@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { runCampaign, validateCampaignId, requireAdapter } = require("../tools/spacetool/campaign-runner.cjs");
+const { runCampaign, validateCampaignId, requireAdapter, planFingerprint } = require("../tools/spacetool/campaign-runner.cjs");
 
 test("campaign IDs and adapter contract are validated", () => {
   assert.equal(validateCampaignId("haven-six-2026-12-13"), "haven-six-2026-12-13");
@@ -12,7 +12,13 @@ test("campaign IDs and adapter contract are validated", () => {
   assert.throws(() => requireAdapter({ connect() {} }), /navigateToViewpoint/);
 });
 
-function makeAdapter(options = {}) {
+
+test("campaign plan fingerprint changes when viewpoint content changes", () => {
+  const base = { schema: "plan/1", viewpoints: [{ id: "a", sequence: 1 }] };
+  assert.equal(planFingerprint(base), planFingerprint({ schema: "plan/1", viewpoints: [{ id: "a", sequence: 1 }] }));
+  assert.notEqual(planFingerprint(base), planFingerprint({ schema: "plan/1", viewpoints: [{ id: "a", sequence: 2 }] }));
+});
+\nfunction makeAdapter(options = {}) {
   let active = null;
   let failed = false;
   const calls = { connect: 0, navigate: [], inspect: 0, screenshot: 0, close: 0 };
