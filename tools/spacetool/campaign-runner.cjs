@@ -38,7 +38,11 @@ function atomicWriteJson(file, value) {
   fs.renameSync(temporary, file);
 }
 
-function planFingerprint(plan) {\n  return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");\n}\n\nfunction readManifest(file, campaignId, viewpointIds, expectedPlanSha256) {
+function planFingerprint(plan) {
+  return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");
+}
+
+function readManifest(file, campaignId, viewpointIds, expectedPlanSha256) {
   if (!fs.existsSync(file)) return null;
   const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!manifest || manifest.schema !== CAMPAIGN_SCHEMA || manifest.campaignId !== campaignId) {
