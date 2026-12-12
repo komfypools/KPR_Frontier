@@ -87,7 +87,7 @@ function inspectScreenshot(report, root) {
 function summarizeCapture(file, report, repositoryRoot) {
   const guided = report.capture && report.capture.guidedViewpoint;
   return {
-    file: path.relative(root, file).split(path.sep).join("/"),
+    file: path.relative(repositoryRoot, file).split(path.sep).join("/"),
     capturedAt: report.capture && report.capture.capturedAt || null,
     viewpointId: guided && guided.id || null,
     viewpointName: guided && guided.name || null,
