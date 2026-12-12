@@ -156,8 +156,6 @@ async function main() {
       } : null;
       let characterPlacement = null;
       try {
-        // Use the direct character-claim API. agent.command() also serializes
-        // the entire world snapshot on return, which is unnecessary for setup.
         characterPlacement = api.characters.claim("moonman", {
           by: "rotation-runtime-probe",
           controller: "agent"
@@ -165,29 +163,68 @@ async function main() {
       } catch (error) {
         characterPlacement = { ok: false, error: String(error && error.message || error) };
       }
-      let heartbeat = { ok: false };
-      try {
-        // The local agent controller has a 20-second human-control grace window.
-        // A neutral intent refreshes that lease without moving the actor.
-        void api.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe" });
-        heartbeat = { ok: true, ttlMs: 60000 };
-      } catch (error) {
-        heartbeat = { ok: false, error: String(error && error.message || error) };
+      const platform = api.world.get("support:haven-station-platform-0");
+      const actor = api.world.get("character:moonman");
+      if (!platform || !platform.transform || !actor) {
+        throw new Error("Railway placement prerequisites missing: platform=" + !!platform + ", actor=" + !!actor);
       }
-      const current = api.state();
+      const p = platform.transform.position;
+      const q = platform.transform.quaternion;
+      const rotate = v => {
+        const [x, y, z, w] = q;
+        const [vx, vy, vz] = v;
+        const ix = w * vx + y * vz - z * vy;
+        const iy = w * vy + z * vx - x * vz;
+        const iz = w * vz + x * vy - y * vx;
+        const iw = -x * vx - y * vy - z * vz;
+        return [
+          ix * w + iw * -x + iy * -z - iz * -y,
+          iy * w + iw * -y + iz * -x - ix * -z,
+          iz * w + iw * -z + ix * -y - iy * -x
+        ];
+      };
+      // Platform mesh center is station-local (-13, 0.18, 0).
+      // Place the probe just outside the sleeper footprint, on the equatorial landbelt.
+      const stationOffset = rotate([-13, 0.18, 0]);
+      const stationOrigin = [p[0] - stationOffset[0], p[1] - stationOffset[1], p[2] - stationOffset[2]];
+      const trackOffset = rotate([3.5, 0.2, 0]);
+      const railwayTarget = [stationOrigin[0] + trackOffset[0], stationOrigin[1] + trackOffset[1], stationOrigin[2] + trackOffset[2]];
+      const placement = api.world.setTransform("character:moonman", {
+        position: railwayTarget,
+        quaternion: q,
+        space: "world"
+      });
+      if (!placement) throw new Error("Unable to place Moon Man on the IRON JUNCTION railway corridor.");
+      api.world.refresh();
+      await new Promise(resolve => setTimeout(resolve, 750));
+      window.__krRotationProbeLastKeepalive = Date.now();
+      const keepalive = await api.agent.command({
+        intent: {},
+        by: "rotation-runtime-probe",
+        wait: 0,
+        stop: true
+      });
+      const current = keepalive && keepalive.state || api.state();
       return {
         characterPlacement: characterPlacement && {
           ok: characterPlacement.ok === true,
           error: characterPlacement.error || null,
           character: characterPlacement.character || characterPlacement
         },
-        heartbeat,
+        railwayPlacement: {
+          station: "IRON JUNCTION",
+          supportEntityId: platform.id,
+          actorEntityId: actor.id,
+          targetPositionM: railwayTarget,
+          applied: !!placement,
+          appliedTransform: placement && placement.transform || null
+        },
         current: compact(current),
         initialSupport: current && current.world && current.world.simulation
           ? current.world.simulation.support || null
           : null
       };
-    }, 30000, "surface placement snapshot");
+    }, 30000, "railway placement snapshot");
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
@@ -202,9 +239,17 @@ async function main() {
           }, 10000, "neutral agent heartbeat");
           lastHeartbeatAt = Date.now();
         }
-        sample = await pageEvaluateWithTimeout(page, () => {
+        sample = await pageEvaluateWithTimeout(page, async () => {
         const api = window.KeplerReach;
-        const state = api.state();
+        let state;
+        const keepaliveNow = Date.now();
+        if (!window.__krRotationProbeLastKeepalive || keepaliveNow - window.__krRotationProbeLastKeepalive >= 8000) {
+          const keepalive = await api.agent.command({ intent: {}, by: "rotation-runtime-probe", wait: 0, stop: true });
+          window.__krRotationProbeLastKeepalive = Date.now();
+          state = keepalive && keepalive.state || api.state();
+        } else {
+          state = api.state();
+        }
         const geography = api.geography.current();
         const navigation = api.navigation.current();
         const player = state && (state.self || state.player || state.character || state.actor || state);
@@ -305,7 +350,7 @@ async function main() {
       "",
       "## Interpretation limits",
       "",
-      "The probe claims the local Moon Man roster character to place its temporary headless-browser actor on Haven. It does not inject movement or send room messages. A no-grounded-player classification means the placement did not expose a grounded on-foot avatar; it is not a pass or fail of the railway drift hypothesis.",
+      "The probe claims Moon Man, places the temporary headless-browser actor in the IRON JUNCTION railway corridor using the registered station-platform transform, and sends neutral zero-input agent keepalives to prevent the 20-second controller handoff. It does not send room messages or apply movement input.",
       "",
       "The geography/navigation deltas are calculated only when the public API exposes a stable body-local position field. Raw samples and initial API state are retained in the JSON report.",
       ""
