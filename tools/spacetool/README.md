@@ -189,3 +189,18 @@ The live capture workflow supports six labeled inspection checkpoints: orbital o
 
 
 The live capture workflow exposes a separate Chromium screenshot-render timeout (default 90 seconds, bounded to 30–180 seconds). This is independent of the SpaceTool API readiness timeout; increase it for slow headless/WebGL rendering when the API becomes available but screenshot generation exceeds Playwright's default timeout.
+
+
+## Shared live integration and automated campaigns
+
+See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the shared live-bridge contract, current runtime capability inventory, permission boundaries, and the automated six-viewpoint campaign design.
+
+The campaign coordinator is available as:
+
+```sh
+npm run spacetool:campaign
+```
+
+It requires `SPACETOOL_BRIDGE_MODULE` to point to an absolute path exporting the five-method live adapter. It uses `SPACETOOL_CAMPAIGN_ID` and `SPACETOOL_TARGET_URL`, writes a resumable manifest under `docs/reports/spatial/campaigns/`, and preserves every completed report/screenshot. The coordinator is mock-tested and is not a claim that a production browser adapter exists.
+
+**Current live boundary:** v0.6.175 has a local gameplay agent API and live spatial inspection, but it does not expose camera-pose navigation. It also does not synchronize game state over CyTube. The archive MCP remains read-only. Do not treat local agent actions as shared multiplayer changes, or run the six-viewpoint campaign as live-operational, until camera navigation, calibrated poses, a production adapter and real-session verification are implemented.
