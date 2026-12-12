@@ -899,3 +899,16 @@ The operator completed the browser-native six-viewpoint calibration for runtime 
 Do not ask the operator to repeat the six-viewpoint calibration. Preserve the immutable calibration archive. Treat Run #11 as a failed legacy-runner diagnostic, not as a failed calibration. The next capture-tooling change should wire a dedicated workflow to the calibrated `spacetool:campaign` path, safely materialize any configured storage-state secret into a temporary file outside the repository, set the exact calibration preset path, and archive the campaign manifest/reports/screenshots only after report validation. Before relying on it, add tests for workflow/runner alignment, pose navigation, stability polling or bounded retry behavior, cleanup on failure, and preservation of incomplete campaign state. Keep the legacy one-shot runner clearly labeled as an uncalibrated diagnostic path or remove its misleading guided-campaign inputs.
 
 No game runtime code was changed by this investigation. No new release was created. The v0.6.177 calibration remains valid and immutable; a complete live spatial campaign is still pending.
+
+
+### Capture workflow remediation status — 2026-12-12
+
+The capture findings above have now been acted on in tooling (not game runtime):
+
+- The production campaign adapter now reuses the existing narrowly scoped CyTube permission handler, which accepts only the exact room-script permission prompt and records the remembered-choice result. This reuses the operator-authorized behavior already present in the legacy runner.
+- `.github/workflows/spacetool-live-capture.yml` has been converted from the legacy one-shot capture workflow into the calibrated six-viewpoint campaign workflow. It invokes `npm run spacetool:campaign`, points to the immutable v0.6.177 calibration archive, supports optional Playwright storage-state secret materialization into a mode-0600 temporary file, and preserves partial campaign manifests/reports/screenshots after failure for resumable recovery.
+- The campaign workflow uses one stable campaign ID by default, the exact target room URL, and the approved preset archive. It runs headless Chromium with SwiftShader, waits for the v0.6.177 camera-navigation API, moves to each calibrated pose, verifies measured pose/framing, then brackets screenshot capture with pose samples.
+- The legacy `npm run spacetool:capture` runner remains available as a single-shot diagnostic and retains its original no-settling behavior. It is no longer the default GitHub live-capture workflow; do not use it to satisfy the six-viewpoint campaign requirement.
+- The runbook now distinguishes completed calibration from the still-pending end-to-end campaign. No new spatial report is claimed yet.
+
+The adapter change passed the regular release verification workflow (#607), and the campaign workflow commit passed regular release verification (#608). The workflow itself has not yet been dispatched against the live room; its first real run remains the acceptance test. Capture findings CAP-001 and CAP-003 are therefore remediated in source/workflow wiring but await live verification. CAP-002 remains an issue for the legacy single-shot diagnostic path only; the calibrated campaign avoids the uncontrolled initial camera by navigating to and holding each approved pose before capture.
