@@ -457,7 +457,7 @@ Sources:
 
 This grid is for region identity, not construction parcels or building placement. The Surveyor requires a separate local metric/ENU grid for site-scale measurement.
 
-**Finding GEO-001 — Luna region IDs can vary with the caller's body alias (P1, open).**
+**Finding GEO-001 — public Luna body identity and internal region-ID prefix use different canonical names (P2, open).**
 
 The terrain layer normalizes both `moon` and `luna` to the internal body ID `moon`. The terrain region query then passes that normalized ID to `terrainRegionInfo()`, producing IDs such as `moon-latXX-lonYY`. However, the planetary ecology region context retains the caller's lowercased input string and passes it directly to `planetaryRegionIdentity()`. A caller using `body: "luna"` can therefore receive a `luna-latXX-lonYY` region ID, while another path for the same physical location returns `moon-latXX-lonYY`. The public geography API reports the canonical body name as `luna`, while the terrain subsystem's internal canonical key is `moon`.
 
@@ -688,7 +688,7 @@ Sources:
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | NAV-003 | P2 | Navigation | Route deviation uses hard-coded 330 m / 48 m body radii | Open |
 | NAV-004 | P2 | Navigation | Off-route deviation measures nearest sampled point, not route segment | Open |
-| GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
+| GEO-001 | P2 | Geography/identity | Public body ID `luna` differs from internal region-ID prefix `moon` | Open |
 | GEO-002 | P1 | Geography/identity | Dateline directions can resolve to longitude region band 11 or 00 | Open |
 | GEO-003 | P1 | Geography/identity | Polar region IDs can depend on undefined longitude despite coordinate API canonicalizing it | Open |
 | GEO-004 | P1 | Geography architecture | Body resolution is hard-coded to Haven and Luna rather than a generic body registry | Open |
