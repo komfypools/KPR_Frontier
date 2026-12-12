@@ -46,7 +46,11 @@ function analyze(samples) {
   const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
   const grounded = samples.filter(s => s.grounded === true).length;
   const onFoot = samples.filter(s => s.onFoot === true).length;
-  const validGeo = samples.filter(s => s.geography && s.geography.ready && s.geography.position && s.geography.position.ready !== false).length;
+  const validGeo = samples.filter(s => {
+    const position = s.geography && (s.geography.position || s.geography);
+    return !!(s.geography && s.geography.ready && position && position.ready !== false
+      && finiteVector(position.bodyLocalPositionM || position.positionM || position.localPositionM));
+  }).length;
   const elapsedSeconds = samples.length > 1 ? (samples[samples.length - 1].t - samples[0].t) / 1000 : 0;
   return {
     sampleCount: samples.length,
