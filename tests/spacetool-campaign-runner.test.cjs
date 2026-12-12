@@ -18,7 +18,8 @@ test("campaign plan fingerprint changes when viewpoint content changes", () => {
   assert.equal(planFingerprint(base), planFingerprint({ schema: "plan/1", viewpoints: [{ id: "a", sequence: 1 }] }));
   assert.notEqual(planFingerprint(base), planFingerprint({ schema: "plan/1", viewpoints: [{ id: "a", sequence: 2 }] }));
 });
-\nfunction makeAdapter(options = {}) {
+
+function makeAdapter(options = {}) {
   let active = null;
   let failed = false;
   const calls = { connect: 0, navigate: [], inspect: 0, screenshot: 0, close: 0 };
