@@ -187,6 +187,8 @@ If any required step fails, roll back the entire feature: remove registry entrie
 
 ## 6. Collision and support architecture
 
+**Important v0.6.177 integration note:** `WorldService.registerPhysicalEntity()` currently adds One World semantic tags (for example `solid`, `collision`, `walkable`, `support`) but does not itself add geometry to the movement solver's `solidColliders` or `walkableSurfaces` arrays. The current `registerWalkableSurface()` helper is private, and solid-collider discovery runs as a one-time initialization pass. The construction architecture must introduce a single, explicit physical-component registration boundary that updates both One World discovery metadata and the actual physics/support structures. Do not treat a One World `solid` tag as proof that the player collision solver will block against the object.
+
 ### 6.1 Explicit collision proxies
 
 Use simple authored proxies:
