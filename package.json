@@ -1,8 +1,8 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.175",
-  "description": "Verification tooling for the KEPLER REACH CyTube game client, including SpaceTool spatial inspection, scene-mesh evidence and reproducible visual captures and resumable campaign coordination.",
+  "version": "0.6.176",
+  "description": "Verification tooling for the KEPLER REACH CyTube game client, including SpaceTool spatial inspection, scene-mesh evidence and reproducible visual captures, camera calibration and resumable live campaigns.",
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs",
@@ -13,6 +13,7 @@
     "spacetool:mcp": "node tools/spacetool/mcp-server.cjs",
     "spacetool:capture": "node tools/spacetool/capture-runner.cjs",
     "spacetool:coverage": "node tools/spacetool/viewpoint-coverage.cjs",
-    "spacetool:campaign": "node tools/spacetool/campaign-runner.cjs"
+    "spacetool:campaign": "node tools/spacetool/campaign-runner.cjs",
+    "spacetool:calibrate": "node tools/spacetool/calibrate-viewpoints.cjs"
   }
 }
