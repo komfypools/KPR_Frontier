@@ -339,3 +339,48 @@ The 1,112 supplemental candidates likewise do not represent 1,112 additional sce
 All six per-view reports still have status `ISSUES_FOUND`. Their `coverage` remains `complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. This is not a contradiction with the campaign manifest's six-viewpoint coverage audit `PASS`: the campaign coverage audit means the six planned camera viewpoints were captured correctly; it does not mean the physical environment passed collision, support, terrain, building-feature or full-scene inspection.
 
 **Acceptance conclusion:** the six-viewpoint v0.6.178 live capture is complete, and the 2,003 active entity records are fully accounted for. The original 524-record difference is explained as 519 duplicate object references plus five non-Object3D references. The broader Haven physical-environment audit remains open.
+
+
+## 14. Instance-aware physical inventory — v0.6.179
+
+### 14.1 Confirmed source model
+
+The v0.6.178 source publishes each asteroid as an individual active One World entity with a stable entity ID, physical properties, and an integer `instanceId`, while all 520 records reference one shared Three.js `InstancedMesh`. The world registry explicitly labels these records `representation: "instanced-mesh-instance"`. The five non-Object3D records in the later operator snapshot are logical gravity-field/world-boundary definitions and remain valid data objects.
+
+The previous spatial inspector deduplicated every entity solely by parent Object3D reference. That rule was appropriate for ordinary Object3D records but collapsed distinct instance records into one entry. The v0.6.179 change corrects the diagnostic identity model; it does not change asteroid creation, transforms, mining, physical registration, gravity, collision resolution, rendering, or simulation.
+
+### 14.2 v0.6.179 diagnostic changes
+
+- Ordinary Object3D records continue to deduplicate by JavaScript object identity.
+- Instanced physical records deduplicate by the pair (parent InstancedMesh object, instanceId).
+- Instance IDs are validated against the InstancedMesh count and its instance-matrix API.
+- Each accepted instance obtains a world matrix from parent `matrixWorld × instanceMatrix`.
+- The geometry bounding box is transformed by that world matrix to produce per-instance world-space AABBs and positions.
+- Each entry retains its entity ID, representation, instance ID, shared parent UUID, local position, and available physical mass/density/material data.
+- Reconciliation distinguishes duplicate ordinary object references, duplicate instance identities, invalid instance records, invalid bounds, and inspection exceptions.
+- The report adds `representationSummary.uniqueInstancedMeshParents` and `representationSummary.instancedMeshInstancesIncluded`.
+- Parent render-mesh inventory remains a separate measure. The report explicitly states that shared-parent collider/walkable registration does not establish per-instance collision or support coverage.
+
+The five logical data objects are still counted as non-Object3D records. They are not converted into meshes or removed.
+
+### 14.3 Regression coverage
+
+The new tests cover:
+- 520 distinct instance IDs sharing one parent InstancedMesh, all accepted as unique identities;
+- repeated parent/instance pairs rejected as duplicate instances;
+- ordinary Object3D reference de-duplication remaining independent;
+- world-space instance bounds incorporating both parent and instance transforms;
+- explicit invalid-instance and invalid-bounds reconciliation outcomes;
+- diagnostic reporting that does not overstate per-instance collision coverage.
+
+The previous v0.6.178 release remains preserved. The new release is `v-0-6-XXX/KEPLER-REACH_v0.6.179.js`; package metadata, SpaceTool runtime wait target, capture metadata, and camera-preset compatibility checks are advanced to 0.6.179. The existing 0.6.177 calibration provenance is retained; the camera-navigation implementation was not changed by this inventory-only release.
+
+### 14.4 Verification status and next live acceptance
+
+This source change is committed, but it has **not yet been validated by the repository test suite or a live CyTube capture**. Static/source assertions and the new unit tests must pass in CI before the runtime release is accepted.
+
+After CI passes, load v0.6.179 in the Kepler-Frontier CyTube room and run a new six-view campaign with ID `haven-instanced-inventory-2026-12-12`. Do not reuse the completed v0.6.178 campaign ID; its manifest is immutable/resumable evidence for that earlier runtime.
+
+For the later uploaded snapshot (2,002 active records: 1,477 ordinary Object3D records, 520 instanced-mesh-instance records, and five data objects), the expected accounting if the same registry population is present is 1,997 included spatial entries plus five non-Object3D records. This is a snapshot-derived expectation, not a live v0.6.179 result; the earlier campaign contained one additional ordinary Object3D record. The next campaign must report its actual counts and confirm complete accounting independently at all six viewpoints.
+
+**Acceptance remains conditional.** The instance-aware inventory corrects the known classification defect, but it does not certify asteroid collision coverage, resolve the broader physical-environment findings, or complete mesh-level penetration/support/terrain audits.
