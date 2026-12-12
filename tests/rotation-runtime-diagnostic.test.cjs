@@ -111,3 +111,14 @@ test("runtime diagnostic identifies only verified IRON JUNCTION platform support
   ]);
   assert.equal(summary.railwayPlatformSamples, 2);
 });
+
+test("runtime diagnostic measures platform-local drift independently of world rotation", () => {
+  const summary = analyze([
+    { t: 1000, supportLocalPositionM: [1, 2, 3], playerWorldPosition: [10, 20, 30] },
+    { t: 2000, supportLocalPositionM: [1.03, 2, 3], playerWorldPosition: [-10, 20, 30] },
+    { t: 3000, supportLocalPositionM: [1.04, 2, 3], playerWorldPosition: [10, -20, 30] }
+  ]);
+  assert.ok(Math.abs(summary.supportLocalPositionDeltaM - 0.04) < 1e-9);
+  assert.ok(Math.abs(summary.supportLocalPositionMaxDeviationM - 0.04) < 1e-9);
+  assert.equal(summary.supportLocalPositionSamples, 3);
+});
