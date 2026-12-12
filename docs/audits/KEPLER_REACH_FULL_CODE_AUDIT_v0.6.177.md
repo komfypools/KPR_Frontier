@@ -404,6 +404,16 @@ The Surveyor/export schema must expose separate fields such as `stableFeatureId:
 
 Source: [Spatial inspector logical-root and ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17249-L17262)
 
+**Finding GEO-002 — the dateline can resolve to different longitude region bands for equivalent directions (P1, open).**
+
+The public coordinate model wraps longitude into [−180°, +180°), so +180° normalizes to −180°. The terrain region index, however, computes longitude directly with `atan2(z, x)` and does not wrap it before banding. A direction generated from +180° can retain a tiny positive Z and yield +180°, which is clamped into longitude band 11; the equivalent −180° input can retain tiny negative Z and yield −180°, which maps to band 0. Thus the same physical meridian can produce `lon11` or `lon00` region IDs depending on the floating-point sign/path.
+
+Normalize longitude through the shared coordinate model (and define a deterministic seam ownership rule) before calculating region IDs. Add exact and epsilon-neighbour tests from both positive and negative dateline representations.
+
+Sources:
+- [Public longitude wrapping and coordinate conversion](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L919-L960)
+- [Terrain region longitude band calculation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8955)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -553,6 +563,7 @@ Sources:
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
+| GEO-002 | P1 | Geography/identity | Dateline directions can resolve to longitude region band 11 or 00 | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
