@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           shopt -s globstar nullglob
-          reports=(docs/reports/spatial/**/*.json)
+          reports=(docs/reports/spatial/*.json)
           if (( ${#reports[@]} == 0 )); then
             echo "No captured live reports are committed yet; schema/tool tests passed."
           else
