@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.178";
+const expectedVersion = "0.6.179";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.178 preserves guided capture and exposes spatial inventory reconciliation", () => {
+test("v0.6.179 preserves guided capture and expands instanced physical inventory", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -39,6 +39,10 @@ test("v0.6.178 preserves guided capture and exposes spatial inventory reconcilia
   assert.ok(source.includes("spacetool-live-capture-bundle/1"));
   assert.ok(source.includes("APPROVE FRAMING & CAPTURE"));
   assert.ok(source.includes("createSpatialInventoryReconciliationCounter"));
+  assert.ok(source.includes("createSpatialInventoryIdentityTracker"));
+  assert.ok(source.includes("getSpatialInventoryInstanceBounds"));
+  assert.ok(source.includes("duplicateInstancedInstance"));
+  assert.ok(source.includes("uniqueInstancedMeshParents:instanceIdentity.instancedMeshParents"));
   assert.ok(source.includes("inventoryReconciliation:{activeEntityRecords:entityReconciliation"));
   assert.ok(source.includes('accountingComplete:entityReconciliation.accountingComplete&&supplementalReconciliation.accountingComplete'));
 });
@@ -55,6 +59,7 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.175.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.176.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.177.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.178.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
