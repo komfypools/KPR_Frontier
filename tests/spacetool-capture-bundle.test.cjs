@@ -62,7 +62,7 @@ test("browser capture bundle rejects tampered screenshot bytes and wrong room", 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-bundle-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const tampered = fixture(root, bundle => { bundle.viewpoints[0].evidence.dataBase64 = Buffer.from("not jpeg").toString("base64"); });
-  assert.throws(() => validateAndExpandBundle(tampered, { repositoryRoot: root }), /bytes do not match|SHA-256/);
+  assert.throws(() => validateAndExpandBundle(tampered, { repositoryRoot: root }), /size is invalid|bytes do not match|SHA-256/);
   fs.rmSync(path.join(root, "docs/reports/spatial/inbox"), { recursive: true, force: true });
   const wrongRoom = fixture(root, bundle => { bundle.targetUrl = "https://cytu.be/r/Other"; });
   assert.throws(() => validateAndExpandBundle(wrongRoom, { repositoryRoot: root }), /exactly https/);
