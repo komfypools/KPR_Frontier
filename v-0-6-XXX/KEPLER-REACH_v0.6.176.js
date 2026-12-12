@@ -9,7 +9,8 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.176: Adds world-space camera navigation, stable guided-view holds, framing checks and a shared live-integration capability surface.\n  // - v0.6.175: Adds scene-wide mesh inventory, camera viewpoint metadata and screenshot-linked evidence capture.
+  // - v0.6.176: Adds world-space camera navigation, stable guided-view holds, framing checks and a shared live-integration capability surface.
+  // - v0.6.175: Adds scene-wide mesh inventory, camera viewpoint metadata and screenshot-linked evidence capture.
   // - v0.6.166: Renames the collapsed top-bar developer control to 🔭SpaceTool📐 while preserving its compact aligned toggle behavior.\n  // - v0.6.165: Repositions the developer control at the leading edge of the top action row.\n  // - v0.6.164: Adds a collapsed top-bar control and spatial audit/export panel.\n  // - v0.6.163: Adds local waypoints, terrain-sampled route planning and registered-scene spatial inspection.
   // - v0.6.162: Uses public HTTPS UTC APIs with automatic fallback; removes the project-owned time-server requirement.
   // - v0.6.160: Adds a documented Haven body-local geographic coordinate model, live player coordinates and destination navigation observations.
