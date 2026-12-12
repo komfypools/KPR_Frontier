@@ -25,6 +25,11 @@ on:
         required: false
         default: "120000"
         type: string
+      screenshot_timeout_ms:
+        description: "Maximum wait for Chromium screenshot rendering (30000–180000 ms)"
+        required: false
+        default: "90000"
+        type: string
 
 permissions:
   contents: write
@@ -56,6 +61,7 @@ jobs:
         env:
           SPACETOOL_TARGET_URL: ${{ inputs.target_url }}
           SPACETOOL_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
+          SPACETOOL_SCREENSHOT_TIMEOUT_MS: ${{ inputs.screenshot_timeout_ms }}
           SPACETOOL_VIEWPOINT_ID: ${{ inputs.viewpoint_id != 'none' && inputs.viewpoint_id || '' }}
           SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
           SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
