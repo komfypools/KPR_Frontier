@@ -29,7 +29,15 @@ function validateTargetUrl(value, hosts = allowedHosts(process.env.SPACETOOL_ALL
   url.hash = "";
   return url.toString();
 }
-function loadGuidedViewpoint(id, planPath = VIEWPOINT_PLAN_PATH) {\n  if (!id) return null;\n  const plan = JSON.parse(fs.readFileSync(planPath, "utf8"));\n  if (plan.schema !== "spacetool-guided-viewpoints/2" || !Array.isArray(plan.viewpoints)) throw new Error("Guided viewpoint plan has an unsupported schema.");\n  const viewpoint = plan.viewpoints.find(item => item.id === id);\n  if (!viewpoint) throw new Error("Unknown guided viewpoint ID: " + id);\n  return { planSchema: plan.schema, planTitle: plan.title, id: viewpoint.id, name: viewpoint.name, sequence: viewpoint.sequence, purpose: viewpoint.purpose, focus: viewpoint.focus, navigation: viewpoint.navigation, evidenceChecks: viewpoint.evidenceChecks, limitations: viewpoint.limitations };\n}\nfunction reportFilename(date = new Date()) {
+function loadGuidedViewpoint(id, planPath = VIEWPOINT_PLAN_PATH) {
+  if (!id) return null;
+  const plan = JSON.parse(fs.readFileSync(planPath, "utf8"));
+  if (plan.schema !== "spacetool-guided-viewpoints/2" || !Array.isArray(plan.viewpoints)) throw new Error("Guided viewpoint plan has an unsupported schema.");
+  const viewpoint = plan.viewpoints.find(item => item.id === id);
+  if (!viewpoint) throw new Error("Unknown guided viewpoint ID: " + id);
+  return { planSchema: plan.schema, planTitle: plan.title, id: viewpoint.id, name: viewpoint.name, sequence: viewpoint.sequence, purpose: viewpoint.purpose, focus: viewpoint.focus, navigation: viewpoint.navigation, evidenceChecks: viewpoint.evidenceChecks, limitations: viewpoint.limitations };
+}
+function reportFilename(date = new Date()) {
   const stamp = date.toISOString().replace(/[:.]/g, "-");
   return "haven-spatial-" + stamp + ".json";
 }
