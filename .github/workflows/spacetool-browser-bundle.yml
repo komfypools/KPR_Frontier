@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: spacetool-browser-bundle-\${{ github.ref }}
+  group: spacetool-browser-bundle-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -20,7 +20,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: true
       - name: Set up Node.js
@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          FILE="$(git diff-tree --diff-filter=AM --no-commit-id --name-only -r "$GITHUB_SHA" | grep '^docs/reports/spatial/inbox/.*\\.json$' | head -n 1 || true)"
+          FILE="$(git diff-tree --diff-filter=AM --no-commit-id --name-only -r "$GITHUB_SHA" | grep '^docs/reports/spatial/inbox/.*\.json$' | head -n 1 || true)"
           echo "path=$FILE" >> "$GITHUB_OUTPUT"
           if [[ -z "$FILE" ]]; then
             echo "No new or modified bundle JSON in this commit; nothing to process."
@@ -41,7 +41,7 @@ jobs:
       - name: Validate bundle and expand immutable calibration evidence
         if: steps.bundle.outputs.path != ''
         env:
-          BUNDLE_PATH: \${{ steps.bundle.outputs.path }}
+          BUNDLE_PATH: ${{ steps.bundle.outputs.path }}
         run: node tools/spacetool/validate-capture-bundle.cjs "$BUNDLE_PATH"
       - name: Run repository tests
         if: steps.bundle.outputs.path != ''
