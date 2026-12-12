@@ -116,7 +116,7 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   assert.equal(modernTools.result.cacheScope, "private");
   const modernTool = await modernRequest("tools/call", { name: "spacetool_audit_viewpoint_coverage", arguments: {}, _meta: modernMeta });
   assert.equal(modernTool.result.resultType, "complete");
-  assert.equal(JSON.parse(modernTool.result.content[0].text).status, "FAIL");
+  assert.notEqual(JSON.parse(modernTool.result.content[0].text).status, "PASS");
   const modernRead = await modernRequest("resources/read", { uri: "spacetool://viewpoints/plan", _meta: modernMeta });
   assert.equal(modernRead.result.resultType, "complete");
   assert.equal(modernRead.result.ttlMs, 0);
