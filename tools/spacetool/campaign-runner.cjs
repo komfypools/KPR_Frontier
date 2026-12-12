@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const {
-  loadPlan, poseOf, cameraPoseStability, attachCaptureMetadata, reportFilename
+  loadPlan, poseOf, cameraPoseStability, attachCaptureMetadata, reportFilename, validateTargetUrl
 } = require("./capture-runner.cjs");
 const { preflightCapture } = require("./capture-preflight.cjs");
 const { validate } = require("./report-tool.cjs");
@@ -79,6 +79,7 @@ function createManifest(campaignId, plan, targetUrl, timestamp) {
     planSchema: plan.schema,
     planTitle: plan.title,
     targetOrigin: targetUrl ? new URL(targetUrl).origin : null,
+    targetUrl: targetUrl || null,
     status: "READY",
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -108,13 +109,13 @@ async function runCampaign(options = {}) {
   const plan = loadPlan(options.planPath);
   const viewpoints = plan.viewpoints.slice().sort((a, b) => a.sequence - b.sequence);
   const ids = viewpoints.map(item => item.id);
-  const targetUrl = options.targetUrl || null;
+  const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);
   const timestamp = () => (options.now ? new Date(options.now()).toISOString() : new Date().toISOString());
   const existingManifest = readManifest(manifestPath, campaignId, ids);
   let manifest = existingManifest || createManifest(campaignId, plan, targetUrl, timestamp());
 
-  if (manifest.targetOrigin && targetUrl && manifest.targetOrigin !== new URL(targetUrl).origin) {
-    throw new Error("Cannot resume this campaign against a different target origin. Use a new campaign ID.");
+  if (manifest.targetUrl && manifest.targetUrl !== targetUrl) {
+    throw new Error("Cannot resume this campaign against a different target room URL. Use a new campaign ID.");
   }
   if (manifest.status === "COMPLETE" && manifest.viewpoints.every(step => verifyArchivedStep(step, repositoryRoot))) {
     return { ok: true, resumed: true, manifestPath: path.relative(repositoryRoot, manifestPath), manifest };
@@ -134,6 +135,7 @@ async function runCampaign(options = {}) {
   let session;
   try {
     session = await adapter.connect({ targetUrl, campaignId, plan });
+    if (session === undefined || session === null) throw new Error("Live bridge adapter did not return a session handle.");
     for (const viewpoint of viewpoints) {
       const step = manifest.viewpoints.find(item => item.id === viewpoint.id);
       if (step.status === "COMPLETE" && verifyArchivedStep(step, repositoryRoot)) continue;
