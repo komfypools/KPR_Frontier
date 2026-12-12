@@ -187,6 +187,22 @@ Sources:
 - [Vehicle identity ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1758-L1784)
 - [Fauna publication ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L3114-L3145)
 
+**Finding PHYS-005 — initial-overlap escape bypasses all collision checks for the requested movement (P1, open).**
+
+At the start of `resolveSolidMovement()`, if the actor capsule overlaps any registered solid collider and `strictOverlap` is not enabled, the function immediately returns the full requested target. It does not verify that the target moves out of the overlapping object or that the path to the target is clear. This is intended to avoid trapping an actor that begins in an overlap, but it can also let an actor move deeper through a wall or pass through other colliders on that movement step.
+
+Replace the unconditional bypass with a constrained depenetration/escape policy: permit only movement that reduces penetration or moves monotonically out of the initial overlap, then resume normal swept collision for the remaining displacement. Add tests for an actor spawned inside a wall, inside a floor, and at a legitimate support contact.
+
+Source: [Initial-overlap escape in solid movement resolver](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4292-L4317)
+
+**Finding PHYS-006 — the 512-step cap can exceed the configured maximum substep distance (P2, open).**
+
+`resolveSolidMovement()` computes `ceil(distance / maxStep)` but clamps the result to 512. For a sufficiently long requested displacement, each actual step becomes larger than `maxSubstepDistance`, despite the caller's configured collision resolution. Thin obstacles can be crossed between samples. Ordinary player frames are short, but public actor/vehicle movement APIs can receive larger displacements.
+
+Bound the maximum accepted movement distance per call, subdivide across multiple simulation ticks, or use a continuous sweep that preserves the actor-volume guarantee. Report when a request exceeds the validated movement envelope rather than silently reducing collision resolution.
+
+Source: [Swept movement substep calculation and cap](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4292-L4317)
+
 ### 3.4 Modular model foundation
 
 **SOURCE VERIFIED — implementation audit pending**
@@ -606,6 +622,8 @@ Sources:
 | PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
 | PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
 | PHYS-004 | P2 | Physics validation | Physical-body mass/density/strength fields are not finite-validated | Open |
+| PHYS-005 | P1 | Collision solver | Initial-overlap escape bypasses all collision checks for the full requested movement | Open |
+| PHYS-006 | P2 | Collision solver | 512-step cap can make actual movement substeps exceed configured maximum | Open |
 | WORLD-001 | P1 | One World spatial queries | Instanced physical entities are excluded from finite-radius world-space queries | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | MOD-002 | P2 | Modular assets | GLB normalization mixes world-space AABB centre with local root position | Open |
