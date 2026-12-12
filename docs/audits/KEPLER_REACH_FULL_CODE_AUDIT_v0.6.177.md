@@ -414,6 +414,16 @@ Sources:
 - [Public longitude wrapping and coordinate conversion](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L919-L960)
 - [Terrain region longitude band calculation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8955)
 
+**Finding GEO-003 — polar region identity can depend on an undefined longitude (P1, open).**
+
+The public coordinate conversion deliberately reports longitude 0° when a direction is within its pole tolerance. The terrain region index instead computes longitude from `atan2(z, x)` and divides the top/bottom 30° latitude bands into twelve longitude sectors, without a matching pole convention. At exactly ±90° latitude, longitude is not geometrically defined; tiny residual X/Z values from direction construction can therefore place the same polar location into different longitude bands. This directly affects the north observatory and south-pole facility's geographic region IDs.
+
+Choose and document one deterministic polar policy: for example, assign the exact pole to longitude 0° (a canonical sector), or define dedicated polar-cap region IDs. Apply the same rule in geography, terrain regions, ecology and survey exports.
+
+Sources:
+- [Coordinate model pole longitude handling](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L930-L940)
+- [Terrain region longitude calculation and 30° banding](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8955)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -564,6 +574,7 @@ Sources:
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | GEO-002 | P1 | Geography/identity | Dateline directions can resolve to longitude region band 11 or 00 | Open |
+| GEO-003 | P1 | Geography/identity | Polar region IDs can depend on undefined longitude despite coordinate API canonicalizing it | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
