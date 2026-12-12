@@ -591,6 +591,7 @@ Sources:
 | PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
 | WORLD-001 | P1 | One World spatial queries | Instanced physical entities are excluded from finite-radius world-space queries | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
+| MOD-002 | P2 | Modular assets | GLB normalization mixes world-space AABB centre with local root position | Open |
 | ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
 | ID-004 | P2 | World identity | Physical/vehicle registration can fall back to ephemeral Object3D UUIDs | Open |
 | SITE-001 | P1 | Landing site | Landing apron/deck/pads are not explicitly registered as walkable surfaces | Open |
