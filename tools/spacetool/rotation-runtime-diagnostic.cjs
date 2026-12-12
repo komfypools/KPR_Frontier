@@ -63,6 +63,13 @@ function analyze(samples) {
   const supportLocalMaxDeviationM = supportLocalFirst && supportLocalSamples.length
     ? Math.max(...supportLocalSamples.map(p => vectorDistance(supportLocalFirst, p)))
     : null;
+  const currentSupportFirst = finiteVector(first.currentSupportLocalPositionM);
+  const currentSupportLast = finiteVector(last.currentSupportLocalPositionM);
+  const currentSupportSamples = samples.map(s => finiteVector(s.currentSupportLocalPositionM)).filter(Boolean);
+  const currentSupportMaxDeviationM = currentSupportFirst && currentSupportSamples.length
+    ? Math.max(...currentSupportSamples.map(p => vectorDistance(currentSupportFirst, p)))
+    : null;
+  const railwayTargetWalkableId = first.railwayTargetWalkableId || null;
   const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
   const grounded = samples.filter(s => s.grounded === true).length;
   const supportGrounded = samples.filter(s => s.supportGrounded === true).length;
@@ -87,9 +94,13 @@ function analyze(samples) {
     supportLocalPositionDeltaM: vectorDistance(supportLocalFirst, supportLocalLast),
     supportLocalPositionMaxDeviationM: supportLocalMaxDeviationM,
     supportLocalPositionSamples: supportLocalSamples.length,
+    currentSupportLocalPositionDeltaM: vectorDistance(currentSupportFirst, currentSupportLast),
+    currentSupportLocalPositionMaxDeviationM: currentSupportMaxDeviationM,
+    currentSupportLocalPositionSamples: currentSupportSamples.length,
+    railwayTargetWalkableId,
+    railwayPlatformSamples: railwayTargetWalkableId ? samples.filter(s => s.supportId === railwayTargetWalkableId).length : 0,
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
-    railwayPlatformSamples: samples.filter(s => s.supportId === "haven-station-platform-0").length,
     characterIds: [...new Set(samples.map(s => s.character && s.character.id || "unknown"))],
     controllerSources: [...new Set(samples.map(s => s.controller && s.controller.source || "unknown"))],
     characterIdentityChanges: samples.slice(1).filter((s, i) => (s.character && s.character.id || null) !== (samples[i].character && samples[i].character.id || null)).length,
@@ -206,12 +217,6 @@ async function main() {
       if (!characterPlacement || characterPlacement.ok !== true) {
         throw new Error("Moon Man character claim failed: " + JSON.stringify(characterPlacement));
       }
-      const targetSupportId = "support:haven-station-platform-0";
-      const targetEntity = api.world && typeof api.world.get === "function" ? api.world.get(targetSupportId) : null;
-      const targetPosition = targetEntity && targetEntity.transform && targetEntity.transform.position;
-      if (!targetPosition || targetPosition.length !== 3 || !targetPosition.every(Number.isFinite)) {
-        throw new Error("IRON JUNCTION platform support is not available in the live world registry: " + targetSupportId);
-      }
       const vector = value => Array.isArray(value) && value.length >= 3
         ? value.slice(0, 3)
         : value && [value.x, value.y, value.z].every(Number.isFinite) ? [value.x, value.y, value.z] : null;
@@ -237,6 +242,27 @@ async function main() {
         throw new Error("Geographic position unavailable after Moon Man spawn.");
       }
       const startBasis = getBasis();
+      const distance = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+      const platformCandidates = Array.from({ length: 12 }, (_, index) => {
+        const walkableId = "haven-station-platform-" + index;
+        const supportId = "support:" + walkableId;
+        const entity = api.world.get(supportId);
+        const position = entity && entity.transform && entity.transform.position;
+        if (!position || position.length !== 3 || !position.every(Number.isFinite)) return null;
+        const station = api.world.get("haven-station-" + index);
+        return {
+          index, walkableId, supportId, position,
+          stationName: station && station.metadata && station.metadata.stationName || "Railway station " + index,
+          distanceM: distance(startBasis.position, position)
+        };
+      }).filter(Boolean).sort((a, b) => a.distanceM - b.distanceM);
+      if (!platformCandidates.length) throw new Error("No live railway station platforms were found in the world registry.");
+      const targetPlatform = platformCandidates[0];
+      const targetSupportId = targetPlatform.supportId;
+      const targetWalkableId = targetPlatform.walkableId;
+      const targetStationName = targetPlatform.stationName;
+      window.__krRotationProbeTargetSupportId = targetSupportId;
+      window.__krRotationProbeTargetWalkableId = targetWalkableId;
       const targetNow = () => {
         const entity = api.world.get(targetSupportId);
         const position = entity && entity.transform && entity.transform.position;
@@ -245,7 +271,6 @@ async function main() {
         }
         return position;
       };
-      const distance = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
       const initialDistanceM = distance(startBasis.position, targetNow());
       const turnProbeBefore = getBasis();
       await api.agent.command({
@@ -265,7 +290,8 @@ async function main() {
       const movementTrace = [];
       let currentBasis = getBasis();
       let remainingM = distance(currentBasis.position, targetNow());
-      while (remainingM > 4 && steps < 60) {
+      const approachDeadline = Date.now() + 45000;
+      while (remainingM > 4 && steps < 24 && Date.now() < approachDeadline) {
         const target = targetNow();
         const delta = target.map((v, i) => v - currentBasis.position[i]);
         const tangent = normalize(delta.map((v, i) => v - currentBasis.up[i] * dot(delta, currentBasis.up)));
@@ -274,7 +300,7 @@ async function main() {
         const angleDot = Math.max(-1, Math.min(1, dot(currentBasis.forward, tangent)));
         const angleDegrees = Math.atan2(angleCross, angleDot) * 180 / Math.PI;
         if (Math.abs(angleDegrees) > 5) {
-          const hold = Math.min(1000, Math.max(100, Math.abs(angleDegrees) / turnRateDegreesPerSecond * 1000 * 0.7));
+          const hold = Math.min(700, Math.max(80, Math.abs(angleDegrees) / turnRateDegreesPerSecond * 1000 * 0.65));
           const result = await api.agent.command({
             intent: { turn: Math.sign(angleDegrees) * probeTurnSign },
             by: "rotation-runtime-probe",
@@ -290,7 +316,7 @@ async function main() {
             positionM: result && result.state && result.state.self ? result.state.self.positionM : null
           });
         } else {
-          const hold = Math.min(4000, Math.max(500, remainingM / 5.2 * 1000));
+          const hold = Math.min(2500, Math.max(400, remainingM / 5.2 * 1000));
           const result = await api.agent.command({
             intent: { forward: 1 },
             by: "rotation-runtime-probe",
@@ -317,9 +343,11 @@ async function main() {
       return {
         characterPlacement,
         railwayApproach: {
-          station: "IRON JUNCTION",
+          station: targetStationName,
           supportId: targetSupportId,
+          walkableId: targetWalkableId,
           targetWorldPositionM: targetNow(),
+          candidatePlatforms: platformCandidates.map(item => ({ station: item.stationName, walkableId: item.walkableId, distanceM: Number(item.distanceM.toFixed(2)) })),
           start: { latitudeDegrees: start.latitudeDegrees, longitudeDegrees: start.longitudeDegrees },
           finish: { latitudeDegrees: finish.latitudeDegrees, longitudeDegrees: finish.longitudeDegrees },
           initialDistanceM,
@@ -335,7 +363,7 @@ async function main() {
         current: compact(state),
         initialSupport: state && state.world && state.world.simulation ? state.world.simulation.support || null : null
       };
-    }, 120000, "railway approach and placement snapshot");
+    }, 60000, "nearest railway platform approach and placement snapshot");
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
@@ -370,24 +398,28 @@ async function main() {
         const supportDistanceM = playerPosition && supportPosition
           ? Math.hypot(playerPosition[0] - supportPosition[0], playerPosition[1] - supportPosition[1], playerPosition[2] - supportPosition[2])
           : null;
-        let supportLocalPositionM = null;
-        if (playerPosition && api.world && typeof api.world.get === "function") {
-          const platform = api.world.get("support:haven-station-platform-0");
-          const transform = platform && platform.transform;
+        const toObjectLocal = (worldPosition, transform) => {
           const p = transform && vector(transform.position);
           const q = transform && transform.quaternion;
           const scale = transform && vector(transform.scale) || [1, 1, 1];
-          if (p && Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && scale.every(Number.isFinite)) {
-            const v = playerPosition.map((value, i) => value - p[i]);
-            const inverse = [-q[0], -q[1], -q[2], q[3]];
-            const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-            const u = inverse.slice(0, 3);
-            const t = cross(u, v).map(value => value * 2);
-            const rotated = v.map((value, i) => value + inverse[3] * t[i] + cross(u, t)[i]);
-            supportLocalPositionM = rotated.map((value, i) => scale[i] ? value / scale[i] : null);
-            if (!supportLocalPositionM.every(Number.isFinite)) supportLocalPositionM = null;
-          }
-        }
+          if (!worldPosition || !p || !Array.isArray(q) || q.length !== 4 || !q.every(Number.isFinite) || !scale.every(Number.isFinite)) return null;
+          const v = worldPosition.map((value, i) => value - p[i]);
+          const inverse = [-q[0], -q[1], -q[2], q[3]];
+          const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+          const u = inverse.slice(0, 3);
+          const t = cross(u, v).map(value => value * 2);
+          const rotated = v.map((value, i) => value + inverse[3] * t[i] + cross(u, t)[i]);
+          const local = rotated.map((value, i) => scale[i] ? value / scale[i] : null);
+          return local.every(Number.isFinite) ? local : null;
+        };
+        const targetSupportId = window.__krRotationProbeTargetSupportId;
+        const targetEntity = targetSupportId && api.world.get(targetSupportId);
+        const supportLocalPositionM = toObjectLocal(playerPosition, targetEntity && targetEntity.transform);
+        const currentSupportEntity = sampledSupport && sampledSupport.supportId
+          ? api.world.get("support:" + sampledSupport.supportId)
+          : null;
+        const currentSupportLocalPositionM = toObjectLocal(playerPosition, currentSupportEntity && currentSupportEntity.transform);
+        const railwayTargetWalkableId = window.__krRotationProbeTargetWalkableId || null;
         return {
           t: Date.now(),
           stateKeys: state && Object.keys(state),
@@ -406,6 +438,8 @@ async function main() {
           supportTerrain: sampledSupport && sampledSupport.terrain || null,
           supportDistanceM,
           supportLocalPositionM,
+          currentSupportLocalPositionM,
+          railwayTargetWalkableId,
           support: support && typeof support === "object" ? { id: support.id || null, name: support.name || null, distance: support.distance || null } : support || null,
           location: state && state.location ? { station: state.location.station || null, structure: state.location.structure || null, surfaceBody: state.location.surfaceBody || null, gravityField: state.location.gravityField || null } : null,
           selfSnapshot: player ? { onFoot: player.onFoot === true, grounded: player.grounded === true, speedMS: Number.isFinite(player.speedMS) ? player.speedMS : null, positionM: vector(player.positionM) } : null,
@@ -462,7 +496,12 @@ async function main() {
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
       "- IRON JUNCTION platform-local player delta: " + summary.supportLocalPositionDeltaM,
       "- Platform-local maximum deviation: " + summary.supportLocalPositionMaxDeviationM,
-      "- Platform-local samples: " + summary.supportLocalPositionSamples,
+      "- Target platform-local samples: " + summary.supportLocalPositionSamples,
+      "- Current support-local player delta: " + summary.currentSupportLocalPositionDeltaM,
+      "- Current support-local maximum deviation: " + summary.currentSupportLocalPositionMaxDeviationM,
+      "- Current support-local samples: " + summary.currentSupportLocalPositionSamples,
+      "- Target railway platform: " + (summary.railwayTargetWalkableId || "not identified"),
+      "- Railway platform samples: " + summary.railwayPlatformSamples,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
       "- IRON JUNCTION platform samples: " + summary.railwayPlatformSamples,
