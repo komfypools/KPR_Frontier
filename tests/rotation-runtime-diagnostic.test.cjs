@@ -105,9 +105,9 @@ test("runtime diagnostic detects accidental character/controller handoff during 
 
 test("runtime diagnostic identifies only verified IRON JUNCTION platform support samples", () => {
   const summary = analyze([
-    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "terrain:haven" },
-    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0" },
-    { t: 2000, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0" }
+    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "terrain:haven", railwayTargetWalkableId: "haven-station-platform-0" },
+    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0", railwayTargetWalkableId: "haven-station-platform-0" },
+    { t: 2000, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0", railwayTargetWalkableId: "haven-station-platform-0" }
   ]);
   assert.equal(summary.railwayPlatformSamples, 2);
 });
