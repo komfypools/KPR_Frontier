@@ -112,6 +112,41 @@ A `krSolidRoot` is currently a broad opt-in: every descendant mesh with geometry
 
 This is a source-level design finding. It does not by itself prove a specific live collision defect in every existing building.
 
+**Finding MOD-001 — modular model loading is visual-asset plumbing, not a building/construction system (P1, open).**
+
+The modular model subsystem:
+- registers an HTTPS GLB/glTF URL, target size, centering, rotation and attribution/license metadata;
+- loads through a dynamically imported Three.js r160 GLTFLoader;
+- normalizes the loaded scene into a wrapper group;
+- optionally attaches the wrapper to a caller-supplied parent;
+- creates named Object3D sockets and replaces one attached module per socket;
+- tracks loaded wrappers for resource disposal and can create a caller-supplied procedural fallback.
+
+The loader does not itself publish the loaded wrapper into One World, assign stable physical entity IDs, create collision proxies or walkable surfaces, define rooms/openings/access, validate structural assembly, or manage geographic placement. Callers may perform some of these steps separately, but no integrated architectural construction contract is present in this subsystem. It is a useful asset-loading and attachment primitive, not the target building system.
+
+A further lifecycle concern: `disposeModularModelObject()` disposes geometry and materials throughout the supplied object tree. `attachModelModule()` deliberately avoids disposing arbitrary externally supplied modules, but the public disposal path should be checked for shared-resource ownership before it is used on arbitrary caller-owned scenes.
+
+Sources:
+- [Model registration and normalization](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L6603-L6705)
+- [Loading, rollback and disposal](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L6705-L6780)
+- [Sockets and module attachment](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L6780-L6855)
+
+**Finding PHYS-002 — solid collision uses conservative local bounding-box proxies, not mesh-accurate collision (P1, open).**
+
+The collision cache computes a local-space Box3 from the geometry bounding boxes of meshes under each registered collider object. The movement solver transforms the player capsule's segment into that collider's local frame, expands the local AABB by a scale-adjusted skin, and performs slab/face tests. It then uses swept substeps, binary contact refinement and slide projection.
+
+This is a meaningful lightweight collision approximation and should be preserved as a performance option. It is not triangle-level collision and can produce false-positive blocking around irregular, concave or sparsely occupied meshes. The architectural redesign should author simple, intentional collision proxies rather than assume detailed render meshes are physically exact. For important irregular geometry (stairs, curved ramps, door openings, railings), test whether box proxies are adequate or whether dedicated shapes are needed.
+
+Sources:
+- [Collider local bounds and transform cache](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4111-L4188)
+- [Swept capsule/AABB contact and movement resolution](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4235-L4388)
+
+**Finding ID-003 — inferred parent identity only follows a directly registered Object3D parent (P2, open).**
+
+During world synchronization, the registry infers `parentId` from the immediate Object3D parent only when that parent has a registered identity in `worldObjectIds`. A hierarchy with one or more unregistered intermediary groups therefore does not automatically resolve to the nearest registered ancestor. Explicit `parentId` can be supplied at registration, but the constructor system must consistently do so. The redesigned content pipeline should explicitly assign logical parent IDs rather than rely on render-tree ancestry inference.
+
+Source: [World entity transform synchronization](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L435-L481)
+
 ### 3.4 Modular model foundation
 
 **SOURCE VERIFIED — implementation audit pending**
@@ -384,6 +419,9 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | ID | Priority | Area | Finding | Status |
 |---|---:|---|---|---|
 | PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
+| PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
+| MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
+| ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
