@@ -108,7 +108,14 @@ function latestByViewpoint(captures) {
   }
   return latest;
 }
-function countDistinctPoses(poses, options = {}) {\n  const representatives = [];\n  for (const pose of poses) {\n    if (!representatives.some(existing => isWithinPoseTolerance(existing, pose, options).duplicate)) representatives.push(pose);\n  }\n  return representatives.length;\n}\nfunction auditCoverage(options = {}) {
+function countDistinctPoses(poses, options = {}) {
+  const representatives = [];
+  for (const pose of poses) {
+    if (!representatives.some(existing => isWithinPoseTolerance(existing, pose, options).duplicate)) representatives.push(pose);
+  }
+  return representatives.length;
+}
+function auditCoverage(options = {}) {
   const directory = path.resolve(options.directory || path.resolve(__dirname, "../../docs/reports/spatial"));
   const plan = loadPlan(options.planPath || PLAN_PATH);
   const repositoryRoot = path.resolve(options.repositoryRoot || path.resolve(__dirname, "../.."));
