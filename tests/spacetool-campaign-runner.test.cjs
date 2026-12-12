@@ -54,11 +54,13 @@ test("campaign runs all six viewpoints in one session and archives immutable evi
     reportDirectory: path.join(root, "reports"),
     targetUrl: "https://cytu.be/r/Kepler-Frontier",
     now: () => new Date(Date.UTC(2026, 11, 13, 0, 0, tick++)),
-    validateReport: () => [],\n    auditCoverage: () => ({ status: "PASS", summary: { requiredViewpoints: 6 }, generatedAt: "2026-12-13T00:00:00.000Z" })
+    validateReport: () => [],
+    auditCoverage: () => ({ status: "PASS", summary: { requiredViewpoints: 6 }, generatedAt: "2026-12-13T00:00:00.000Z" })
   });
   assert.equal(result.ok, true);
   assert.equal(result.manifest.status, "COMPLETE");
-  assert.equal(result.manifest.completedCount, 6);\n  assert.equal(result.manifest.coverageAudit.status, "PASS");
+  assert.equal(result.manifest.completedCount, 6);
+  assert.equal(result.manifest.coverageAudit.status, "PASS");
   assert.equal(adapter.calls.connect, 1);
   assert.equal(adapter.calls.navigate.length, 6);
   assert.equal(adapter.calls.screenshot, 6);
@@ -80,7 +82,8 @@ test("campaign pauses on failure and resumes completed viewpoints without recapt
     adapter, campaignId: "campaign-resume", repositoryRoot: root,
     reportDirectory: path.join(root, "reports"),
     targetUrl: "https://cytu.be/r/Kepler-Frontier",
-    now, validateReport: () => [],\n    auditCoverage: () => ({ status: "PASS", summary: { requiredViewpoints: 6 }, generatedAt: "2026-12-13T00:00:00.000Z" })
+    now, validateReport: () => [],
+    auditCoverage: () => ({ status: "PASS", summary: { requiredViewpoints: 6 }, generatedAt: "2026-12-13T00:00:00.000Z" })
   };
   await assert.rejects(() => runCampaign(options), /Campaign paused at central-settlement/);
   const manifestPath = path.join(root, "reports", "campaigns", "campaign-resume.json");
