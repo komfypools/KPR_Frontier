@@ -138,7 +138,7 @@ Useful optional settings:
 - `SPACETOOL_CAMERA_POSITION_TOLERANCE_M`: calibrated position tolerance, default 0.15 m.
 - `SPACETOOL_CAMERA_ANGLE_TOLERANCE_DEG`: orientation tolerance, default 0.75 degrees.
 
-A campaign can be automated after calibration; calibration itself is intentionally operator-guided. The adapter and coordinator are implemented, but no live CyTube run has been claimed or performed by CI. CI uses unit tests and static release checks, not the user's authenticated room session.
+A campaign can be automated after calibration; calibration itself is intentionally operator-guided. The operator-approved six-viewpoint calibration is archived for v0.6.177 at `docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/`. The manually dispatched [SpaceTool calibrated live workflow](../../.github/workflows/spacetool-live-capture.yml) now invokes the campaign coordinator and production Playwright bridge, using those exact presets. It preserves completed and partial reports, screenshots and the resumable manifest even when a later viewpoint fails. The campaign still requires an actual live run; static CI does not substitute for an authenticated room session.
 
 ## Game Agent and future communications
 
