@@ -91,3 +91,6 @@ The report comparator normalizes runtime-generated UUIDs in `collider:<uuid>` id
 ## Guided Viewpoints v2
 
 The live capture workflow supports six labeled inspection checkpoints: orbital overview, Haven approach, central settlement, railway corridor, spaceport interface and terrain perimeter. Navigate manually to each checkpoint, then select its ID in the workflow input. The report records the selected checkpoint separately from the measured runtime camera pose; it does not automatically move the camera or certify framing. See [GUIDED_VIEWPOINTS_V2.md](../../docs/spacetool/GUIDED_VIEWPOINTS_V2.md) and the [machine-readable viewpoint plan](../../docs/spacetool/guided-viewpoints-v2.json).
+
+
+The live capture workflow exposes a separate Chromium screenshot-render timeout (default 90 seconds, bounded to 30–180 seconds). This is independent of the SpaceTool API readiness timeout; increase it for slow headless/WebGL rendering when the API becomes available but screenshot generation exceeds Playwright's default timeout.
