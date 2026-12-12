@@ -133,32 +133,26 @@ async function main() {
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
       let home = null, landing = null, disembark = null, railwayObservation = null;
-      try {
-        home = await api.agent.command({ action: "go_home", wait: 1200, stop: true });
-      } catch (error) {
-        home = { ok: false, error: String(error && error.message || error) };
-      }
+      const boundedCommand = async (action, waitMs, timeoutMs) => {
+        try {
+          return await Promise.race([
+            api.agent.command({ action, wait: waitMs, stop: true }),
+            new Promise(resolve => setTimeout(() => resolve({ ok: false, timedOut: true, error: action + " exceeded " + timeoutMs + " ms" }), timeoutMs))
+          ]);
+        } catch (error) {
+          return { ok: false, error: String(error && error.message || error) };
+        }
+      };
+      home = await boundedCommand("go_home", 1200, 10000);
       const available = () => {
         try { return api.actions.list().filter(item => item && item.available).map(item => item.name); }
         catch (_) { return []; }
       };
       let availableActions = available();
-      try {
-        landing = await api.agent.command({ action: "landing_assist", wait: 5000, stop: true });
-      } catch (error) {
-        landing = { ok: false, error: String(error && error.message || error) };
-      }
+      landing = await boundedCommand("landing_assist", 5000, 10000);
       availableActions = available();
-      try {
-        disembark = await api.agent.command({ action: "disembark", wait: 1200, stop: true });
-      } catch (error) {
-        disembark = { ok: false, error: String(error && error.message || error) };
-      }
-      try {
-        railwayObservation = await api.agent.command({ action: "observe_frontier_railway", wait: 500, stop: true });
-      } catch (error) {
-        railwayObservation = { ok: false, error: String(error && error.message || error) };
-      }
+      disembark = await boundedCommand("disembark", 1200, 5000);
+      railwayObservation = await boundedCommand("observe_frontier_railway", 500, 5000);
       const current = api.state();
       return {
         home: home && { ok: home.ok === true, state: compact(home.state), keys: Object.keys(home) },
