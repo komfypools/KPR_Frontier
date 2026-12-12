@@ -591,7 +591,7 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 
 **CI VERIFIED — static Node test suite only**
 
-The documentation commit `63d81f8e90f455dce0c9eea3e3f4a8c55053fa3a` triggered workflow run [48945279878](https://github.com/komfypools/KPR_Frontier/actions/runs/48945279878). The `Static release verification` job completed successfully on Node.js 22.23.5. Its `npm test` run reported:
+The documentation commits triggered repeated static verification. The latest observed run [48946168014](https://github.com/komfypools/KPR_Frontier/actions/runs/48946168014), for commit `37ffbf275e1201f6a6d1ff27c05418d4f5056185`, completed successfully. An earlier run [48945279878](https://github.com/komfypools/KPR_Frontier/actions/runs/48945279878) also passed. The `Static release verification` job completed successfully on Node.js 22.23.5. Its `npm test` run reported:
 - 152 tests;
 - 152 passed;
 - 0 failed;
