@@ -71,8 +71,11 @@ test("SpaceTool MCP server completes real stdio protocol calls for every tool", 
   assert.deepEqual(acceptedValue.conditions, []);
 
   const latestCompare = await tool("spacetool_compare_latest_reports");
-  assert.equal(latestCompare.result.isError, true);
-  assert.match(latestCompare.result.content[0].text, /At least two archived/);
+  assert.notEqual(latestCompare.result.isError, true);
+  const latestDiff = JSON.parse(latestCompare.result.content[0].text);
+  assert.equal(latestDiff.comparison.schema, "kepler-spatial-report-diff/2");
+  assert.ok(latestDiff.comparison.summary.persisting > 0);
+  assert.equal(latestDiff.comparison.coverage.regressed, false);
 
   const traversal = await tool("spacetool_get_report", { report_path: "../../package.json" });
   assert.equal(traversal.result.isError, true);
