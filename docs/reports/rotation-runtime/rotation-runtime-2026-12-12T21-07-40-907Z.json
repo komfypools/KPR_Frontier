@@ -1,0 +1,4595 @@
+{
+  "schema": "kepler-rotation-runtime-probe/1",
+  "capturedAt": "2026-12-12T21:07:40.907Z",
+  "targetOrigin": "https://cytu.be",
+  "runtimeVersion": "0.6.179",
+  "permission": {
+    "promptDetected": true,
+    "remembered": true,
+    "clickedAllow": true
+  },
+  "durationRequestedMs": 30000,
+  "intervalMs": 500,
+  "initial": {
+    "version": "0.6.179",
+    "state": {
+      "mode": "walk",
+      "self": {
+        "positionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -655.39
+        },
+        "forward": {
+          "x": 0,
+          "y": 0,
+          "z": -1
+        },
+        "up": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "grounded": true,
+        "onFoot": true,
+        "speedMS": 0
+      },
+      "location": {
+        "station": "last-stop",
+        "structure": "last-stop",
+        "surfaceBody": null,
+        "nearestBody": {
+          "body": "haven",
+          "altitudeM": 659.9
+        },
+        "bodies": [
+          {
+            "body": "haven",
+            "altitudeM": 659.9,
+            "radiusM": 330,
+            "centerM": {
+              "x": 0,
+              "y": 0,
+              "z": -650
+            },
+            "upM": {
+              "x": -1,
+              "y": 0.05,
+              "z": -0.01
+            }
+          },
+          {
+            "body": "luna",
+            "altitudeM": 1987.4,
+            "radiusM": 48,
+            "centerM": {
+              "x": 1050,
+              "y": 12,
+              "z": -650
+            },
+            "upM": {
+              "x": -1,
+              "y": 0.02,
+              "z": 0
+            }
+          }
+        ],
+        "gravityMS2": 9.8,
+        "gravityField": "last-stop-deck"
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 2.667414,
+        "longitudeDegrees": -179.685125,
+        "altitudeM": 660.05,
+        "elevationM": -3.77,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -5.41
+        },
+        "worldPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -655.39
+        },
+        "region": {
+          "id": "haven-lat03-lon00",
+          "body": "haven",
+          "name": "Haven Region 04-01",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "ocean-basin",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 7,
+                "fraction": 0.778
+              },
+              {
+                "class": "plain",
+                "count": 1,
+                "fraction": 0.111
+              },
+              {
+                "class": "valley",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-ocean-basin-lat02-lon00",
+            "haven-ocean-basin-lat03-lon11"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.111,
+              "mixed-grassland-and-woodland": 0.111
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "ocean-basin",
+            "strength": 0,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": -3.6145539248343614,
+          "centerLand": false,
+          "centerDirection": [
+            -0.9330127018922193,
+            0.25881904510252074,
+            -0.2500000000000003
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 0,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -180,
+            "longitudeMax": -150
+          },
+          "coordinate": {
+            "latitude": 2.66741427843054,
+            "longitude": -179.685124735026
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 0.16
+      },
+      "ship": {
+        "parked": false,
+        "landingState": "idle",
+        "terrainContact": false,
+        "positionM": {
+          "x": -898,
+          "y": 47.3,
+          "z": -650
+        },
+        "occupied": false
+      },
+      "worldSimulation": {
+        "position": [
+          -985.2000223091885,
+          45.9,
+          -655.3856316409998
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "forward": [
+          -0.000014625212712949617,
+          0,
+          -0.9999999998930517
+        ],
+        "gravity": {
+          "fieldId": "last-stop-deck",
+          "kind": "directional",
+          "magnitudeMS2": 9.8,
+          "vectorMS2": [
+            0,
+            -9.8,
+            0
+          ],
+          "altitudeM": 0
+        },
+        "support": null,
+        "obstacle": {
+          "id": "collider:32c39057-97a6-4f93-a99a-0bc48bf6046d",
+          "distance": 6.600000000000114,
+          "point": [
+            -985.2001188355923,
+            46.89999999999999,
+            -661.9856316402941
+          ],
+          "normal": [
+            0.000014625212712949622,
+            0,
+            0.9999999998930517
+          ],
+          "objectName": null
+        },
+        "boundaries": [
+          {
+            "id": "solar-commons-geodome-shell",
+            "distanceM": 1043.8349903381413,
+            "radiusM": 29.15,
+            "signedDistanceM": -1014.6849903381413,
+            "inside": false,
+            "near": false,
+            "normalLocal": [
+              -0.8135665153451161,
+              -0.13412081535477963,
+              0.5657924813902832
+            ]
+          }
+        ],
+        "nearby": {
+          "revision": 2737,
+          "solids": [
+            {
+              "id": "collider:7cc5e0e8-e234-4d94-82e0-01f49d4c1fce",
+              "name": "collider:7cc5e0e8-e234-4d94-82e0-01f49d4c1fce",
+              "kind": "solid-collider",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": null,
+              "objectUuid": "7cc5e0e8-e234-4d94-82e0-01f49d4c1fce",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -979.9999433335961,
+                  45,
+                  -649.9857076926836
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  0,
+                  5,
+                  0
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "collision",
+                "solid"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622312,
+              "updatedAt": 1797109622312,
+              "distance": 7.550496672404877
+            },
+            {
+              "id": "collider:85d88c10-0402-49ec-a4f2-8d7f28cd848f",
+              "name": "collider:85d88c10-0402-49ec-a4f2-8d7f28cd848f",
+              "kind": "solid-collider",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": "last-stop",
+              "objectUuid": "85d88c10-0402-49ec-a4f2-8d7f28cd848f",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -979.9999433335961,
+                  51,
+                  -649.9857076926836
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  0,
+                  11,
+                  0
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "collision",
+                "solid"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622312,
+              "updatedAt": 1797109622312,
+              "distance": 9.066973034039371
+            },
+            {
+              "id": "collider:adecb130-ea33-4dcb-b6c0-73f15278d00f",
+              "name": "collider:adecb130-ea33-4dcb-b6c0-73f15278d00f",
+              "kind": "solid-collider",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": "last-stop",
+              "objectUuid": "adecb130-ea33-4dcb-b6c0-73f15278d00f",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -979.9999433335961,
+                  40,
+                  -649.9857076926836
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  0,
+                  0,
+                  0
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "collision",
+                "solid"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622312,
+              "updatedAt": 1797109622312,
+              "distance": 9.53991614218894
+            },
+            {
+              "id": "collider:32c39057-97a6-4f93-a99a-0bc48bf6046d",
+              "name": "collider:32c39057-97a6-4f93-a99a-0bc48bf6046d",
+              "kind": "solid-collider",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": null,
+              "objectUuid": "32c39057-97a6-4f93-a99a-0bc48bf6046d",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -980.0001407739677,
+                  47.2,
+                  -663.4857076912398
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  0,
+                  7.2,
+                  -13.5
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "collision",
+                "solid"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622312,
+              "updatedAt": 1797109622312,
+              "distance": 9.712878049270547
+            },
+            {
+              "id": "collider:0af10a87-5112-4e85-ab09-d67f1ea25bd1",
+              "name": "collider:0af10a87-5112-4e85-ab09-d67f1ea25bd1",
+              "kind": "solid-collider",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": null,
+              "objectUuid": "0af10a87-5112-4e85-ab09-d67f1ea25bd1",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -979.9999433335961,
+                  55,
+                  -649.9857076926836
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  0,
+                  15,
+                  0
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "collision",
+                "solid"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622312,
+              "updatedAt": 1797109622312,
+              "distance": 11.790250209388992
+            }
+          ],
+          "supports": [],
+          "terrain": [],
+          "structures": [],
+          "actors": [
+            {
+              "id": "KR_NPC_BEEF",
+              "name": "KR_NPC_BEEF",
+              "kind": "npc",
+              "representation": "three-object3d",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": null,
+              "objectUuid": "a9cd28eb-055b-450a-bd34-8e4e8178d8c6",
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -985.0001773364647,
+                  45.92,
+                  -665.9856345649089
+                ],
+                "quaternion": [
+                  0,
+                  0.9999999999732629,
+                  0,
+                  -0.000007312606356609096
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "localPosition": [
+                  -5,
+                  5.92,
+                  -16
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": 78,
+                "densityKgM3": 985,
+                "structuralStrength": 1,
+                "material": "living"
+              },
+              "tags": [
+                "physical"
+              ],
+              "state": {},
+              "metadata": {},
+              "createdAt": 1797109622309,
+              "updatedAt": 1797109622309,
+              "distance": 10.601905489109203
+            }
+          ],
+          "terrainSamples": [],
+          "gravityFields": [
+            {
+              "id": "gravity-field:last-stop-deck",
+              "name": "last-stop-deck",
+              "kind": "gravity-field",
+              "representation": "data-object",
+              "owner": null,
+              "persistence": "session",
+              "lifecycle": "active",
+              "parentId": null,
+              "objectUuid": null,
+              "instanceId": null,
+              "localPosition": null,
+              "transform": {
+                "position": [
+                  -979.9999433335961,
+                  40,
+                  -649.9857076926836
+                ],
+                "quaternion": [
+                  0,
+                  0.000007312606356670328,
+                  0,
+                  0.9999999999732629
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ],
+                "coordinateSpace": "world"
+              },
+              "physical": {
+                "massKg": null,
+                "densityKgM3": null,
+                "structuralStrength": null,
+                "material": "unknown"
+              },
+              "tags": [
+                "spatial",
+                "gravity",
+                "gravity-field"
+              ],
+              "state": {},
+              "metadata": {
+                "shape": "box",
+                "priority": 20,
+                "radius": null,
+                "influenceRadius": null,
+                "magnitude": 9.8,
+                "surfaceGravity": null
+              },
+              "createdAt": 1797109622304,
+              "updatedAt": 1797109622304,
+              "distance": 9.53991614218894
+            }
+          ],
+          "boundaries": []
+        },
+        "probe": {
+          "radiusM": 0.45,
+          "heightM": 2,
+          "lookAheadM": 8
+        }
+      }
+    },
+    "geography": {
+      "ready": true,
+      "body": "haven",
+      "latitudeDegrees": 2.667414,
+      "longitudeDegrees": -179.685125,
+      "altitudeM": 660.05,
+      "elevationM": -3.77,
+      "bodyRadiusM": 330,
+      "bodyLocalPositionM": {
+        "x": -985.2,
+        "y": 45.9,
+        "z": -5.41
+      },
+      "worldPositionM": {
+        "x": -985.2,
+        "y": 45.9,
+        "z": -655.39
+      },
+      "region": {
+        "id": "haven-lat03-lon00",
+        "body": "haven",
+        "name": "Haven Region 04-01",
+        "landform": "ocean-basin",
+        "localLandform": "ocean-basin",
+        "representativeLandform": "ocean-basin",
+        "featureSummary": {
+          "sampleCount": 9,
+          "dominantClass": "ocean-basin",
+          "composition": [
+            {
+              "class": "ocean-basin",
+              "count": 7,
+              "fraction": 0.778
+            },
+            {
+              "class": "plain",
+              "count": 1,
+              "fraction": 0.111
+            },
+            {
+              "class": "valley",
+              "count": 1,
+              "fraction": 0.111
+            }
+          ],
+          "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+        },
+        "namedFeatureIds": [
+          "haven-ocean-basin-lat02-lon00",
+          "haven-ocean-basin-lat03-lon11"
+        ],
+        "climateSummary": {
+          "sampleCount": 9,
+          "climateFractions": {
+            "tropical": 0.667,
+            "subtropical": 0.333
+          },
+          "biomeFractions": {
+            "tropical-woodland": 0.778,
+            "temperate-forest": 0.111,
+            "mixed-grassland-and-woodland": 0.111
+          },
+          "aridityFractions": {
+            "humid": 1
+          },
+          "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+        },
+        "centerFeature": {
+          "body": "haven",
+          "class": "ocean-basin",
+          "strength": 0,
+          "fields": {
+            "mountainSystem": 0,
+            "valleySystem": 0,
+            "plateau": 0,
+            "rollingUplands": 0,
+            "oceanBasin": 0
+          },
+          "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+        },
+        "centerElevation": -3.6145539248343614,
+        "centerLand": false,
+        "centerDirection": [
+          -0.9330127018922193,
+          0.25881904510252074,
+          -0.2500000000000003
+        ],
+        "grid": {
+          "latitudeBand": 3,
+          "longitudeBand": 0,
+          "latitudeDegrees": 30,
+          "longitudeDegrees": 30
+        },
+        "bounds": {
+          "latitudeMin": 0,
+          "latitudeMax": 30,
+          "longitudeMin": -180,
+          "longitudeMax": -150
+        },
+        "coordinate": {
+          "latitude": 2.66741427843054,
+          "longitude": -179.685124735026
+        }
+      },
+      "land": false,
+      "landform": "ocean-basin",
+      "slopeDegrees": 0.16
+    },
+    "navigation": {
+      "ready": true,
+      "position": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 2.667414,
+        "longitudeDegrees": -179.685125,
+        "altitudeM": 660.05,
+        "elevationM": -3.77,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -5.41
+        },
+        "worldPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -655.39
+        },
+        "region": {
+          "id": "haven-lat03-lon00",
+          "body": "haven",
+          "name": "Haven Region 04-01",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "ocean-basin",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 7,
+                "fraction": 0.778
+              },
+              {
+                "class": "plain",
+                "count": 1,
+                "fraction": 0.111
+              },
+              {
+                "class": "valley",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-ocean-basin-lat02-lon00",
+            "haven-ocean-basin-lat03-lon11"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.111,
+              "mixed-grassland-and-woodland": 0.111
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "ocean-basin",
+            "strength": 0,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": -3.6145539248343614,
+          "centerLand": false,
+          "centerDirection": [
+            -0.9330127018922193,
+            0.25881904510252074,
+            -0.2500000000000003
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 0,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -180,
+            "longitudeMax": -150
+          },
+          "coordinate": {
+            "latitude": 2.66741427843054,
+            "longitude": -179.685124735026
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 0.16
+      },
+      "headingDegrees": 90
+    },
+    "activeCharacter": {
+      "id": "explorer",
+      "name": "Explorer",
+      "role": "Explorer",
+      "controller": "human",
+      "claimedBy": null,
+      "since": null,
+      "aiSuspended": false
+    },
+    "supportSurfaceCount": 710,
+    "supportDiagnostics": {
+      "frame": 3,
+      "registeredSurfaces": 710,
+      "samples": 1,
+      "raycasts": 1,
+      "raycastHits": 0,
+      "invalidHits": 0,
+      "slopeRejected": 0,
+      "rangeRejected": 0,
+      "structuralSelections": 0,
+      "terrainFallbacks": 0,
+      "misses": 1
+    },
+    "collisionDiagnostics": {
+      "frame": 3,
+      "cellSize": 24,
+      "maxCellsPerCollider": 512,
+      "queries": 21,
+      "candidateReferences": 192,
+      "broadPhaseSurvivors": 12,
+      "narrowPhaseTests": 12,
+      "indexBuilds": 1,
+      "indexedColliders": 402,
+      "occupiedCells": 235,
+      "oversizedColliders": 0,
+      "movementCalls": 11,
+      "requestedDistance": 1.4080398814827846,
+      "acceptedDistance": 1.408039881482553,
+      "sweepPasses": 11,
+      "sweepSteps": 21,
+      "maxSweepSteps": 2,
+      "blockedContacts": 0,
+      "slideProjections": 0,
+      "overlapEscapeStarts": 0,
+      "stepUpAttempts": 0,
+      "stepUpSuccesses": 0,
+      "worldColliderEntities": 402,
+      "worldWalkableEntities": 710,
+      "candidateReduction": 0.9375
+    }
+  },
+  "preparation": {
+    "characterPlacement": {
+      "ok": true,
+      "error": null,
+      "character": {
+        "id": "moonman",
+        "name": "Moon Man",
+        "role": "Proprietor, Moon Man's Rx",
+        "controller": "agent",
+        "claimedBy": "rotation-runtime-probe",
+        "since": 1797109624009,
+        "aiSuspended": true
+      }
+    },
+    "current": {
+      "mode": "walk",
+      "self": {
+        "positionM": {
+          "x": 155.33,
+          "y": 187.67,
+          "z": -1013.66
+        },
+        "forward": {
+          "x": -0.99,
+          "y": -0.02,
+          "z": -0.16
+        },
+        "up": {
+          "x": 0.12,
+          "y": 0.57,
+          "z": -0.81
+        },
+        "grounded": true,
+        "onFoot": true,
+        "speedMS": 0
+      },
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "nearestBody": {
+          "body": "haven",
+          "altitudeM": 0
+        },
+        "bodies": [
+          {
+            "body": "haven",
+            "altitudeM": 0,
+            "radiusM": 330,
+            "centerM": {
+              "x": 115.91,
+              "y": 0,
+              "z": -749.46
+            },
+            "upM": {
+              "x": 0.12,
+              "y": 0.57,
+              "z": -0.81
+            }
+          },
+          {
+            "body": "luna",
+            "altitudeM": 874.3,
+            "radiusM": 48,
+            "centerM": {
+              "x": -592.39,
+              "y": 12,
+              "z": -1524.57
+            },
+            "upM": {
+              "x": 0.81,
+              "y": 0.19,
+              "z": 0.55
+            }
+          }
+        ],
+        "gravityMS2": 0,
+        "gravityField": "luna-surface"
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 155.33,
+          "y": 187.67,
+          "z": -1013.66
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.654995975691412,
+            "longitude": -7.373523205758093
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "ship": {
+        "parked": false,
+        "landingState": "idle",
+        "terrainContact": false,
+        "positionM": {
+          "x": -898,
+          "y": 47.3,
+          "z": -650
+        },
+        "occupied": false
+      },
+      "destinations": [
+        {
+          "id": "haven-landing-site",
+          "name": "Haven landing site",
+          "kind": "planet-pad",
+          "positionM": {
+            "x": 122.52,
+            "y": 163.16,
+            "z": -1032.95
+          },
+          "distanceM": 45.3,
+          "bearingDeg": 38,
+          "beacon": true,
+          "ship": "landing_assist within 220 m",
+          "onFoot": "Kinetic Field descent onto the pad"
+        },
+        {
+          "id": "solar-commons-dock",
+          "name": "Solar Commons orbital dock",
+          "kind": "station-dock",
+          "positionM": {
+            "x": -128,
+            "y": 186.15,
+            "z": -1350.02
+          },
+          "distanceM": 439.8,
+          "bearingDeg": 26,
+          "beacon": true,
+          "ship": "landing_assist within 220 m",
+          "onFoot": "Kinetic Field descent onto the apron"
+        },
+        {
+          "id": "quai-de-haven",
+          "name": "Quai de Haven shore dock",
+          "kind": "shore-dock",
+          "positionM": {
+            "x": 405.67,
+            "y": 13.85,
+            "z": -587.78
+          },
+          "distanceM": 523.7,
+          "bearingDeg": -167,
+          "beacon": false,
+          "ship": "no landing beacon",
+          "onFoot": "walk, boat, or Kinetic Field descent onto the quay"
+        },
+        {
+          "id": "l-astrolabe",
+          "name": "L'Astrolabe offshore spaceport",
+          "kind": "offshore-spaceport",
+          "positionM": {
+            "x": 420.34,
+            "y": -68.17,
+            "z": -632.41
+          },
+          "distanceM": 530.1,
+          "bearingDeg": 176,
+          "beacon": true,
+          "ship": "landing_assist within 220 m",
+          "onFoot": "Kinetic Field descent onto the deck"
+        },
+        {
+          "id": "luna-landing-site",
+          "name": "Luna landing site",
+          "kind": "moon-pad",
+          "positionM": {
+            "x": -612.38,
+            "y": 21.35,
+            "z": -1565.85
+          },
+          "distanceM": 960.2,
+          "bearingDeg": 23,
+          "beacon": true,
+          "ship": "landing_assist within 220 m",
+          "onFoot": "Kinetic Field descent; low gravity makes a slow drift down, so point the nose down and boost"
+        },
+        {
+          "id": "last-stop-dock",
+          "name": "The Last Stop space dock",
+          "kind": "station-dock",
+          "positionM": {
+            "x": -533.18,
+            "y": 45.95,
+            "z": -128.9
+          },
+          "distanceM": 1130,
+          "bearingDeg": -40,
+          "beacon": true,
+          "ship": "landing_assist within 220 m",
+          "onFoot": "Kinetic Field descent onto the apron (x >= 38 in the station frame to launch)"
+        }
+      ],
+      "kineticField": {
+        "active": false,
+        "canLaunch": true
+      },
+      "events": [
+        {
+          "t": 2.4,
+          "message": "GENERATING HAVEN",
+          "error": false
+        },
+        {
+          "t": 2.8,
+          "message": "CONSTRUCTING ORBITAL STATION",
+          "error": false
+        },
+        {
+          "t": 2.9,
+          "message": "CONSTRUCTING SPACE RV",
+          "error": false
+        },
+        {
+          "t": 2.9,
+          "message": "THE LAST STOP // BEEF'S BAR // ORBITAL TRUCK STOP",
+          "error": false
+        },
+        {
+          "t": 2.9,
+          "message": "UNIVERSE GENERATED // FLIGHT SYSTEM ONLINE",
+          "error": false
+        },
+        {
+          "t": 4.6,
+          "message": "RAY GUN RANGE READY // THREE PRACTICE TARGETS DEPLOYED",
+          "error": false
+        },
+        {
+          "t": 4.6,
+          "message": "MINE SITE // ORANGE BEACON AHEAD-RIGHT // SHOOT ROCK WITH 🔫",
+          "error": false
+        },
+        {
+          "t": 4.6,
+          "message": "NOW PLAYING MOON MAN // AGENT (rotation-runtime-probe)",
+          "error": false
+        }
+      ]
+    },
+    "initialSupport": {
+      "grounded": true,
+      "supportId": "terrain:haven",
+      "position": [
+        155.33169394916473,
+        187.6738548330304,
+        -1013.6562886717484
+      ],
+      "normal": [
+        0.1499500447252617,
+        0.5473222363667678,
+        -0.823379228342185
+      ],
+      "slopeDegrees": 2.438305567706895,
+      "terrain": {
+        "continents": 0.7807533679001213,
+        "macro": -0.5564259937709046,
+        "broad": -0.26307978114442143,
+        "detail": 0.36292759222077464,
+        "ridges": 0.3436238773903715,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.669890923041956
+      },
+      "terrainSample": {
+        "schema": "kepler-terrain-sample/1",
+        "body": "haven",
+        "coordinateSpace": "world",
+        "position": [
+          155.33169394916467,
+          187.67385483303036,
+          -1013.6562886717484
+        ],
+        "surfacePosition": [
+          155.3159970273615,
+          187.59912104335766,
+          -1013.5510818880932
+        ],
+        "direction": [
+          0.12074555233250424,
+          0.5748753051748481,
+          -0.8092829511932426
+        ],
+        "elevation": -3.669890923041956,
+        "land": false,
+        "landform": "ocean-basin",
+        "normal": [
+          0.1499500447252617,
+          0.5473222363667678,
+          -0.823379228342185
+        ],
+        "radialUp": [
+          0.12074555233250424,
+          0.5748753051748481,
+          -0.8092829511932426
+        ],
+        "slopeDegrees": 2.438305567706895
+      }
+    }
+  },
+  "summary": {
+    "sampleCount": 11,
+    "elapsedSeconds": 17.115,
+    "modes": [
+      "walk",
+      "unknown"
+    ],
+    "groundedSamples": 10,
+    "supportGroundedSamples": 7,
+    "onFootSamples": 10,
+    "validGeographySamples": 10,
+    "geographyLocalPositionDeltaM": 1214.422614331601,
+    "navigationLocalPositionDeltaM": 1214.422614331601,
+    "playerWorldPositionDeltaM": 1215.3358639075866,
+    "supportIdentityChanges": 1,
+    "supportIds": [
+      "terrain:haven",
+      "none"
+    ],
+    "surfaceBodySamples": 7,
+    "stationSamples": 3,
+    "structures": [
+      "last-stop"
+    ],
+    "gravityFields": [
+      "luna-surface",
+      "last-stop-deck"
+    ],
+    "pageErrors": []
+  },
+  "classification": "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION",
+  "samples": [
+    {
+      "t": 1797109628269,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        155.32,
+        187.68,
+        -1013.66
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        155.32083787791308,
+        187.6750274059774,
+        -1013.6571427901868
+      ],
+      "supportNormal": [
+        0.14991653936465693,
+        0.5473262564664415,
+        -0.8233826572179891
+      ],
+      "supportSlopeDegrees": 2.438305567707044,
+      "supportTerrain": {
+        "continents": 0.7807533679001213,
+        "macro": -0.5564259937709046,
+        "broad": -0.2630797811444181,
+        "detail": 0.3629275922207663,
+        "ridges": 0.3436238773903715,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.6698909230419563
+      },
+      "supportDistanceM": 0.005795893255366391,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          155.32,
+          187.68,
+          -1013.66
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 5,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 155.32,
+          "y": 187.68,
+          "z": -1013.66
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.65499597569142,
+            "longitude": -7.373523205758097
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 155.32,
+            "y": 187.68,
+            "z": -1013.66
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.65499597569142,
+              "longitude": -7.373523205758097
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109628981,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.89,
+        187.72,
+        -1013.69
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.89055644987803,
+        187.72138211080457,
+        -1013.6907120355302
+      ],
+      "supportNormal": [
+        0.14858852192419264,
+        0.5474852247201454,
+        -0.8235176864315153
+      ],
+      "supportSlopeDegrees": 2.4383055677074927,
+      "supportTerrain": {
+        "continents": 0.7807533679001213,
+        "macro": -0.5564259937709055,
+        "broad": -0.263079781144419,
+        "detail": 0.3629275922207674,
+        "ridges": 0.34362387739036426,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.6698909230419563
+      },
+      "supportDistanceM": 0.0016513210890174545,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.89,
+          187.72,
+          -1013.69
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 10,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.89,
+          "y": 187.72,
+          "z": -1013.69
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.654995975691435,
+            "longitude": -7.373523205758077
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.89,
+            "y": 187.72,
+            "z": -1013.69
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.654995975691435,
+              "longitude": -7.373523205758077
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109629534,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.83,
+        187.73,
+        -1013.7
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.83364685148277,
+        187.727495471781,
+        -1013.6951104986979
+      ],
+      "supportNormal": [
+        0.14841287228523867,
+        0.5475061962159606,
+        -0.8235354178450224
+      ],
+      "supportSlopeDegrees": 2.438305567707194,
+      "supportTerrain": {
+        "continents": 0.7807533679001233,
+        "macro": -0.5564259937709037,
+        "broad": -0.2630797811444258,
+        "detail": 0.36292759222077675,
+        "ridges": 0.3436238773903628,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.669890923041956
+      },
+      "supportDistanceM": 0.006593891894839167,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.83,
+          187.73,
+          -1013.7
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 13,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.83,
+          "y": 187.73,
+          "z": -1013.7
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.654995975691387,
+            "longitude": -7.373523205758091
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.83,
+            "y": 187.73,
+            "z": -1013.7
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.654995975691387,
+              "longitude": -7.373523205758091
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109630175,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.78,
+        187.73,
+        -1013.7
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.7825088138675,
+        187.73298533665798,
+        -1013.6990546271686
+      ],
+      "supportNormal": [
+        0.14825503553105637,
+        0.5475250301291316,
+        -0.8235513255540173
+      ],
+      "supportSlopeDegrees": 2.438305567707044,
+      "supportTerrain": {
+        "continents": 0.7807533679001233,
+        "macro": -0.5564259937709018,
+        "broad": -0.26307978114441644,
+        "detail": 0.36292759222077664,
+        "ridges": 0.3436238773903628,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.669890923041956
+      },
+      "supportDistanceM": 0.004012494457782131,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.78,
+          187.73,
+          -1013.7
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 18,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.78,
+          "y": 187.73,
+          "z": -1013.7
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.654995975691392,
+            "longitude": -7.373523205758103
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.78,
+            "y": 187.73,
+            "z": -1013.7
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.654995975691392,
+              "longitude": -7.373523205758103
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109634329,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.42,
+        187.77,
+        -1013.73
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.4216308761987,
+        187.77163275544348,
+        -1013.7266658854994
+      ],
+      "supportNormal": [
+        0.14714116850681563,
+        0.547657651147922,
+        -0.8236629005057773
+      ],
+      "supportSlopeDegrees": 2.4383055677073435,
+      "supportTerrain": {
+        "continents": 0.7807533679001233,
+        "macro": -0.5564259937709037,
+        "broad": -0.2630797811444258,
+        "detail": 0.36292759222077675,
+        "ridges": 0.3436238773903628,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.669890923041956
+      },
+      "supportDistanceM": 0.0040548695437463,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.42,
+          187.77,
+          -1013.73
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 20,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.42,
+          "y": 187.77,
+          "z": -1013.73
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.654995975691387,
+            "longitude": -7.373523205758099
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.42,
+            "y": 187.77,
+            "z": -1013.73
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.654995975691387,
+              "longitude": -7.373523205758099
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109634887,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.38,
+        187.78,
+        -1013.73
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.379714046068,
+        187.77611104830032,
+        -1013.729847770185
+      ],
+      "supportNormal": [
+        0.14701178760368191,
+        0.5476730226134374,
+        -0.8236757824575341
+      ],
+      "supportSlopeDegrees": 2.4383055677073435,
+      "supportTerrain": {
+        "continents": 0.7807533679001256,
+        "macro": -0.5564259937709037,
+        "broad": -0.2630797811444254,
+        "detail": 0.3629275922207832,
+        "ridges": 0.3436238773903628,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.6698909230419554
+      },
+      "supportDistanceM": 0.0039024209012174203,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.38,
+          187.78,
+          -1013.73
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 21,
+        "registeredSurfaces": 710,
+        "samples": 13,
+        "raycasts": 13,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 13,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.38,
+          "y": 187.78,
+          "z": -1013.73
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.65499597569137,
+            "longitude": -7.373523205758101
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.38,
+            "y": 187.78,
+            "z": -1013.73
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.65499597569137,
+              "longitude": -7.373523205758101
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109635500,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        154.38,
+        187.78,
+        -1013.73
+      ],
+      "supportId": "terrain:haven",
+      "supportGrounded": true,
+      "supportPosition": [
+        154.379714046068,
+        187.77611104830032,
+        -1013.729847770185
+      ],
+      "supportNormal": [
+        0.14701178760368191,
+        0.5476730226134374,
+        -0.8236757824575341
+      ],
+      "supportSlopeDegrees": 2.4383055677073435,
+      "supportTerrain": {
+        "continents": 0.7807533679001256,
+        "macro": -0.5564259937709037,
+        "broad": -0.2630797811444254,
+        "detail": 0.3629275922207832,
+        "ridges": 0.3436238773903628,
+        "land": false,
+        "landform": "ocean-basin",
+        "elevation": -3.6698909230419554
+      },
+      "supportDistanceM": 0.0039024209012174203,
+      "support": null,
+      "location": {
+        "station": null,
+        "structure": null,
+        "surfaceBody": "haven",
+        "gravityField": "luna-surface"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          154.38,
+          187.78,
+          -1013.73
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 21,
+        "registeredSurfaces": 710,
+        "samples": 14,
+        "raycasts": 14,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 14,
+        "misses": 0
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 12.654996,
+        "longitudeDegrees": -7.373523,
+        "altitudeM": 0.13,
+        "elevationM": -3.67,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": 315.9,
+          "y": 71.52,
+          "z": -40.88
+        },
+        "worldPositionM": {
+          "x": 154.38,
+          "y": 187.78,
+          "z": -1013.73
+        },
+        "region": {
+          "id": "haven-lat03-lon05",
+          "body": "haven",
+          "name": "Haven Region 04-06",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "rolling-hills",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 6,
+                "fraction": 0.667
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "rolling-hills",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-mountain-chain-lat04-lon05",
+            "haven-ocean-basin-lat02-lon05",
+            "haven-ocean-basin-lat03-lon04",
+            "haven-ocean-basin-lat03-lon06"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.222
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "plain",
+            "strength": 0.969,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.031,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": 3.3345160120380526,
+          "centerLand": true,
+          "centerDirection": [
+            0.9330127018922194,
+            0.25881904510252074,
+            -0.24999999999999997
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 5,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -30,
+            "longitudeMax": 0
+          },
+          "coordinate": {
+            "latitude": 12.65499597569137,
+            "longitude": -7.373523205758101
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 3.46
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 12.654996,
+          "longitudeDegrees": -7.373523,
+          "altitudeM": 0.13,
+          "elevationM": -3.67,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": 315.9,
+            "y": 71.52,
+            "z": -40.88
+          },
+          "worldPositionM": {
+            "x": 154.38,
+            "y": 187.78,
+            "z": -1013.73
+          },
+          "region": {
+            "id": "haven-lat03-lon05",
+            "body": "haven",
+            "name": "Haven Region 04-06",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "rolling-hills",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 6,
+                  "fraction": 0.667
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "rolling-hills",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-mountain-chain-lat04-lon05",
+              "haven-ocean-basin-lat02-lon05",
+              "haven-ocean-basin-lat03-lon04",
+              "haven-ocean-basin-lat03-lon06"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.222
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "plain",
+              "strength": 0.969,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.031,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": 3.3345160120380526,
+            "centerLand": true,
+            "centerDirection": [
+              0.9330127018922194,
+              0.25881904510252074,
+              -0.24999999999999997
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 5,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -30,
+              "longitudeMax": 0
+            },
+            "coordinate": {
+              "latitude": 12.65499597569137,
+              "longitude": -7.373523205758101
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 3.46
+        },
+        "headingDegrees": 261.4
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109640052,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready"
+      ],
+      "mode": "unknown",
+      "onFoot": false,
+      "grounded": false,
+      "speedMS": null,
+      "playerWorldPosition": null,
+      "supportId": null,
+      "supportGrounded": null,
+      "supportNormal": null,
+      "supportSlopeDegrees": null,
+      "supportTerrain": null,
+      "supportDistanceM": null,
+      "support": null,
+      "location": null,
+      "selfSnapshot": {
+        "onFoot": false,
+        "grounded": false,
+        "speedMS": null,
+        "positionM": null
+      },
+      "supportDiagnostics": {
+        "frame": 0,
+        "registeredSurfaces": 0,
+        "samples": 0,
+        "raycasts": 0,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 0,
+        "misses": 0
+      },
+      "geography": {
+        "ready": false,
+        "reason": "PLAYER_FRAME_UNAVAILABLE"
+      },
+      "navigation": {
+        "ready": false
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109642600,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        -985.2,
+        45.9,
+        -655.4
+      ],
+      "supportId": null,
+      "supportGrounded": null,
+      "supportPosition": null,
+      "supportNormal": null,
+      "supportSlopeDegrees": null,
+      "supportTerrain": null,
+      "supportDistanceM": null,
+      "support": null,
+      "location": {
+        "station": "last-stop",
+        "structure": "last-stop",
+        "surfaceBody": null,
+        "gravityField": "last-stop-deck"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          -985.2,
+          45.9,
+          -655.4
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 1,
+        "registeredSurfaces": 706,
+        "samples": 12,
+        "raycasts": 12,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 11,
+        "misses": 1
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 2.667414,
+        "longitudeDegrees": -179.685958,
+        "altitudeM": 660.05,
+        "elevationM": -3.77,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -5.4
+        },
+        "worldPositionM": {
+          "x": -985.2,
+          "y": 45.9,
+          "z": -655.4
+        },
+        "region": {
+          "id": "haven-lat03-lon00",
+          "body": "haven",
+          "name": "Haven Region 04-01",
+          "landform": "ocean-basin",
+          "localLandform": "ocean-basin",
+          "representativeLandform": "ocean-basin",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 7,
+                "fraction": 0.778
+              },
+              {
+                "class": "plain",
+                "count": 1,
+                "fraction": 0.111
+              },
+              {
+                "class": "valley",
+                "count": 1,
+                "fraction": 0.111
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-ocean-basin-lat02-lon00",
+            "haven-ocean-basin-lat03-lon11"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.778,
+              "temperate-forest": 0.111,
+              "mixed-grassland-and-woodland": 0.111
+            },
+            "aridityFractions": {
+              "humid": 1
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "ocean-basin",
+            "strength": 0,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": -3.6145539248343614,
+          "centerLand": false,
+          "centerDirection": [
+            -0.9330127018922193,
+            0.25881904510252074,
+            -0.2500000000000003
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 0,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -180,
+            "longitudeMax": -150
+          },
+          "coordinate": {
+            "latitude": 2.6674142784305395,
+            "longitude": -179.68595806835933
+          }
+        },
+        "land": false,
+        "landform": "ocean-basin",
+        "slopeDegrees": 0.16
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 2.667414,
+          "longitudeDegrees": -179.685958,
+          "altitudeM": 660.05,
+          "elevationM": -3.77,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": -985.2,
+            "y": 45.9,
+            "z": -5.4
+          },
+          "worldPositionM": {
+            "x": -985.2,
+            "y": 45.9,
+            "z": -655.4
+          },
+          "region": {
+            "id": "haven-lat03-lon00",
+            "body": "haven",
+            "name": "Haven Region 04-01",
+            "landform": "ocean-basin",
+            "localLandform": "ocean-basin",
+            "representativeLandform": "ocean-basin",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 7,
+                  "fraction": 0.778
+                },
+                {
+                  "class": "plain",
+                  "count": 1,
+                  "fraction": 0.111
+                },
+                {
+                  "class": "valley",
+                  "count": 1,
+                  "fraction": 0.111
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-ocean-basin-lat02-lon00",
+              "haven-ocean-basin-lat03-lon11"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.778,
+                "temperate-forest": 0.111,
+                "mixed-grassland-and-woodland": 0.111
+              },
+              "aridityFractions": {
+                "humid": 1
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "ocean-basin",
+              "strength": 0,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": -3.6145539248343614,
+            "centerLand": false,
+            "centerDirection": [
+              -0.9330127018922193,
+              0.25881904510252074,
+              -0.2500000000000003
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 0,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -180,
+              "longitudeMax": -150
+            },
+            "coordinate": {
+              "latitude": 2.6674142784305395,
+              "longitude": -179.68595806835933
+            }
+          },
+          "land": false,
+          "landform": "ocean-basin",
+          "slopeDegrees": 0.16
+        },
+        "headingDegrees": 90
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109644797,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        -598.34,
+        45.9,
+        -70.87
+      ],
+      "supportId": null,
+      "supportGrounded": null,
+      "supportPosition": null,
+      "supportNormal": null,
+      "supportSlopeDegrees": null,
+      "supportTerrain": null,
+      "supportDistanceM": null,
+      "support": null,
+      "location": {
+        "station": "last-stop",
+        "structure": "last-stop",
+        "surfaceBody": null,
+        "gravityField": "last-stop-deck"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          -598.34,
+          45.9,
+          -70.87
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 2,
+        "registeredSurfaces": 706,
+        "samples": 12,
+        "raycasts": 12,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 11,
+        "misses": 1
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 15.136772,
+        "longitudeDegrees": -142.859395,
+        "altitudeM": 652.22,
+        "elevationM": 4.06,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": -758.94,
+          "y": 257.54,
+          "z": -574.83
+        },
+        "worldPositionM": {
+          "x": -598.34,
+          "y": 45.9,
+          "z": -70.87
+        },
+        "region": {
+          "id": "haven-lat03-lon01",
+          "body": "haven",
+          "name": "Haven Region 04-02",
+          "landform": "plain",
+          "localLandform": "plain",
+          "representativeLandform": "ocean-basin",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 4,
+                "fraction": 0.444
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "plateau",
+                "count": 3,
+                "fraction": 0.333
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-ocean-basin-lat02-lon01"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.444,
+              "temperate-forest": 0.222,
+              "steppe": 0.111,
+              "mixed-grassland-and-woodland": 0.222
+            },
+            "aridityFractions": {
+              "humid": 0.667,
+              "semiarid": 0.111,
+              "subhumid": 0.222
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "ocean-basin",
+            "strength": 0,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.052,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": -0.9092972487335063,
+          "centerLand": false,
+          "centerDirection": [
+            -0.6830127018922193,
+            0.25881904510252074,
+            -0.6830127018922194
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 1,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -150,
+            "longitudeMax": -120
+          },
+          "coordinate": {
+            "latitude": 15.136771735447141,
+            "longitude": -142.85939518705578
+          }
+        },
+        "land": true,
+        "landform": "plain",
+        "slopeDegrees": 4.05
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 15.136772,
+          "longitudeDegrees": -142.859395,
+          "altitudeM": 652.22,
+          "elevationM": 4.06,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": -758.94,
+            "y": 257.54,
+            "z": -574.83
+          },
+          "worldPositionM": {
+            "x": -598.34,
+            "y": 45.9,
+            "z": -70.87
+          },
+          "region": {
+            "id": "haven-lat03-lon01",
+            "body": "haven",
+            "name": "Haven Region 04-02",
+            "landform": "plain",
+            "localLandform": "plain",
+            "representativeLandform": "ocean-basin",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 4,
+                  "fraction": 0.444
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "plateau",
+                  "count": 3,
+                  "fraction": 0.333
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-ocean-basin-lat02-lon01"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.444,
+                "temperate-forest": 0.222,
+                "steppe": 0.111,
+                "mixed-grassland-and-woodland": 0.222
+              },
+              "aridityFractions": {
+                "humid": 0.667,
+                "semiarid": 0.111,
+                "subhumid": 0.222
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "ocean-basin",
+              "strength": 0,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.052,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": -0.9092972487335063,
+            "centerLand": false,
+            "centerDirection": [
+              -0.6830127018922193,
+              0.25881904510252074,
+              -0.6830127018922194
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 1,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -150,
+              "longitudeMax": -120
+            },
+            "coordinate": {
+              "latitude": 15.136771735447141,
+              "longitude": -142.85939518705578
+            }
+          },
+          "land": true,
+          "landform": "plain",
+          "slopeDegrees": 4.05
+        },
+        "headingDegrees": 110.2
+      },
+      "pageErrors": []
+    },
+    {
+      "t": 1797109645384,
+      "stateKeys": [
+        "api",
+        "version",
+        "ready",
+        "timeS",
+        "runtimeUptimeS",
+        "worldClock",
+        "worldCalendar",
+        "geography",
+        "character",
+        "controller",
+        "mode",
+        "modeHelp",
+        "view",
+        "location",
+        "self",
+        "ship",
+        "rover",
+        "nearby",
+        "vehicleInteractions",
+        "vehicleControlOwnership",
+        "vehicleReconciliation",
+        "destinations",
+        "events",
+        "kineticField",
+        "control",
+        "inventory",
+        "credits",
+        "quests",
+        "ecologyResources",
+        "equipment",
+        "world",
+        "actions",
+        "parameterizedActions",
+        "custom"
+      ],
+      "mode": "walk",
+      "onFoot": true,
+      "grounded": true,
+      "speedMS": 0,
+      "playerWorldPosition": [
+        -598.12,
+        45.9,
+        -70.65
+      ],
+      "supportId": null,
+      "supportGrounded": null,
+      "supportPosition": null,
+      "supportNormal": null,
+      "supportSlopeDegrees": null,
+      "supportTerrain": null,
+      "supportDistanceM": null,
+      "support": null,
+      "location": {
+        "station": "last-stop",
+        "structure": "last-stop",
+        "surfaceBody": null,
+        "gravityField": "last-stop-deck"
+      },
+      "selfSnapshot": {
+        "onFoot": true,
+        "grounded": true,
+        "speedMS": 0,
+        "positionM": [
+          -598.12,
+          45.9,
+          -70.65
+        ]
+      },
+      "supportDiagnostics": {
+        "frame": 3,
+        "registeredSurfaces": 706,
+        "samples": 12,
+        "raycasts": 12,
+        "raycastHits": 0,
+        "invalidHits": 0,
+        "slopeRejected": 0,
+        "rangeRejected": 0,
+        "structuralSelections": 0,
+        "terrainFallbacks": 11,
+        "misses": 1
+      },
+      "geography": {
+        "ready": true,
+        "body": "haven",
+        "latitudeDegrees": 15.143073,
+        "longitudeDegrees": -142.840548,
+        "altitudeM": 652.23,
+        "elevationM": 4.06,
+        "bodyRadiusM": 330,
+        "bodyLocalPositionM": {
+          "x": -758.73,
+          "y": 257.65,
+          "z": -575.06
+        },
+        "worldPositionM": {
+          "x": -598.12,
+          "y": 45.9,
+          "z": -70.65
+        },
+        "region": {
+          "id": "haven-lat03-lon01",
+          "body": "haven",
+          "name": "Haven Region 04-02",
+          "landform": "plain",
+          "localLandform": "plain",
+          "representativeLandform": "ocean-basin",
+          "featureSummary": {
+            "sampleCount": 9,
+            "dominantClass": "ocean-basin",
+            "composition": [
+              {
+                "class": "ocean-basin",
+                "count": 4,
+                "fraction": 0.444
+              },
+              {
+                "class": "plain",
+                "count": 2,
+                "fraction": 0.222
+              },
+              {
+                "class": "plateau",
+                "count": 3,
+                "fraction": 0.333
+              }
+            ],
+            "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+          },
+          "namedFeatureIds": [
+            "haven-ocean-basin-lat02-lon01"
+          ],
+          "climateSummary": {
+            "sampleCount": 9,
+            "climateFractions": {
+              "tropical": 0.667,
+              "subtropical": 0.333
+            },
+            "biomeFractions": {
+              "tropical-woodland": 0.444,
+              "temperate-forest": 0.222,
+              "steppe": 0.111,
+              "mixed-grassland-and-woodland": 0.222
+            },
+            "aridityFractions": {
+              "humid": 0.667,
+              "semiarid": 0.111,
+              "subhumid": 0.222
+            },
+            "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+          },
+          "centerFeature": {
+            "body": "haven",
+            "class": "ocean-basin",
+            "strength": 0,
+            "fields": {
+              "mountainSystem": 0,
+              "valleySystem": 0,
+              "plateau": 0,
+              "rollingUplands": 0.052,
+              "oceanBasin": 0
+            },
+            "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+          },
+          "centerElevation": -0.9092972487335063,
+          "centerLand": false,
+          "centerDirection": [
+            -0.6830127018922193,
+            0.25881904510252074,
+            -0.6830127018922194
+          ],
+          "grid": {
+            "latitudeBand": 3,
+            "longitudeBand": 1,
+            "latitudeDegrees": 30,
+            "longitudeDegrees": 30
+          },
+          "bounds": {
+            "latitudeMin": 0,
+            "latitudeMax": 30,
+            "longitudeMin": -150,
+            "longitudeMax": -120
+          },
+          "coordinate": {
+            "latitude": 15.1430731319942,
+            "longitude": -142.84054801624697
+          }
+        },
+        "land": true,
+        "landform": "plain",
+        "slopeDegrees": 4.02
+      },
+      "navigation": {
+        "ready": true,
+        "position": {
+          "ready": true,
+          "body": "haven",
+          "latitudeDegrees": 15.143073,
+          "longitudeDegrees": -142.840548,
+          "altitudeM": 652.23,
+          "elevationM": 4.06,
+          "bodyRadiusM": 330,
+          "bodyLocalPositionM": {
+            "x": -758.73,
+            "y": 257.65,
+            "z": -575.06
+          },
+          "worldPositionM": {
+            "x": -598.12,
+            "y": 45.9,
+            "z": -70.65
+          },
+          "region": {
+            "id": "haven-lat03-lon01",
+            "body": "haven",
+            "name": "Haven Region 04-02",
+            "landform": "plain",
+            "localLandform": "plain",
+            "representativeLandform": "ocean-basin",
+            "featureSummary": {
+              "sampleCount": 9,
+              "dominantClass": "ocean-basin",
+              "composition": [
+                {
+                  "class": "ocean-basin",
+                  "count": 4,
+                  "fraction": 0.444
+                },
+                {
+                  "class": "plain",
+                  "count": 2,
+                  "fraction": 0.222
+                },
+                {
+                  "class": "plateau",
+                  "count": 3,
+                  "fraction": 0.333
+                }
+              ],
+              "note": "Nine interior point samples; composition is an estimate, not an area-weighted survey."
+            },
+            "namedFeatureIds": [
+              "haven-ocean-basin-lat02-lon01"
+            ],
+            "climateSummary": {
+              "sampleCount": 9,
+              "climateFractions": {
+                "tropical": 0.667,
+                "subtropical": 0.333
+              },
+              "biomeFractions": {
+                "tropical-woodland": 0.444,
+                "temperate-forest": 0.222,
+                "steppe": 0.111,
+                "mixed-grassland-and-woodland": 0.222
+              },
+              "aridityFractions": {
+                "humid": 0.667,
+                "semiarid": 0.111,
+                "subhumid": 0.222
+              },
+              "note": "Nine deterministic interior samples; coarse composition estimate, not area-weighted or meteorological data."
+            },
+            "centerFeature": {
+              "body": "haven",
+              "class": "ocean-basin",
+              "strength": 0,
+              "fields": {
+                "mountainSystem": 0,
+                "valleySystem": 0,
+                "plateau": 0,
+                "rollingUplands": 0.052,
+                "oceanBasin": 0
+              },
+              "continuity": "continuous profile-derived fields; class boundaries are descriptive, not terrain discontinuities"
+            },
+            "centerElevation": -0.9092972487335063,
+            "centerLand": false,
+            "centerDirection": [
+              -0.6830127018922193,
+              0.25881904510252074,
+              -0.6830127018922194
+            ],
+            "grid": {
+              "latitudeBand": 3,
+              "longitudeBand": 1,
+              "latitudeDegrees": 30,
+              "longitudeDegrees": 30
+            },
+            "bounds": {
+              "latitudeMin": 0,
+              "latitudeMax": 30,
+              "longitudeMin": -150,
+              "longitudeMax": -120
+            },
+            "coordinate": {
+              "latitude": 15.1430731319942,
+              "longitude": -142.84054801624697
+            }
+          },
+          "land": true,
+          "landform": "plain",
+          "slopeDegrees": 4.02
+        },
+        "headingDegrees": 110.1
+      },
+      "pageErrors": []
+    }
+  ]
+}
