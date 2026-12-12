@@ -597,6 +597,7 @@ Sources:
 | LIFE-001 | P2 | Lifecycle | Frontier disposal silently suppresses One World entity-removal errors | Open |
 | LIFE-002 | P1 | Lifecycle | Async initialization may continue after destroy during awaited DEM setup | Open |
 | LIFE-003 | P2 | Lifecycle | UTC time-client timer/fetch loop is not stopped by runtime destroy | Open |
+| LIFE-004 | P1 | Lifecycle | One World removal does not cascade through registered child entities | Open |
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
