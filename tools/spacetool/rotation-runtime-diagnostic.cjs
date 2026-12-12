@@ -80,7 +80,7 @@ function analyze(samples) {
     playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
-    railwayPlatformSamples: samples.filter(s => s.supportId === "support:haven-station-platform-0").length,
+    railwayPlatformSamples: samples.filter(s => s.supportId === "haven-station-platform-0").length,
     characterIds: [...new Set(samples.map(s => s.character && s.character.id || "unknown"))],
     controllerSources: [...new Set(samples.map(s => s.controller && s.controller.source || "unknown"))],
     characterIdentityChanges: samples.slice(1).filter((s, i) => (s.character && s.character.id || null) !== (samples[i].character && samples[i].character.id || null)).length,
