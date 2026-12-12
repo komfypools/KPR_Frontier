@@ -84,7 +84,11 @@ An opt-in Playwright runner and manually dispatched GitHub Actions workflow can 
 
 For an independent two-phase execution and engineering review of the expanded MCP interface and campaign-scoped capture preflight, use [MCP_PREFLIGHT_EXTERNAL_REVIEW_HANDOFF.md](../../docs/spacetool/MCP_PREFLIGHT_EXTERNAL_REVIEW_HANDOFF.md). It requests separate execution and analysis reports; the reviewer must not modify the repository.
 
-## External LLM review\n\nFor an independent execution and engineering review, use [VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md](../../docs/spacetool/VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md). It requests two separate deliverables: an execution report and a subsequent independent analysis report. The reviewer must not modify the repository.\n\n## Guided viewpoint coverage audit
+## External LLM review
+
+For an independent execution and engineering review, use [VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md](../../docs/spacetool/VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md). It requests two separate deliverables: an execution report and a subsequent independent analysis report. The reviewer must not modify the repository.
+
+## Guided viewpoint coverage audit
 
 Run the coverage audit locally:
 
@@ -105,6 +109,15 @@ A screenshot hash proves file integrity only. It never proves a distinct viewpoi
 ## Live-scene boundary
 
 The game client must first export a report using the SpaceTool panel's DOWNLOAD JSON action or `window.KeplerReach.spatialInspection.downloadJSON()`. The MCP server then makes that archived report available to compatible LLM clients. It does not itself capture the active browser/WebGL scene.
+
+## External reviews
+
+Independent execution and analysis reports are version-controlled under [docs/spacetool/reviews/](../../docs/spacetool/reviews/). Each dated package preserves the reviewer identity, exact commit SHA, commands run, test results, and separate project disposition of findings.
+
+- [2026-12-12 review index](../../docs/spacetool/reviews/2026-12-12/REVIEW_INDEX.md) — Grok viewpoint-coverage and MCP/preflight reviews
+- [2026-12-12 project disposition](../../docs/spacetool/reviews/2026-12-12/PROJECT_DISPOSITION.md)
+
+Do not overwrite prior review packages. Add a new dated directory for each review cycle.
 
 ## Audit history
 
