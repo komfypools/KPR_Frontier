@@ -178,7 +178,7 @@ Never invent a stable feature ID from a Three.js UUID. UUID can be retained as s
 - All internal distances are metres (current world scale: one world unit per metre).
 - Display units may be metres or kilometres; exported values remain SI.
 - Bounds must include the frame: `worldAabbM`, `objectLocalBoundsM`, etc.
-- AABB overlap is only a broad-phase result.
+- AABB overlap is only a broad-phase result. One World physical tags are not proof of solver membership: v0.6.177's `registerPhysicalEntity()` adds semantic tags but does not itself add a mesh to the movement solver's collider/support arrays.
 - For rotated buildings and infrastructure, report OBB or transformed local bounds where supported.
 - Triangle-level intersection is a separate validation operation, not implied by a Surveyor measurement.
 - Terrain slope uses terrain normal; gravity-up/radial-up must be reported separately where they differ.
