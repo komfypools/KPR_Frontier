@@ -201,7 +201,7 @@ Treat these as issues to account for, not as design instructions that cannot be 
 - Collision uses local AABB proxies, not triangle-accurate mesh collision.
 - Shared actor support sampling is coupled to the active player's surface body; actor/body context needs correction before robust multi-body actors.
 - The 30° region grid is not a construction grid.
-- Luna's internal `moon` ID and public `luna` naming can produce inconsistent region keys.
+- Luna's public body ID is `luna` while internal region IDs use the `moon` prefix; dateline and polar region calculations also need deterministic seam conventions.
 - Route planning checks sampled terrain and collider centreline rays, not full actor-volume clearance.
 - Agent movement commands already connect to the player movement controller, but route following is not yet implemented.
 - Railway station buildings lack separate logical IDs and explicit solid collision roles.
