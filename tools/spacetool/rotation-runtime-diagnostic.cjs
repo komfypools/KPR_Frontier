@@ -231,6 +231,7 @@ async function main() {
         : 0;
       const positiveTurnHeadingSign = Math.sign(probeDelta) || -1;
       let steps = 0, turnCommands = 0, walkCommands = 0;
+      const movementTrace = [];
       let current = api.geography.current();
       let remainingM = distanceToTarget(current.latitudeDegrees, current.longitudeDegrees);
       while (remainingM > 6 && steps < 8) {
@@ -240,7 +241,8 @@ async function main() {
         const delta = normalizeAngle(bearing - heading);
         if (Math.abs(delta) > 7) {
           const hold = Math.min(1800, Math.max(60, Math.abs(delta) / 1.9 * 1000));
-          await api.agent.command({
+          const before = { headingDegrees: nav && nav.headingDegrees, latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees };
+          const result = await api.agent.command({
             intent: { turn: Math.sign(delta) * positiveTurnHeadingSign },
             by: "rotation-runtime-probe",
             hold: Math.ceil(hold),
@@ -248,9 +250,18 @@ async function main() {
             stop: true
           });
           turnCommands++;
+          movementTrace.push({
+            kind: "turn", intent: Math.sign(delta) * positiveTurnHeadingSign, holdMs: Math.ceil(hold),
+            ok: result && result.ok === true,
+            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
+            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
+            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
+            before
+          });
         } else {
           const hold = Math.min(5000, Math.max(500, remainingM / 5.2 * 1000));
-          await api.agent.command({
+          const before = { headingDegrees: nav && nav.headingDegrees, latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees };
+          const result = await api.agent.command({
             intent: { forward: 1 },
             by: "rotation-runtime-probe",
             hold: Math.ceil(hold),
@@ -258,6 +269,14 @@ async function main() {
             stop: true
           });
           walkCommands++;
+          movementTrace.push({
+            kind: "walk", intent: 1, holdMs: Math.ceil(hold),
+            ok: result && result.ok === true,
+            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
+            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
+            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
+            before
+          });
         }
         current = api.geography.current();
         if (!current || !Number.isFinite(current.latitudeDegrees) || !Number.isFinite(current.longitudeDegrees)) {
@@ -284,6 +303,7 @@ async function main() {
           steps,
           turnCommands,
           walkCommands,
+          movementTrace,
           reachedTarget: remainingM <= 6
         },
         current: compact(state),
@@ -293,17 +313,9 @@ async function main() {
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
-    let lastHeartbeatAt = start;
     while (Date.now() - start <= DURATION_MS) {
       let sample;
       try {
-        if (Date.now() - lastHeartbeatAt >= 10000) {
-          await pageEvaluateWithTimeout(page, () => {
-            void window.KeplerReach.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe" });
-            return true;
-          }, 10000, "neutral agent heartbeat");
-          lastHeartbeatAt = Date.now();
-        }
         sample = await pageEvaluateWithTimeout(page, async () => {
         const api = window.KeplerReach;
         let state;
@@ -311,6 +323,7 @@ async function main() {
         if (!window.__krRotationProbeLastKeepalive || keepaliveNow - window.__krRotationProbeLastKeepalive >= 8000) {
           const keepalive = await api.agent.command({ intent: {}, by: "rotation-runtime-probe", wait: 0, stop: true });
           window.__krRotationProbeLastKeepalive = Date.now();
+          window.__krRotationProbeKeepaliveCount = (window.__krRotationProbeKeepaliveCount || 0) + 1;
           state = keepalive && keepalive.state || api.state();
         } else {
           state = api.state();
