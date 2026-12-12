@@ -80,6 +80,7 @@ function analyze(samples) {
     playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
+    railwayPlatformSamples: samples.filter(s => s.supportId === "support:haven-station-platform-0").length,
     characterIds: [...new Set(samples.map(s => s.character && s.character.id || "unknown"))],
     controllerSources: [...new Set(samples.map(s => s.controller && s.controller.source || "unknown"))],
     characterIdentityChanges: samples.slice(1).filter((s, i) => (s.character && s.character.id || null) !== (samples[i].character && samples[i].character.id || null)).length,
@@ -392,7 +393,7 @@ async function main() {
       preparation,
       summary,
       classification: summary.onFootSamples > 0 && summary.groundedSamples > 0 && summary.geographyLocalPositionDeltaM !== null
-        ? (summary.surfaceBodySamples > 0 ? "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION" : "ON_FOOT_GROUNDED_NON_SURFACE_OBSERVATION")
+        ? (summary.railwayPlatformSamples > 0 ? "GROUNDED_IRON_JUNCTION_PLATFORM_OBSERVATION" : summary.surfaceBodySamples > 0 ? "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION" : "ON_FOOT_GROUNDED_NON_SURFACE_OBSERVATION")
         : "NO_GROUNDED_ON_FOOT_PLAYER_OBSERVED",
       samples
     };
@@ -417,6 +418,7 @@ async function main() {
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
+      "- IRON JUNCTION platform samples: " + summary.railwayPlatformSamples,
       "- Character IDs: " + summary.characterIds.join(", "),
       "- Controller sources: " + summary.controllerSources.join(", "),
       "- Character identity changes: " + summary.characterIdentityChanges,
