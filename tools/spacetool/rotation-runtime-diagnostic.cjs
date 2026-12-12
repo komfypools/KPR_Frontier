@@ -98,6 +98,9 @@ async function main() {
     args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"]
   });
   const pageErrors = [];
+  const pageConsole = [];
+  const requestFailures = [];
+  const badResponses = [];
   let context;
   try {
     const storagePath = process.env.SPACETOOL_STORAGE_STATE_PATH;
@@ -105,10 +108,42 @@ async function main() {
     context = await browser.newContext({ ...(storageState ? { storageState } : {}), viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
     page.on("pageerror", e => pageErrors.push(String(e && e.message || e).slice(0, 300)));
-    const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+    page.on("console", message => {
+      if (message.type() === "error" || message.type() === "warning") {
+        pageConsole.push({ type: message.type(), text: message.text().slice(0, 400) });
+      }
+    });
+    page.on("requestfailed", request => requestFailures.push({
+      url: request.url().slice(0, 500),
+      method: request.method(),
+      error: request.failure() && request.failure().errorText || null
+    }));
+    page.on("response", response => {
+      if (response.status() >= 400) badResponses.push({ status: response.status(), url: response.url().slice(0, 500) });
+    });
+    const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
     const permission = await acceptCyTubeScriptPermission(page);
-    await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.version === "0.6.179" && typeof window.KeplerReach.state === "function"), undefined, { timeout: 180000 });
+    try {
+      await page.waitForFunction(() => !!(window.KeplerReach && typeof window.KeplerReach.state === "function"), undefined, { timeout: 90000 });
+    } catch (error) {
+      const bootstrap = await page.evaluate(() => ({
+        url: location.href,
+        title: document.title,
+        keplerType: typeof window.KeplerReach,
+        keplerVersion: window.KeplerReach && window.KeplerReach.version || null,
+        keplerKeys: window.KeplerReach ? Object.keys(window.KeplerReach).slice(0, 100) : [],
+        matchingGlobals: Object.keys(window).filter(key => /kepler|cytube|script/i.test(key)).slice(0, 100),
+        scriptSources: Array.from(document.scripts).map(script => script.src).filter(Boolean).slice(0, 100)
+      })).catch(diagnosticError => ({ diagnosticError: String(diagnosticError && diagnosticError.message || diagnosticError) }));
+      fs.mkdirSync(OUT, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      const bootstrapPath = path.join(OUT, "rotation-runtime-bootstrap-failure-" + stamp + ".json");
+      const details = { capturedAt: new Date().toISOString(), targetUrl, permission, bootstrap, pageErrors, pageConsole, requestFailures, badResponses, waitError: String(error && error.message || error) };
+      fs.writeFileSync(bootstrapPath, JSON.stringify(details, null, 2) + "\n", { flag: "wx" });
+      process.stdout.write(JSON.stringify({ bootstrapPath: path.relative(ROOT, bootstrapPath), ...details }, null, 2) + "\n");
+      throw new Error("KeplerReach API did not become available; bootstrap diagnostics saved to " + path.relative(ROOT, bootstrapPath));
+    }
     process.stdout.write("[rotation-probe] collecting compact initial state\\n");
     const initial = await pageEvaluateWithTimeout(page, () => {
       const api = window.KeplerReach;
