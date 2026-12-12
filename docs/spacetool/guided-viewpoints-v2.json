@@ -2,7 +2,7 @@
   "schema": "spacetool-guided-viewpoints/2",
   "title": "KEPLER REACH Guided Viewpoints",
   "description": "A repeatable six-view visual inspection route. Viewpoints are guidance checkpoints, not proof of complete scene coverage.",
-  "runtimeRelease": "0.6.176",
+  "runtimeRelease": "0.6.177",
   "viewpoints": [
     {
       "id": "orbital-overview",
