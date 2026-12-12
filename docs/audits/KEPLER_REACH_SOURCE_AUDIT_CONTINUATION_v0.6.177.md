@@ -912,3 +912,27 @@ The capture findings above have now been acted on in tooling (not game runtime):
 - The runbook now distinguishes completed calibration from the still-pending end-to-end campaign. No new spatial report is claimed yet.
 
 The adapter change passed the regular release verification workflow (#607), and the campaign workflow commit passed regular release verification (#608). The workflow itself has not yet been dispatched against the live room; its first real run remains the acceptance test. Capture findings CAP-001 and CAP-003 are therefore remediated in source/workflow wiring but await live verification. CAP-002 remains an issue for the legacy single-shot diagnostic path only; the calibrated campaign avoids the uncontrolled initial camera by navigating to and holding each approved pose before capture.
+
+
+### CAP-004 — Campaign screenshot path ignored the established timeout policy (P2, confirmed and corrected)
+
+The first calibrated six-viewpoint campaign run (#13, workflow run `48955312317`) completed three captures and paused at `railway-corridor`. The failure was `page.screenshot: Timeout 30000ms exceeded`, after Playwright had disabled CSS animations and loaded fonts. All three completed captures passed pose stability and calibrated framing checks. This was not a camera-drift rejection.
+
+Source inspection found that `capture-runner.cjs` already exports `screenshotTimeoutMs()` (90-second default, bounded to 30–180 seconds), but `playwright-bridge-adapter.cjs` called `page.screenshot()` without passing a timeout. The workflow therefore inherited Playwright's 30-second default despite the documented longer screenshot policy.
+
+**Correction:** the adapter now passes `screenshotTimeoutMs(process.env.SPACETOOL_SCREENSHOT_TIMEOUT_MS)`; the GitHub workflow sets `SPACETOOL_SCREENSHOT_TIMEOUT_MS=120000`. A mocked-adapter test asserts that the configured timeout reaches Playwright. The campaign is resumable using the same ID: three hash-verified captures are retained, and only failed/pending viewpoints are recaptured.
+
+### CAP-005 — First live v0.6.177 campaign confirms partial inventory and placement candidates (P2, partial live evidence)
+
+The first campaign archived valid v0.6.177 reports/screenshots for orbital overview, Haven approach and central settlement. See `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md` and manifest `docs/reports/spatial/campaigns/haven-six-viewpoints-2026-12-12.json`.
+
+The three reports consistently enumerate 1,479 inspected objects, 2,003 active world entities, 846 railway entities, 22 spaceport entities, 90 settlement entities, 3 buildings, 402 registered solid colliders and 710 registered walkable surfaces. Their scene mesh inventory reports 5,755 meshes, 331,429 vertices and 351,908 triangles. The 1,479 inspected-object and 2,003 active-world-entity fields are not reconciled yet and must not be conflated.
+
+All three reports show broad-phase AABB intersections between railway and spaceport (119–121 pairs) and settlement and railway (26–29 pairs). Examples include bridge deck/walkway segments against the L'Astrolabe spaceport root, and bridge segments against Sancho's Armory / Whizz's Dance House. These are placement/collision leads, not confirmed mesh penetrations: the report explicitly lacks oriented/triangle-level confirmation. Building-to-building AABBs show no overlap, with a nearest pair clearance of approximately 37.5–38.2 m.
+
+Metadata explicitly marks Moon Man's Rx and Sancho's Armory as lacking walls, floor and interior (and doors/windows); Whizz's Dance House lacks doors/windows. These confirm incomplete building feature declarations, not a complete visual interior survey. Keep bespoke building construction behind the agreed district/site architecture stage.
+
+The three reports remain `ISSUES_FOUND`, with 153–156 errors, six warnings and 521 informational unclassified-entity records. Each report sets `coverage.complete=false`, `registeredInventoryOnly=true` and `meshLevelConfirmation=false`. Three of six viewpoints are captured; railway corridor, spaceport interface and terrain perimeter remain outstanding. Do not mark the live survey complete.
+
+The report-level error counts include broad-phase overlap findings and explicit missing-building-feature metadata. Informational unclassified fauna/support-surface entities are classification work, not 521 confirmed physical defects.
+
