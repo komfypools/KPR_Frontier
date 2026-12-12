@@ -35,12 +35,12 @@ function vectorDistance(a, b) {
 function analyze(samples) {
   const first = samples[0] || {};
   const last = samples[samples.length - 1] || {};
-  const geoFirst = first.geography && first.geography.position;
-  const geoLast = last.geography && last.geography.position;
+  const geoFirst = first.geography && (first.geography.position || first.geography);
+  const geoLast = last.geography && (last.geography.position || last.geography);
   const localFirst = finiteVector(geoFirst && (geoFirst.positionM || geoFirst.bodyLocalPositionM || geoFirst.localPositionM));
   const localLast = finiteVector(geoLast && (geoLast.positionM || geoLast.bodyLocalPositionM || geoLast.localPositionM));
-  const navFirst = first.navigation && first.navigation.position;
-  const navLast = last.navigation && last.navigation.position;
+  const navFirst = first.navigation && (first.navigation.position || first.navigation);
+  const navLast = last.navigation && (last.navigation.position || last.navigation);
   const navA = finiteVector(navFirst && (navFirst.positionM || navFirst.bodyLocalPositionM || navFirst.localPositionM));
   const navB = finiteVector(navLast && (navLast.positionM || navLast.bodyLocalPositionM || navLast.localPositionM));
   const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
