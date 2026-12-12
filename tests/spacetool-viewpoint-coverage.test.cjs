@@ -64,7 +64,7 @@ test("six complete, distinct poses and intact screenshot files pass coverage", t
   assert.equal(result.summary.requiredViewpoints, 6);
   assert.equal(result.summary.viewpointsWithMeasuredPose, 6);
   assert.equal(result.summary.duplicatePosePairs, 0);
-  assert.equal(result.viewpoints.every(item => item.screenshot.status === undefined || item.capture.screenshot.status === "PASS"), true);
+  assert.equal(result.viewpoints.every(item => item.capture.screenshot.status === "PASS"), true);
   assert.equal(result.interpretation.screenshotHashProvesDistinctViewpoint, false);
 });
 test("same measured pose under different labels is a failure even with different screenshot hashes", t => {
