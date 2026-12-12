@@ -235,7 +235,8 @@ async function main() {
         }
         return position;
       };
-      const initialDistanceM = vectorDistance(startBasis.position, targetNow());
+      const distance = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+      const initialDistanceM = distance(startBasis.position, targetNow());
       const turnProbeBefore = getBasis();
       await api.agent.command({
         intent: { turn: 1 }, by: "rotation-runtime-probe",
@@ -247,7 +248,7 @@ async function main() {
       let steps = 0, turnCommands = 0, walkCommands = 0;
       const movementTrace = [];
       let currentBasis = getBasis();
-      let remainingM = vectorDistance(currentBasis.position, targetNow());
+      let remainingM = distance(currentBasis.position, targetNow());
       while (remainingM > 4 && steps < 60) {
         const target = targetNow();
         const delta = target.map((v, i) => v - currentBasis.position[i]);
@@ -282,9 +283,10 @@ async function main() {
           });
         }
         currentBasis = getBasis();
-        remainingM = vectorDistance(currentBasis.position, targetNow());
+        remainingM = distance(currentBasis.position, targetNow());
         steps++;
       }
+      const finish = api.geography.current();
       void api.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe", wait: 0, stop: true }).catch(() => {});
       await new Promise(resolve => setTimeout(resolve, 500));
       const state = api.state();
@@ -295,7 +297,7 @@ async function main() {
           supportId: targetSupportId,
           targetWorldPositionM: targetNow(),
           start: { latitudeDegrees: start.latitudeDegrees, longitudeDegrees: start.longitudeDegrees },
-          finish: { latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees },
+          finish: { latitudeDegrees: finish.latitudeDegrees, longitudeDegrees: finish.longitudeDegrees },
           initialDistanceM,
           remainingDistanceM: remainingM,
           steps,
