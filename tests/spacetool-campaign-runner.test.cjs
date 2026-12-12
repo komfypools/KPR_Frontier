@@ -113,3 +113,26 @@ test("campaign refuses to resume against a different target room URL", async t =
   await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://cytu.be/r/Kepler-Frontier" }), /Campaign paused/);
   await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://example.org/r/Kepler-Frontier" }), /different target room URL/);
 });
+
+
+test("campaign preserves a completed archive but reports final coverage findings", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-campaign-findings-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let tick = 0;
+  const adapter = makeAdapter();
+  const options = {
+    adapter, campaignId: "campaign-findings", repositoryRoot: root,
+    reportDirectory: path.join(root, "reports"),
+    targetUrl: "https://cytu.be/r/Kepler-Frontier",
+    now: () => new Date(Date.UTC(2026, 11, 13, 3, 0, tick++)),
+    validateReport: () => [],
+    auditCoverage: () => ({ status: "FAIL", summary: { duplicatePosePairs: 1 }, generatedAt: "2026-12-13T03:00:00.000Z" })
+  };
+  const first = await runCampaign(options);
+  assert.equal(first.ok, false);
+  assert.equal(first.manifest.status, "COMPLETE_WITH_FINDINGS");
+  const captureCount = adapter.calls.screenshot;
+  const resumed = await runCampaign(options);
+  assert.equal(resumed.ok, false);
+  assert.equal(adapter.calls.screenshot, captureCount);
+});
