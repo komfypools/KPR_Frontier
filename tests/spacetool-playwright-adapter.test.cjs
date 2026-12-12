@@ -22,7 +22,7 @@ function mockPlaywright(snapshot) {
     viewportSize() { return { width: 1440, height: 1000 }; },
     async evaluate(fn, arg) {
       const source = String(fn);
-      if (source.includes("cameraNavigation.navigate")) return { ok: true, status: "COMPLETE", navigationId: "mock-nav" };
+      if (source.includes("api.navigate({ ...pose, durationMs, easing: \"smooth\" })")) return { ok: true, status: "COMPLETE", navigationId: "mock-nav" };
       if (source.includes("cameraNavigation.snapshot")) return snapshot;
       if (source.includes("cameraNavigation.verifyFraming")) return { ok: true, status: "PASS", occlusionChecked: false, points: [{ inFrustum: true }] };
       if (source.includes("spatialInspection.inspect")) return { schema: "kepler-spatial-inspection/2", status: "OK", viewpoint: { available: true, positionM: snapshot.positionM, quaternion: snapshot.quaternion }, findings: [], counts: { inspected: 1 } };
