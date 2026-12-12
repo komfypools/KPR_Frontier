@@ -139,7 +139,7 @@ function compare(oldReport, newReport, options = {}) {
       if (acceptedCondition) item.acceptedCondition = acceptedCondition;
       persisting.push(item);
       if (previous.severity !== current.severity) severityChanges.push({ key, code: current.code, from: previous.severity, to: current.severity, acceptedCondition });
-      if (previous.message !== current.message) messageChanges.push({ key, code: current.code, from: previous.message, to: current.message });
+      if (normalizeTransientIdentity(previous.message || "") !== normalizeTransientIdentity(current.message || "")) messageChanges.push({ key, code: current.code, from: previous.message, to: current.message });
     }
     for (let i = shared; i < after.length; i++) {
       const f = after[i], item = { key, code: f.code, severity: f.severity, message: f.message };
