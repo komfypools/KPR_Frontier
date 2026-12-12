@@ -79,3 +79,15 @@ test("runtime diagnostic distinguishes Haven surface observations from orbital s
   assert.deepEqual(summary.structures, ["railway"]);
   assert.deepEqual(summary.gravityFields, ["last-stop-deck"]);
 });
+
+test("runtime diagnostic tracks physics support grounding and player-to-support offset", () => {
+  const samples = [
+    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0", supportDistanceM: 0.42 },
+    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0", supportDistanceM: 0.43 },
+    { t: 2000, onFoot: true, grounded: false, supportGrounded: false, supportId: null, supportDistanceM: null }
+  ];
+  const summary = analyze(samples);
+  assert.equal(summary.supportGroundedSamples, 2);
+  assert.equal(summary.supportIdentityChanges, 1);
+  assert.deepEqual(summary.supportIds, ["support:haven-station-platform-0", "none"]);
+});
