@@ -35,7 +35,7 @@ The construction layer creates definitions and components, then publishes the re
 
 ### 2.2 Celestial hierarchy is a separate logical layer
 
-The current source has a Sun visual/light, Haven/Luna physical roots and several orbit transform groups, but those star/orbit groups do not have stable One World celestial IDs or explicit system/body/orbit relationships. The target architecture should introduce a lightweight **Celestial Content Registry** for universe → system → star → body → orbit → satellite/structure relationships. It references the existing One World body roots; it must not duplicate their runtime transforms or physics.
+The current source has a Sun visual/light, Haven/Luna physical roots and several orbit transform groups, but those star/orbit groups do not have stable One World celestial IDs or explicit system/body/orbit relationships. The target architecture should introduce a lightweight **Celestial Content Registry** for universe → system → star → body → orbit → satellite/structure relationships. It references the existing One World body roots; it must not duplicate their runtime transforms or physics. All orbital transforms should derive from the shared world-time authority and deterministic orbital elements; local frame-delta animation is reserved for decorative spin and mechanical animation.
 
 This is especially important because the current asteroid belt is not parented to Haven's moving orbital frame. The full audit tracks these as `ASTRO-001` and `ASTRO-004`.
 
