@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: rotation-runtime-diagnostic
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   live-probe:
