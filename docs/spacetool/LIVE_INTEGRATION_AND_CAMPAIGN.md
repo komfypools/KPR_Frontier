@@ -134,11 +134,12 @@ The campaign manifest is stored under:
 Useful optional settings:
 - `SPACETOOL_HEADLESS=true`: opt into headless Chromium; default is visible/headed.
 - `SPACETOOL_WAIT_TIMEOUT_MS`: runtime readiness timeout, default 180 seconds.
+- `SPACETOOL_SCREENSHOT_TIMEOUT_MS`: Playwright screenshot-render timeout, default 90 seconds, bounded to 30–180 seconds; the GitHub campaign workflow sets 120 seconds.
 - `SPACETOOL_CAMERA_MOVE_DURATION_MS`: camera interpolation duration, default 1,400 ms.
 - `SPACETOOL_CAMERA_POSITION_TOLERANCE_M`: calibrated position tolerance, default 0.15 m.
 - `SPACETOOL_CAMERA_ANGLE_TOLERANCE_DEG`: orientation tolerance, default 0.75 degrees.
 
-A campaign can be automated after calibration; calibration itself is intentionally operator-guided. The operator-approved six-viewpoint calibration is archived for v0.6.177 at `docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/`. The manually dispatched [SpaceTool calibrated live workflow](../../.github/workflows/spacetool-live-capture.yml) now invokes the campaign coordinator and production Playwright bridge, using those exact presets. It preserves completed and partial reports, screenshots and the resumable manifest even when a later viewpoint fails. The campaign still requires an actual live run; static CI does not substitute for an authenticated room session.
+A campaign can be automated after calibration; calibration itself is intentionally operator-guided. The operator-approved six-viewpoint calibration is archived for v0.6.177 at `docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/`. The manually dispatched [SpaceTool calibrated live workflow](../../.github/workflows/spacetool-live-capture.yml) now invokes the campaign coordinator and production Playwright bridge, using those exact presets. It preserves completed and partial reports, screenshots and the resumable manifest even when a later viewpoint fails. The first live campaign run captured and archived three of six viewpoints successfully, then paused at the railway-corridor screenshot because the adapter had not applied the configured screenshot timeout. That tooling defect is corrected: the adapter now applies the shared timeout policy and the GitHub workflow sets 120 seconds. Resume the same campaign ID to preserve the three verified captures and collect the remaining viewpoints. Static CI does not substitute for a complete authenticated room session.
 
 ## Game Agent and future communications
 
@@ -165,11 +166,11 @@ Until game-state synchronization exists, this loop evaluates one local browser s
 | Versioned `KeplerReach.live` capability surface | Implemented in v0.6.177 |
 | World-space camera navigation and final-pose hold | Implemented in v0.6.177 |
 | Camera frustum landmark check | Implemented; does not test occlusion |
-| Playwright live browser adapter | Implemented; not yet live-session verified |
+| Playwright live browser adapter | Live-session verified for three calibrated captures; screenshot-timeout correction pending rerun |
 | Operator-guided six-viewpoint calibration tool | Implemented; requires a real operator session |
 | Six calibrated camera poses | Captured and archived; operator-approved v0.6.177 calibration |
-| Automated resumable six-viewpoint campaign | Implemented; requires approved calibration |
+| Automated resumable six-viewpoint campaign | Partially live-verified: 3/6 captures; resume after screenshot-timeout correction |
 | CyTube chat/PM communication adapter | Not implemented |
 | Shared multiplayer game-state synchronization | Not implemented |
 
-Do not mark the six-viewpoint campaign as live-verified until the operator completes calibration and a real end-to-end run in the Kepler Frontier room passes its final audit.
+Do not mark the six-viewpoint campaign as complete/live-verified until all six viewpoints are captured and the final coverage audit passes. The 2026-12-12 first run is a partial success (3/6), not final acceptance.
