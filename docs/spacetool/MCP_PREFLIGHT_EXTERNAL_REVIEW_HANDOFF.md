@@ -8,8 +8,8 @@ Perform an independent two-phase review of the MCP server expansion and guided-v
 
 - Repository: https://github.com/komfypools/KPR_Frontier
 - Branch: `main`
-- Review commit: `fc9582ca4c70737d1bee1cf96cee3fa5361a29d4`
-- Commit subject: `Fix capture preflight test fixture imports`
+- Review commit: `4e6e571f14a489fcb3672410524a4d27072fcb3b`
+- Commit subject: `Pin MCP protocol era per stdio connection`
 - Node.js in CI: Node 20 for report validation; Node 22 for the opt-in Playwright capture workflow.
 - MCP protocol support in final implementation: modern `2026-07-28` plus legacy `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 - Dependencies: no MCP SDK dependency is required by the server; it uses Node built-ins and local report modules.
@@ -21,9 +21,14 @@ Perform an independent two-phase review of the MCP server expansion and guided-v
   - Release verification: https://github.com/komfypools/KPR_Frontier/actions/runs/48915272662 (success)
 - Capture-preflight commit initially had three test failures caused by a missing `node:os` test import:
   - https://github.com/komfypools/KPR_Frontier/actions/runs/48915339798 (failure; 130 passed, 3 failed)
-- Follow-up import fix at the review commit:
+- Follow-up import fix:
   - SpaceTool report validation: https://github.com/komfypools/KPR_Frontier/actions/runs/48915376697 (success; 133 passed, 0 failed)
   - Release verification: https://github.com/komfypools/KPR_Frontier/actions/runs/48915376580 (success)
+- Initial modern-protocol implementation exposed two test-detected compatibility issues (discovery envelope validation, then per-connection era pinning):
+  - https://github.com/komfypools/KPR_Frontier/actions/runs/48915571375 (failure)
+  - https://github.com/komfypools/KPR_Frontier/actions/runs/48915601403 (failure)
+- Final era-pinning fix at the review commit:
+  - SpaceTool report validation: https://github.com/komfypools/KPR_Frontier/actions/runs/48915702896 (success; 133 passed, 0 failed)
 - The earlier failed run is retained in this handoff for transparency; verify the final commit independently.
 
 ## Phase 1 — Execution Report
@@ -33,7 +38,7 @@ Clone and check out the exact commit in a disposable directory:
 ```sh
 git clone https://github.com/komfypools/KPR_Frontier.git KPR_Frontier_review
 cd KPR_Frontier_review
-git checkout fc9582ca4c70737d1bee1cf96cee3fa5361a29d4
+git checkout 4e6e571f14a489fcb3672410524a4d27072fcb3b
 git rev-parse HEAD
 node -v
 npm -v
