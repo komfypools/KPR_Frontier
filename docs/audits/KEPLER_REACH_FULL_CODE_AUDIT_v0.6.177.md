@@ -253,6 +253,10 @@ Sources:
 
 Do not advertise coordinate entry as “walk there” yet. The next audit must trace player controller intents, agent command leases, control arbitration, grounded movement, support transitions and route deviation/replanning. A route-following feature should be an explicit controller-level service with stop/interrupt/handoff semantics, not camera movement.
 
+**Finding NAV-002 — route obstacle validation is centreline ray-based, not player-volume clearance (P1, open).**
+
+The runtime obstacle adapter casts a ray from one sampled route point toward the next and checks registered solid colliders. It does not sweep the player's capsule radius/height or compute lateral clearance for the full actor envelope. Therefore `CLEAR` means the sampled centreline was not blocked by the registered collider set under that ray test; it is not a guarantee that the explorer capsule can traverse the corridor. A future route validator should use a swept capsule or conservative inflated collision volume, include door/access state, and report minimum clearance and coverage explicitly.
+
 ### 5.3 Spatial inspection coverage
 
 **SOURCE VERIFIED**
@@ -331,6 +335,7 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
+| NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
 | TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
