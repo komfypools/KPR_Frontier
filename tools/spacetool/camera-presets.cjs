@@ -5,7 +5,13 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const PRESET_SCHEMA = "spacetool-camera-presets/1";
-const RUNTIME_RELEASE = "0.6.177";
+const RUNTIME_RELEASE = "0.6.178";
+// Calibration poses were captured on 0.6.177. Release 0.6.178 adds inventory-
+// reconciliation diagnostics; its camera-navigation implementation and
+// spatialInspection API are byte-for-byte unchanged from 0.6.177.
+// Preserve the original calibration runtime as provenance and explicitly
+// allow only releases verified compatible with those camera presets.
+const CALIBRATION_COMPATIBLE_RELEASES = Object.freeze(["0.6.177", "0.6.178"]);
 
 function fingerprintPlan(plan) {
   return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");
@@ -64,7 +70,9 @@ function validateCalibrationDocument(document, options = {}) {
   const plan = options.plan;
   const targetUrl = options.targetUrl;
   if (!document || document.schema !== PRESET_SCHEMA) errors.push("Unsupported camera preset schema.");
-  if (!document || document.runtimeRelease !== RUNTIME_RELEASE) errors.push("Camera presets must target runtime release " + RUNTIME_RELEASE + ".");
+  if (!document || !CALIBRATION_COMPATIBLE_RELEASES.includes(document.runtimeRelease)) {
+    errors.push("Camera presets must originate from a verified compatible runtime release (" + CALIBRATION_COMPATIBLE_RELEASES.join(", ") + ").");
+  }
   if (!document || document.targetUrl !== targetUrl) errors.push("Camera preset target URL does not exactly match the campaign target.");
   if (!plan || !document || document.planSha256 !== fingerprintPlan(plan)) errors.push("Camera preset plan fingerprint does not match the guided-viewpoint plan.");
   const expectedIds = plan && Array.isArray(plan.viewpoints) ? plan.viewpoints.slice().sort((a,b)=>a.sequence-b.sequence).map(item=>item.id) : [];
@@ -111,7 +119,7 @@ function loadCalibration(file, options = {}) {
 }
 
 module.exports = {
-  PRESET_SCHEMA, RUNTIME_RELEASE, fingerprintPlan, vector,
+  PRESET_SCHEMA, RUNTIME_RELEASE, CALIBRATION_COMPATIBLE_RELEASES, fingerprintPlan, vector,
   poseFromSnapshot, poseDifference, safeEvidencePath,
   validateCalibrationDocument, loadCalibration
 };
