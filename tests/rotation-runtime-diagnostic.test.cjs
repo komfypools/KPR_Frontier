@@ -67,3 +67,15 @@ test("runtime diagnostic reads the live API's direct geography and self-player s
   assert.equal(summary.navigationLocalPositionDeltaM, 1);
   assert.equal(summary.playerWorldPositionDeltaM, 1);
 });
+
+test("runtime diagnostic distinguishes Haven surface observations from orbital station observations", () => {
+  const samples = [
+    { t: 1000, onFoot: true, grounded: true, location: { surfaceBody: "haven", structure: "railway" }, geography: { ready: true, bodyLocalPositionM: { x: 1, y: 2, z: 3 } } },
+    { t: 2000, onFoot: true, grounded: true, location: { station: "last-stop", surfaceBody: null, gravityField: "last-stop-deck" }, geography: { ready: true, bodyLocalPositionM: { x: 1, y: 2, z: 3 } } }
+  ];
+  const summary = analyze(samples);
+  assert.equal(summary.surfaceBodySamples, 1);
+  assert.equal(summary.stationSamples, 1);
+  assert.deepEqual(summary.structures, ["railway"]);
+  assert.deepEqual(summary.gravityFields, ["last-stop-deck"]);
+});
