@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, preflightCapture, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
 
