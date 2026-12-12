@@ -845,3 +845,34 @@ This pass confirms the multi-body actor-support context gap, permissive transfor
 **Remaining before architecture freeze:** inspect all coordinate conversion call sites and body-local frames (including orbital, station, vehicle and interior contexts); finish the resource loader/clone/replace path; inspect current tests and CI definitions; then write the consolidated architecture and implementation dependency order. The v0.6.177 live spatial survey is still required to validate actual runtime placement and physical interactions.
 
 **Runtime changes:** none. **Release status:** no new runtime release. **Live survey:** not yet captured.
+
+
+### TEST-009 — the dedicated SpaceTool test script still references a nonexistent preflight test (P2, confirmed on current main)
+
+**SOURCE VERIFIED**
+
+The current `package.json` defines `test:spacetool` with an explicit list of ten test files, including `tests/spacetool-capture-preflight.test.cjs`. The current `tests/` directory contains 20 test files, but that exact preflight file is absent (the GitHub Contents API returns 404 for the path and the directory listing does not include it). The regular `npm test` script is `node --test`, so this missing path does not prevent Node's default test discovery; it does make the dedicated `npm run test:spacetool` command fail when Node is asked to load the nonexistent explicit path.
+
+**Repair:** either add the intended preflight test or remove the stale path from the script. Add a CI step for `npm run test:spacetool` so this class of drift cannot remain hidden behind the default test command. Keep the default test suite and dedicated tool suite distinct if their purposes differ.
+
+Sources: `package.json` scripts; current `tests/` directory listing (20 files); `.github/workflows/verify-release.yml` currently runs only `npm test`.
+
+### TEST-010 — coordinate and navigation tests exercise historical runtime snapshots rather than the current baseline (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+`tests/haven-coordinate-model.test.cjs` loads and extracts the coordinate model from `v0.6.163`; `tests/haven-navigation-spatial.test.cjs` loads the navigation/spatial model from `v0.6.173`. The current baseline is v0.6.177. These tests provide useful regression coverage for the pure models as they existed in those historical releases, but they do not execute the current release's corresponding implementation. The current release-integrity test validates release path/header/syntax and selected API markers; it does not substitute for executing current coordinate, navigation, actor-support or collision behavior.
+
+**Repair:** move pure coordinate/navigation contracts into independently testable source modules or extract them from the current canonical release in tests. Add current-release tests for body alias normalization, polar/dateline cases, transforms under translated/rotated body roots, actor-specific body support, support registration/removal, and route clearance semantics. Historical release preservation tests should remain separate from current-behavior tests.
+
+Sources: `tests/haven-coordinate-model.test.cjs`; `tests/haven-navigation-spatial.test.cjs`; `tests/release-integrity.test.cjs`; `package.json`.
+
+---
+
+## 17. Pass completion and remaining blockers
+
+The current source-audit continuation now covers the main transport/lifecycle, physics/support, coordinate validation, asset disposal and test-script/version-drift findings. The coordinate model itself is internally consistent for the declared spherical body-local axes and has explicit pole handling; however, its live integration still needs current-release coverage and the facility/site placement frame remains a local tangent approximation rather than a survey-grade ENU/parcel frame.
+
+**Next audit action:** reconcile the current architecture document against all findings and record the construction transaction, hierarchy-removal policy, actor/body-frame support contract, strict transform validation and reference-counted resource ownership as mandatory requirements. Then finish the live spatial survey workflow review and define the exact v0.6.177 capture request/evidence package.
+
+**No gameplay code has been changed. No new runtime release has been created.**
