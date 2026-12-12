@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.176";
+const expectedVersion = "0.6.177";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.176 exposes camera navigation after gameplay camera controllers", () => {
+test("v0.6.177 exposes browser-native guided capture and preserves camera navigation", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -35,6 +35,9 @@ test("v0.6.176 exposes camera navigation after gameplay camera controllers", () 
   assert.ok(hook >= 0 && render > hook, "camera override must run immediately before the frame render");
   assert.ok(source.includes('schema: "kepler-live-integration/1"'));
   assert.ok(source.includes("sharedWorldSync: false"));
+  assert.ok(source.includes("guidedCapture: GuidedCaptureService"));
+  assert.ok(source.includes("spacetool-live-capture-bundle/1"));
+  assert.ok(source.includes("APPROVE FRAMING & CAPTURE"));
 });
 
 test("current release parses as JavaScript without executing browser code", () => {
@@ -47,6 +50,7 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.162.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.174.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.175.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.176.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
