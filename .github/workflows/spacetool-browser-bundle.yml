@@ -5,6 +5,7 @@ on:
     paths:
       - "docs/reports/spatial/inbox/*.json"
       - "docs/reports/spatial/inbox/**/*.json"
+      - ".github/workflows/spacetool-browser-bundle.yml"
 
 permissions:
   contents: write
