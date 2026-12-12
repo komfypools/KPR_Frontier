@@ -41,8 +41,8 @@ This is a meaningful evidence upgrade, not a completed mesh physics engine.
 
 - Runtime release file: committed as v0.6.175 under the canonical versioned path.
 - Runner, workflow, schema, tests and documentation: committed to main.
-- GitHub release-verification workflow: run #353 completed successfully (116 tests passed, 0 failed). Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192081.
-- SpaceTool report-validation workflow: run #46 completed successfully, including the repository test suite, accepted-condition register validation and archived spatial report validation. Run: https://github.com/komfypools/KPR_Frontier/actions/runs/48900192146.
+- Initial v0.6.175 release verification run #353 passed (116 tests). The follow-up repeat-capture tooling changes were then verified by release run #364 (118 tests passed, 0 failed): https://github.com/komfypools/KPR_Frontier/actions/runs/48902509919.
+- Initial SpaceTool report-validation run #46 passed. After the second report was archived, the MCP integration test was updated to expect a successful latest-report comparison; SpaceTool report-validation run #51 passed, including all 118 repository tests, accepted-condition validation and archived report validation: https://github.com/komfypools/KPR_Frontier/actions/runs/48902509929.
 - Live capture workflow #2 succeeded: https://github.com/komfypools/KPR_Frontier/actions/runs/48901742135.
 - Archived report: docs/reports/spatial/haven-spatial-2026-12-11T23-55-56-150Z.json.
 - Archived screenshot: docs/reports/spatial/evidence/haven-evidence-2026-12-11T23-55-56-150Z.png.
@@ -64,3 +64,10 @@ Run the SpaceTool live scene capture workflow against https://cytu.be/r/Kepler-F
 The second live capture matches the earlier capture's registered counts and broad-phase totals exactly: 1,479 inspected entities, 2,003 active entities, 90 railway/spaceport pairs and 14 settlement/railway pairs. The overlap findings reference runtime-generated collider UUIDs that differ between browser sessions. Those UUIDs are not stable physical identities; the report comparator was hardened to normalize only the collider UUID token while retaining stable endpoint IDs and multiplicity. Regression tests cover this behavior.
 
 This is the first repeatability baseline. It is not yet a multi-view visual audit, a mesh intersection test, or a full-scene coverage claim.
+
+
+## Comparator hardening and MCP regression
+
+The second archived report exposed an outdated MCP integration-test assumption that fewer than two reports existed. The test now exercises `spacetool_compare_latest_reports` against the real two-report archive and asserts a valid diff with no coverage regression.
+
+The repeat-capture comparison also exposed regenerated `collider:<uuid>` IDs in overlap evidence. The report comparator now normalizes those transient UUIDs in finding identity, fingerprints and message-change detection, while preserving stable endpoint identities and duplicate multiplicity. Regression tests cover UUID churn and distinct stable endpoints. CI run #364 and SpaceTool report-validation run #51 passed with 118 tests and no failures.
