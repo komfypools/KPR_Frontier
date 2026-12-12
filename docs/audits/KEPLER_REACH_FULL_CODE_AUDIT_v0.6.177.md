@@ -1,0 +1,368 @@
+# KEPLER REACH Full Code Audit — v0.6.177
+
+**Status:** IN PROGRESS — initial architecture, physical-world and test-coverage pass  
+**Repository:** `komfypools/KPR_Frontier`  
+**Branch:** `main`  
+**Release:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
+**Source blob:** `c29c7038c01fef57aaa6ff1f292203f6789e240a`  
+**Source size at audit start:** 19,079 lines; 1,254,346 characters  
+**Runtime code changes:** none  
+**Audit completion:** not complete; this document records only findings supported by the sections and artifacts listed below.
+
+---
+
+## 1. Executive status
+
+v0.6.177 has a substantial set of shared-world and physical simulation foundations. The code is not a blank slate: it already has a central world entity registry, a facade for world services, physical-body registration, collision/support discovery, modular model APIs, planetary coordinate and terrain models, route planning, a large procedural transportation system, and an inspection/evidence API.
+
+However, the existence of these foundations does not establish that all physical content is correctly represented, registered, traversable or spatially coherent. The existing Haven live spatial audit and earlier physical-world reports identify unresolved transport-corridor overlaps and incomplete settlement buildings. The current architecture also has a significant content-authoring limitation: the broad-phase collider rebuild treats every mesh below a `krSolidRoot` as a solid collider. That is too coarse as a universal architectural policy for buildings containing glass, doors, furnishings, decorative props and other geometry that should not all block the player.
+
+The audit therefore supports this direction:
+
+1. Preserve One World and the shared physics services as the runtime authority.
+2. Replace ad hoc building/location construction with explicit data-driven logical entities and construction definitions.
+3. Separate render meshes from intentional collision and walkable geometry.
+4. Build a spatial survey and validation layer that can see both registered logical entities and the full render scene.
+5. Redesign the town, railway, spaceport and all other physical places as one coordinated plan.
+
+No game JavaScript has been changed as part of this audit.
+
+## 2. Audit method and evidence boundaries
+
+The full release has been fetched and its exact blob recorded. The first pass inspected:
+- world entity registration, transform synchronization and removal;
+- physical-body registration;
+- solid-collider and walkable-surface discovery;
+- Haven settlement construction;
+- spatial inspection and route-planning interfaces;
+- public geography/navigation APIs;
+- initialization/render-loop integration;
+- repository test inventory, test scripts and prior physical-world audit reports.
+
+This is not yet a line-by-line audit of all 19,079 lines. Remaining source sections and call graphs are listed in Section 8.
+
+Evidence labels used here:
+- **SOURCE VERIFIED** — directly supported by v0.6.177 source.
+- **REPO DOCUMENTED** — recorded in an existing repository report or test document, but may refer to an earlier release/runtime capture.
+- **TESTED CONTRACT** — covered by a committed automated test; does not imply live gameplay.
+- **LIVE OBSERVATION** — obtained from an actual browser/game session and tied to a capture/session.
+- **NOT VERIFIED** — requires further source tracing, live observation or an acceptance test.
+
+## 3. Confirmed architecture
+
+### 3.1 One World identity registry
+
+**SOURCE VERIFIED**
+
+The authoritative registry is implemented through:
+- `WORLD_SCHEMA_VERSION = "kepler-world/6"`;
+- `worldEntities` map keyed by stable entity ID;
+- `worldObjectIds` WeakMap mapping Object3D references to IDs;
+- `registerWorldEntity()` with ID validation and duplicate-object ownership protection;
+- transform synchronization through `syncWorldEntity()`;
+- snapshots and filtered spatial queries;
+- centralized `removeWorldEntity()`.
+
+Source ranges:
+- [Registry and identity registration, lines 376–434](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L376-L434)
+- [Transform synchronization and snapshots, lines 435–481](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L435-L481)
+- [Central removal, lines 661–688](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L661-L688)
+- [WorldService facade, lines 1702–1730](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1702-L1730)
+
+The registry records kind, name, representation, owner, persistence, material, physical metadata, instance ID, parent ID, tags, state, metadata and lifecycle. Object3D world transforms are refreshed when snapshots are produced. The parent ID can be explicitly supplied or inferred from a registered parent object during synchronization.
+
+**Important nuance:** the internal `PhysicalBodyRegistryService.remove()` removes only its sub-ledger record, but the inspected central `removeWorldEntity()` calls that helper while also clearing object identity metadata, collider/support references and the main world entity. The helper should not be treated as the public lifecycle API. Use the central WorldService removal boundary.
+
+### 3.2 WorldService and physical-body publication
+
+**SOURCE VERIFIED**
+
+`WorldService` is a facade over existing registry and physics functions. It does not introduce a second world identity store. `PhysicalBodyRegistryService.register()` publishes an entity through `WorldService.registerEntity()` before updating its body ledger.
+
+The physical-body ledger stores mass, density, structural strength, material and optional instance/local-position information. Vehicle identity/lifecycle services delegate through this path.
+
+Sources:
+- [WorldService facade](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1702-L1755)
+- [Physical-body registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1733-L1765)
+
+### 3.3 Physical collision and support discovery
+
+**SOURCE VERIFIED**
+
+The player collision system includes:
+- a 2 m capsule profile;
+- local-frame oriented-box collision support;
+- a 24 m spatial hash;
+- bounded cell insertion and oversized-collider handling;
+- collision and support diagnostic counters;
+- separate arrays for solid colliders and walkable surfaces;
+- a scene traversal that rebuilds managed collision/support membership;
+- central world-entity publication for managed collider/support objects.
+
+Sources:
+- [Player capsule and physics profile](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L350-L374)
+- [Collider cache rebuild](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4059-L4111)
+- [Walkable-surface registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L12100-L12110)
+
+The rebuild discovers explicit `krSolidCollider` meshes and, for any object marked `krSolidRoot`, traverses all descendant meshes and adds them to the collider set. Walkable surfaces are discovered through `krWalkableSurface`.
+
+**Finding PHYS-001 — collider authoring is too coarse for a general building system (P1, open).**
+
+A `krSolidRoot` is currently a broad opt-in: every descendant mesh with geometry is treated as a solid collider. This is convenient for simple objects but does not distinguish structural walls from glass panes, sliding doors, furnishings, signs, fixtures, non-blocking trim or decorative meshes. The current shop and dance-house roots use this pattern. The new construction system should use explicit collision components/roles or named collision proxies, with deliberate open/closed door state and walkable surfaces. Keep the existing broad-root behavior only as a documented compatibility mode until all callers are migrated.
+
+This is a source-level design finding. It does not by itself prove a specific live collision defect in every existing building.
+
+### 3.4 Modular model foundation
+
+**SOURCE VERIFIED — implementation audit pending**
+
+The source exposes modular model registration/loading, normalization, socket creation and module attachment. This is a reusable model/assembly foundation, but it has not yet been shown to provide architectural semantics such as floors, structural frames, room graphs, doors, windows, utility routes, access validation or transactional construction.
+
+Sources:
+- [Modular model API introduction](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L3147-L3153)
+- [Modular model implementation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L6603-L6855)
+
+Do not assume the model loader alone is the required building system. Its schema, loader behavior, instance lifecycle and disposal paths still need full review.
+
+## 4. Haven physical environment findings
+
+### 4.1 Central settlement construction
+
+**SOURCE VERIFIED**
+
+`createHavenSettlement(world)` is a large centralized constructor. It establishes a local tangent-like basis from a geographic anchor and places content through a terrain-aware `surfaceFrame()` helper. Its `place()`, `box()` and `cylinder()` helpers generate and orient geometry relative to the curved Haven surface.
+
+Source: [Settlement constructor, lines 9209 onward](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9209-L9405)
+
+Current source evidence:
+- The settlement anchor is latitude 0.12 radians and longitude 0.08 radians.
+- The main promenade loop is disabled by `i < 0`; no promenade segments are emitted by that loop.
+- `createShopBillboard()` registers Moon Man's Rx and Sancho's Armory as building roots, but explicitly declares walls, floor, doors, windows and interior absent.
+- Each shop consists primarily of a single box body, roof and signage/post geometry.
+- Whizz's Dance House has a floor, walls, roof, DJ area and props, but its metadata declares doors and windows absent and its front is open.
+- These building roots are marked `krSolidRoot`, so all descendant meshes are swept into the broad solid-collider set.
+- The prior v0.6.159 audit records an empty generic `buildingSpecs` array at that historical baseline; this must be rechecked at v0.6.177 before it is treated as a current-source fact.
+
+**Finding BLDG-001 — two shop placeholders require complete replacement (P1, open).**
+
+Moon Man's Rx and Sancho's Armory are not complete walk-in buildings. Their current metadata explicitly marks key architectural features absent. Rebuild them from the new building system rather than incrementally dressing the billboard blocks.
+
+**Finding BLDG-002 — Dance House requires both architectural and site redesign (P1, open).**
+
+Whizz's Dance House is more developed than the shops, but still has an open front and lacks declared doors/windows. The earlier live audit reports settlement/railway broad-phase overlaps involving this building. Its parcel and the railway right-of-way must be resolved together before rebuilding.
+
+**Finding TOWN-001 — promenade generation is disabled in the inspected source (P1, open).**
+
+The loop at the start of the settlement constructor is `for (let i = 0; i < 0; i++)`. This is a direct source fact for v0.6.177. Reconstruct the promenade as part of the new district circulation plan, not by merely changing the loop bound.
+
+### 4.2 Broader location and infrastructure inventory
+
+**SOURCE VERIFIED — detailed construction review pending**
+
+The source has separate construction functions for:
+- Haven landing site;
+- Haven resource nodes, flora and fauna;
+- polar destinations;
+- planetary surface/terrain;
+- Haven maritime infrastructure, including L'Astrolabe and Quai-related elements;
+- player ship;
+- orbital station and Solar Commons habitat;
+- Last Stop diner and dock scene;
+- moon/Luna;
+- navigation system and Haven equatorial frontier/railway.
+
+Function locations include:
+- `createLandingSite` — line 9044
+- `createHavenResourceNodes` — line 9155
+- `createHavenSettlement` — line 9209
+- `createPolarDestinations` — line 10045
+- `createPlanet` — line 10555
+- `createHavenMaritimeInfrastructure` — line 10685
+- `createShip` — line 10921
+- `createStation` — line 11265
+- `createSolarHabitatStation` — line 11335
+- `createLastStopDiner` — line 11509
+- `createLastStopDockScene` — line 11591
+- `createMoon` — line 11907
+- `createNavigationSystem` — line 13745
+
+This is a function inventory, not yet a complete location register. Call sites, child constructors, registration paths, geometry, physical behavior and cleanup must still be traced for each.
+
+### 4.3 Prior live spatial evidence
+
+**REPO DOCUMENTED — live capture is from v0.6.174, not the v0.6.177 audit baseline**
+
+The archived report `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md` records a real browser capture from runtime 0.6.174:
+- 1,479 inspected registered objects representing 2,003 active world entities;
+- 846 railway entities, 22 spaceport entities, 90 settlement entities and 3 declared buildings;
+- 402 solid colliders and 710 walkable surfaces;
+- 90 railway/spaceport broad-phase AABB overlap pairs;
+- 14 settlement/railway broad-phase AABB overlap pairs involving Whizz's Dance House;
+- explicit missing-feature metadata for Moon Man's Rx and Sancho's Armory.
+
+The report explicitly says coverage is registered-inventory-only and AABB findings are not triangle-level collision confirmation. These findings remain open until a new v0.6.177 live capture and geometric inspection establish their current status.
+
+Reference: [Archived Haven Live Spatial Audit](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md)
+
+## 5. Geography, navigation and spatial inspection
+
+### 5.1 Geographic coordinate API
+
+**SOURCE VERIFIED — coordinate implementation review pending**
+
+The public API exposes:
+- `KeplerReach.geography.current()`;
+- `KeplerReach.geography.at(...)`;
+- `KeplerReach.geography.describe()`.
+
+The descriptor states degrees and metres, geocentric latitude, east-positive longitude, altitude above deterministic terrain, and body-local axes (+Y north, +X prime meridian, +Z east).
+
+Source: [Public geography/navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18680-L18820) (exact public API range to be rechecked in the detailed API pass).
+
+The implementation of body-relative conversion begins at line 17165. It uses initialized Haven/Luna body roots and transforms positions into body-local geographic coordinates.
+
+### 5.2 Route planning is not route execution
+
+**SOURCE VERIFIED**
+
+The public `navigation` API exposes current position, destinations, destination observations, waypoints, `plan()`, `planTo()`, `planMultiLeg()` and deviation checks. Route planning samples deterministic terrain and checks registered solid colliders. It returns `CLEAR`, `BLOCKED` or `UNVERIFIED`; travel time remains null until a validated movement-speed model is connected.
+
+The public API does not expose a navigation route-following/execution method in its `navigation.describe()` method list. Player/agent movement commands exist elsewhere, but the route planner is not thereby proven to drive them.
+
+Sources:
+- [Geographic position conversion](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17231)
+- [Surface route planner](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17233-L17238)
+- [Public navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18680-L18820) (exact range to be rechecked)
+
+**Finding NAV-001 — route preview exists; safe player route execution is not established (P1, open).**
+
+Do not advertise coordinate entry as “walk there” yet. The next audit must trace player controller intents, agent command leases, control arbitration, grounded movement, support transitions and route deviation/replanning. A route-following feature should be an explicit controller-level service with stop/interrupt/handoff semantics, not camera movement.
+
+### 5.3 Spatial inspection coverage
+
+**SOURCE VERIFIED**
+
+`inspectHavenSpatialScene()` inspects active registered world entities plus registered solid colliders and walkable surfaces. It resolves logical roots from `krSolidRoot`, registered building metadata and ancestor chains. It also traverses all scene meshes into a descriptive mesh inventory.
+
+Its own report explicitly sets:
+- `coverage.complete = false`;
+- `registeredInventoryOnly = true`;
+- `meshLevelConfirmation = false`.
+
+The mesh inventory is capped at 5,000 records, and it records mesh bounds/geometry/material metadata without triangle-level intersection testing. Instanced meshes are represented by their parent mesh record rather than expanded per instance.
+
+Sources:
+- [Spatial inspector and logical-root resolution](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17240-L17267)
+- [Mesh inventory and coverage limitations](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17268-L17300)
+
+**Finding SPAT-001 — existing inspector is a useful base, not a complete survey system (P1, open).**
+
+The current inspector has useful entity ancestry, world bounds, dimensions, collider/walkable flags and camera pose. It does not yet provide the full user-facing coordinate/ENU grid, explicit point/edge measurements, robust logical feature IDs for every mesh, mesh-level penetration tests, complete unregistered-object classification or a validated construction survey record. Build the Surveyor as an extension of this contract, while preserving the distinction between registered-world inspection and full-scene inventory.
+
+## 6. Automated test coverage
+
+### 6.1 Repository test inventory
+
+**REPO VERIFIED**
+
+The repository contains tests for:
+- fixed-step scheduler;
+- Haven astronomy/calendar/schedule;
+- Haven coordinate model;
+- navigation/spatial model;
+- release integrity;
+- SpaceTool camera presets, capture bundles/runners, campaign runner, MCP, Playwright adapter, report tooling and viewpoint coverage;
+- world clock/time authority.
+
+`TESTING.md` states that `npm test` runs Node's built-in test runner and documents the scope of automated checks.
+
+### 6.2 Test coverage limitations
+
+**REPO VERIFIED**
+
+`TESTING.md` explicitly says green CI does not prove the browser game starts, Three.js objects render correctly, collision and movement work, or gameplay is visually acceptable. It also documents that the fixed-step scheduler is not wired into live movement/train/vehicle/collision updates.
+
+**Finding TEST-001 — coordinate and navigation tests are pinned to historical releases (P1, open).**
+
+At the time of this audit:
+- `tests/haven-coordinate-model.test.cjs` reads `KEPLER-REACH_v0.6.163.js`;
+- `tests/haven-navigation-spatial.test.cjs` reads `KEPLER-REACH_v0.6.173.js`;
+- `tests/release-integrity.test.cjs` separately syntax-checks the current v0.6.177 release.
+
+This means the coordinate/navigation unit tests do not directly extract their tested model implementations from v0.6.177. The historical pin may be intentional for regression compatibility, but it leaves current-release drift possible. The test suite should add current-release contract coverage or deliberately test both the historical contract and current source. Do not interpret those older-release tests as direct proof of v0.6.177 behavior.
+
+Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TESTING.md), [coordinate test](https://github.com/komfypools/KPR_Frontier/blob/main/tests/haven-coordinate-model.test.cjs), [navigation test](https://github.com/komfypools/KPR_Frontier/blob/main/tests/haven-navigation-spatial.test.cjs).
+
+### 6.3 Test gaps to address
+
+- Current-release coordinate/navigation extraction and contract tests.
+- One World registration, duplicate identity, transform sync, parent-child and removal lifecycle tests against current source.
+- Collider-role selection and cache rebuild tests.
+- Walkable surface registration/removal and support transition tests.
+- Building construction/registration/cleanup tests.
+- Door/window state and access traversal tests.
+- Terrain-aware parcel placement and clearance tests.
+- Railway/spaceport/settlement geometric clearance tests.
+- Route execution/interrupt/replan tests once designed.
+- Deterministic district/building generation tests.
+- Browser live gameplay and visual evidence acceptance separate from static CI.
+
+## 7. Initial findings register
+
+| ID | Priority | Area | Finding | Status |
+|---|---:|---|---|---|
+| PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
+| BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
+| BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
+| TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
+| NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
+| SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
+| TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
+| TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
+| TRANS-002 | P1 | Transport/town | Prior v0.6.174 live report found settlement/railway broad-phase overlaps involving Dance House | Open; current release recheck required |
+
+* Priority retained from the existing findings register; final severity must be reassessed after current-release live and geometric verification.
+
+## 8. Remaining audit work — not yet completed
+
+The next source-audit passes must cover:
+
+1. **World registry call graph:** every registration/removal caller, identity stability, parent relationships, instance IDs, persistence semantics, error handling and object ownership.
+2. **Collision implementation:** full OBB narrow phase, sweep/slide/step behavior, cache invalidation, collider ancestry, invisible/transparent meshes, moving geometry and performance.
+3. **Support implementation:** raycast filters, slope/range thresholds, terrain fallback, moving support frames, stairs/ramps and station/train interiors.
+4. **Modular models:** schema validation, loader/fallback, sockets, attachment transform semantics, async races, disposal and instance cleanup.
+5. **Planet/terrain:** body frames, radius/scale, terrain profile, DEM blending, region grid, poles/dateline, hydrology and terrain collision.
+6. **All physical locations:** landing site, central settlement, every town feature, ranch, polar destinations, L'Astrolabe, Quai de Haven, maritime vessels, orbital station, Solar Commons, Last Stop, Luna and remote facilities.
+7. **Transportation:** railway geometry, stations, train cars, bridges, vessel clearance, boarding, moving walkable supports, spaceport access and route conflicts.
+8. **Player and agent control:** avatar root, walking, gravity, input mapping, command lease/arbitration, vehicle occupancy, camera modes, route-following feasibility and safe interruption.
+9. **Initialization/lifecycle:** construction order, repeated initialization, destroy/cleanup, async Three.js loading, timers/listeners, world registry teardown and stale entity handling.
+10. **Public API and agent interfaces:** all methods, schemas, permissions, state mutation, local persistence, shared synchronization limitations and error contracts.
+11. **Tests and workflows:** full test run, exact coverage-to-source mapping, CI workflows, SpaceTool capture/validation and missing live acceptance.
+
+Each section will be marked complete only after implementation, call sites and tests/docs are traced. The final audit will include a dependency map and recommended implementation order.
+
+## 9. Immediate engineering recommendation
+
+Do not begin with visual asset replacement. First specify a construction/registration contract that integrates:
+- stable logical identity;
+- body/region/district/parcel placement;
+- explicit render hierarchy;
+- explicit collision proxies and walkable surfaces;
+- door/opening state and interaction anchors;
+- One World registration and parent relationships;
+- atomic teardown and rebuild;
+- survey metadata and acceptance hooks.
+
+Then build one representative building as a vertical slice and validate it in the live game. Only after that pipeline works should the complete town, railway and spaceport be migrated to the new coordinated layout.
+
+---
+
+## Appendix — Source and report references
+
+- [v0.6.177 source](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js)
+- [Testing contract](https://github.com/komfypools/KPR_Frontier/blob/main/TESTING.md)
+- [Physical-world findings register](https://github.com/komfypools/KPR_Frontier/blob/main/docs/PHYSICAL_WORLD_FINDINGS_REGISTER.md)
+- [Physical-world audit v0.6.159](https://github.com/komfypools/KPR_Frontier/blob/main/docs/PHYSICAL_WORLD_AUDIT_v0.6.159.md)
+- [Physical-world inspection v0.6.173](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/PHYSICAL_WORLD_INSPECTION_v0.6.173.md)
+- [Haven live spatial audit v0.6.174](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md)
+- [SpaceTool report intelligence audit](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/SPACETOOL_REPORT_INTELLIGENCE_AUDIT_2026-12-11.md)
