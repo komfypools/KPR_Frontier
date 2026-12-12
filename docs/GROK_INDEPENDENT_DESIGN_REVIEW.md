@@ -49,6 +49,18 @@ Re-check capabilities in the current session before using them. If a method is u
 
 **This assignment is read-only.** Do not mutate world objects, player position, room settings, persistent game state or GitHub files. The user/maintainer will decide what to implement.
 
+### 2.1 Existing guided viewpoints and rejected captures
+
+The repository has a v2 guided-viewpoint plan with six coverage concepts:
+- `orbital-overview`;
+- `haven-approach`;
+- `central-settlement`;
+- `railway-corridor`;
+- `spaceport-interface`;
+- `terrain-perimeter`.
+
+Earlier captures were structurally valid but visually rejected. They are not an accepted visual baseline. Do not blindly reuse old camera poses or declare the six captures visually complete. Use the six concepts as minimum coverage categories, choose fresh evidence-backed poses from the current scene, and add viewpoints for landing site, polar facilities, maritime dock, Last Stop, Solar Commons and Luna where needed. Record the pose and framing evidence for every new capture.
+
 ## 3. Required first step: establish baseline and capabilities
 
 Record:
