@@ -82,20 +82,21 @@ Inspect the complete playable world using the runtime's published read-only APIs
 
 ### 4.1 Required location coverage
 
-1. Haven planetary overview and terrain perimeter.
-2. Distant surface settlements and major clusters.
-3. Central Haven settlement, including every named building and public-space feature.
-4. Landing site and terminal.
-5. North-pole observatory.
-6. South-pole facility (resolve the Lemmy's Ranch / Last Chance Saloon naming conflict).
-7. Railway route, all twelve stations, platform/depot areas, bridges and train consist.
-8. L'Astrolabe offshore spaceport.
-9. Quai de Haven / mainland shipping dock.
-10. Passenger launch and personal watercraft.
-11. The Last Stop orbital station, diner, parking apron and dock scene.
-12. Solar Commons station and biosphere.
-13. Luna, landing beacon, rover and mine-field area.
-14. Any additional named remote facility or landmark found in source/runtime.
+1. Central star, Haven orbital frame, Luna orbit, Last Stop orbit, Solar Commons orbit and asteroid belt.
+2. Haven planetary overview and terrain perimeter.
+3. Distant surface settlements and major clusters.
+4. Central Haven settlement, including every named building and public-space feature.
+5. Landing site and terminal.
+6. North-pole observatory.
+7. South-pole facility (resolve the Lemmy's Ranch / Last Chance Saloon naming conflict).
+8. Railway route, all twelve stations, platform/depot areas, bridges and train consist.
+9. L'Astrolabe offshore spaceport.
+10. Quai de Haven / mainland shipping dock.
+11. Passenger launch and personal watercraft.
+12. The Last Stop orbital station, diner, parking apron and dock scene.
+13. Solar Commons station and biosphere.
+14. Luna, landing beacon, rover and mine-field area.
+15. Any additional named remote facility or landmark found in source/runtime.
 
 If an item is absent from the live inventory, state that explicitly and include the inspection coverage that supports the absence claim.
 
