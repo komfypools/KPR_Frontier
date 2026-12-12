@@ -1,0 +1,320 @@
+# Haven Surveyor Specification
+
+**Project:** KEPLER REACH / Haven Equatorial Frontier  
+**Repository:** `komfypools/KPR_Frontier`  
+**Branch:** `main`  
+**Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
+**Status:** DRAFT v0.1 — proposed read-only survey tool; implementation pending audit and approval  
+**Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
+
+---
+
+## 1. Purpose
+
+Haven Surveyor is the in-game spatial instrument for understanding and documenting the physical world. It must let the user and collaborating agents point at a feature, identify it, read its exact location and dimensions, measure relationships, and create a reproducible evidence record.
+
+It is not initially a world editor. The first release is read-only except for saving survey bookmarks/notes to a local exportable record. It must not silently move, resize, delete or rebuild world objects.
+
+The Surveyor has two coordinated interfaces:
+1. **Survey HUD:** coordinates, selected feature identity, physical status and measurements.
+2. **Survey tool:** pointer/raycast selection, measurement anchors, grid visualization and evidence capture.
+
+## 2. Existing runtime foundation and limits
+
+v0.6.177 already exposes `KeplerReach.spatialInspection.inspect()`, `audit()`, `compareBounds()`, `analyze()`, `exportJSON()` and `downloadJSON()`. The inspector resolves many hits to logical roots and reports registered entities, world bounds, dimensions, collision/walkable state and camera pose.
+
+However, the current inspector explicitly reports incomplete coverage:
+- registered inventory is not the complete render scene;
+- unregistered scene objects are not fully classified;
+- AABB overlaps are broad-phase findings;
+- mesh inventory is descriptive, not triangle-level collision validation;
+- InstancedMesh instances are not expanded into individual feature records;
+- feature metadata may be absent or incomplete.
+
+The Surveyor must preserve these limitations in the UI and export schema. Do not show a global green “all clear” state from partial coverage.
+
+Source: [Spatial inspector implementation and coverage declaration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17240-L17305)
+
+## 3. User workflows
+
+### 3.1 Identify a feature
+
+1. Enable Surveyor.
+2. Aim at a visible object and select it.
+3. Resolve the hit mesh to its logical building/site/infrastructure root.
+4. Display stable ID, type, name, parent chain and confidence.
+5. Show geographic, body-local and world-space location.
+6. Show dimensions, bounds, orientation and physical registration.
+
+### 3.2 Locate by coordinates
+
+1. Enter body + latitude + longitude + altitude, or a stable feature ID/waypoint.
+2. Resolve and display the target's location.
+3. Preview a camera inspection location and/or route.
+4. If player navigation is later supported, show route assurance and request explicit user approval before taking control.
+
+Camera navigation and player movement must be separate actions and separately labeled. No teleportation in the ordinary Surveyor workflow.
+
+### 3.3 Measure
+
+1. Select a point on a surface.
+2. Set one or more measurement anchors.
+3. Read straight-line distance, ENU deltas, vertical difference, slope and heading.
+4. Save measurement with frame/origin metadata.
+5. Optionally associate the measurement with selected feature IDs.
+
+### 3.4 Record a finding
+
+1. Select a feature or location.
+2. Add a short note and issue category.
+3. Capture screenshot(s) with the active camera pose.
+4. Export a survey record and associated evidence manifest.
+5. Attach the record to a GitHub audit/report later.
+
+## 4. HUD layout
+
+The HUD should be compact and collapsible. It must not obscure normal gameplay or take over the screen by default.
+
+### 4.1 Always-available compact strip
+
+- active body ID;
+- latitude / longitude;
+- terrain-relative altitude;
+- region ID;
+- selected feature ID (shortened in the HUD, full ID in details);
+- survey mode indicator.
+
+### 4.2 Expanded details panel
+
+**Location**
+- canonical body ID;
+- geographic coordinates;
+- region ID and bounds;
+- body-local XYZ;
+- world XYZ;
+- active ENU origin and East/North/Up coordinates;
+- heading and orientation.
+
+**Selected feature**
+- stable logical ID;
+- display name and kind;
+- parent ID chain;
+- world transform and local transform;
+- world AABB and dimensions;
+- mesh/instance identity where relevant;
+- selection confidence and resolution path.
+
+**Physical**
+- One World entity present/absent;
+- collision required/registered/unknown;
+- walkable required/registered/unknown;
+- support surface ID;
+- collider proxy IDs and logical owner;
+- access/door state if a future content definition provides it;
+- last observed physics/cache revision if exposed.
+
+**Evidence**
+- baseline release/source blob;
+- capture/session ID;
+- timestamp;
+- camera pose;
+- screenshot references;
+- notes and issue tags.
+
+## 5. Tool modes
+
+### 5.1 Observe
+
+Default mode. Shows player coordinates and selected feature details. No world mutation.
+
+### 5.2 Regional grid
+
+Displays existing 30° geographic region boundaries and region labels. This is for large-scale orientation only. It is not a construction grid.
+
+### 5.3 Local metric grid
+
+Displays a tangent ENU grid relative to a named survey origin. Spacing is configurable (100 m, 10 m, 1 m, 0.1 m presets plus custom value). The panel always shows the active origin ID and grid spacing.
+
+### 5.4 Measure
+
+Allows one-point, two-point and multi-point measurement:
+- point-to-point distance;
+- East/North/Up deltas;
+- horizontal distance;
+- vertical difference;
+- heading/bearing;
+- slope/grade;
+- approximate object dimensions;
+- clearance between selected bounds.
+
+A measurement must identify whether it is Euclidean world distance, geodesic surface distance, vertical terrain-relative difference or ENU component distance.
+
+### 5.5 Construction survey (future read-only preview)
+
+Displays parcel/site footprints, setbacks, placement envelopes, circulation corridors and utility reservations from authored definitions. This mode does not place objects in v1.
+
+## 6. Selection and logical identity resolution
+
+A raw raycast hit is a mesh, not necessarily a building. Resolve selection in this order:
+
+1. exact One World identity on the hit object;
+2. explicit `logicalEntityId` / feature-root metadata on the hit object;
+3. nearest registered ancestor with an allowed logical kind;
+4. explicit component-to-root mapping supplied by the construction definition;
+5. unresolved scene-object record with mesh UUID/name and ancestry.
+
+Do not assume the nearest `krSolidRoot` is always the correct building root. The new construction schema should provide an explicit logical-root pointer for every render component, collision proxy and interaction anchor.
+
+Display the resolution method and confidence:
+- `exact-entity`;
+- `explicit-component-owner`;
+- `registered-ancestor`;
+- `unresolved-mesh`.
+
+Never invent a stable feature ID from a Three.js UUID. UUID can be retained as session-scoped diagnostic identity only.
+
+## 7. Measurement rules
+
+- All internal distances are metres (current world scale: one world unit per metre).
+- Display units may be metres or kilometres; exported values remain SI.
+- Bounds must include the frame: `worldAabbM`, `objectLocalBoundsM`, etc.
+- AABB overlap is only a broad-phase result.
+- For rotated buildings and infrastructure, report OBB or transformed local bounds where supported.
+- Triangle-level intersection is a separate validation operation, not implied by a Surveyor measurement.
+- Terrain slope uses terrain normal; gravity-up/radial-up must be reported separately where they differ.
+- ENU measurements require a persisted origin and a documented polar convention.
+
+## 8. Proposed public API
+
+The API below is a target design, not an existing v0.6.177 API.
+
+```js
+KeplerReach.surveyor = {
+  describe(),
+  status(),
+  enable(options),
+  disable(),
+  setMode(mode),
+  selectAt(screenPoint),
+  selectEntity(featureId),
+  clearSelection(),
+  coordinates(position?, options?),
+  setSurveyOrigin(origin),
+  grid(options),
+  measurePoint(position, options),
+  measureBetween(a, b, options),
+  inspectSelection(),
+  addNote(note),
+  saveBookmark(options),
+  captureEvidence(options),
+  exportRecord(options),
+  exportBundle(options)
+};
+```
+
+### 8.1 API safety rules
+
+- `enable/disable`, mode and selection are local UI state.
+- `selectEntity` is read-only and must not mutate world state.
+- `coordinates` returns explicitly labeled frames.
+- `grid` changes only Surveyor visualization.
+- measurement calls do not alter transforms.
+- bookmark/note writes are local to the current browser unless explicitly exported.
+- evidence capture does not claim that GitHub has received an artifact until upload/archive confirmation exists.
+- no camera movement or player control occurs unless explicitly requested through a separate API.
+
+## 9. Export bundle
+
+Proposed bundle schema: `kepler-haven-survey-bundle/1`.
+
+Contents:
+- `manifest.json` — baseline, session, capture timestamp, tool version, coverage.
+- `records/*.json` — individual feature/location/measurement records.
+- `screenshots/*` — screenshot images, with IDs referenced by records.
+- `notes.md` — human-readable survey log.
+- `checks.json` — registration, bounds, collision and support checks.
+- `checksums.json` — SHA-256 for every bundle file.
+
+Every record should carry:
+- release and source blob;
+- canonical body and region ID;
+- stable feature ID if available;
+- coordinate frame and units;
+- camera pose and viewpoint;
+- confidence/evidence type;
+- limitations and unresolved fields.
+
+The current browser download/export capability should be reused only after its lifecycle and archive workflow are verified. SpaceTool's existing GitHub Actions pipeline can validate/retain survey bundles, but the Surveyor should not assume direct arbitrary file writes from an external browser agent.
+
+## 10. Evidence and coverage states
+
+Use explicit statuses rather than a single pass/fail:
+- `verified` — directly confirmed by source/runtime evidence within declared scope;
+- `observed` — live visible/registered observation;
+- `inferred` — derived from hierarchy or metadata, not independently confirmed;
+- `unverified` — data unavailable or outside coverage;
+- `warning` — a measurable issue needs investigation;
+- `failed` — a defined acceptance criterion was tested and failed.
+
+A survey bundle must include coverage metadata:
+- registered entities inspected;
+- scene meshes inspected;
+- instanced objects expanded or not;
+- colliders inspected;
+- walkable surfaces inspected;
+- bounds/intersections method;
+- objects omitted due to limits;
+- any raycast/occlusion/mesh-level checks not performed.
+
+## 11. Performance requirements
+
+The Surveyor must remain inexpensive:
+- off by default;
+- no full scene traversal every frame;
+- coordinate HUD refresh at a bounded low rate;
+- selection raycast only on explicit user input or controlled pointer movement;
+- cache stable feature/parent metadata;
+- update transforms only for selected/nearby features;
+- grid geometry pooled and updated only when origin/spacing/mode changes;
+- no duplicate collider registry or second world transform system;
+- avoid per-frame allocations in the render loop;
+- export/serialization occurs on demand, not continuously.
+
+Measure overhead with Surveyor off/on on both desktop GPU and software-rendered browser sessions. Report CPU, frame time, memory and draw-call impact where instrumentation allows.
+
+## 12. Acceptance tests
+
+1. Selecting a building mesh resolves to the correct stable building ID.
+2. Selecting a collider proxy resolves to its logical owner, not a generic collider.
+3. Selecting an unregistered decorative mesh reports unresolved identity rather than inventing a feature.
+4. Coordinate readouts match `KeplerReach.geography.at()` and terrain samples.
+5. Body-local/world transforms round-trip through rotated parent hierarchies.
+6. ENU axes and grid remain stable at equator, mid-latitudes and near poles.
+7. Measurement results identify frame and unit and are repeatable.
+8. Hidden/invisible objects are not accidentally selected unless an explicit diagnostic mode is active.
+9. InstancedMesh selection reports instanceId where the raycaster provides one and maps to a deterministic generated feature key only if a generator definition supplies it.
+10. Survey export includes baseline, source blob, timestamp, frame labels, coverage and checksums.
+11. Surveyor off/on overhead is measured and stays within an agreed budget.
+12. No Surveyor action changes player, vehicle, camera or world transforms unless a separately authorized navigation/camera action was explicitly invoked.
+
+## 13. Implementation order
+
+1. Finish source audit of spatial inspector, selection/raycast APIs, public exports and cleanup.
+2. Finalize canonical body IDs and region identity contract.
+3. Define feature component-to-root identity metadata.
+4. Implement compact read-only HUD using existing geography/spatial APIs.
+5. Implement selection and logical-root resolution.
+6. Implement local ENU origin and regional/local grids.
+7. Implement measurement anchors and dimension/clearance tools.
+8. Implement survey records, notes and evidence bundle export.
+9. Connect bundle validation and archival to existing SpaceTool workflow.
+10. Add live acceptance and performance benchmarks.
+
+---
+
+## Appendix A — Related source and project records
+
+- [Spatial inspector](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17240-L17305)
+- [Geography and navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18902-L18925)
+- [Haven spatial reference system](HAVEN_SPATIAL_REFERENCE_SYSTEM.md)
+- [Full source audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
