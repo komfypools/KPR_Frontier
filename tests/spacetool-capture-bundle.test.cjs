@@ -67,7 +67,7 @@ test("browser capture bundle rejects tampered screenshot bytes and wrong room", 
   const wrongRoom = fixture(root, bundle => { bundle.targetUrl = "https://cytu.be/r/Other"; });
   assert.throws(() => validateAndExpandBundle(wrongRoom, { repositoryRoot: root }), /exactly https/);
 });
-test("browser capture bundle rejects incomplete, unapproved and stale runtime data", t => {
+test("browser capture bundle rejects incomplete, unapproved, altered-checklist and stale runtime data", t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-bundle-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const incomplete = fixture(root, bundle => { bundle.viewpoints.pop(); bundle.viewpointCount--; });
@@ -75,6 +75,9 @@ test("browser capture bundle rejects incomplete, unapproved and stale runtime da
   fs.rmSync(path.join(root, "docs/reports/spatial/inbox"), { recursive: true, force: true });
   const unapproved = fixture(root, bundle => { bundle.viewpoints[0].framing.operatorApproved = false; });
   assert.throws(() => validateAndExpandBundle(unapproved, { repositoryRoot: root }), /not been explicitly approved/);
+  fs.rmSync(path.join(root, "docs/reports/spatial/inbox"), { recursive: true, force: true });
+  const alteredChecks = fixture(root, bundle => { bundle.viewpoints[0].framing.evidenceChecks[0] = "operator edited the checklist"; });
+  assert.throws(() => validateAndExpandBundle(alteredChecks, { repositoryRoot: root }), /do not exactly match/);
   fs.rmSync(path.join(root, "docs/reports/spatial/inbox"), { recursive: true, force: true });
   const stale = fixture(root, bundle => { bundle.runtimeRelease = "0.6.176"; });
   assert.throws(() => validateAndExpandBundle(stale, { repositoryRoot: root }), /runtimeRelease must be/);
