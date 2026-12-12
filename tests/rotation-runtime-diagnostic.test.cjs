@@ -1,0 +1,44 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { analyze, finiteVector, vectorDistance, boundedNumber } = require("../tools/spacetool/rotation-runtime-diagnostic.cjs");
+
+test("runtime diagnostic accepts finite vector representations only", () => {
+  assert.deepEqual(finiteVector([1, 2, 3]), [1, 2, 3]);
+  assert.deepEqual(finiteVector({ x: 1, y: 2, z: 3 }), [1, 2, 3]);
+  assert.equal(finiteVector({ x: 1, y: 2, z: NaN }), null);
+  assert.equal(vectorDistance([0, 0, 0], [3, 4, 0]), 5);
+  assert.equal(vectorDistance(null, [0, 0, 0]), null);
+});
+
+test("runtime diagnostic summarizes stationary grounded observations and support changes", () => {
+  const samples = [
+    { t: 1000, mode: "on-foot", onFoot: true, grounded: true, supportId: "rail", geography: { ready: true, position: { ready: true, positionM: [10, 2, 3] } }, playerWorldPosition: [100, 2, 3] },
+    { t: 1500, mode: "on-foot", onFoot: true, grounded: true, supportId: "rail", geography: { ready: true, position: { ready: true, positionM: [10, 2, 3] } }, playerWorldPosition: [100, 2, 3] },
+    { t: 2000, mode: "on-foot", onFoot: true, grounded: false, supportId: "terrain", geography: { ready: true, position: { ready: true, positionM: [10.1, 2, 3] } }, playerWorldPosition: [100.1, 2, 3] }
+  ];
+  const summary = analyze(samples);
+  assert.equal(summary.sampleCount, 3);
+  assert.equal(summary.elapsedSeconds, 1);
+  assert.equal(summary.onFootSamples, 3);
+  assert.equal(summary.groundedSamples, 2);
+  assert.equal(summary.validGeographySamples, 3);
+  assert.ok(Math.abs(summary.geographyLocalPositionDeltaM - 0.1) < 1e-9);
+  assert.equal(summary.supportIdentityChanges, 1);
+  assert.deepEqual(summary.supportIds, ["rail", "terrain"]);
+});
+
+test("runtime diagnostic handles missing player and geography data without inventing measurements", () => {
+  const summary = analyze([{ t: 1 }, { t: 501 }]);
+  assert.equal(summary.onFootSamples, 0);
+  assert.equal(summary.groundedSamples, 0);
+  assert.equal(summary.geographyLocalPositionDeltaM, null);
+  assert.equal(summary.playerWorldPositionDeltaM, null);
+  assert.deepEqual(summary.supportIds, ["none"]);
+});
+
+test("runtime diagnostic bounds sampling configuration", () => {
+  assert.equal(boundedNumber("UNSET_ROTATION_TEST_VALUE", 500, 100, 1000), 500);
+  assert.throws(() => boundedNumber("UNSET_ROTATION_TEST_VALUE", 50, 100, 1000));
+});
