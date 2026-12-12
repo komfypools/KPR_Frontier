@@ -115,20 +115,26 @@ async function main() {
         const state = api.state();
         const geography = api.geography.current();
         const navigation = api.navigation.current();
-        const player = state && (state.player || state.character || state.actor || state);
+        const player = state && (state.self || state.player || state.character || state.actor || state);
         const vector = value => value && Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z)
           ? [value.x, value.y, value.z]
           : Array.isArray(value) && value.length >= 3 ? value.slice(0, 3) : null;
-        const position = player && (player.position || player.positionM || player.worldPosition);
+        const position = player && (player.positionM || player.position || player.worldPosition);
         const support = player && (player.support || player.supportSurface || player.groundSupport);
+        const supportDiagnostics = api.physics && api.physics.supportDiagnostics;
         return {
           t: Date.now(),
-          mode: player && (player.mode || player.controlMode || player.state),
-          onFoot: player && (player.onFoot === true || player.mode === "on-foot" || player.mode === "foot"),
-          grounded: player && (player.grounded === true || player.isGrounded === true),
+          stateKeys: state && Object.keys(state),
+          mode: state && state.mode || player && (player.mode || player.controlMode || player.state) || "unknown",
+          onFoot: !!(player && (player.onFoot === true || player.mode === "on-foot" || player.mode === "foot")),
+          grounded: !!(player && (player.grounded === true || player.isGrounded === true)),
+          speedMS: player && Number.isFinite(player.speedMS) ? player.speedMS : null,
           playerWorldPosition: vector(position),
-          supportId: support && (support.id || support.name || support.userData && support.userData.krWalkableSurface),
+          supportId: support && (support.id || support.name || support.userData && support.userData.krWalkableSurface) || null,
           support: support && typeof support === "object" ? { id: support.id || null, name: support.name || null, distance: support.distance || null } : support || null,
+          location: state && state.location ? { station: state.location.station || null, structure: state.location.structure || null, surfaceBody: state.location.surfaceBody || null, gravityField: state.location.gravityField || null } : null,
+          selfSnapshot: player ? { onFoot: player.onFoot === true, grounded: player.grounded === true, speedMS: Number.isFinite(player.speedMS) ? player.speedMS : null, positionM: vector(player.positionM) } : null,
+          supportDiagnostics: supportDiagnostics ? JSON.parse(JSON.stringify(supportDiagnostics)) : null,
           geography: geography == null ? geography : JSON.parse(JSON.stringify(geography)),
           navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
           pageErrors: []
