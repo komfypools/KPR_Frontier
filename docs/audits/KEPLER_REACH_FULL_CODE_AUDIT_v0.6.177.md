@@ -424,6 +424,22 @@ Sources:
 - [Coordinate model pole longitude handling](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L930-L940)
 - [Terrain region longitude calculation and 30° banding](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8955)
 
+**Finding GEO-004 — geography/route adapters are currently limited to Haven and Luna (P1 roadmap gap).**
+
+The pure coordinate math is mostly body-agnostic, but the navigation model's `normalizeBody()` accepts only `haven`/`planet` and `luna`/`moon`, and the runtime `terrainBodyInfo()` resolves only the Haven and Luna terrain roots/profiles. The current route adapter and public geography API therefore do not yet provide a general body registry for additional planets. This is acceptable for the current two-body game, but it is not yet the reusable multi-planet/universe foundation envisioned for future procedural worlds.
+
+The target architecture should resolve a body through a registered body descriptor (canonical ID, aliases, radius/shape, coordinate frame, terrain sampler, gravity model and region policy), rather than add more hard-coded conditionals.
+
+Sources:
+- [Navigation body normalization](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L985-L1000)
+- [Runtime terrain body resolver](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8993-L9044)
+
+**Finding NAV-003 — route deviation uses hard-coded body radii (P2, open).**
+
+`HavenNavigationSpatialModel.checkDeviation()` selects radius 48 m for Luna and 330 m for every other accepted body. Those values currently match the configured Haven/Luna radii, but the function does not receive the route's resolved radius or body descriptor. A future radius change or additional body would make off-route distance calculations inconsistent with route planning. Pass the validated route/body radius through the route record and use it for deviation checks.
+
+Source: [Route deviation radius selection](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1036-L1041)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -572,9 +588,11 @@ Sources:
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
+| NAV-003 | P2 | Navigation | Route deviation uses hard-coded 330 m / 48 m body radii | Open |
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | GEO-002 | P1 | Geography/identity | Dateline directions can resolve to longitude region band 11 or 00 | Open |
 | GEO-003 | P1 | Geography/identity | Polar region IDs can depend on undefined longitude despite coordinate API canonicalizing it | Open |
+| GEO-004 | P1 | Geography architecture | Body resolution is hard-coded to Haven and Luna rather than a generic body registry | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
