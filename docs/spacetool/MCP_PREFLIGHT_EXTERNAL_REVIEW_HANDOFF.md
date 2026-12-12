@@ -11,6 +11,7 @@ Perform an independent two-phase review of the MCP server expansion and guided-v
 - Review commit: `fc9582ca4c70737d1bee1cf96cee3fa5361a29d4`
 - Commit subject: `Fix capture preflight test fixture imports`
 - Node.js in CI: Node 20 for report validation; Node 22 for the opt-in Playwright capture workflow.
+- MCP protocol support in final implementation: modern `2026-07-28` plus legacy `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`.
 - Dependencies: no MCP SDK dependency is required by the server; it uses Node built-ins and local report modules.
 
 ### Known CI evidence
@@ -53,15 +54,17 @@ npm run spacetool:mcp
 
 Use an independent MCP client implementation or the official MCP Inspector / SDK in the disposable clone if feasible. Do not rely solely on the repository's own protocol test. Verify:
 
-1. initialize negotiation with protocol version `2024-11-05`, then send `notifications/initialized`.
-2. `ping`.
-3. `tools/list` and invocation of all eight tools.
-4. `resources/list`, `resources/read`, and `resources/templates/list`.
-5. Read the report index, a specific archived report, viewpoint plan, accepted-condition register, and latest coverage audit.
-6. `prompts/list` and `prompts/get` for both prompts.
-7. Unknown methods, unknown tools, malformed JSON, invalid arguments, unsupported protocol versions, URI traversal/encoding attempts, and report-path traversal.
-8. Confirm stdout contains only JSON-RPC protocol messages and that notifications receive no response.
-9. Confirm the server is read-only and cannot access arbitrary files, write archive data, control the game camera, or attach to a live browser.
+1. Modern discovery with `server/discover` and `_meta.io.modelcontextprotocol/protocolVersion = 2026-07-28`; verify `supportedVersions`, resultType, cache hints and server identity metadata.
+2. Modern per-request metadata on every request; reject missing/wrong protocol envelope. Verify every modern result has `resultType: complete`, and cacheable results have `ttlMs` and `cacheScope`.
+3. Legacy initialize negotiation for all four advertised legacy versions, including an unsupported-version counter-offer to `2025-11-25`; send `notifications/initialized` after initialization.
+4. Legacy `ping` only; modern protocol has removed ping.
+5. `tools/list` and invocation of all eight tools in both protocol eras.
+6. `resources/list`, `resources/read`, and `resources/templates/list` in both eras.
+7. Read the report index, a specific archived report, viewpoint plan, accepted-condition register, and latest coverage audit.
+8. `prompts/list` and `prompts/get` for both prompts.
+9. Unknown methods, unknown tools, malformed JSON, invalid arguments, unsupported protocol versions, URI traversal/encoding attempts, and report-path traversal.
+10. Confirm stdout contains only JSON-RPC protocol messages and that notifications receive no response.
+11. Confirm the server is read-only and cannot access arbitrary files, write archive data, control the game camera, or attach to a live browser.
 
 If the official client/Inspector is unavailable, state that limitation and do not claim host interoperability.
 

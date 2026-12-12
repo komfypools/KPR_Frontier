@@ -81,6 +81,24 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   const unknownArg = await tool("spacetool_validate_report", { report_path: reportPath, arbitrary: true });
   assert.equal(unknownArg.result.isError, true);
   assert.match(unknownArg.result.content[0].text, /Unexpected argument/);
-  assert.equal((await request("initialize", { protocolVersion: "2099-01-01" })).error.code, -32602);
+  assert.equal((await request("initialize", { protocolVersion: "2099-01-01" })).result.protocolVersion, "2025-11-25");
   assert.equal((await request("resources/read", { uri: "file:///etc/passwd" })).error.code, -32602);
+
+  const modernMeta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": { name: "modern-test-client", version: "1" } };
+  const discover = await request("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+  assert.equal(discover.result.resultType, "complete");
+  assert.ok(discover.result.supportedVersions.includes("2026-07-28"));
+  assert.equal(discover.result._meta["io.modelcontextprotocol/serverInfo"].version, "1.3.0");
+  const modernTools = await request("tools/list", { _meta: modernMeta });
+  assert.equal(modernTools.result.resultType, "complete");
+  assert.equal(modernTools.result.ttlMs, 0);
+  assert.equal(modernTools.result.cacheScope, "private");
+  const modernTool = await request("tools/call", { name: "spacetool_audit_viewpoint_coverage", arguments: {}, _meta: modernMeta });
+  assert.equal(modernTool.result.resultType, "complete");
+  assert.equal(JSON.parse(modernTool.result.content[0].text).status, "FAIL");
+  const modernRead = await request("resources/read", { uri: "spacetool://viewpoints/plan", _meta: modernMeta });
+  assert.equal(modernRead.result.resultType, "complete");
+  assert.equal(modernRead.result.ttlMs, 0);
+  assert.equal(JSON.parse(modernRead.result.contents[0].text).viewpoints.length, 6);
+  assert.equal((await request("tools/list")).error.code, -32022);
 });

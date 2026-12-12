@@ -12,8 +12,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.resolve(ROOT, "docs/reports/spatial");
 const ACCEPTED_FILE = path.resolve(ROOT, "docs/spacetool/accepted-conditions.json");
 const PLAN_FILE = path.resolve(ROOT, "docs/spacetool/guided-viewpoints-v2.json");
-const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "kepler-reach-spacetool", version: "1.2.0" };
+const SERVER_INFO = { name: "kepler-reach-spacetool", version: "1.3.0" };
 
 function safeFile(relative, allowedDirectory, label) {
   if (typeof relative !== "string" || !relative.trim()) throw new Error(label + " path is required");
@@ -138,6 +137,19 @@ function getPrompt(name) {
   };
   throw new Error("Unknown prompt: " + name);
 }
+function modernMeta(params) {
+  const meta = params && params._meta;
+  return !!(meta && meta["io.modelcontextprotocol/protocolVersion"] === "2026-07-28");
+}
+function resultEnvelope(result, modern, cacheable = false) {
+  if (!modern) return result;
+  return {
+    ...result,
+    resultType: "complete",
+    ...(cacheable ? { ttlMs: 0, cacheScope: "private" } : {}),
+    _meta: { ...(result._meta || {}), "io.modelcontextprotocol/serverInfo": SERVER_INFO }
+  };
+}
 function respond(message) {
   if (!message || typeof message !== "object" || Array.isArray(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
     return { jsonrpc: "2.0", id: message && Object.prototype.hasOwnProperty.call(message, "id") ? message.id : null, error: { code: -32600, message: "Invalid Request" } };
@@ -148,29 +160,47 @@ function respond(message) {
   const reply = result => ({ jsonrpc: "2.0", id, result });
   const error = (code, text) => ({ jsonrpc: "2.0", id: hasId ? id : null, error: { code, message: text } });
   try {
+    if (message.method === "server/discover") {
+      const meta = message.params && message.params._meta;
+      if (!meta || meta["io.modelcontextprotocol/protocolVersion"] !== "2026-07-28") return error(-32022, "Unsupported or missing MCP protocol version.");
+      return reply(resultEnvelope({
+        supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"],
+        capabilities: { tools: {}, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } },
+        instructions: "Read-only KEPLER REACH SpaceTool archive analysis. Live browser capture and camera control are not provided."
+      }, true, true));
+    }
+    const modern = modernMeta(message.params);
+    if (modern) {
+      if (!hasId || !message.params._meta["io.modelcontextprotocol/clientCapabilities"] || typeof message.params._meta["io.modelcontextprotocol/clientCapabilities"] !== "object") {
+        return error(-32602, "Modern MCP requests require a JSON-RPC id and io.modelcontextprotocol/clientCapabilities.");
+      }
+    } else if (message.method !== "initialize" && message.method !== "ping" && hasId) {
+      return error(-32022, "MCP request is missing the 2026-07-28 protocol metadata envelope.");
+    }
     if (message.method === "initialize") {
       const requested = message.params && message.params.protocolVersion;
-      if (requested && requested !== PROTOCOL_VERSION) return error(-32602, "Unsupported protocol version: " + requested);
-      return reply({ protocolVersion: PROTOCOL_VERSION, capabilities: { tools: {}, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: SERVER_INFO });
+      const legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+      const negotiated = legacyVersions.includes(requested) ? requested : "2025-11-25";
+      return reply({ protocolVersion: negotiated, capabilities: { tools: {}, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: "Read-only KEPLER REACH SpaceTool archive analysis." });
     }
-    if (message.method === "ping") return reply({});
-    if (message.method === "tools/list") return reply({ tools: TOOLS });
+    if (message.method === "ping" && !modern) return reply({});
+    if (message.method === "tools/list") return reply(resultEnvelope({ tools: TOOLS }, modern, true));
     if (message.method === "tools/call") {
       if (!message.params || typeof message.params.name !== "string") return error(-32602, "tools/call requires params.name");
-      try { return reply(callTool(message.params.name, message.params.arguments || {})); }
-      catch (e) { return reply(textResult({ error: e.message }, true)); }
+      try { return reply(resultEnvelope(callTool(message.params.name, message.params.arguments || {}), modern)); }
+      catch (e) { return reply(resultEnvelope(textResult({ error: e.message }, true), modern)); }
     }
-    if (message.method === "resources/list") return reply({ resources: [...RESOURCES, ...listReports().map(item => ({ uri: "spacetool://reports/" + encodeURIComponent(path.basename(item.path)), name: path.basename(item.path), description: "Archived SpaceTool capture; immutable evidence.", mimeType: "application/json" }))] });
+    if (message.method === "resources/list") return reply(resultEnvelope({ resources: [...RESOURCES, ...listReports().map(item => ({ uri: "spacetool://reports/" + encodeURIComponent(path.basename(item.path)), name: path.basename(item.path), description: "Archived SpaceTool capture; immutable evidence.", mimeType: "application/json" }))] }, modern, true));
     if (message.method === "resources/read") {
       if (!message.params || typeof message.params.uri !== "string") return error(-32602, "resources/read requires params.uri");
-      try { return reply({ contents: [{ uri: message.params.uri, mimeType: "application/json", text: JSON.stringify(readResource(message.params.uri), null, 2) }] }); }
+      try { return reply(resultEnvelope({ contents: [{ uri: message.params.uri, mimeType: "application/json", text: JSON.stringify(readResource(message.params.uri), null, 2) }] }, modern, true)); }
       catch (e) { return error(-32602, e.message); }
     }
-    if (message.method === "resources/templates/list") return reply({ resourceTemplates: [{ uriTemplate: "spacetool://reports/{filename}", name: "Archived SpaceTool report", description: "Read one immutable archived report by filename.", mimeType: "application/json" }] });
-    if (message.method === "prompts/list") return reply({ prompts: PROMPTS });
+    if (message.method === "resources/templates/list") return reply(resultEnvelope({ resourceTemplates: [{ uriTemplate: "spacetool://reports/{filename}", name: "Archived SpaceTool report", description: "Read one immutable archived report by filename.", mimeType: "application/json" }] }, modern, true));
+    if (message.method === "prompts/list") return reply(resultEnvelope({ prompts: PROMPTS }, modern, true));
     if (message.method === "prompts/get") {
       if (!message.params || typeof message.params.name !== "string") return error(-32602, "prompts/get requires params.name");
-      try { return reply(getPrompt(message.params.name)); } catch (e) { return error(-32602, e.message); }
+      try { return reply(resultEnvelope(getPrompt(message.params.name), modern)); } catch (e) { return error(-32602, e.message); }
     }
     if (hasId) return error(-32601, "Method not found: " + message.method);
   } catch (e) { return error(-32603, e.message || String(e)); }
@@ -188,4 +218,4 @@ function startStdio(input = process.stdin, output = process.stdout) {
   return rl;
 }
 if (require.main === module) startStdio();
-module.exports = { PROTOCOL_VERSION, TOOLS, RESOURCES, PROMPTS, safeFile, listReports, callTool, readResource, getPrompt, respond, startStdio };
+module.exports = { TOOLS, RESOURCES, PROMPTS, safeFile, listReports, callTool, readResource, getPrompt, respond, startStdio, resultEnvelope };
