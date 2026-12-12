@@ -1,0 +1,68 @@
+{
+  "schema": "spacetool-guided-viewpoints/2",
+  "title": "KEPLER REACH Guided Viewpoints",
+  "description": "A repeatable six-view visual inspection route. Viewpoints are guidance checkpoints, not proof of complete scene coverage.",
+  "runtimeRelease": "0.6.175",
+  "viewpoints": [
+    {
+      "id": "orbital-overview",
+      "name": "Orbital overview",
+      "sequence": 1,
+      "purpose": "Establish the global Haven context and identify the visible settlement footprint.",
+      "focus": "Haven globe and surrounding orbital context",
+      "navigation": "Use the spacecraft/orbit view. Pull back until the complete Haven globe is visible with surrounding space; keep the globe centered.",
+      "evidenceChecks": ["Haven limb and full globe are visible", "Major orbital structures are distinguishable", "No major subject is clipped by the viewport"],
+      "limitations": ["A single overview cannot establish surface detail or hidden-side coverage."]
+    },
+    {
+      "id": "haven-approach",
+      "name": "Haven approach",
+      "sequence": 2,
+      "purpose": "Inspect the approach corridor and the relationship between the orbital arrival context and Haven.",
+      "focus": "Haven approach and landing context",
+      "navigation": "Move toward Haven from the orbital approach direction. Frame the planet and the approach/landing context together without allowing the planet to fill the entire frame.",
+      "evidenceChecks": ["Approach context is visible", "Haven surface orientation is clear", "The landing/arrival area is not obscured by the HUD"],
+      "limitations": ["The view documents appearance only; it does not verify flight paths or landing physics."]
+    },
+    {
+      "id": "central-settlement",
+      "name": "Central settlement",
+      "sequence": 3,
+      "purpose": "Record the central settlement layout, buildings, public spaces and visible connections.",
+      "focus": "Haven central settlement",
+      "navigation": "Travel to the central settlement and use a raised third-person or stable on-foot viewpoint. Frame the main public space and adjacent structures.",
+      "evidenceChecks": ["Central public space is identifiable", "Adjacent buildings and street edges are visible", "Camera is not inside geometry"],
+      "limitations": ["One view does not inventory every building face, interior or access route."]
+    },
+    {
+      "id": "railway-corridor",
+      "name": "Railway corridor",
+      "sequence": 4,
+      "purpose": "Inspect railway alignment, supports, crossings and its relationship to nearby settlement/spaceport objects.",
+      "focus": "Railway and adjacent corridor",
+      "navigation": "Move to a representative railway segment. Use an oblique elevated view that shows track direction, supports and nearby crossings; avoid a purely end-on view.",
+      "evidenceChecks": ["Track direction and corridor are visible", "Supports or elevated structure are visible where present", "Nearby crossings/interfaces can be distinguished"],
+      "limitations": ["Visual evidence does not prove gauge, clearance, collision or mesh intersection correctness."]
+    },
+    {
+      "id": "spaceport-interface",
+      "name": "Spaceport interface",
+      "sequence": 5,
+      "purpose": "Record the spaceport/landing interface and its relationship to railway and settlement infrastructure.",
+      "focus": "Spaceport, landing pad and connecting infrastructure",
+      "navigation": "Move to the spaceport interface. Use a raised three-quarter view that includes the pad/deck and at least one connecting route or adjacent system.",
+      "evidenceChecks": ["Pad/deck boundary is visible", "Connecting infrastructure is visible", "Adjacent railway/settlement relationship is legible"],
+      "limitations": ["The image does not establish operational clearance or vehicle handling."]
+    },
+    {
+      "id": "terrain-perimeter",
+      "name": "Terrain perimeter",
+      "sequence": 6,
+      "purpose": "Inspect the settlement/railway perimeter against the surrounding terrain and horizon.",
+      "focus": "Outer edge of developed Haven and surrounding terrain",
+      "navigation": "Move outside the developed area and look back toward the settlement. Include the terrain transition and horizon in the frame.",
+      "evidenceChecks": ["Developed-area edge is visible", "Terrain transition is visible", "The view provides a distinct angle from the central-settlement capture"],
+      "limitations": ["A perimeter view samples only the visible sector and cannot establish full-terrain coverage."]
+    }
+  ]
+}
