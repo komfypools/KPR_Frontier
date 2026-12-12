@@ -316,6 +316,16 @@ The Frontier `dispose()` path calls `WorldService.removeEntity(item.id)` for eac
 
 Source: [Frontier disposal, lines 15399–15417](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15399-L15417)
 
+**Finding TRANS-004 — railway station depot and specialization buildings have no explicit solid-collision roles (P1, open).**
+
+Each of the twelve station groups receives a registered station identity and a registered walkable platform. However, `addStationBuilding()` constructs the depot and specialization building from ordinary meshes using the Frontier's untagged `box()` helper. Neither building group is registered as its own entity, neither is marked `krSolidRoot`, and the generated body/roof/window meshes are not tagged `krSolidCollider`. The station root itself is not marked as a solid root either. Thus the current source provides station identity and platform support, but not an explicit solid collision envelope for either station building.
+
+The redesign should give each depot and service building its own stable child ID, explicit collision proxies (including door openings), walkable floor/roof roles where intended, and a test that the player cannot pass through the building shell while still being able to use the entrance.
+
+Sources:
+- [Frontier box helper and station building constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14237-L14256)
+- [Station platform, buildings and station registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14848-L14908)
+
 ### 4.3 Prior live spatial evidence
 
 **REPO DOCUMENTED — live capture is from v0.6.174, not the v0.6.177 audit baseline**
@@ -492,6 +502,7 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | ID-001 | P1 | World identity | Several named place/district roots lack explicit stable One World identity | Open |
 | ID-002 | P1 | World identity | Railway station depot/specialization buildings lack individual entity identities | Open |
 | TRANS-003 | P1 | Transport integration | Railway launch cradle callback is not supplied by the v0.6.177 initializer | Open |
+| TRANS-004 | P1 | Railway station buildings | Station depot/specialization meshes lack explicit solid collision roles | Open |
 | LIFE-001 | P2 | Lifecycle | Frontier disposal silently suppresses One World entity-removal errors | Open |
 | LIFE-002 | P1 | Lifecycle | Async initialization may continue after destroy during awaited DEM setup | Open |
 | LIFE-003 | P2 | Lifecycle | UTC time-client timer/fetch loop is not stopped by runtime destroy | Open |
