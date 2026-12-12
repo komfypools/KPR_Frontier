@@ -135,7 +135,7 @@ async function main() {
         kineticField: state.kineticField || null,
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
-      let characterPlacement = null, railwayObservation = null;
+      let characterPlacement = null;
       const boundedCommand = async (command, timeoutMs, label) => {
         try {
           return await Promise.race([
@@ -160,7 +160,6 @@ async function main() {
         try { return api.actions.list().map(item => ({ name: item.name, available: item.available === true, reason: item.reason || null })); }
         catch (error) { return [{ error: String(error && error.message || error) }]; }
       };
-      railwayObservation = await boundedCommand({ action: "observe_frontier_railway", wait: 500, stop: true }, 5000, "railway observation");
       const actionAvailability = availableActions();
       const current = api.state();
       return {
@@ -171,13 +170,6 @@ async function main() {
           character: characterPlacement.character || null,
           state: compact(characterPlacement.state),
           keys: Object.keys(characterPlacement)
-        },
-        railwayObservation: railwayObservation && {
-          ok: railwayObservation.ok === true,
-          timedOut: railwayObservation.timedOut === true,
-          error: railwayObservation.error || null,
-          state: compact(railwayObservation.state),
-          keys: Object.keys(railwayObservation)
         },
         current: compact(current),
         actionAvailability
@@ -277,7 +269,6 @@ async function main() {
       "- Structures: " + summary.structures.join(", "),
       "- Gravity fields: " + summary.gravityFields.join(", "),
       "- Moon Man Haven-surface placement: " + (preparation.characterPlacement && preparation.characterPlacement.ok ? "succeeded" : "not confirmed"),
-      "- Railway observation action: " + (preparation.railwayObservation && preparation.railwayObservation.ok ? "succeeded" : "not confirmed"),
       "",
       "## Interpretation limits",
       "",
