@@ -37,6 +37,11 @@ function loadGuidedViewpoint(id, planPath = VIEWPOINT_PLAN_PATH) {
   if (!viewpoint) throw new Error("Unknown guided viewpoint ID: " + id);
   return { planSchema: plan.schema, planTitle: plan.title, id: viewpoint.id, name: viewpoint.name, sequence: viewpoint.sequence, purpose: viewpoint.purpose, focus: viewpoint.focus, navigation: viewpoint.navigation, evidenceChecks: viewpoint.evidenceChecks, limitations: viewpoint.limitations };
 }
+function screenshotTimeoutMs(value) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 90000;
+  return Math.max(30000, Math.min(Math.floor(parsed), 180000));
+}
 function reportFilename(date = new Date()) {
   const stamp = date.toISOString().replace(/[:.]/g, "-");
   return "haven-spatial-" + stamp + ".json";
@@ -158,7 +163,7 @@ async function capture(options = {}) {
     fs.mkdirSync(evidenceDir, { recursive: true });
     const screenshotName = filename.replace(/^haven-spatial-/, "haven-evidence-").replace(/\.json$/, ".png");
     const screenshotPath = path.join(evidenceDir, screenshotName);
-    const screenshot = await page.screenshot({ type: "png", fullPage: false, animations: "disabled" });
+    const screenshot = await page.screenshot({ type: "png", fullPage: false, animations: "disabled", timeout: screenshotTimeoutMs(options.screenshotTimeoutMs || process.env.SPACETOOL_SCREENSHOT_TIMEOUT_MS) });
     const screenshotSha256 = require("node:crypto").createHash("sha256").update(screenshot).digest("hex");
     const relativeScreenshotPath = path.relative(ROOT, screenshotPath).split(path.sep).join("/");
     const evidence = { screenshotPath: relativeScreenshotPath, screenshotSha256, screenshotBytes: screenshot.length, viewport: page.viewportSize() };
@@ -205,4 +210,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { allowedHosts, validateTargetUrl, reportFilename, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
+module.exports = { allowedHosts, validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
