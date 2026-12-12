@@ -174,3 +174,10 @@ Until game-state synchronization exists, this loop evaluates one local browser s
 | Shared multiplayer game-state synchronization | Not implemented |
 
 Do not mark the six-viewpoint campaign as complete/live-verified until all six viewpoints are captured and the final coverage audit passes. The 2026-12-12 first run is a partial success (3/6), not final acceptance.
+
+
+### 2026-12-12 — six-viewpoint campaign completed
+
+The calibrated campaign `haven-six-viewpoints-2026-12-12` completed successfully in [workflow run #48956557214](https://github.com/komfypools/KPR_Frontier/actions/runs/48956557214). Its manifest reports `COMPLETE`; the coverage audit reports `PASS` with 6/6 required viewpoints captured, six measured distinct poses, no duplicates, no failures and no warnings. The three captures from the initial attempt were hash-verified and retained; the corrected 120-second screenshot timeout allowed the remaining three to finish.
+
+This confirms completion of the **camera campaign**, not acceptance of Haven's physical environment. All six source reports remain `ISSUES_FOUND` and explicitly report incomplete registered-inventory/mesh-level coverage. See `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md` for the six report links/paths, screenshot hashes, repeated AABB overlap candidates, building feature metadata, operator notes and remaining verification work.
