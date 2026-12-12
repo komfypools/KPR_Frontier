@@ -626,6 +626,27 @@ Sources:
 - [Maritime acceptance scope](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10815-L10875)
 - [Bridge passage acceptance helper](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14693-L14847)
 
+**Finding TEST-003 — no automated current-release tests exercise One World registration or live collision/support behavior (P1, open).**
+
+The committed Node suite covers deterministic time/calendar/astronomy, coordinate/navigation model contracts, release integrity and SpaceTool tooling. `TESTING.md` explicitly states that green CI does not prove browser startup, Three.js rendering, collision or movement. There is no automated test suite that loads v0.6.177's One World registry and verifies duplicate identity, parentage, transform synchronization, collider cache lifecycle, support sampling, actor sweep/slide behavior or physical construction/teardown. Runtime acceptance helper methods exist inside the game, but they are not equivalent to an automated current-release CI test.
+
+Add isolated current-release tests for the world/physics contracts, plus browser integration tests for actual movement and collision. Keep static CI and live acceptance as separate evidence categories.
+
+Sources:
+- [Repository testing scope and explicit limitations](https://github.com/komfypools/KPR_Frontier/blob/main/TESTING.md)
+- [World registry and physics source](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L376-L710)
+- [Player collision and support services](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4059-L4617)
+
+**Finding TEST-004 — fixed-step scheduler is tested but not integrated into live movement/transport simulation (P2, open).**
+
+The render loop computes a variable frame delta (capped at 50 ms) and directly updates player movement, vehicle movement, train/bridge state and collision. `TESTING.md` confirms that the fixed-step scheduler is a tested factory but is not wired into live movement, train, vehicle or collision updates. This means the live physical simulation remains render-frame dependent rather than using the deterministic fixed-step contract already present in the repository.
+
+The physical redesign should either integrate the scheduler subsystem-by-subsystem with regression tests, or explicitly specify and validate a variable-step model. Do not assume that the scheduler's unit tests prove the live simulation uses it.
+
+Sources:
+- [Live render loop delta and subsystem update order](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15700-L15795)
+- [Testing.md fixed-step integration limitation](https://github.com/komfypools/KPR_Frontier/blob/main/TESTING.md)
+
 ### 6.3 Test gaps to address
 
 - Current-release coordinate/navigation extraction and contract tests.
@@ -700,6 +721,8 @@ Sources:
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
 | TEST-002 | P1 | Tests | Transportation acceptance helpers do not prove actual player traversal or swept vessel clearance | Open |
+| TEST-003 | P1 | Tests | No automated current-release One World/physics/collision/support integration tests | Open |
+| TEST-004 | P2 | Simulation | Fixed-step scheduler is not wired into live movement/transport/collision updates | Open |
 | TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
 | TRANS-002 | P1 | Transport/town | Prior v0.6.174 live report found settlement/railway broad-phase overlaps involving Dance House | Open; current release recheck required |
 
