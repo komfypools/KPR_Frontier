@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { validateTargetUrl, reportFilename, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
+const { validateTargetUrl, reportFilename, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
 
 test("capture runner accepts HTTPS on an explicitly allowed host", () => {
   assert.equal(validateTargetUrl("https://cytu.be/r/MediaEmpire", ["cytu.be"]), "https://cytu.be/r/MediaEmpire");
@@ -25,7 +25,7 @@ test("capture metadata identifies the actual origin, runner and release", () => 
   const result = attachCaptureMetadata(report, "https://cytu.be/r/MediaEmpire", "2026-12-11T12:00:00.000Z");
   assert.equal(result.capture.targetOrigin, "https://cytu.be");
   assert.equal(result.capture.release, "0.6.175");
-  assert.equal(result.capture.runner, "spacetool-playwright-capture/2");
+  assert.equal(result.capture.runner, "spacetool-playwright-capture/3");
   assert.equal(result.status, "OK");
 });
 
@@ -80,4 +80,28 @@ test("runtime evidence API reports mesh inventory and viewpoint without claiming
   assert.match(source, /geometryLevelIntersectionTest:false/);
   assert.match(source, /viewpoint/);
   assert.match(source, /Mesh inventory is descriptive/);
+});
+
+test("guided viewpoint plan exposes six ordered, uniquely identified checkpoints", () => {
+  const ids = ["orbital-overview", "haven-approach", "central-settlement", "railway-corridor", "spaceport-interface", "terrain-perimeter"];
+  const plan = ids.map(id => loadGuidedViewpoint(id));
+  assert.deepEqual(plan.map(item => item.id), ids);
+  assert.deepEqual(plan.map(item => item.sequence), [1, 2, 3, 4, 5, 6]);
+  for (const item of plan) {
+    assert.ok(item.name);
+    assert.ok(item.purpose);
+    assert.ok(item.navigation);
+    assert.ok(item.evidenceChecks.length >= 2);
+  }
+});
+test("guided viewpoint selection rejects unknown IDs and supports unassigned captures", () => {
+  assert.equal(loadGuidedViewpoint(""), null);
+  assert.throws(() => loadGuidedViewpoint("made-up-view"), /Unknown guided viewpoint ID/);
+});
+test("capture metadata records guided viewpoint separately from measured camera viewpoint", () => {
+  const guided = loadGuidedViewpoint("railway-corridor");
+  const report = { schema: "kepler-spatial-inspection/2", viewpoint: { available: true, positionM: [1, 2, 3] } };
+  const result = attachCaptureMetadata(report, "https://cytu.be/r/MediaEmpire", "2026-12-11T12:00:00.000Z", null, guided);
+  assert.equal(result.capture.guidedViewpoint.id, "railway-corridor");
+  assert.deepEqual(result.viewpoint, report.viewpoint);
 });
