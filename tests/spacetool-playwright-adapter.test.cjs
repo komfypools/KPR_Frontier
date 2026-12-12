@@ -101,7 +101,7 @@ test("Playwright adapter validates calibration, navigates, checks framing and cl
   const session = await adapter.connect({ targetUrl, campaignId: "adapter-test", plan });
   assert.equal(mock.state.launched, true);
   assert.equal(mock.state.navigated, targetUrl);
-  assert.equal(mock.state.expectedRuntime, "0.6.178");
+  assert.equal(mock.state.expectedRuntime, "0.6.179");
   assert.equal(session.browserMode, "Chromium headless (SwiftShader requested)");
 
   const navigation = await adapter.navigateToViewpoint(plan.viewpoints[0], { session, campaignId: "adapter-test" });
