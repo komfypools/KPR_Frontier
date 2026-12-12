@@ -82,7 +82,7 @@ Navigation must return `{ status: "PASS", framingVerified: true }`. This is inte
 
 ### Resume and evidence rules
 
-- A campaign ID is immutable with respect to target origin and viewpoint-plan identity.
+- A campaign ID is immutable with respect to the exact target room URL and viewpoint-plan identity.
 - Completed entries are skipped only after their report, screenshot and SHA-256 linkage are re-verified.
 - A failed viewpoint pauses the campaign; later entries are not attempted.
 - Resume reuses verified completed entries and retries only incomplete/failed entries.
