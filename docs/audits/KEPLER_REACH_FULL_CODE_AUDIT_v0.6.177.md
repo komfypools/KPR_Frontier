@@ -396,6 +396,14 @@ Sources:
 - [Geographic coordinate output and canonical body field](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17192)
 - [Planetary ecology region identity](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17696-L17730)
 
+**Finding SPAT-002 — spatial inspection falls back to ephemeral Three.js UUIDs for unresolved features (P2, open).**
+
+When the inspector cannot find a registered logical root, it sets `logicalRootId` to the root object's `uuid`, and the entry's `id` can also fall back to that UUID. This is useful as a session diagnostic handle, but a Three.js UUID is not a stable project feature ID and may change after reconstruction/reload. The current output does not clearly separate a stable world ID from a session-scoped mesh/object UUID in those fields.
+
+The Surveyor/export schema must expose separate fields such as `stableFeatureId: null`, `sessionObjectUuid`, and `identityResolution: "unresolved-mesh"`. Never persist a UUID fallback as if it were a stable location/building ID.
+
+Source: [Spatial inspector logical-root and ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17249-L17262)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -546,6 +554,7 @@ Sources:
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
+| SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
 | TEST-002 | P1 | Tests | Transportation acceptance helpers do not prove actual player traversal or swept vessel clearance | Open |
 | TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
