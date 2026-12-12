@@ -32,7 +32,7 @@ function requireAdapter(adapter) {
 
 function atomicWriteJson(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = file + ".tmp-" + process.pid;
+  const temporary = file + ".tmp-" + process.pid + "-" + Date.now();
   fs.writeFileSync(temporary, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
   fs.renameSync(temporary, file);
 }
@@ -110,8 +110,8 @@ async function runCampaign(options = {}) {
   const ids = viewpoints.map(item => item.id);
   const targetUrl = options.targetUrl || null;
   const timestamp = () => (options.now ? new Date(options.now()).toISOString() : new Date().toISOString());
-  let manifest = readManifest(manifestPath, campaignId, ids)
-    || createManifest(campaignId, plan, targetUrl, timestamp());
+  const existingManifest = readManifest(manifestPath, campaignId, ids);
+  let manifest = existingManifest || createManifest(campaignId, plan, targetUrl, timestamp());
 
   if (manifest.targetOrigin && targetUrl && manifest.targetOrigin !== new URL(targetUrl).origin) {
     throw new Error("Cannot resume this campaign against a different target origin. Use a new campaign ID.");
@@ -219,7 +219,7 @@ async function runCampaign(options = {}) {
     atomicWriteJson(manifestPath, manifest);
     return {
       ok: manifest.status === "COMPLETE",
-      resumed: manifest.createdAt !== manifest.updatedAt,
+      resumed: !!existingManifest,
       manifestPath: path.relative(repositoryRoot, manifestPath).split(path.sep).join("/"),
       manifest
     };
@@ -237,7 +237,34 @@ async function runCampaign(options = {}) {
   }
 }
 
+async function main() {
+  try {
+    const adapterPath = process.env.SPACETOOL_BRIDGE_MODULE;
+    if (!adapterPath) throw new Error("Set SPACETOOL_BRIDGE_MODULE to an absolute path exporting the live bridge adapter.");
+    if (!path.isAbsolute(adapterPath)) throw new Error("SPACETOOL_BRIDGE_MODULE must be an absolute path.");
+    const loaded = require(adapterPath);
+    const adapter = loaded && (loaded.default || loaded.adapter || loaded);
+    const result = await runCampaign({
+      adapter,
+      campaignId: process.env.SPACETOOL_CAMPAIGN_ID,
+      targetUrl: process.env.SPACETOOL_TARGET_URL
+    });
+    process.stdout.write(JSON.stringify({
+      ok: result.ok, resumed: result.resumed,
+      manifestPath: result.manifestPath,
+      status: result.manifest.status,
+      completedCount: result.manifest.completedCount,
+      viewpoints: result.manifest.viewpoints.map(item => ({ id: item.id, status: item.status, reportPath: item.reportPath }))
+    }, null, 2) + "\\n");
+    if (!result.ok) process.exitCode = 1;
+  } catch (error) {
+    process.stderr.write("SpaceTool campaign failed: " + String(error && error.message || error) + "\\n");
+    process.exitCode = 1;
+  }
+}
+if (require.main === module) main();
+
 module.exports = {
   CAMPAIGN_SCHEMA, ADAPTER_METHODS, validateCampaignId, requireAdapter,
-  atomicWriteJson, readManifest, verifyArchivedStep, createManifest, runCampaign
+  atomicWriteJson, readManifest, verifyArchivedStep, createManifest, runCampaign, main
 };
