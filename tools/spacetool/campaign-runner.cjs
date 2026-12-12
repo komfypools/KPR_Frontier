@@ -49,7 +49,7 @@ function readManifest(file, campaignId, viewpointIds, expectedPlanSha256) {
     throw new Error("Existing campaign manifest has an unsupported schema or mismatched campaign ID.");
   }
   const recorded = (manifest.viewpoints || []).map(item => item.id);
-  if (JSON.stringify(recorded) !== JSON.stringify(viewpointIds)) {
+  if (JSON.stringify(recorded) !== JSON.stringify(viewpointIds) || (manifest.planSha256 && manifest.planSha256 !== expectedPlanSha256)) {
     throw new Error("Existing campaign manifest does not match the current guided-viewpoint plan; use a new campaign ID.");
   }
   return manifest;
