@@ -249,3 +249,57 @@ The next source-audit tranche should trace, with bounded source ranges and call 
 For every issue, record: exact source range, caller/callee path, severity, evidence class, user-visible consequence, proposed repair, dependencies, acceptance test and disposition.
 
 **No runtime release is authorized by this continuation.** It is an audit artifact only. Preserve v0.6.177 and all historical releases while the audit and architecture are completed.
+
+
+## 8. Test and workflow trace — additional findings
+
+### TEST-005 — the dedicated SpaceTool test script references a missing test file (P1, open)
+
+**SOURCE VERIFIED / REPOSITORY INVENTORY VERIFIED**
+
+`package.json` defines `test:spacetool` with this path:
+
+```
+tests/spacetool-capture-preflight.test.cjs
+```
+
+The complete recursive repository tree at the audited HEAD does not contain that file. The other listed test paths exist. Therefore the dedicated `npm run test:spacetool` command is expected to fail when Node attempts to load the missing path, even though the main `npm test` workflow can pass.
+
+**Repair:** either add the intended preflight test with meaningful coverage or remove the stale path from the script. Then run both `npm test` and `npm run test:spacetool` and record their independent outcomes. Do not silently infer the dedicated script is healthy from the main CI run.
+
+Sources: `package.json`; complete recursive tree at the HEAD containing this audit continuation.
+
+### TEST-006 — source-contract tests are not equivalent to current-release behavior tests (P1, open)
+
+The coordinate-model test loads v0.6.163, and the navigation/spatial-model test loads v0.6.173. The release-integrity test checks that v0.6.177 exists and parses, and checks selected current-release feature strings, but it does not extract and execute the current-release coordinate/navigation implementations.
+
+This means the older model tests can pass while v0.6.177 has drifted. The release integrity test is useful, but its syntax/API string checks do not close that gap.
+
+**Repair:** preserve historical regression tests where they have value, but add current-release extraction tests for the coordinate, navigation/spatial and relevant physics/identity contracts. Add direct behavior tests for corrected dateline/polar handling, route segment deviation, actor-body support context, dynamic collider registration and lifecycle cleanup.
+
+Sources: `tests/haven-coordinate-model.test.cjs` (v0.6.163); `tests/haven-navigation-spatial.test.cjs` (v0.6.173); `tests/release-integrity.test.cjs` (v0.6.177).
+
+### TEST-007 — main CI verifies static/deterministic tests, not browser runtime or physical construction (P1, open)
+
+The main `verify-release.yml` workflow runs `npm test` on Node.js 22. `TESTING.md` accurately documents that a green run does not prove browser startup, Three.js rendering, collision, movement or gameplay. The live SpaceTool workflow is separately manually dispatched and captures the configured CyTube target, but a camera screenshot and registered-scene report still do not prove player-volume clearance or triangle-level physical intersections.
+
+**Repair:** add a staged acceptance pipeline:
+1. deterministic pure/service tests;
+2. isolated current-release physics and construction tests;
+3. browser smoke startup and API readiness;
+4. live scene capture with exact source version/blob;
+5. controlled player/actor movement and collision tests;
+6. evidence-backed visual/site review.
+
+Each stage must report PASS, FAIL, NOT RUN or BLOCKED. Static CI and visual capture must retain separate claims.
+
+Sources: `.github/workflows/verify-release.yml`; `.github/workflows/spacetool-live-capture.yml`; `TESTING.md`.
+
+### Workflow governance note — the live capture workflow commits evidence directly to main
+
+The manually dispatched `spacetool-live-capture.yml` checks out `main`, uses a write-enabled contents permission, commits the generated report and screenshot, and pushes `HEAD:main`. This aligns with the repository's established single-main workflow, but it means capture execution is a repository write operation, not a read-only diagnostic.
+
+Before dispatch, the target URL, authentication storage state, allowed-host configuration, capture campaign and viewpoint label should be checked. The workflow should continue to validate both report and screenshot before committing. A failed capture must not be described as a completed live survey.
+
+Source: `.github/workflows/spacetool-live-capture.yml`.
+
