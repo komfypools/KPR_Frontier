@@ -24,7 +24,19 @@ test("current release filename, header and runtime metadata agree", () => {
   assert.ok(source.includes('version: "' + expectedVersion + '"'));
 });
 
-test("current release parses as JavaScript without executing browser code", () => {
+
+test("v0.6.176 exposes camera navigation after gameplay camera controllers", () => {
+  const source = fs.readFileSync(releasePath, "utf8");
+  assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
+  assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
+  assert.ok(source.includes("verifyFraming({pointsM,margin})"));
+  const hook = source.indexOf("CameraNavigationService.update(delta);");
+  const render = source.indexOf("renderer.render(scene, camera);", hook);
+  assert.ok(hook >= 0 && render > hook, "camera override must run immediately before the frame render");
+  assert.ok(source.includes('schema: "kepler-live-integration/1"'));
+  assert.ok(source.includes("sharedWorldSync: false"));
+});
+\ntest("current release parses as JavaScript without executing browser code", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
