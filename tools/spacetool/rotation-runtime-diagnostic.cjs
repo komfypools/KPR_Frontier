@@ -127,6 +127,8 @@ async function main() {
         self: state.self ? { positionM: state.self.positionM || null, grounded: state.self.grounded === true, onFoot: state.self.onFoot === true, speedMS: state.self.speedMS } : null,
         location: state.location || null,
         geography: state.geography || null,
+        ship: state.ship || null,
+        destinations: state.destinations || [],
         kineticField: state.kineticField || null,
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
