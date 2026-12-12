@@ -608,6 +608,9 @@ Sources:
 | SITE-003 | P1 | Luna | Rendered Moon terrain mesh is not explicitly marked as a physical/support surface | Open |
 | SITE-004 | P1 | Polar facilities | Observatory deck and south-pole saloon floor lack explicit One World/support registration | Open |
 | SITE-005 | P2 | Location identity | South-pole site alternates between Last Chance Saloon and Lemmy's Ranch identity | Open |
+| MINE-001 | P1 | Mining physics | Voxel mining chunks are not registered as One World physical/collision entities | Open |
+| MINE-002 | P1 | Luna mining | Mine-field boulders have no explicit solid collision roles | Open |
+| MINE-003 | P2 | Mining lifecycle | Voxel chunk rebuild/clear leaks per-chunk materials | Open |
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
