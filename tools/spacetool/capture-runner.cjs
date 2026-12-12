@@ -6,6 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { validate } = require("./report-tool.cjs");
+const { preflightCapture } = require("./capture-preflight.cjs");
 
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
@@ -97,7 +98,7 @@ async function acceptCyTubeScriptPermission(page) {
   return result;
 }
 
-function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, guidedViewpoint = null) {
+function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, guidedViewpoint = null, preflight = null) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("SpaceTool returned no JSON report object.");
   return {
     ...report,
@@ -107,6 +108,7 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, g
       targetOrigin: new URL(targetUrl).origin,
       runner: CAPTURE_RUNNER,
       guidedViewpoint,
+      preflight,
       release: RELEASE,
       browser: "Chromium (headless; SwiftShader requested)",
       evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
@@ -156,6 +158,8 @@ async function capture(options = {}) {
       if (report && typeof report.then === "function") throw new Error("Asynchronous inspect() is not supported by this capture runner.");
       return report;
     });
+    const preflight = preflightCapture(raw, guidedViewpoint);
+    if (preflight.status === "BLOCKED") throw new Error("Capture preflight blocked this archive: " + preflight.reason);
     fs.mkdirSync(REPORT_DIR, { recursive: true });
     const filename = reportFilename(new Date(capturedAt));
     const outputPath = path.join(REPORT_DIR, filename);
@@ -167,7 +171,7 @@ async function capture(options = {}) {
     const screenshotSha256 = require("node:crypto").createHash("sha256").update(screenshot).digest("hex");
     const relativeScreenshotPath = path.relative(ROOT, screenshotPath).split(path.sep).join("/");
     const evidence = { screenshotPath: relativeScreenshotPath, screenshotSha256, screenshotBytes: screenshot.length, viewport: page.viewportSize() };
-    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence, guidedViewpoint);
+    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence, guidedViewpoint, preflight);
     const errors = validate(report);
     if (errors.length) throw new Error("Live report failed contract validation: " + errors.join("; "));
 
@@ -190,6 +194,7 @@ async function capture(options = {}) {
       meshInventory: report.meshInventory ? report.meshInventory.totals : null,
       viewpoint: report.viewpoint || null,
       guidedViewpoint,
+      preflight,
       coverage: report.coverage,
       permission,
       pageErrors: pageErrors.slice(0, 10)
@@ -210,4 +215,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { allowedHosts, validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
+module.exports = { allowedHosts, validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, preflightCapture, acceptCyTubeScriptPermission, capture };

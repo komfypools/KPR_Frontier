@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
+const { validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, preflightCapture, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
 
 test("capture runner accepts HTTPS on an explicitly allowed host", () => {
   assert.equal(validateTargetUrl("https://cytu.be/r/MediaEmpire", ["cytu.be"]), "https://cytu.be/r/MediaEmpire");
@@ -112,4 +112,44 @@ test("screenshot timeout defaults to 90 seconds and is safely bounded", () => {
   assert.equal(screenshotTimeoutMs("1000"), 30000);
   assert.equal(screenshotTimeoutMs("999999"), 180000);
   assert.equal(screenshotTimeoutMs("not-a-number"), 90000);
+});
+
+test("capture preflight blocks missing measured camera poses", () => {
+  const result = preflightCapture({ viewpoint: { available: false } }, loadGuidedViewpoint("orbital-overview"), { reportDirectory: path.join(os.tmpdir(), "no-such-spacetool-campaign") });
+  assert.equal(result.status, "BLOCKED");
+  assert.match(result.reason, /no valid measured camera position/);
+});
+
+test("capture preflight ignores historical captures outside the active campaign", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-preflight-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const reportDirectory = path.join(root, "docs/reports/spatial");
+  fs.mkdirSync(reportDirectory, { recursive: true });
+  fs.writeFileSync(path.join(reportDirectory, "haven-spatial-old.json"), JSON.stringify({
+    viewpoint: { available: true, positionM: [0, 0, 0], quaternion: [0, 0, 0, 1] },
+    capture: { capturedAt: "2026-12-12T00:00:00Z", guidedViewpoint: { id: "haven-approach" }, preflight: { campaignId: "old-campaign" } }
+  }));
+  const current = { viewpoint: { available: true, positionM: [0, 0, 0], quaternion: [0, 0, 0, -2] } };
+  const result = preflightCapture(current, loadGuidedViewpoint("orbital-overview"), { reportDirectory, campaignId: "new-campaign" });
+  assert.equal(result.status, "PASS");
+  assert.equal(result.comparedAgainst.length, 0);
+});
+
+test("capture preflight blocks duplicate poses within a campaign and records explicit overrides", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-preflight-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const reportDirectory = path.join(root, "docs/reports/spatial");
+  fs.mkdirSync(reportDirectory, { recursive: true });
+  fs.writeFileSync(path.join(reportDirectory, "haven-spatial-existing.json"), JSON.stringify({
+    viewpoint: { available: true, positionM: [1, 2, 3], quaternion: [0, 0, 0, 1] },
+    capture: { capturedAt: "2026-12-12T00:00:00Z", guidedViewpoint: { id: "haven-approach" }, preflight: { campaignId: "campaign-a" } }
+  }));
+  const current = { viewpoint: { available: true, positionM: [1.2, 2, 3], quaternion: [0, 0, 0, -2] } };
+  const guided = loadGuidedViewpoint("orbital-overview");
+  const blocked = preflightCapture(current, guided, { reportDirectory, campaignId: "campaign-a" });
+  assert.equal(blocked.status, "BLOCKED");
+  assert.equal(blocked.duplicatePairs[0].viewpointId, "haven-approach");
+  const overridden = preflightCapture(current, guided, { reportDirectory, campaignId: "campaign-a", overrideReason: "Intentional same camera for comparative baseline." });
+  assert.equal(overridden.status, "OVERRIDDEN");
+  assert.match(overridden.overrideReason, /Intentional/);
 });
