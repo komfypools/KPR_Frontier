@@ -137,7 +137,6 @@ async function main() {
         supportDiagnostics: api.physics && api.physics.supportDiagnostics || null,
         collisionDiagnostics: api.physics && api.physics.collisionDiagnostics || null
       };
-    });
     }, 30000, "initial state snapshot");
     process.stdout.write("[rotation-probe] placing temporary Moon Man actor\\n");
     const preparation = await pageEvaluateWithTimeout(page, async () => {
