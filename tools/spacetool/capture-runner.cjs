@@ -109,7 +109,8 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, g
   };
 }
 async function capture(options = {}) {
-  const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);\n  const guidedViewpoint = loadGuidedViewpoint(options.viewpointId || process.env.SPACETOOL_VIEWPOINT_ID || "");
+  const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);
+  const guidedViewpoint = loadGuidedViewpoint(options.viewpointId || process.env.SPACETOOL_VIEWPOINT_ID || "");
   const timeoutMs = Math.max(15000, Math.min(Number(options.timeoutMs || process.env.SPACETOOL_WAIT_TIMEOUT_MS || 120000), 300000));
   let playwright;
   try { playwright = require("playwright"); }
@@ -182,7 +183,8 @@ async function capture(options = {}) {
       inspected: report.counts.inspected,
       findings: report.findings.length,
       meshInventory: report.meshInventory ? report.meshInventory.totals : null,
-      viewpoint: report.viewpoint || null,\n      guidedViewpoint,
+      viewpoint: report.viewpoint || null,
+      guidedViewpoint,
       coverage: report.coverage,
       permission,
       pageErrors: pageErrors.slice(0, 10)
