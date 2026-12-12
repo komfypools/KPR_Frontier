@@ -161,6 +161,18 @@ async function main() {
       railwayObservation = await boundedCommand({ action: "observe_frontier_railway", wait: 500, stop: true }, 5000, "railway observation");
       const actionAvailability = availableActions();
       const current = api.state();
+      let nearbySupports = null, nearbyColliders = null, liveFrontier = null;
+      const center = current && current.self && current.self.positionM;
+      if (center && api.world && typeof api.world.supports === "function") {
+        try { nearbySupports = api.world.supports({ center, radius: 120, limit: 100 }); }
+        catch (error) { nearbySupports = { error: String(error && error.message || error) }; }
+      }
+      if (center && api.world && typeof api.world.colliders === "function") {
+        try { nearbyColliders = api.world.colliders({ center, radius: 120, limit: 100 }); }
+        catch (error) { nearbyColliders = { error: String(error && error.message || error) }; }
+      }
+      try { liveFrontier = api.frontier && typeof api.frontier.observe === "function" ? api.frontier.observe() : null; }
+      catch (error) { liveFrontier = { error: String(error && error.message || error) }; }
       return {
         characterPlacement: characterPlacement && {
           ok: characterPlacement.ok === true,
@@ -178,6 +190,9 @@ async function main() {
           keys: Object.keys(railwayObservation)
         },
         current: compact(current),
+        nearbySupports: nearbySupports == null ? nearbySupports : JSON.parse(JSON.stringify(nearbySupports)),
+        nearbyColliders: nearbyColliders == null ? nearbyColliders : JSON.parse(JSON.stringify(nearbyColliders)),
+        liveFrontier: liveFrontier == null ? liveFrontier : JSON.parse(JSON.stringify(liveFrontier)),
         actionAvailability
       };
     });
