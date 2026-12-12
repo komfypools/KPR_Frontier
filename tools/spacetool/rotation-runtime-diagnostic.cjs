@@ -1,0 +1,191 @@
+#!/usr/bin/env node
+"use strict";
+
+// Headless live-room probe for stationary-player planetary rotation.
+// This is observational only: it never sends movement input or mutates game state.
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { validateTargetUrl, acceptCyTubeScriptPermission } = require("./capture-runner.cjs");
+
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "docs/reports/rotation-runtime");
+const TARGET = process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier";
+const DURATION_MS = boundedNumber("ROTATION_PROBE_DURATION_MS", 30000, 10000, 120000);
+const INTERVAL_MS = boundedNumber("ROTATION_PROBE_INTERVAL_MS", 500, 100, 5000);
+
+function boundedNumber(name, fallback, min, max) {
+  const value = process.env[name] === undefined ? fallback : Number(process.env[name]);
+  if (!Number.isFinite(value) || value < min || value > max) throw new Error(name + " must be between " + min + " and " + max + ".");
+  return Math.floor(value);
+}
+function safeJson(value) {
+  try { return JSON.parse(JSON.stringify(value)); }
+  catch (error) { return { serializationError: String(error && error.message || error) }; }
+}
+function finiteVector(value) {
+  if (Array.isArray(value) && value.length >= 3 && value.slice(0, 3).every(Number.isFinite)) return value.slice(0, 3);
+  if (value && ["x", "y", "z"].every(k => Number.isFinite(value[k]))) return [value.x, value.y, value.z];
+  return null;
+}
+function vectorDistance(a, b) {
+  if (!a || !b) return null;
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+function analyze(samples) {
+  const first = samples[0] || {};
+  const last = samples[samples.length - 1] || {};
+  const geoFirst = first.geography && first.geography.position;
+  const geoLast = last.geography && last.geography.position;
+  const localFirst = finiteVector(geoFirst && (geoFirst.positionM || geoFirst.bodyLocalPositionM || geoFirst.localPositionM));
+  const localLast = finiteVector(geoLast && (geoLast.positionM || geoLast.bodyLocalPositionM || geoLast.localPositionM));
+  const navFirst = first.navigation && first.navigation.position;
+  const navLast = last.navigation && last.navigation.position;
+  const navA = finiteVector(navFirst && (navFirst.positionM || navFirst.bodyLocalPositionM || navFirst.localPositionM));
+  const navB = finiteVector(navLast && (navLast.positionM || navLast.bodyLocalPositionM || navLast.localPositionM));
+  const modes = [...new Set(samples.map(s => s.mode || "unknown"))];
+  const grounded = samples.filter(s => s.grounded === true).length;
+  const onFoot = samples.filter(s => s.onFoot === true).length;
+  const validGeo = samples.filter(s => s.geography && s.geography.ready && s.geography.position && s.geography.position.ready !== false).length;
+  const elapsedSeconds = samples.length > 1 ? (samples[samples.length - 1].t - samples[0].t) / 1000 : 0;
+  return {
+    sampleCount: samples.length,
+    elapsedSeconds: Number(elapsedSeconds.toFixed(3)),
+    modes,
+    groundedSamples: grounded,
+    onFootSamples: onFoot,
+    validGeographySamples: validGeo,
+    geographyLocalPositionDeltaM: vectorDistance(localFirst, localLast),
+    navigationLocalPositionDeltaM: vectorDistance(navA, navB),
+    playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
+    supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
+    supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
+    pageErrors: [...new Set(samples.flatMap(s => s.pageErrors || []))].slice(0, 20)
+  };
+}
+async function main() {
+  const playwright = require("playwright");
+  const targetUrl = validateTargetUrl(TARGET);
+  const browser = await playwright.chromium.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"]
+  });
+  const pageErrors = [];
+  let context;
+  try {
+    const storagePath = process.env.SPACETOOL_STORAGE_STATE_PATH;
+    const storageState = storagePath ? JSON.parse(fs.readFileSync(storagePath, "utf8")) : undefined;
+    context = await browser.newContext({ ...(storageState ? { storageState } : {}), viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
+    page.on("pageerror", e => pageErrors.push(String(e && e.message || e).slice(0, 300)));
+    const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 180000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    const permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.version === "0.6.179" && typeof window.KeplerReach.state === "function"), undefined, { timeout: 180000 });
+    const initial = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      let state;
+      try { state = api.state(); } catch (e) { state = { error: String(e && e.message || e) }; }
+      let geography;
+      try { geography = api.geography.current(); } catch (e) { geography = { error: String(e && e.message || e) }; }
+      let navigation;
+      try { navigation = api.navigation.current(); } catch (e) { navigation = { error: String(e && e.message || e) }; }
+      const activeCharacter = api.characters && api.characters.active;
+      return {
+        version: api.version,
+        apiKeys: Object.keys(api).sort(),
+        state: state == null ? state : JSON.parse(JSON.stringify(state)),
+        geography: geography == null ? geography : JSON.parse(JSON.stringify(geography)),
+        navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
+        activeCharacter: activeCharacter == null ? activeCharacter : JSON.parse(JSON.stringify(activeCharacter)),
+        supportSurfaces: api.physics && api.physics.supportSurfaces,
+        supportDiagnostics: api.physics && api.physics.supportDiagnostics,
+        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics
+      };
+    });
+    const samples = [];
+    const start = Date.now();
+    while (Date.now() - start <= DURATION_MS) {
+      const sample = await page.evaluate(() => {
+        const api = window.KeplerReach;
+        const state = api.state();
+        const geography = api.geography.current();
+        const navigation = api.navigation.current();
+        const player = state && (state.player || state.character || state.actor || state);
+        const vector = value => value && Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z)
+          ? [value.x, value.y, value.z]
+          : Array.isArray(value) && value.length >= 3 ? value.slice(0, 3) : null;
+        const position = player && (player.position || player.positionM || player.worldPosition);
+        const support = player && (player.support || player.supportSurface || player.groundSupport);
+        return {
+          t: Date.now(),
+          mode: player && (player.mode || player.controlMode || player.state),
+          onFoot: player && (player.onFoot === true || player.mode === "on-foot" || player.mode === "foot"),
+          grounded: player && (player.grounded === true || player.isGrounded === true),
+          playerWorldPosition: vector(position),
+          supportId: support && (support.id || support.name || support.userData && support.userData.krWalkableSurface),
+          support: support && typeof support === "object" ? { id: support.id || null, name: support.name || null, distance: support.distance || null } : support || null,
+          geography: geography == null ? geography : JSON.parse(JSON.stringify(geography)),
+          navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
+          pageErrors: []
+        };
+      });
+      sample.pageErrors = pageErrors.slice(-5);
+      samples.push(sample);
+      if (Date.now() - start >= DURATION_MS) break;
+      await new Promise(resolve => setTimeout(resolve, INTERVAL_MS));
+    }
+    const summary = analyze(samples);
+    const result = {
+      schema: "kepler-rotation-runtime-probe/1",
+      capturedAt: new Date().toISOString(),
+      targetOrigin: new URL(targetUrl).origin,
+      runtimeVersion: initial.version,
+      permission,
+      durationRequestedMs: DURATION_MS,
+      intervalMs: INTERVAL_MS,
+      initial,
+      summary,
+      classification: summary.onFootSamples > 0 && summary.groundedSamples > 0 && summary.geographyLocalPositionDeltaM !== null
+        ? "ON_FOOT_GROUNDED_OBSERVATION"
+        : "NO_GROUNDED_ON_FOOT_PLAYER_OBSERVED",
+      samples
+    };
+    fs.mkdirSync(OUT, { recursive: true });
+    const stamp = result.capturedAt.replace(/[:.]/g, "-");
+    const jsonPath = path.join(OUT, "rotation-runtime-" + stamp + ".json");
+    const mdPath = path.join(OUT, "rotation-runtime-" + stamp + ".md");
+    fs.writeFileSync(jsonPath, JSON.stringify(result, null, 2) + "\n", { flag: "wx" });
+    const md = [
+      "# Planetary rotation runtime probe",
+      "",
+      "- Captured: " + result.capturedAt,
+      "- Runtime: " + result.runtimeVersion,
+      "- Classification: " + result.classification,
+      "- Samples: " + summary.sampleCount + " over " + summary.elapsedSeconds + " s",
+      "- On-foot samples: " + summary.onFootSamples,
+      "- Grounded samples: " + summary.groundedSamples,
+      "- Valid geography samples: " + summary.validGeographySamples,
+      "- Geography local-position delta: " + summary.geographyLocalPositionDeltaM,
+      "- Navigation local-position delta: " + summary.navigationLocalPositionDeltaM,
+      "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
+      "- Support identity changes: " + summary.supportIdentityChanges,
+      "- Support IDs: " + summary.supportIds.join(", "),
+      "",
+      "## Interpretation limits",
+      "",
+      "This probe does not inject movement or reposition the player. A no-grounded-player classification means the headless room session did not expose a grounded on-foot avatar; it is not a pass or fail of the railway drift hypothesis.",
+      "",
+      "The geography/navigation deltas are calculated only when the public API exposes a stable body-local position field. Raw samples and initial API state are retained in the JSON report.",
+      ""
+    ].join("\n");
+    fs.writeFileSync(mdPath, md, { flag: "wx" });
+    process.stdout.write(JSON.stringify({ jsonPath: path.relative(ROOT, jsonPath), mdPath: path.relative(ROOT, mdPath), classification: result.classification, summary }, null, 2) + "\n");
+    if (result.classification !== "ON_FOOT_GROUNDED_OBSERVATION") process.exitCode = 2;
+  } finally {
+    if (context) await context.close().catch(() => {});
+    await browser.close();
+  }
+}
+if (require.main === module) main().catch(error => { process.stderr.write("Rotation runtime probe failed: " + String(error && error.stack || error) + "\n"); process.exitCode = 1; });
+module.exports = { analyze, finiteVector, vectorDistance, boundedNumber, safeJson };
