@@ -9472,5 +9472,258 @@
       "Registration counts do not prove every rendered mesh has correct collision or support behavior; shared InstancedMesh registration does not establish per-instance collision coverage.",
       "Mesh inventory is descriptive; no triangle-level intersection or penetration test is performed."
     ]
+  },
+  "coordinateFrameComparison": {
+    "status": "PLANETARY_ROTATION_CONFIRMED_BY_LIVE_CAPTURE_COMPARISON",
+    "captureA": "2026-12-12T11:32:59.373Z",
+    "captureB": "2026-12-12T11:34:16.310Z",
+    "elapsedSeconds": 76.937,
+    "stationCountCompared": 12,
+    "meanWorldPositionDisplacementM": 8.0019,
+    "minWorldPositionDisplacementM": 7.933092,
+    "maxWorldPositionDisplacementM": 8.209644,
+    "stationDeltas": [
+      {
+        "id": "haven-station-0",
+        "name": "IRON JUNCTION",
+        "worldPositionM0": [
+          -157.15792068187972,
+          -71.84454536381752,
+          -526.2626077011759
+        ],
+        "worldPositionM1": [
+          -151.88326037163824,
+          -74.49883211670358,
+          -520.8826297431388
+        ],
+        "deltaM": [
+          5.27466,
+          -2.654287,
+          5.379978
+        ],
+        "distanceM": 7.988206
+      },
+      {
+        "id": "haven-station-1",
+        "name": "RED DUST",
+        "worldPositionM0": [
+          -231.488914006831,
+          -5.723025750750374,
+          -669.27000685972
+        ],
+        "worldPositionM1": [
+          -229.92392628519468,
+          -8.886736021898969,
+          -662.1376312422756
+        ],
+        "deltaM": [
+          1.564988,
+          -3.16371,
+          7.132376
+        ],
+        "distanceM": 7.957954
+      },
+      {
+        "id": "haven-station-10",
+        "name": "HIGH NOON",
+        "worldPositionM0": [
+          159.2624074416317,
+          -133.77316474950817,
+          -429.60557458308557
+        ],
+        "worldPositionM1": [
+          167.129917895422,
+          -133.6001768870065,
+          -431.23229154918283
+        ],
+        "deltaM": [
+          7.86751,
+          0.172988,
+          -1.626717
+        ],
+        "distanceM": 8.035786
+      },
+      {
+        "id": "haven-station-11",
+        "name": "LAST CHANCE",
+        "worldPositionM0": [
+          -14.092079399746112,
+          -118.71344028408303,
+          -438.5471737571427
+        ],
+        "worldPositionM1": [
+          -6.510724487510544,
+          -120.1460188663864,
+          -436.37413456508455
+        ],
+        "deltaM": [
+          7.581355,
+          -1.432579,
+          2.173039
+        ],
+        "distanceM": 8.015692
+      },
+      {
+        "id": "haven-station-2",
+        "name": "CATTLE CROSS",
+        "worldPositionM0": [
+          -217.47364340371143,
+          61.928619385690624,
+          -829.1921605438195
+        ],
+        "worldPositionM1": [
+          -220.0258930672618,
+          59.101344770302916,
+          -822.2248510548393
+        ],
+        "deltaM": [
+          -2.55225,
+          -2.827275,
+          6.967309
+        ],
+        "distanceM": 7.940457
+      },
+      {
+        "id": "haven-station-3",
+        "name": "BADLANDS",
+        "worldPositionM0": [
+          -118.5619756491954,
+          112.98847775134706,
+          -963.2365503947225
+        ],
+        "worldPositionM1": [
+          -124.53722647783485,
+          111.2562754020981,
+          -958.3141723426149
+        ],
+        "deltaM": [
+          -5.975251,
+          -1.732202,
+          4.922378
+        ],
+        "distanceM": 7.933092
+      },
+      {
+        "id": "haven-station-4",
+        "name": "NEON MILE",
+        "worldPositionM0": [
+          38.630961997968285,
+          133.7731647495081,
+          -1035.4646802683728
+        ],
+        "worldPositionM1": [
+          30.84465250417493,
+          133.60017688700648,
+          -1033.916734172584
+        ],
+        "deltaM": [
+          -7.786309,
+          -0.172988,
+          1.547946
+        ],
+        "distanceM": 7.940572
+      },
+      {
+        "id": "haven-station-5",
+        "name": "BLACKWATER",
+        "worldPositionM0": [
+          211.98544883934636,
+          118.71344028408299,
+          -1026.5230810943158
+        ],
+        "worldPositionM1": [
+          204.48529488710778,
+          120.14601886638636,
+          -1028.7748911566823
+        ],
+        "deltaM": [
+          -7.500154,
+          1.432579,
+          -2.25181
+        ],
+        "distanceM": 7.960857
+      },
+      {
+        "id": "haven-station-6",
+        "name": "COPPER RUN",
+        "worldPositionM0": [
+          355.0512901214798,
+          71.84454536381753,
+          -938.8076471502826
+        ],
+        "worldPositionM1": [
+          349.8578307712353,
+          74.4988321167036,
+          -944.2663959786283
+        ],
+        "deltaM": [
+          -5.193459,
+          2.654287,
+          -5.458749
+        ],
+        "distanceM": 7.988441
+      },
+      {
+        "id": "haven-station-7",
+        "name": "SUNDOWN",
+        "worldPositionM0": [
+          429.4941092083418,
+          5.724962532735944,
+          -795.8216581253225
+        ],
+        "worldPositionM1": [
+          428.00980656474115,
+          8.889743464288252,
+          -803.0352316749509
+        ],
+        "deltaM": [
+          -1.484303,
+          3.164781,
+          -7.213574
+        ],
+        "distanceM": 8.015899
+      },
+      {
+        "id": "haven-station-8",
+        "name": "SALT FLATS",
+        "worldPositionM0": [
+          415.3670128433115,
+          -61.928619385690574,
+          -635.8780943076391
+        ],
+        "worldPositionM1": [
+          418.00046346685883,
+          -59.101344770302866,
+          -642.9241746669279
+        ],
+        "deltaM": [
+          2.633451,
+          2.827275,
+          -7.04608
+        ],
+        "distanceM": 8.035906
+      },
+      {
+        "id": "haven-station-9",
+        "name": "GHOST ROCK",
+        "worldPositionM0": [
+          320.9882082893975,
+          -115.3431486505299,
+          -497.0259051317407
+        ],
+        "worldPositionM1": [
+          327.17002994133486,
+          -113.57484734194945,
+          -502.13045681100954
+        ],
+        "deltaM": [
+          6.181822,
+          1.768301,
+          -5.104552
+        ],
+        "distanceM": 8.209644
+      }
+    ],
+    "interpretation": "The same 12 station entities moved approximately 7.94–8.21 m in Three.js world space between captures while their route identities remained unchanged. The runtime source updates planetWorld.rotation.y during simulation. World-space survey coordinates are therefore capture-time observations, not stable planet-local site coordinates."
   }
 }
