@@ -26,5 +26,6 @@ These calibration files are not spatial inspection reports and are intentionally
 Current calibration:
 - `calibrations/haven-camera-calibration-2026-12-12/camera-presets.json`
 - Six original JPEG captures in the same directory.
+- [Visual review and per-view framing findings](../../spacetool/calibration-reviews/2026-12-12/HAVEN_CAMERA_CALIBRATION_VISUAL_REVIEW.md).
 
 Do not edit or replace a calibration archive. The original submitted bundle remains in `inbox/` as the source record.
