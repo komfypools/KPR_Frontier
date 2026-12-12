@@ -147,6 +147,16 @@ During world synchronization, the registry infers `parentId` from the immediate 
 
 Source: [World entity transform synchronization](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L435-L481)
 
+**Finding PHYS-003 — shared actor support sampling is coupled to the active player's surface body (P1, open).**
+
+The shared `ActorSupportQueryService.sampleSurface()` chooses its terrain root, radius and profile from the global `activeSurfaceBody` variable. `sampleFootSupport()` calls that function without a body/actor context, and `PhysicalActorMovementService.resolveStep()` uses the same support sampler when `options.support === true`. Consequently, an external actor's support query can sample Haven or Luna according to the currently embodied player's surface mode rather than the actor's own body/location. This is a hidden single-player context dependency inside an otherwise shared actor-physics contract.
+
+The redesign should make support queries explicitly body-aware (body ID or resolved support frame supplied per actor) and derive the body from the actor's registered spatial parent/region where appropriate. Tests must place two actors on different bodies and verify that one actor's support result is unaffected by the player's active body or the other actor's location.
+
+Sources:
+- [Support sampler uses global activeSurfaceBody](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4434-L4507)
+- [Shared actor movement delegates to the same support sampler](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4580-L4617)
+
 ### 3.4 Modular model foundation
 
 **SOURCE VERIFIED — implementation audit pending**
@@ -454,6 +464,7 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 |---|---:|---|---|---|
 | PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
 | PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
+| PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
 | SITE-001 | P1 | Landing site | Landing apron/deck/pads are not explicitly registered as walkable surfaces | Open |
