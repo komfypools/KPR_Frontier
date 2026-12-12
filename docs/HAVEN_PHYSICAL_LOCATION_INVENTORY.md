@@ -25,7 +25,7 @@ This inventory distinguishes what exists in source from what is actually playabl
 |---|---|---|---|---|
 | Haven planet / terrain | `createPlanet()` | Planet root is published as physical body `haven`; terrain mesh is not separately a logical building | Terrain support is analytical via `terrainProfile`; rendered mesh is not the support collider | Preserve body frame and terrain service. Validate rendered mesh against analytical profile. |
 | Distant surface settlements | `createSurfaceSettlements()` | One InstancedMesh; no individual One World building IDs | Placement-obstacle metadata only; not individual colliders/supports | Keep as distant LOD silhouettes only. Promote nearby instances to real district/building entities when needed. |
-| Haven landing site | `createLandingSite()` | Site root is a Three.js group without its own stable logical ID | Terminal/control tower have solid collider flags; deck/pads are not explicitly walkable | Rebuild as a proper landing district with addressable terminal, apron, pads, service buildings and pedestrian/vehicle zones. |
+| Haven landing site | `createLandingSite()` | Site root is a Three.js group without its own stable logical ID; source anchor ≈ 6.8755° N, 12.9045° W (Haven region `haven-lat03-lon05`) | Terminal/control tower have solid collider flags; deck/pads are not explicitly walkable | Rebuild as a proper landing district with addressable terminal, apron, pads, service buildings and pedestrian/vehicle zones. The anchor is constructed 100 m west of the central settlement anchor, but the intended promenade connection is disabled. |
 | Central Haven settlement | `createHavenSettlement()` | District root lacks explicit One World root identity; two shop roots and Dance House are registered buildings | Broad `krSolidRoot` behavior on shop/club roots; many other town meshes lack explicit support/collision roles | Full replacement. Create district, parcels, roads, plaza, civic/service buildings, entrances, interiors and utilities through the new construction system. |
 | Moon Man's Rx | `createShopBillboard()` | Registered building root | `krSolidRoot` marks every descendant mesh as solid; roof tagged walkable | Placeholder block; metadata says walls/floor/doors/windows/interior absent. Complete redesign. |
 | Sancho's Armory | `createShopBillboard()` | Registered building root | Same broad root collider pattern; roof tagged walkable | Placeholder block; metadata says walls/floor/doors/windows/interior absent. Complete redesign. |
@@ -47,6 +47,12 @@ Sources:
 - [Central settlement](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9209-L9560)
 - [Polar destinations](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10045-L10288)
 - [Planet and biome assembly](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10438-L10685)
+
+## 2.1 Source-derived anchor relationship (approximate)
+
+The current landing site anchor is computed at latitude 0.12 rad (≈6.8755° N) and longitude `0.08 − 100 / (planetRadius × cos(latitude))`, which evaluates to approximately 12.9045° W at the current 330 m Haven radius. The central settlement anchor is latitude 0.12 rad (≈6.8755° N), longitude 0.08 rad (≈4.5837° E). The constructor therefore places the landing site approximately 100 m west of the settlement anchor.
+
+Under the current 30° region index, the landing site anchor falls in `haven-lat03-lon05` and the settlement anchor in `haven-lat03-lon06`. They are only about 100 m apart despite having different region IDs. This demonstrates why region IDs are for broad geographic identity and a local ENU/site grid is required for actual town planning. These are source-derived anchors, not live-surveyed feature centroids or parcel boundaries.
 
 ## 3. Maritime / coastal facilities
 
