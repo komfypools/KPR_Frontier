@@ -73,7 +73,7 @@ test("capture metadata binds a screenshot path, SHA-256 and viewport to the repo
   assert.equal(result.capture.evidence.screenshotPath, evidence.screenshotPath);
   assert.equal(result.capture.evidence.screenshotSha256, evidence.screenshotSha256);
   assert.deepEqual(result.capture.evidence.viewport, evidence.viewport);
-  assert.equal(result.capture.release, "0.6.178");
+  assert.equal(result.capture.release, "0.6.179");
 });
 test("runtime evidence API reports mesh inventory and viewpoint without claiming mesh intersections", () => {
   const source = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.177.js"), "utf8");
