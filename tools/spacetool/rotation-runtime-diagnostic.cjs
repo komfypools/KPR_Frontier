@@ -124,7 +124,7 @@ async function main() {
       const api = window.KeplerReach;
       const compact = state => state ? {
         mode: state.mode || null,
-        self: state.self ? { positionM: state.self.positionM || null, grounded: state.self.grounded === true, onFoot: state.self.onFoot === true, speedMS: state.self.speedMS } : null,
+        self: state.self ? { positionM: state.self.positionM || null, forward: state.self.forward || null, up: state.self.up || null, grounded: state.self.grounded === true, onFoot: state.self.onFoot === true, speedMS: state.self.speedMS } : null,
         location: state.location || null,
         geography: state.geography || null,
         ship: state.ship || null,
@@ -143,24 +143,16 @@ async function main() {
         catch (_) { return []; }
       };
       let availableActions = available();
-      if (availableActions.includes("landing_assist")) {
-        try {
-          landing = await api.agent.command({ action: "landing_assist", wait: 5000, stop: true });
-        } catch (error) {
-          landing = { ok: false, error: String(error && error.message || error) };
-        }
-      } else {
-        landing = { ok: false, skipped: true, reason: "landing_assist is not available at the home position", availableActions };
+      try {
+        landing = await api.agent.command({ action: "landing_assist", wait: 5000, stop: true });
+      } catch (error) {
+        landing = { ok: false, error: String(error && error.message || error) };
       }
       availableActions = available();
-      if (availableActions.includes("disembark")) {
-        try {
-          disembark = await api.agent.command({ action: "disembark", wait: 1200, stop: true });
-        } catch (error) {
-          disembark = { ok: false, error: String(error && error.message || error) };
-        }
-      } else {
-        disembark = { ok: false, skipped: true, reason: "disembark is not available after landing attempt", availableActions };
+      try {
+        disembark = await api.agent.command({ action: "disembark", wait: 1200, stop: true });
+      } catch (error) {
+        disembark = { ok: false, error: String(error && error.message || error) };
       }
       try {
         railwayObservation = await api.agent.command({ action: "observe_frontier_railway", wait: 500, stop: true });
@@ -174,7 +166,8 @@ async function main() {
         disembark: disembark && { ok: disembark.ok === true, skipped: disembark.skipped === true, error: disembark.error || null, state: compact(disembark.state), keys: Object.keys(disembark) },
         railwayObservation: railwayObservation && { ok: railwayObservation.ok === true, state: compact(railwayObservation.state), keys: Object.keys(railwayObservation) },
         current: compact(current),
-        availableActions
+        availableActions,
+        actionAvailability: api.actions.list().map(item => ({ name: item.name, available: item.available === true, reason: item.reason || null }))
       };
     });
     const samples = [];
