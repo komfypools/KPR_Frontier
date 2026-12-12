@@ -33,6 +33,19 @@ function vectorDistance(a, b) {
   if (!a || !b) return null;
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
+async function pageEvaluateWithTimeout(page, callback, timeoutMs, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      page.evaluate(callback),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label + " timed out after " + timeoutMs + " ms")), timeoutMs);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 function analyze(samples) {
   const first = samples[0] || {};
   const last = samples[samples.length - 1] || {};
@@ -93,7 +106,8 @@ async function main() {
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
     const permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.version === "0.6.179" && typeof window.KeplerReach.state === "function"), undefined, { timeout: 180000 });
-    const initial = await page.evaluate(() => {
+    process.stdout.write("[rotation-probe] collecting compact initial state\\n");
+    const initial = await pageEvaluateWithTimeout(page, () => {
       const api = window.KeplerReach;
       const state = api.state();
       const geography = api.geography.current();
@@ -124,7 +138,9 @@ async function main() {
         collisionDiagnostics: api.physics && api.physics.collisionDiagnostics || null
       };
     });
-    const preparation = await page.evaluate(async () => {
+    }, 30000, "initial state snapshot");
+    process.stdout.write("[rotation-probe] placing temporary Moon Man actor\\n");
+    const preparation = await pageEvaluateWithTimeout(page, async () => {
       const api = window.KeplerReach;
       const compact = state => state ? {
         mode: state.mode || null,
@@ -159,11 +175,14 @@ async function main() {
           ? current.world.simulation.support || null
           : null
       };
-    });
+    }, 30000, "surface placement snapshot");
+    process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
     while (Date.now() - start <= DURATION_MS) {
-      const sample = await page.evaluate(() => {
+      let sample;
+      try {
+        sample = await pageEvaluateWithTimeout(page, () => {
         const api = window.KeplerReach;
         const state = api.state();
         const geography = api.geography.current();
@@ -205,7 +224,11 @@ async function main() {
           navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
           pageErrors: []
         };
-      });
+        }, 15000, "runtime sample");
+      } catch (error) {
+        pageErrors.push(String(error && error.message || error));
+        break;
+      }
       sample.pageErrors = pageErrors.slice(-5);
       samples.push(sample);
       if (Date.now() - start >= DURATION_MS) break;
