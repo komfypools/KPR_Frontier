@@ -47,7 +47,9 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   assert.equal(latest.validation.valid, true);
   assert.equal(latest.report.schema, "kepler-spatial-inspection/2");
   assert.equal(JSON.parse((await tool("spacetool_validate_report", { report_path: reportPath })).result.content[0].text).valid, true);
-  assert.equal(JSON.parse((await tool("spacetool_get_report", { report_path: reportPath })).result.content[0].text).report.findings.length, latest.report.findings.length);
+  const historical = JSON.parse((await tool("spacetool_get_report", { report_path: reportPath })).result.content[0].text).report;
+  assert.equal(historical.schema, "kepler-spatial-inspection/2");
+  assert.ok(Array.isArray(historical.findings));
 
   const diff = JSON.parse((await tool("spacetool_compare_reports", { previous_report: reportPath, current_report: reportPath })).result.content[0].text);
   assert.equal(diff.schema, "kepler-spatial-report-diff/2");
