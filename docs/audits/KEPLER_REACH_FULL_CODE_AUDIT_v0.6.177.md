@@ -348,6 +348,14 @@ The replacement town system should create explicit road/sidewalk support surface
 
 Source: [Settlement road/curb geometry and primitive role helper](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9265-L9305) and [street-grid construction](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9380-L9405)
 
+**Finding BLDG-005 — the settlement's generic building-spec generation is explicitly empty in v0.6.177 (P1, open).**
+
+The current `createHavenSettlement()` source defines `const buildingSpecs = []` and iterates it to create generic blocks. The loop therefore creates no generic building instances. The three named registered buildings (Moon Man's Rx, Sancho's Armory and Whizz's Dance House) are the only explicitly registered settlement building roots in this constructor; the plaza, street grid, cinema and other visual features do not become additional logical building entities.
+
+This confirms the current release does not have a populated data-driven settlement building catalogue. The redesign should replace this empty legacy list with explicit district/parcel/building definitions and stable IDs, not simply add more primitive boxes to the same constructor.
+
+Source: [Empty settlement buildingSpecs and remaining construction](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9390-L9405)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -693,6 +701,7 @@ Sources:
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
 | BLDG-004 | P1 | Building physics | Settlement helper infers collision from primitive height thresholds rather than semantic roles | Open |
+| BLDG-005 | P1 | Building catalogue | Current settlement buildingSpecs array is empty; no generic building definitions are instantiated | Open |
 | ID-001 | P1 | World identity | Several named place/district roots lack explicit stable One World identity | Open |
 | ID-002 | P1 | World identity | Railway station depot/specialization buildings lack individual entity identities | Open |
 | TRANS-003 | P1 | Transport integration | Railway launch cradle callback is not supplied by the v0.6.177 initializer | Open |
