@@ -189,77 +189,86 @@ async function main() {
         kineticField: state.kineticField || null,
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
-      let characterPlacement = null;
-      try {
-        characterPlacement = api.characters.claim("moonman", {
-          by: "rotation-runtime-probe",
-          controller: "agent"
-        });
-      } catch (error) {
-        characterPlacement = { ok: false, error: String(error && error.message || error) };
-      }
-      const platform = api.world.get("support:haven-station-platform-0");
-      const actor = api.world.get("character:moonman");
-      if (!platform || !platform.transform || !actor) {
-        throw new Error("Railway placement prerequisites missing: platform=" + !!platform + ", actor=" + !!actor);
-      }
-      const p = platform.transform.position;
-      const q = platform.transform.quaternion;
-      const rotate = v => {
-        const [x, y, z, w] = q;
-        const [vx, vy, vz] = v;
-        const ix = w * vx + y * vz - z * vy;
-        const iy = w * vy + z * vx - x * vz;
-        const iz = w * vz + x * vy - y * vx;
-        const iw = -x * vx - y * vy - z * vz;
-        return [
-          ix * w + iw * -x + iy * -z - iz * -y,
-          iy * w + iw * -y + iz * -x - ix * -z,
-          iz * w + iw * -z + ix * -y - iy * -x
-        ];
-      };
-      // Platform mesh center is station-local (-13, 0.18, 0).
-      // Place the probe just outside the sleeper footprint, on the equatorial landbelt.
-      const stationOffset = rotate([-13, 0.18, 0]);
-      const stationOrigin = [p[0] - stationOffset[0], p[1] - stationOffset[1], p[2] - stationOffset[2]];
-      const trackOffset = rotate([3.5, 0.2, 0]);
-      const railwayTarget = [stationOrigin[0] + trackOffset[0], stationOrigin[1] + trackOffset[1], stationOrigin[2] + trackOffset[2]];
-      const placement = api.world.setTransform("character:moonman", {
-        position: railwayTarget,
-        quaternion: q,
-        space: "world"
-      });
-      if (!placement) throw new Error("Unable to place Moon Man on the IRON JUNCTION railway corridor.");
-      api.world.refresh();
-      await new Promise(resolve => setTimeout(resolve, 750));
-      window.__krRotationProbeLastKeepalive = Date.now();
-      const keepalive = await api.agent.command({
-        intent: {},
+      const characterPlacement = api.characters.claim("moonman", {
         by: "rotation-runtime-probe",
-        wait: 0,
-        stop: true
+        controller: "agent"
       });
-      const current = keepalive && keepalive.state || api.state();
-      return {
-        characterPlacement: characterPlacement && {
-          ok: characterPlacement.ok === true,
-          error: characterPlacement.error || null,
-          character: characterPlacement.character || characterPlacement
-        },
-        railwayPlacement: {
-          station: "IRON JUNCTION",
-          supportEntityId: platform.id,
-          actorEntityId: actor.id,
-          targetPositionM: railwayTarget,
-          applied: !!placement,
-          appliedTransform: placement && placement.transform || null
-        },
-        current: compact(current),
-        initialSupport: current && current.world && current.world.simulation
-          ? current.world.simulation.support || null
-          : null
+      if (!characterPlacement || characterPlacement.ok !== true) {
+        throw new Error("Moon Man character claim failed: " + JSON.stringify(characterPlacement));
+      }
+      const target = { latitudeDegrees: 0.8, longitudeDegrees: 0 };
+      const radians = degrees => degrees * Math.PI / 180;
+      const degrees = radiansValue => radiansValue * 180 / Math.PI;
+      const normalizeAngle = value => ((value + 540) % 360) - 180;
+      const distanceToTarget = (lat1, lon1) => {
+        const p1 = radians(lat1), p2 = radians(target.latitudeDegrees);
+        const dp = p2 - p1, dl = radians(target.longitudeDegrees - lon1);
+        const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+        return 660 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, a)));
       };
-    }, 30000, "railway placement snapshot");
+      const bearingToTarget = (lat1, lon1) => {
+        const p1 = radians(lat1), p2 = radians(target.latitudeDegrees), dl = radians(target.longitudeDegrees - lon1);
+        const y = Math.sin(dl) * Math.cos(p2);
+        const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+        return (degrees(Math.atan2(y, x)) + 360) % 360;
+      };
+      const start = api.geography.current();
+      if (!start || !Number.isFinite(start.latitudeDegrees) || !Number.isFinite(start.longitudeDegrees)) {
+        throw new Error("Geographic position unavailable after Moon Man spawn.");
+      }
+      let steps = 0, turnCommands = 0, walkCommands = 0;
+      let current = start, remainingM = distanceToTarget(start.latitudeDegrees, start.longitudeDegrees);
+      while (remainingM > 6 && steps < 32) {
+        const nav = api.navigation.current();
+        const bearing = bearingToTarget(current.latitudeDegrees, current.longitudeDegrees);
+        const heading = nav && Number.isFinite(nav.headingDegrees) ? nav.headingDegrees : bearing;
+        const delta = normalizeAngle(bearing - heading);
+        let intent, hold;
+        if (Math.abs(delta) > 7) {
+          hold = Math.min(1000, Math.max(50, Math.abs(delta) / 1.9 * 1000));
+          intent = { turn: Math.sign(delta) };
+          turnCommands++;
+        } else {
+          hold = Math.min(1000, Math.max(200, remainingM / 4.5 * 1000));
+          intent = { forward: 1 };
+          walkCommands++;
+        }
+        const command = api.agent.command({
+          intent,
+          by: "rotation-runtime-probe",
+          hold: Math.ceil(hold),
+          ttlMs: Math.ceil(hold + 1000),
+          stop: true
+        });
+        command.catch(() => {});
+        await new Promise(resolve => setTimeout(resolve, Math.ceil(hold + 150)));
+        current = api.geography.current();
+        if (!current || !Number.isFinite(current.latitudeDegrees) || !Number.isFinite(current.longitudeDegrees)) {
+          throw new Error("Geographic position lost during railway approach.");
+        }
+        remainingM = distanceToTarget(current.latitudeDegrees, current.longitudeDegrees);
+        steps++;
+      }
+      void api.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe", wait: 0, stop: true }).catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const state = api.state();
+      return {
+        characterPlacement,
+        railwayApproach: {
+          station: "IRON JUNCTION",
+          target,
+          start: { latitudeDegrees: start.latitudeDegrees, longitudeDegrees: start.longitudeDegrees },
+          finish: { latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees },
+          remainingDistanceM: remainingM,
+          steps,
+          turnCommands,
+          walkCommands,
+          reachedTarget: remainingM <= 6
+        },
+        current: compact(state),
+        initialSupport: state && state.world && state.world.simulation ? state.world.simulation.support || null : null
+      };
+    }, 60000, "railway approach and placement snapshot");
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
@@ -385,7 +394,7 @@ async function main() {
       "",
       "## Interpretation limits",
       "",
-      "The probe claims Moon Man, places the temporary headless-browser actor in the IRON JUNCTION railway corridor using the registered station-platform transform, and sends neutral zero-input agent keepalives to prevent the 20-second controller handoff. It does not send room messages or apply movement input.",
+      "The probe claims Moon Man, walks the temporary headless-browser actor to the IRON JUNCTION equatorial railway corridor, then sends neutral zero-input agent keepalives to prevent the 20-second controller handoff. It does not send room messages or apply movement input.",
       "",
       "The geography/navigation deltas are calculated only when the public API exposes a stable body-local position field. Raw samples and initial API state are retained in the JSON report.",
       ""
