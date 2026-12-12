@@ -682,6 +682,7 @@ Sources:
 | GEO-004 | P1 | Geography architecture | Body resolution is hard-coded to Haven and Luna rather than a generic body registry | Open |
 | TERRAIN-001 | P1 | Terrain | DEM sampling is nearest-neighbour with binary land mask | Open |
 | TERRAIN-002 | P1 | Terrain/rendering | Render mesh under-samples the analytic terrain used for support and placement | Open |
+| TERRAIN-003 | P2 | Terrain | Equirectangular DEM sampling clamps rather than wraps/interpolates at the longitude seam | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | SPAT-002 | P2 | Survey/identity | Unresolved logical roots fall back to ephemeral Three.js UUIDs without a stable-ID distinction | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
