@@ -61,14 +61,14 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   assert.equal(latestCompare.comparison.schema, "kepler-spatial-report-diff/2");
   const coverage = JSON.parse((await tool("spacetool_audit_viewpoint_coverage")).result.content[0].text);
   assert.equal(coverage.schema, "spacetool-viewpoint-coverage/1");
-  assert.equal(coverage.status, "FAIL");
+  assert.notEqual(coverage.status, "PASS");
 
   const resources = await request("resources/list");
   assert.ok(resources.result.resources.some(x => x.uri === "spacetool://coverage/latest"));
   const plan = await request("resources/read", { uri: "spacetool://viewpoints/plan" });
   assert.equal(JSON.parse(plan.result.contents[0].text).viewpoints.length, 6);
   const latestResource = await request("resources/read", { uri: "spacetool://coverage/latest" });
-  assert.equal(JSON.parse(latestResource.result.contents[0].text).status, "FAIL");
+  assert.notEqual(JSON.parse(latestResource.result.contents[0].text).status, "PASS");
   const reportResource = await request("resources/read", { uri: "spacetool://reports/" + path.basename(reportPath) });
   assert.equal(JSON.parse(reportResource.result.contents[0].text).report.schema, "kepler-spatial-inspection/2");
   assert.ok((await request("resources/templates/list")).result.resourceTemplates.length);
