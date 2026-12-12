@@ -119,7 +119,7 @@ async function runCampaign(options = {}) {
     throw new Error("Cannot resume this campaign against a different target room URL. Use a new campaign ID.");
   }
   if (["COMPLETE", "COMPLETE_WITH_FINDINGS"].includes(manifest.status) && manifest.viewpoints.every(step => verifyArchivedStep(step, repositoryRoot))) {
-    return { ok: true, resumed: true, manifestPath: path.relative(repositoryRoot, manifestPath), manifest };
+    return { ok: manifest.status === "COMPLETE", resumed: true, manifestPath: path.relative(repositoryRoot, manifestPath), manifest };
   }
   // A stale RUNNING/PAUSED manifest is resumable. Only unverified completed
   // entries are reset; their old files remain untouched in the archive.
