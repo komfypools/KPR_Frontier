@@ -431,7 +431,7 @@ The following planning artifacts now exist on `main`:
 
 The audit currently records 69 provisional findings. Confirmed audit topics include One World identity and parent relationships, AABB-based collision proxies, actor support sampling's dependence on the active player body, the public `luna` body ID versus internal `moon` region prefix, dateline/polar region-edge cases, terrain/render support mismatch, incomplete building/site physical registration, station/spacecraft collision omissions, route centreline versus actor-volume clearance, railway launch handoff wiring, maritime swept-hull limitations, orbital-frame parenting/time-authority issues, and async runtime teardown risks.
 
-The latest documentation commit in this audit sequence triggered static CI run [48946168014](https://github.com/komfypools/KPR_Frontier/actions/runs/48946168014): 152 Node tests passed, 0 failed. This is automated test evidence only; it does not establish live movement, collision or visual acceptance.
+The latest documentation commit in this audit sequence triggered static CI run [48947772419](https://github.com/komfypools/KPR_Frontier/actions/runs/48947772419): 152 Node tests passed, 0 failed. This is automated test evidence only; it does not establish live movement, collision or visual acceptance.
 
 No v0.6.177 game JavaScript was modified during this planning/audit work.
 
