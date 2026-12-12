@@ -459,22 +459,14 @@ This grid is for region identity, not construction parcels or building placement
 
 **Finding GEO-001 — public Luna body identity and internal region-ID prefix use different canonical names (P2, open).**
 
-The terrain layer normalizes both `moon` and `luna` to the internal body ID `moon`. The terrain region query then passes that normalized ID to `terrainRegionInfo()`, producing IDs such as `moon-latXX-lonYY`. However, the planetary ecology region context retains the caller's lowercased input string and passes it directly to `planetaryRegionIdentity()`. A caller using `body: "luna"` can therefore receive a `luna-latXX-lonYY` region ID, while another path for the same physical location returns `moon-latXX-lonYY`. The public geography API reports the canonical body name as `luna`, while the terrain subsystem's internal canonical key is `moon`.
+The terrain layer normalizes both `moon` and `luna` to the internal body ID `moon`. The terrain region query and planetary ecology region context both use that normalized `info.id`, so both produce `moon-latXX-lonYY` for Luna regardless of which accepted alias was supplied. The public geography API, however, reports the body as `luna`. This is not an alias-dependent region mismatch; it is a stable naming inconsistency between the public body ID and the internal region-ID prefix.
 
-This is a cross-service identity inconsistency, not a coordinate math defect. Before Surveyor records or persistent location IDs are introduced, settle one canonical body-ID vocabulary (recommended public ID: `luna`, with `moon` accepted only as an input alias) and normalize before generating region IDs everywhere.
+Before Surveyor records or persistent location IDs are introduced, settle one canonical public vocabulary (recommended: `luna`, with `moon` accepted only as an input alias) and normalize region IDs at the output boundary. Existing `moon-lat...` IDs should be migrated or retained as explicit aliases, not silently renamed.
 
 Sources:
 - [Terrain body alias normalization and region query](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8995)
-- [Geographic coordinate output and canonical body field](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17192)
-- [Planetary ecology region identity](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17696-L17730)
-
-**Finding SPAT-002 — spatial inspection falls back to ephemeral Three.js UUIDs for unresolved features (P2, open).**
-
-When the inspector cannot find a registered logical root, it sets `logicalRootId` to the root object's `uuid`, and the entry's `id` can also fall back to that UUID. This is useful as a session diagnostic handle, but a Three.js UUID is not a stable project feature ID and may change after reconstruction/reload. The current output does not clearly separate a stable world ID from a session-scoped mesh/object UUID in those fields.
-
-The Surveyor/export schema must expose separate fields such as `stableFeatureId: null`, `sessionObjectUuid`, and `identityResolution: "unresolved-mesh"`. Never persist a UUID fallback as if it were a stable location/building ID.
-
-Source: [Spatial inspector logical-root and ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17249-L17262)
+- [Geographic coordinate output and public body field](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17192)
+- [Planetary ecology uses normalized info.id for region identity](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17704-L17730)
 
 **Finding GEO-002 — the dateline can resolve to different longitude region bands for equivalent directions (P1, open).**
 
