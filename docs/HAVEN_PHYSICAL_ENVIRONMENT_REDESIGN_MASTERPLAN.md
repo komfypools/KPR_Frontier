@@ -407,15 +407,30 @@ All observations and proposals should identify:
 
 The work is expected to produce these separate, version-controlled Markdown artifacts:
 
-1. `docs/KEPLER_REACH_FULL_CODE_AUDIT.md` — line/range-based audit, APIs, dependencies, defects, tests and confidence.
+1. `docs/audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md` — line/range-based audit, APIs, dependencies, defects, tests and confidence.
 2. `docs/HAVEN_SPATIAL_REFERENCE_SYSTEM.md` — coordinate frames, region IDs, ENU, units and stable feature identity.
 3. `docs/HAVEN_SURVEYOR_SPECIFICATION.md` — HUD/tool behavior, selection, measurement, export and evidence schema.
 4. `docs/PHYSICAL_ENVIRONMENT_ARCHITECTURE.md` — content definitions, construction pipeline and One World/physics contracts.
 5. `docs/HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md` — this coordinating plan.
 6. `docs/GROK_INDEPENDENT_DESIGN_REVIEW.md` — independent survey, design proposals and review findings.
-7. Machine-readable spatial inventory and survey/evidence schemas, with paths chosen after checking existing repository conventions.
+7. `docs/HAVEN_PHYSICAL_LOCATION_INVENTORY.md` — initial source-backed inventory of surface, maritime, orbital, railway and Luna locations.
+8. Machine-readable spatial inventory and survey/evidence schemas, with paths chosen after checking existing repository conventions.
 
 These documents are living specifications. Update them with dated findings and preserve prior evidence. Do not fabricate audit completion, test results, live measurements or visual approvals.
+
+## 12. Current audit progress (2026-12-12)
+
+The following planning artifacts now exist on `main`:
+- [Full code audit v0.6.177](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md) — IN PROGRESS; selected source ranges and call paths reviewed, not a complete line-by-line audit yet.
+- [Haven spatial reference system](HAVEN_SPATIAL_REFERENCE_SYSTEM.md) — draft v0.1.
+- [Haven Surveyor specification](HAVEN_SURVEYOR_SPECIFICATION.md) — draft v0.1.
+- [Haven physical location inventory](HAVEN_PHYSICAL_LOCATION_INVENTORY.md) — initial source inventory; live survey and some remote locations remain outstanding.
+
+Confirmed audit topics now include One World identity and parent relationships, AABB-based collision proxies, actor support sampling's dependence on the active player body, the `moon`/`luna` region-ID alias mismatch, incomplete building/site physical registration, station building collision omissions, route centreline versus actor-volume clearance, railway launch handoff wiring, maritime swept-hull limitations, and async runtime teardown risks.
+
+The documentation commit triggered static CI run [48945279878](https://github.com/komfypools/KPR_Frontier/actions/runs/48945279878): 152 Node tests passed, 0 failed. This is automated test evidence only; it does not establish live movement, collision or visual acceptance.
+
+No v0.6.177 game JavaScript was modified during this planning/audit work.
 
 ## 11. Immediate next actions
 
