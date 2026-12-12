@@ -298,6 +298,14 @@ The source comment labels the south-pole site “THE LAST CHANCE SALOON”, but 
 
 Source: [South-pole facility identity and constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10140-L10160)
 
+**Finding RANCH-001 — cultivation plots are registered, but their parent ranch identity is missing (P2, open).**
+
+The ranch economy creates six individual cultivation plot groups with stable IDs (`ranch-plot-herb-a`, `ranch-plot-berry-a`, etc.) and publishes them to One World with agricultural/interactable tags and growth/soil state. This is a useful addressable gameplay feature. However, the plots are attached beneath `southSaloonRef`, whose south-pole site root is not itself registered as a logical One World entity, and the plot registration does not provide an explicit `parentId`. The plots therefore lack a reliable logical path to the ranch/site even though their render parent is correct.
+
+Register the ranch/site root with a stable ID and explicitly set each plot's parent ID. The new construction system should preserve the existing crop/soil simulation while giving each cultivation bed a physical footprint, access path and survey identity.
+
+Source: [Ranch cultivation plot construction and One World publication](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L3705-L3788)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -608,6 +616,7 @@ Sources:
 | SITE-003 | P1 | Luna | Rendered Moon terrain mesh is not explicitly marked as a physical/support surface | Open |
 | SITE-004 | P1 | Polar facilities | Observatory deck and south-pole saloon floor lack explicit One World/support registration | Open |
 | SITE-005 | P2 | Location identity | South-pole site alternates between Last Chance Saloon and Lemmy's Ranch identity | Open |
+| RANCH-001 | P2 | Ranch identity | Cultivation plots have stable IDs but no logical parent ranch entity | Open |
 | MINE-001 | P1 | Mining physics | Voxel mining chunks are not registered as One World physical/collision entities | Open |
 | MINE-002 | P1 | Luna mining | Mine-field boulders have no explicit solid collision roles | Open |
 | MINE-003 | P2 | Mining lifecycle | Voxel chunk rebuild/clear leaks per-chunk materials | Open |
