@@ -167,7 +167,7 @@ Until game-state synchronization exists, this loop evaluates one local browser s
 | Camera frustum landmark check | Implemented; does not test occlusion |
 | Playwright live browser adapter | Implemented; not yet live-session verified |
 | Operator-guided six-viewpoint calibration tool | Implemented; requires a real operator session |
-| Six calibrated camera poses | Not yet captured |
+| Six calibrated camera poses | Captured and archived; operator-approved v0.6.177 calibration |
 | Automated resumable six-viewpoint campaign | Implemented; requires approved calibration |
 | CyTube chat/PM communication adapter | Not implemented |
 | Shared multiplayer game-state synchronization | Not implemented |
