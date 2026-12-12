@@ -13,11 +13,11 @@ const ROOT = path.resolve(__dirname, "..");
 const targetUrl = "https://cytu.be/r/Kepler-Frontier";
 
 function mockPlaywright(snapshot) {
-  const state = { launched: false, contextClosed: false, browserClosed: false, navigated: false };
+  const state = { launched: false, contextClosed: false, browserClosed: false, navigated: false, expectedRuntime: null };
   const page = {
     on() {},
     async goto(url) { state.navigated = url; return { status: () => 200 }; },
-    async waitForFunction() {},
+    async waitForFunction(_predicate, expectedRuntime) { state.expectedRuntime = expectedRuntime; },
     url() { return targetUrl; },
     viewportSize() { return { width: 1440, height: 1000 }; },
     async evaluate(fn, arg) {
@@ -101,6 +101,7 @@ test("Playwright adapter validates calibration, navigates, checks framing and cl
   const session = await adapter.connect({ targetUrl, campaignId: "adapter-test", plan });
   assert.equal(mock.state.launched, true);
   assert.equal(mock.state.navigated, targetUrl);
+  assert.equal(mock.state.expectedRuntime, "0.6.178");
   assert.equal(session.browserMode, "Chromium headless (SwiftShader requested)");
 
   const navigation = await adapter.navigateToViewpoint(plan.viewpoints[0], { session, campaignId: "adapter-test" });
