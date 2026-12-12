@@ -5,7 +5,7 @@ const path = require("node:path");
 const {
   RUNTIME_RELEASE, loadCalibration, poseDifference
 } = require("./camera-presets.cjs");
-const { validateTargetUrl } = require("./capture-runner.cjs");
+const { validateTargetUrl, acceptCyTubeScriptPermission } = require("./capture-runner.cjs");
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -55,6 +55,9 @@ function createAdapter(options = {}) {
       page.on("pageerror", error => pageErrors.push(String(error && error.message || error).slice(0, 300)));
       const response = await page.goto(validatedUrl, { waitUntil: "domcontentloaded", timeout: timeoutMs });
       if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status() + ".");
+      // Reuse the narrowly scoped, previously operator-authorized CyTube room-script
+      // permission handler. It only accepts the exact prompt and remembers the choice.
+      const permission = await acceptCyTubeScriptPermission(page);
       if (!headless) {
         process.stderr.write("[SpaceTool] Browser opened. If CyTube asks permission to run the room's game script, approve it in that browser window. This adapter does not auto-accept script permissions.\n");
       }
@@ -72,6 +75,7 @@ function createAdapter(options = {}) {
       const session = {
         browser, context, page, targetUrl: validatedUrl, campaignId,
         browserMode: headless ? "Chromium headless (SwiftShader requested)" : "Chromium headed",
+        permission,
         pageErrors
       };
       if (requireCalibration) {
