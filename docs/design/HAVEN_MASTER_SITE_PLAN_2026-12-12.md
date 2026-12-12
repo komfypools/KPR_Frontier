@@ -297,6 +297,12 @@ Only after A–C:
 - set elevation and clearance standards;
 - approve the order of replacement construction.
 
+
+
+### Survey status update — initial world-space snapshot captured
+
+The first survey extraction is complete for the registered transport/building subset: 12 stations, 203 ocean bridge spans, three registered buildings, and two port/spaceport nodes. A second capture comparison confirms that station world-space positions shift by roughly 8 m in 76.937 seconds because the planet transform rotates. The next survey gate is now explicitly to capture and normalize the planet-local transform before assigning permanent site coordinates.
+
 ## 12. Phased delivery sequence
 
 | Phase | Deliverable | Exit condition |
