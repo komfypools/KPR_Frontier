@@ -787,3 +787,16 @@ This continuation now includes additional source-verified lifecycle and transpor
 The next source-audit pass should prioritize (a) the complete physical-body registry and support-surface lifecycle, (b) the local-frame and body-frame conversion APIs, and (c) model/resource ownership across all load, clone, replace and destroy paths. After those traces, consolidate the architecture specification rather than continuing to accumulate isolated observations.
 
 **Runtime changes:** none. **Release status:** no new runtime release. **Live survey:** v0.6.177 browser evidence remains outstanding.
+
+
+### PHYS-011 — array-form world vectors are coerced without shape or finite-value validation (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+The shared `worldVector()` helper accepts an array by returning `v.slice(0,3).map(Number)`. Unlike its object-vector branch, this path does not require exactly three components and does not verify that the converted values are finite. An empty, short, oversized or non-numeric array can therefore be returned as a purported world vector. `registerWorldEntity()` uses this helper for `localPosition`, and other services use it as a shared normalization boundary before applying their own, inconsistent validation.
+
+**Consequence:** world-entity records and any caller that assumes `worldVector()` guarantees a finite XYZ triple can retain malformed spatial data. This undermines the stable coordinate contract and can produce invalid snapshots or downstream transform calculations.
+
+**Repair:** split parsing from validation: require exactly three finite numeric components for positions/directions, explicitly distinguish nullable/optional vectors, and reject malformed values before mutating any registry. Apply the same validators to world transforms, local positions, actor movement, gravity fields, support profiles and route inputs. Add tests for empty arrays, short/long arrays, numeric strings, NaN, positive/negative Infinity and valid Vector3 inputs.
+
+Sources: `worldVector()`, lines 380–387; `registerWorldEntity()`, lines 388–425.
