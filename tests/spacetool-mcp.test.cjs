@@ -24,6 +24,21 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
     });
   }
   function tool(name, args = {}) { return request("tools/call", { name, arguments: args }); }
+  function assertCoveragePass(coverage) {
+    assert.equal(coverage.schema, "spacetool-viewpoint-coverage/1");
+    assert.equal(coverage.status, "PASS");
+    assert.equal(coverage.summary.requiredViewpoints, 6);
+    assert.equal(coverage.summary.viewpointsCaptured, 6);
+    assert.equal(coverage.summary.viewpointsWithMeasuredPose, 6);
+    assert.equal(coverage.summary.distinctMeasuredPoses, 6);
+    assert.equal(coverage.summary.duplicatePosePairs, 0);
+    assert.equal(coverage.summary.failures, 0);
+    assert.equal(coverage.summary.warnings, 0);
+    assert.equal(coverage.viewpoints.length, 6);
+    assert.ok(coverage.viewpoints.every(viewpoint => viewpoint.status === "PASS"));
+    // This is camera-capture coverage only; it does not certify physical-environment acceptance.
+    assert.equal(coverage.interpretation.screenshotHashesAreIntegrityEvidenceOnly, true);
+  }
   t.after(() => { lines.close(); child.kill(); });
 
   const initialized = await request("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "node-native-protocol-test", version: "1" } });
@@ -60,15 +75,14 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   const latestCompare = JSON.parse((await tool("spacetool_compare_latest_reports")).result.content[0].text);
   assert.equal(latestCompare.comparison.schema, "kepler-spatial-report-diff/2");
   const coverage = JSON.parse((await tool("spacetool_audit_viewpoint_coverage")).result.content[0].text);
-  assert.equal(coverage.schema, "spacetool-viewpoint-coverage/1");
-  assert.notEqual(coverage.status, "PASS");
+  assertCoveragePass(coverage);
 
   const resources = await request("resources/list");
   assert.ok(resources.result.resources.some(x => x.uri === "spacetool://coverage/latest"));
   const plan = await request("resources/read", { uri: "spacetool://viewpoints/plan" });
   assert.equal(JSON.parse(plan.result.contents[0].text).viewpoints.length, 6);
   const latestResource = await request("resources/read", { uri: "spacetool://coverage/latest" });
-  assert.notEqual(JSON.parse(latestResource.result.contents[0].text).status, "PASS");
+  assertCoveragePass(JSON.parse(latestResource.result.contents[0].text));
   const reportResource = await request("resources/read", { uri: "spacetool://reports/" + path.basename(reportPath) });
   assert.equal(JSON.parse(reportResource.result.contents[0].text).report.schema, "kepler-spatial-inspection/2");
   assert.ok((await request("resources/templates/list")).result.resourceTemplates.length);
@@ -116,7 +130,7 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   assert.equal(modernTools.result.cacheScope, "private");
   const modernTool = await modernRequest("tools/call", { name: "spacetool_audit_viewpoint_coverage", arguments: {}, _meta: modernMeta });
   assert.equal(modernTool.result.resultType, "complete");
-  assert.notEqual(JSON.parse(modernTool.result.content[0].text).status, "PASS");
+  assertCoveragePass(JSON.parse(modernTool.result.content[0].text));
   const modernRead = await modernRequest("resources/read", { uri: "spacetool://viewpoints/plan", _meta: modernMeta });
   assert.equal(modernRead.result.resultType, "complete");
   assert.equal(modernRead.result.ttlMs, 0);
