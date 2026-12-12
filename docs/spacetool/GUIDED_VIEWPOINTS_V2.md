@@ -78,3 +78,12 @@ A campaign reset changes only the campaign ID used for new preflight comparisons
 The runner samples the runtime camera pose immediately before and after screenshot capture. A guided capture is rejected unless both samples are available and differ by no more than **0.10 m** and **0.5 degrees**. These initial stability tolerances are separate from the broader 1 m / 2 degree duplicate-viewpoint thresholds.
 
 This is a before/after stability check, **not an atomic screenshot-plus-pose transaction**. The screenshot is rendered between the two pose samples, and a brief movement that returns to the original pose could evade detection. The report records both samples, the measured delta and this limitation. A future runtime API could provide a stronger synchronized capture primitive.
+
+
+## Automated campaign coordinator
+
+The repository now includes a resumable one-session campaign coordinator in `tools/spacetool/campaign-runner.cjs`. It iterates the canonical six-viewpoint plan, requires the bridge to confirm navigation and framing, samples camera pose around each screenshot, performs campaign-scoped duplicate preflight, archives immutable JSON/PNG evidence, and resumes from a manifest without recapturing verified completed viewpoints.
+
+The coordinator is tested with a mock adapter. **It is not yet a live six-viewpoint operation.** The v0.6.175 runtime exposes gameplay-agent and spatial-inspection APIs but no supported camera-pose navigation API. The current prose navigation instructions are not calibrated camera poses. A production browser adapter, runtime camera navigation capability, six measured/calibrated poses and visual framing checks must be implemented before the campaign can be run against CyTube. See [LIVE_INTEGRATION_AND_CAMPAIGN.md](LIVE_INTEGRATION_AND_CAMPAIGN.md).
+
+Also note that v0.6.175 explicitly has no CyTube game-state synchronization. Agent gameplay commands affect the local browser simulation only; they do not replicate world changes to other viewers. Chat and PM/DM are separate CyTube communication capabilities.
