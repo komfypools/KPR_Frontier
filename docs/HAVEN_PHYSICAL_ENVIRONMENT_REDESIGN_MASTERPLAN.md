@@ -419,7 +419,7 @@ The work is expected to produce these separate, version-controlled Markdown arti
 
 These documents are living specifications. Update them with dated findings and preserve prior evidence. Do not fabricate audit completion, test results, live measurements or visual approvals.
 
-## 12. Current audit progress (2026-12-12)
+## 12. Current audit progress (2026-12-11)
 
 The following planning artifacts now exist on `main`:
 - [Full code audit v0.6.177](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md) — IN PROGRESS; selected source ranges and call paths reviewed, not a complete line-by-line audit yet.
