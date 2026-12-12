@@ -439,6 +439,8 @@ The archived report `docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md` records
 
 The report explicitly says coverage is registered-inventory-only and AABB findings are not triangle-level collision confirmation. These findings remain open until a new v0.6.177 live capture and geometric inspection establish their current status.
 
+A separate Grok browser-session report from the same project period recorded 1,478 inspected objects and 2,002 active entities, while retaining the same 846 railway, 22 spaceport, 90 settlement, 3 building, 402 collider and 710 walkable counts. The one-object difference in the two headline totals is not reconciled. Treat these as separate snapshots, not a single authoritative count; the next live survey must export the raw inventory, timestamp, runtime release and session ID together.
+
 Reference: [Archived Haven Live Spatial Audit](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-11.md)
 
 ## 5. Geography, navigation and spatial inspection
