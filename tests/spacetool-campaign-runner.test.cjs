@@ -111,7 +111,7 @@ test("campaign refuses to resume against a different target room URL", async t =
     validateReport: () => []
   };
   await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://cytu.be/r/Kepler-Frontier" }), /Campaign paused/);
-  await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://example.org/r/Kepler-Frontier" }), /different target room URL/);
+  await assert.rejects(() => runCampaign({ ...base, targetUrl: "https://cytu.be/r/OtherRoom" }), /different target room URL/);
 });
 
 
