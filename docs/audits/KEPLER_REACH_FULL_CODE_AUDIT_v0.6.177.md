@@ -157,6 +157,17 @@ Sources:
 - [Support sampler uses global activeSurfaceBody](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4434-L4507)
 - [Shared actor movement delegates to the same support sampler](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4580-L4617)
 
+**Finding ID-004 — generic physical/vehicle publication can silently use ephemeral Object3D UUIDs as entity IDs (P2, open).**
+
+The lower-level `PhysicalBodyRegistryService.register()` derives an ID from `profile.id || object.name || "physical-" + object.uuid`. `VehicleWorldIdentityService.register()` similarly falls back to `object.name || object.uuid`. The creature publication adapter also falls back through the creature group name/UUID before calling the stricter actor registration service. Built-in objects usually supply explicit IDs or stable names, but external callers can accidentally publish session-specific UUIDs as if they were persistent One World identities.
+
+For the new content pipeline, require an explicit ID for every persistent/logical feature. If a temporary diagnostic entity needs an ephemeral ID, label it as session-scoped and prohibit it from being exported as a stable feature reference.
+
+Sources:
+- [Physical-body ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1732-L1757)
+- [Vehicle identity ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1758-L1784)
+- [Fauna publication ID fallback](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L3114-L3145)
+
 ### 3.4 Modular model foundation
 
 **SOURCE VERIFIED — implementation audit pending**
@@ -569,6 +580,7 @@ Sources:
 | PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
+| ID-004 | P2 | World identity | Physical/vehicle registration can fall back to ephemeral Object3D UUIDs | Open |
 | SITE-001 | P1 | Landing site | Landing apron/deck/pads are not explicitly registered as walkable surfaces | Open |
 | SITE-002 | P1 | Orbital facilities | Last Stop diner and dock-scene roots lack independent One World identities | Open |
 | SITE-003 | P1 | Luna | Rendered Moon terrain mesh is not explicitly marked as a physical/support surface | Open |
