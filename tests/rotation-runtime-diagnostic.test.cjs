@@ -102,3 +102,12 @@ test("runtime diagnostic detects accidental character/controller handoff during 
   assert.deepEqual(summary.controllerSources, ["rotation-runtime-probe", "human"]);
   assert.equal(summary.characterIdentityChanges, 1);
 });
+
+test("runtime diagnostic identifies only verified IRON JUNCTION platform support samples", () => {
+  const summary = analyze([
+    { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "terrain:haven" },
+    { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0" },
+    { t: 2000, onFoot: true, grounded: true, supportGrounded: true, supportId: "support:haven-station-platform-0" }
+  ]);
+  assert.equal(summary.railwayPlatformSamples, 2);
+});
