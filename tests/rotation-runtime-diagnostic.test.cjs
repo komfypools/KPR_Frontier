@@ -89,7 +89,7 @@ test("runtime diagnostic tracks physics support grounding and player-to-support 
   const summary = analyze(samples);
   assert.equal(summary.supportGroundedSamples, 2);
   assert.equal(summary.supportIdentityChanges, 1);
-  assert.deepEqual(summary.supportIds, ["support:haven-station-platform-0", "none"]);
+  assert.deepEqual(summary.supportIds, ["haven-station-platform-0", "none"]);
 });
 
 test("runtime diagnostic detects accidental character/controller handoff during the observation window", () => {
