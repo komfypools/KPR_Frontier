@@ -40,17 +40,17 @@ async function calibrate(options = {}) {
   if (fs.existsSync(outputPath)) throw new Error("Calibration output already exists. Use a new calibration ID; previous calibration archives are immutable.");
 
   const adapter = options.adapter || createAdapter({ requireCalibration: false });
-  const session = await adapter.connect({ targetUrl, campaignId: calibrationId, plan });
   const prompt = options.prompt || readline.createInterface({ input: stdin, output: stdout });
   const ownsPrompt = !options.prompt;
   const ask = question => prompt.question(question);
-  const operator = String(options.operator || await ask("Operator/reviewer label (not an account name): ")).trim();
-  if (!operator) throw new Error("An operator/reviewer label is required.");
-
-  const directory = path.dirname(outputPath);
-  fs.mkdirSync(directory, { recursive: true });
-  const entries = [];
+  let session;
   try {
+    session = await adapter.connect({ targetUrl, campaignId: calibrationId, plan });
+    const operator = String(options.operator || await ask("Operator/reviewer label (not an account name): ")).trim();
+    if (!operator) throw new Error("An operator/reviewer label is required.");
+    const directory = path.dirname(outputPath);
+    fs.mkdirSync(directory, { recursive: true });
+    const entries = [];
     for (const viewpoint of plan.viewpoints.slice().sort((a,b)=>a.sequence-b.sequence)) {
       let accepted = false;
       while (!accepted) {
@@ -125,7 +125,7 @@ async function calibrate(options = {}) {
     };
   } finally {
     if (ownsPrompt) prompt.close();
-    await adapter.close({ session });
+    if (session) await adapter.close({ session });
   }
 }
 
