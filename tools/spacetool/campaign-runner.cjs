@@ -222,7 +222,20 @@ async function runCampaign(options = {}) {
     manifest.completedCount = manifest.viewpoints.filter(item =>
       item.status === "COMPLETE" && verifyArchivedStep(item, repositoryRoot)).length;
     manifest.currentViewpointId = null;
-    manifest.status = manifest.completedCount === manifest.viewpoints.length ? "COMPLETE" : "PAUSED";
+    if (manifest.completedCount === manifest.viewpoints.length) {
+      const reportFiles = manifest.viewpoints.map(step => path.resolve(repositoryRoot, step.reportPath));
+      const coverage = (options.auditCoverage || auditCoverage)({
+        directory: reportDirectory, files: reportFiles, planPath: options.planPath, repositoryRoot
+      });
+      manifest.coverageAudit = {
+        status: coverage.status,
+        summary: coverage.summary,
+        generatedAt: coverage.generatedAt || timestamp()
+      };
+      manifest.status = coverage.status === "PASS" ? "COMPLETE" : "COMPLETE_WITH_FINDINGS";
+    } else {
+      manifest.status = "PAUSED";
+    }
     manifest.updatedAt = timestamp();
     atomicWriteJson(manifestPath, manifest);
     return {
