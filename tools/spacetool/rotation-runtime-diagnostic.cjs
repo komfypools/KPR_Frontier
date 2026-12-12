@@ -136,43 +136,27 @@ async function main() {
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
       let characterPlacement = null;
-      const boundedCommand = async (command, timeoutMs, label) => {
-        try {
-          return await Promise.race([
-            api.agent.command(command),
-            new Promise(resolve => setTimeout(() => resolve({ ok: false, timedOut: true, error: label + " exceeded " + timeoutMs + " ms" }), timeoutMs))
-          ]);
-        } catch (error) {
-          return { ok: false, error: String(error && error.message || error) };
-        }
-      };
-      // The default Explorer is placed aboard the Space RV. Claiming Moon Man
-      // uses the game's supported character-spawn path to put the probe actor
-      // on Haven's surface, rather than accidentally sampling ship mode.
-      characterPlacement = await boundedCommand({
-        character: "moonman",
-        by: "rotation-runtime-probe",
-        controller: "agent",
-        wait: 300,
-        stop: true
-      }, 10000, "Moon Man surface placement");
-      const availableActions = () => {
-        try { return api.actions.list().map(item => ({ name: item.name, available: item.available === true, reason: item.reason || null })); }
-        catch (error) { return [{ error: String(error && error.message || error) }]; }
-      };
-      const actionAvailability = availableActions();
+      try {
+        // Use the direct character-claim API. agent.command() also serializes
+        // the entire world snapshot on return, which is unnecessary for setup.
+        characterPlacement = api.characters.claim("moonman", {
+          by: "rotation-runtime-probe",
+          controller: "agent"
+        });
+      } catch (error) {
+        characterPlacement = { ok: false, error: String(error && error.message || error) };
+      }
       const current = api.state();
       return {
         characterPlacement: characterPlacement && {
           ok: characterPlacement.ok === true,
-          timedOut: characterPlacement.timedOut === true,
           error: characterPlacement.error || null,
-          character: characterPlacement.character || null,
-          state: compact(characterPlacement.state),
-          keys: Object.keys(characterPlacement)
+          character: characterPlacement.character || characterPlacement
         },
         current: compact(current),
-        actionAvailability
+        initialSupport: current && current.world && current.world.simulation
+          ? current.world.simulation.support || null
+          : null
       };
     });
     const samples = [];
