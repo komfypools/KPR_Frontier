@@ -12,6 +12,7 @@ test("Playwright bridge applies the configured screenshot timeout", async () => 
 
   let screenshotOptions;
   const page = {
+    on: () => {},
     goto: async () => ({ status: () => 200 }),
     waitForFunction: async () => true,
     evaluate: async () => ({ promptDetected: false, remembered: false, clickedAllow: false }),
