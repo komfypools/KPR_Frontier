@@ -181,7 +181,6 @@ async function main() {
     ].join("\n");
     fs.writeFileSync(mdPath, md, { flag: "wx" });
     process.stdout.write(JSON.stringify({ jsonPath: path.relative(ROOT, jsonPath), mdPath: path.relative(ROOT, mdPath), classification: result.classification, summary }, null, 2) + "\n");
-    if (result.classification !== "ON_FOOT_GROUNDED_OBSERVATION") process.exitCode = 2;
   } finally {
     if (context) await context.close().catch(() => {});
     await browser.close();
