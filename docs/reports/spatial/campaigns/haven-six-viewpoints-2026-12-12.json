@@ -6,11 +6,11 @@
   "planSha256": "49de353d43d11952829b44ae8c531f50e559805a9d47af0aab295a3a4ecdf31f",
   "targetOrigin": "https://cytu.be",
   "targetUrl": "https://cytu.be/r/Kepler-Frontier",
-  "status": "PAUSED",
+  "status": "COMPLETE",
   "createdAt": "2026-12-12T09:01:04.758Z",
-  "updatedAt": "2026-12-12T09:05:18.083Z",
-  "completedCount": 3,
-  "currentViewpointId": "railway-corridor",
+  "updatedAt": "2026-12-12T09:20:50.005Z",
+  "completedCount": 6,
+  "currentViewpointId": null,
   "viewpoints": [
     {
       "id": "orbital-overview",
@@ -385,34 +385,370 @@
       "id": "railway-corridor",
       "sequence": 4,
       "name": "Railway corridor",
-      "status": "FAILED",
-      "reportPath": null,
-      "screenshotPath": null,
-      "screenshotSha256": null,
-      "capturedAt": null,
-      "error": "page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n    - disabled all CSS animations\n  - waiting for fonts to load...\n  - fonts loaded\n"
+      "status": "COMPLETE",
+      "reportPath": "docs/reports/spatial/haven-spatial-2026-12-12T09-16-15-804Z.json",
+      "screenshotPath": "docs/reports/spatial/evidence/haven-evidence-2026-12-12T09-16-15-804Z.png",
+      "screenshotSha256": "3ad5063679230ebeedda0372c8439a025abf00b0442d1ee0cd0f609c0ea1d1ea",
+      "capturedAt": "2026-12-12T09:16:15.804Z",
+      "error": null,
+      "cameraSampling": {
+        "sampledBeforeScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            -192.82366636104098,
+            114.50912922037912,
+            -876.5153497670409
+          ],
+          "quaternion": [
+            0.6929208800893559,
+            -0.6131769102913308,
+            -0.2716499341603283,
+            -0.2647282453620297
+          ],
+          "forward": [
+            0.05181332779331116,
+            -0.7000103921400842,
+            0.7122505387564608
+          ],
+          "up": [
+            -0.834403368707828,
+            0.32405710082530537,
+            -0.445822850125166
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "sampledAfterScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            -192.82366636104095,
+            114.50912922037912,
+            -876.5153497670409
+          ],
+          "quaternion": [
+            0.6929208800893559,
+            -0.6131769102913308,
+            -0.2716499341603283,
+            -0.2647282453620297
+          ],
+          "forward": [
+            0.05181332779331116,
+            -0.7000103921400842,
+            0.7122505387564608
+          ],
+          "up": [
+            -0.834403368707828,
+            0.32405710082530537,
+            -0.445822850125166
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "stability": {
+          "stable": true,
+          "status": "STABLE",
+          "positionDeltaM": 0,
+          "orientationDeltaDeg": 0,
+          "maximumPositionDriftM": 0.1,
+          "maximumOrientationDriftDeg": 0.5
+        },
+        "screenshotInterval": "Screenshot rendered between first and second inspect() samples; not atomic."
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Traian in background",
+        "projection": {
+          "schema": "kepler-camera-framing-check/1",
+          "ok": true,
+          "status": "PASS",
+          "margin": 0.9,
+          "occlusionChecked": false,
+          "points": [
+            {
+              "label": "operator-approved camera focus point",
+              "inFrustum": true,
+              "normalizedDeviceCoordinates": [
+                0,
+                0,
+                0.99801
+              ]
+            }
+          ],
+          "limitation": "Frustum inclusion is verified; mesh occlusion and semantic scene identity require separate checks."
+        },
+        "poseDelta": {
+          "positionM": 0,
+          "angleDeg": 0
+        },
+        "tolerances": {
+          "positionM": 0.15,
+          "angleDeg": 0.75
+        }
+      }
     },
     {
       "id": "spaceport-interface",
       "sequence": 5,
       "name": "Spaceport interface",
-      "status": "PENDING",
-      "reportPath": null,
-      "screenshotPath": null,
-      "screenshotSha256": null,
-      "capturedAt": null,
-      "error": null
+      "status": "COMPLETE",
+      "reportPath": "docs/reports/spatial/haven-spatial-2026-12-12T09-18-42-467Z.json",
+      "screenshotPath": "docs/reports/spatial/evidence/haven-evidence-2026-12-12T09-18-42-467Z.png",
+      "screenshotSha256": "8270e9f3149178508d8764ca71e0dda39c971c45f5970948a48615f6abb532f4",
+      "capturedAt": "2026-12-12T09:18:42.467Z",
+      "error": null,
+      "cameraSampling": {
+        "sampledBeforeScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            48.354259327963405,
+            150.1438675718601,
+            -1021.4445805725558
+          ],
+          "quaternion": [
+            -0.4581964547556632,
+            -0.6145521089139516,
+            0.2793828007310949,
+            0.5782101390795611
+          ],
+          "forward": [
+            0.9667049383629385,
+            -0.18647709289290615,
+            0.17523657144248772
+          ],
+          "up": [
+            -0.06614294163807333,
+            0.4606726662552626,
+            -0.8851021442956345
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "sampledAfterScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            48.35425932796341,
+            150.1438675718601,
+            -1021.4445805725558
+          ],
+          "quaternion": [
+            -0.4581964547556632,
+            -0.6145521089139516,
+            0.2793828007310949,
+            0.5782101390795611
+          ],
+          "forward": [
+            0.9667049383629385,
+            -0.18647709289290615,
+            0.17523657144248772
+          ],
+          "up": [
+            -0.06614294163807333,
+            0.4606726662552626,
+            -0.8851021442956345
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "stability": {
+          "stable": true,
+          "status": "STABLE",
+          "positionDeltaM": 0,
+          "orientationDeltaDeg": 0,
+          "maximumPositionDriftM": 0.1,
+          "maximumOrientationDriftDeg": 0.5
+        },
+        "screenshotInterval": "Screenshot rendered between first and second inspect() samples; not atomic."
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Stuck in two boundry layers",
+        "projection": {
+          "schema": "kepler-camera-framing-check/1",
+          "ok": true,
+          "status": "PASS",
+          "margin": 0.9,
+          "occlusionChecked": false,
+          "points": [
+            {
+              "label": "operator-approved camera focus point",
+              "inFrustum": true,
+              "normalizedDeviceCoordinates": [
+                0,
+                0,
+                0.99801
+              ]
+            }
+          ],
+          "limitation": "Frustum inclusion is verified; mesh occlusion and semantic scene identity require separate checks."
+        },
+        "poseDelta": {
+          "positionM": 0,
+          "angleDeg": 0
+        },
+        "tolerances": {
+          "positionM": 0.15,
+          "angleDeg": 0.75
+        }
+      }
     },
     {
       "id": "terrain-perimeter",
       "sequence": 6,
       "name": "Terrain perimeter",
-      "status": "PENDING",
-      "reportPath": null,
-      "screenshotPath": null,
-      "screenshotSha256": null,
-      "capturedAt": null,
-      "error": null
+      "status": "COMPLETE",
+      "reportPath": "docs/reports/spatial/haven-spatial-2026-12-12T09-20-49-219Z.json",
+      "screenshotPath": "docs/reports/spatial/evidence/haven-evidence-2026-12-12T09-20-49-219Z.png",
+      "screenshotSha256": "5dd5590abfa8b7da31d98c158389eb32a9db266e4eb8038bdfee9d7f1fc3e20c",
+      "capturedAt": "2026-12-12T09:20:49.219Z",
+      "error": null,
+      "cameraSampling": {
+        "sampledBeforeScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            -248.55405395075275,
+            1.532225750045598,
+            -665.173109771646
+          ],
+          "quaternion": [
+            0.6995229621921455,
+            -0.6641254872980069,
+            -0.20273304102252734,
+            0.16883209577822939
+          ],
+          "forward": [
+            0.5078842305411208,
+            -0.03307650381719563,
+            0.8607900750257781
+          ],
+          "up": [
+            -0.9731900060656011,
+            -0.048187436368259735,
+            0.22489816155382433
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "sampledAfterScreenshot": {
+          "available": true,
+          "coordinateFrame": "Three.js world space; metres (approximately one world unit per metre)",
+          "cameraType": "PerspectiveCamera",
+          "positionM": [
+            -248.55405395075275,
+            1.532225750045598,
+            -665.173109771646
+          ],
+          "quaternion": [
+            0.6995229621921455,
+            -0.6641254872980069,
+            -0.20273304102252734,
+            0.16883209577822939
+          ],
+          "forward": [
+            0.5078842305411208,
+            -0.03307650381719563,
+            0.8607900750257781
+          ],
+          "up": [
+            -0.9731900060656011,
+            -0.048187436368259735,
+            0.22489816155382433
+          ],
+          "fov": 65,
+          "near": 0.1,
+          "far": 25000,
+          "zoom": 1,
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "pixelRatio": 1
+          }
+        },
+        "stability": {
+          "stable": true,
+          "status": "STABLE",
+          "positionDeltaM": 0,
+          "orientationDeltaDeg": 0,
+          "maximumPositionDriftM": 0.1,
+          "maximumOrientationDriftDeg": 0.5
+        },
+        "screenshotInterval": "Screenshot rendered between first and second inspect() samples; not atomic."
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Towns underwater",
+        "projection": {
+          "schema": "kepler-camera-framing-check/1",
+          "ok": true,
+          "status": "PASS",
+          "margin": 0.9,
+          "occlusionChecked": false,
+          "points": [
+            {
+              "label": "operator-approved camera focus point",
+              "inFrustum": true,
+              "normalizedDeviceCoordinates": [
+                0,
+                0,
+                0.99801
+              ]
+            }
+          ],
+          "limitation": "Frustum inclusion is verified; mesh occlusion and semantic scene identity require separate checks."
+        },
+        "poseDelta": {
+          "positionM": 0,
+          "angleDeg": 0
+        },
+        "tolerances": {
+          "positionM": 0.15,
+          "angleDeg": 0.75
+        }
+      }
     }
   ],
   "limitations": [
@@ -420,5 +756,21 @@
     "The adapter must navigate the actual active game camera and independently verify framing.",
     "Pose stability brackets the screenshot; it is not an atomic screenshot-plus-pose transaction.",
     "A completed archive entry is immutable; recovery creates a new capture rather than overwriting evidence."
-  ]
+  ],
+  "coverageAudit": {
+    "status": "PASS",
+    "summary": {
+      "requiredViewpoints": 6,
+      "viewpointsCaptured": 6,
+      "viewpointsWithMeasuredPose": 6,
+      "distinctMeasuredPoses": 6,
+      "duplicatePosePairs": 0,
+      "unassignedCaptures": 0,
+      "overriddenCaptures": 0,
+      "sourceReportsInspected": 6,
+      "failures": 0,
+      "warnings": 0
+    },
+    "generatedAt": "2026-12-12T09:20:50.005Z"
+  }
 }
