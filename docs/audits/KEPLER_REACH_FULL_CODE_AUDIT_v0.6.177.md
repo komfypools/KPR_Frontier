@@ -340,6 +340,17 @@ Sources:
 
 This grid is for region identity, not construction parcels or building placement. The Surveyor requires a separate local metric/ENU grid for site-scale measurement.
 
+**Finding GEO-001 — Luna region IDs can vary with the caller's body alias (P1, open).**
+
+The terrain layer normalizes both `moon` and `luna` to the internal body ID `moon`. The terrain region query then passes that normalized ID to `terrainRegionInfo()`, producing IDs such as `moon-latXX-lonYY`. However, the planetary ecology region context retains the caller's lowercased input string and passes it directly to `planetaryRegionIdentity()`. A caller using `body: "luna"` can therefore receive a `luna-latXX-lonYY` region ID, while another path for the same physical location returns `moon-latXX-lonYY`. The public geography API reports the canonical body name as `luna`, while the terrain subsystem's internal canonical key is `moon`.
+
+This is a cross-service identity inconsistency, not a coordinate math defect. Before Surveyor records or persistent location IDs are introduced, settle one canonical body-ID vocabulary (recommended public ID: `luna`, with `moon` accepted only as an input alias) and normalize before generating region IDs everywhere.
+
+Sources:
+- [Terrain body alias normalization and region query](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8925-L8995)
+- [Geographic coordinate output and canonical body field](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17192)
+- [Planetary ecology region identity](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17696-L17730)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -458,6 +469,7 @@ Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TES
 | TOWN-001 | P1 | Town | Main promenade generation loop is disabled in v0.6.177 source | Open |
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
+| GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
 | TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
