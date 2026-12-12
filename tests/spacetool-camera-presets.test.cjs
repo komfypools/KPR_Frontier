@@ -16,9 +16,9 @@ const plan = {
   viewpoints: [{ id: "orbital-overview", sequence: 1 }]
 };
 
-test("SpaceTool targets 0.6.178 while preserving verified 0.6.177 calibration provenance", () => {
-  assert.equal(RUNTIME_RELEASE, "0.6.178");
-  assert.deepEqual(CALIBRATION_COMPATIBLE_RELEASES, ["0.6.177", "0.6.178"]);
+test("SpaceTool targets 0.6.179 while preserving verified historical calibration provenance", () => {
+  assert.equal(RUNTIME_RELEASE, "0.6.179");
+  assert.deepEqual(CALIBRATION_COMPATIBLE_RELEASES, ["0.6.177", "0.6.178", "0.6.179"]);
 });
 
 test("plan fingerprint is stable and changes when viewpoint content changes", () => {
