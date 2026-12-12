@@ -121,3 +121,16 @@ test("distinct pose count uses order-independent connected components for non-tr
   assert.equal(countDistinctPoses([a, b, c], options), 1);
   assert.equal(countDistinctPoses([c, b, a], options), 1);
 });
+
+
+test("coverage explicitly lists preflight overrides without clearing duplicate pose failures", t => {
+  const reports = sixReports({ samePose: true });
+  reports[0].capture.preflight = { status: "OVERRIDDEN", overrideReason: "Intentional comparison baseline.", duplicatePairs: [{ viewpointId: "haven-approach" }] };
+  const data = fixture(t, reports);
+  const result = auditCoverage({ directory: data.directory, repositoryRoot: data.root, files: data.files });
+  assert.equal(result.status, "FAIL");
+  assert.equal(result.summary.overriddenCaptures, 1);
+  assert.equal(result.overriddenCaptures[0].viewpointId, "orbital-overview");
+  assert.match(result.overriddenCaptures[0].overrideReason, /Intentional/);
+  assert.ok(result.issues.some(item => item.code === "DUPLICATE_CAMERA_POSE"));
+});

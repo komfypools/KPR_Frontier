@@ -23,9 +23,63 @@ Configure an MCP-capable host with a **stdio** server command of `node` and the 
 
 Replace the placeholder with the actual local clone path. The server supports both the modern MCP `2026-07-28` discovery/per-request-metadata protocol and legacy `2024-11-05` through `2025-11-25` initialize-handshake clients. It implements tools, resources, resource templates and prompts over newline-delimited stdio; modern responses include the required `resultType`, server identity metadata and conservative cache hints. It uses Node built-ins and the repository's existing report modules; no runtime dependency or API key is required.
 
+### Modern protocol request envelope
+
+A modern stdio connection must begin with `server/discover`. The protocol era is pinned for that connection. Every subsequent modern request, including tools, resources and prompts, must carry both metadata keys and a JSON-RPC `id`.
+
+Discovery example:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "server/discover",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "example-client", "version": "1.0.0" }
+    }
+  }
+}
+```
+
+Every later request repeats the same envelope. Example tool call:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "spacetool_audit_viewpoint_coverage",
+    "arguments": {},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "example-client", "version": "1.0.0" }
+    }
+  }
+}
+```
+
+A legacy connection cannot switch to modern discovery, and a modern connection cannot fall back to legacy initialization. Legacy clients use the ordinary `initialize` handshake without modern metadata. The server intentionally does not implement `ping` on the modern protocol path; legacy `ping` is supported.
+
 Available read-only tools include listing, retrieving, validating and comparing archived reports, retrieving accepted conditions, and running the guided-viewpoint coverage audit. Resources expose the report index, individual immutable reports, the six-viewpoint plan, accepted-condition register and latest coverage audit. Prompts provide repeatable instructions for reviewing a capture or assessing viewpoint coverage.
 
 For safety, report paths are restricted to `docs/reports/spatial/`; symlinks resolving outside that directory are rejected. The accepted-condition register is separately restricted to `docs/spacetool/`. The server cannot read arbitrary repository files, write files, move the live camera, access a running browser, or capture the live WebGL scene. Unknown tool arguments are rejected. This is an archive-analysis MCP server, not a live-game control bridge.
+
+### Official MCP Inspector smoke test
+
+With Node.js `22.23.4+` (or a supported newer line), run the official Inspector CLI:
+
+```sh
+npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method tools/list
+npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method resources/list
+npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method prompts/list
+```
+
+Pin the Inspector version for repeatability. These are operator smoke-test commands; do not claim they ran unless a CI or local execution record confirms it.
 
 ## Comparison semantics
 

@@ -7,6 +7,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { validate } = require("./report-tool.cjs");
 const { preflightCapture } = require("./capture-preflight.cjs");
+const { poseOf, poseDifference } = require("./viewpoint-coverage.cjs");
+const MAX_CAPTURE_POSE_DRIFT_M = 0.1;
+const MAX_CAPTURE_POSE_DRIFT_DEG = 0.5;
+function cameraPoseStability(beforeReport, afterReport) {
+  const before = poseOf(beforeReport), after = poseOf(afterReport);
+  if (!before || !after) return { stable: false, status: "UNVERIFIABLE", beforeAvailable: !!before, afterAvailable: !!after };
+  const delta = poseDifference(before, after);
+  const stable = delta.positionM <= MAX_CAPTURE_POSE_DRIFT_M && delta.angleDeg <= MAX_CAPTURE_POSE_DRIFT_DEG;
+  return { stable, status: stable ? "STABLE" : "UNSTABLE", positionDeltaM: Number(delta.positionM.toFixed(5)), orientationDeltaDeg: Number(delta.angleDeg.toFixed(5)), maximumPositionDriftM: MAX_CAPTURE_POSE_DRIFT_M, maximumOrientationDriftDeg: MAX_CAPTURE_POSE_DRIFT_DEG };
+}
 
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
@@ -98,7 +108,7 @@ async function acceptCyTubeScriptPermission(page) {
   return result;
 }
 
-function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, guidedViewpoint = null, preflight = null) {
+function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, guidedViewpoint = null, preflight = null, cameraSampling = null) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("SpaceTool returned no JSON report object.");
   return {
     ...report,
@@ -109,6 +119,7 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, g
       runner: CAPTURE_RUNNER,
       guidedViewpoint,
       preflight,
+      cameraSampling,
       release: RELEASE,
       browser: "Chromium (headless; SwiftShader requested)",
       evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
@@ -168,10 +179,26 @@ async function capture(options = {}) {
     const screenshotName = filename.replace(/^haven-spatial-/, "haven-evidence-").replace(/\.json$/, ".png");
     const screenshotPath = path.join(evidenceDir, screenshotName);
     const screenshot = await page.screenshot({ type: "png", fullPage: false, animations: "disabled", timeout: screenshotTimeoutMs(options.screenshotTimeoutMs || process.env.SPACETOOL_SCREENSHOT_TIMEOUT_MS) });
+    // Pose samples bracket the screenshot; this is a stability check, not an atomic capture.
+    const afterScreenshot = await page.evaluate(() => {
+      const api = window.KeplerReach && window.KeplerReach.spatialInspection;
+      if (!api || typeof api.inspect !== "function") throw new Error("SpaceTool inspect() became unavailable after screenshot capture.");
+      const report = api.inspect();
+      if (report && typeof report.then === "function") throw new Error("Asynchronous post-screenshot inspect() is not supported.");
+      return report;
+    });
+    const cameraSampling = {
+      sampledBeforeScreenshot: raw.viewpoint || null,
+      sampledAfterScreenshot: afterScreenshot && afterScreenshot.viewpoint || null,
+      stability: cameraPoseStability(raw, afterScreenshot),
+      screenshotInterval: "Screenshot rendered between first and second inspect() samples; not atomic."
+    };
+    if (guidedViewpoint && cameraSampling.stability.status !== "STABLE") throw new Error("Capture rejected: camera pose stability is " + cameraSampling.stability.status + ".");
+    if (cameraSampling.stability.status === "UNSTABLE") throw new Error("Capture rejected: camera moved during screenshot capture (" + cameraSampling.stability.positionDeltaM + " m, " + cameraSampling.stability.orientationDeltaDeg + " degrees).");
     const screenshotSha256 = require("node:crypto").createHash("sha256").update(screenshot).digest("hex");
     const relativeScreenshotPath = path.relative(ROOT, screenshotPath).split(path.sep).join("/");
     const evidence = { screenshotPath: relativeScreenshotPath, screenshotSha256, screenshotBytes: screenshot.length, viewport: page.viewportSize() };
-    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence, guidedViewpoint, preflight);
+    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence, guidedViewpoint, preflight, cameraSampling);
     const errors = validate(report);
     if (errors.length) throw new Error("Live report failed contract validation: " + errors.join("; "));
 
@@ -195,6 +222,7 @@ async function capture(options = {}) {
       viewpoint: report.viewpoint || null,
       guidedViewpoint,
       preflight,
+      cameraSampling,
       coverage: report.coverage,
       permission,
       pageErrors: pageErrors.slice(0, 10)
@@ -215,4 +243,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { allowedHosts, validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, preflightCapture, acceptCyTubeScriptPermission, capture };
+module.exports = { allowedHosts, validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, cameraPoseStability, attachCaptureMetadata, preflightCapture, acceptCyTubeScriptPermission, capture };

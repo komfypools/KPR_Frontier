@@ -95,6 +95,9 @@ function summarizeCapture(file, report, repositoryRoot) {
     capturedAt: report.capture && report.capture.capturedAt || null,
     viewpointId: guided && guided.id || null,
     viewpointName: guided && guided.name || null,
+    preflightStatus: report.capture && report.capture.preflight && report.capture.preflight.status || null,
+    overrideReason: report.capture && report.capture.preflight && report.capture.preflight.overrideReason || null,
+    preflightDuplicatePairs: report.capture && report.capture.preflight && report.capture.preflight.duplicatePairs || [],
     sequence: guided && guided.sequence || null,
     pose: poseOf(report),
     screenshot: inspectScreenshot(report, repositoryRoot),
@@ -187,6 +190,10 @@ function auditCoverage(options = {}) {
 
   const unassigned = captures.filter(item => !plan.viewpoints.some(v => v.id === item.viewpointId))
     .map(item => ({ file: item.file, viewpointId: item.viewpointId }));
+  const overriddenCaptures = captures.filter(item => item.preflightStatus === "OVERRIDDEN").map(item => ({
+    file: item.file, viewpointId: item.viewpointId, capturedAt: item.capturedAt,
+    overrideReason: item.overrideReason, duplicatePairs: item.preflightDuplicatePairs
+  }));
   const issues = [];
   for (const item of viewpoints) issues.push(...item.issues.map(issue => ({ viewpointId: item.id, ...issue })));
   for (const duplicate of duplicates) issues.push({ ...duplicate, severity: "error" });
@@ -209,11 +216,12 @@ function auditCoverage(options = {}) {
       distinctMeasuredPoses: countDistinctPoses(selected.map(item => item.capture.pose), options),
       duplicatePosePairs: duplicates.length,
       unassignedCaptures: unassigned.length,
+      overriddenCaptures: overriddenCaptures.length,
       sourceReportsInspected: files.length,
       failures: failCount,
       warnings: warningCount
     },
-    viewpoints, duplicatePoses: duplicates, unassignedCaptures: unassigned, inputErrors, issues,
+    viewpoints, duplicatePoses: duplicates, unassignedCaptures: unassigned, overriddenCaptures, inputErrors, issues,
     interpretation: {
       screenshotHashesAreIntegrityEvidenceOnly: true,
       screenshotHashProvesDistinctViewpoint: false,

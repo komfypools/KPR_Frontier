@@ -21,7 +21,13 @@ function preflightCapture(report, guidedViewpoint, options = {}) {
       if (!entry.isFile() || !/^haven-spatial-.*\.json$/i.test(entry.name)) continue;
       const file = path.join(directory, entry.name);
       let archived;
-      try { archived = JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) { continue; }
+      try {
+        archived = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch (error) {
+        throw new Error("Capture preflight cannot safely evaluate historical report " +
+          path.relative(options.repositoryRoot || path.resolve(__dirname, "../.."), file).split(path.sep).join("/") +
+          ": " + error.message + ". Repair the archive or move the malformed candidate out of the report set before capturing.");
+      }
       const capture = archived && archived.capture;
       const guided = capture && capture.guidedViewpoint;
       if (!guided || !guided.id || guided.id === guidedViewpoint.id) continue;

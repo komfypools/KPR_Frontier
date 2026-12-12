@@ -154,3 +154,22 @@ test("capture preflight blocks duplicate poses within a campaign and records exp
   assert.equal(overridden.status, "OVERRIDDEN");
   assert.match(overridden.overrideReason, /Intentional/);
 });
+
+
+test("capture preflight fails closed when a candidate historical JSON report is malformed", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "spacetool-malformed-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const reportDirectory = path.join(root, "reports");
+  fs.mkdirSync(reportDirectory, { recursive: true });
+  fs.writeFileSync(path.join(reportDirectory, "haven-spatial-corrupt.json"), "{ not valid JSON");
+  const current = { viewpoint: { available: true, positionM: [0, 0, 0], quaternion: [0, 0, 0, 1] } };
+  assert.throws(() => preflightCapture(current, loadGuidedViewpoint("orbital-overview"), { reportDirectory, repositoryRoot: root, campaignId: "campaign-a" }), /haven-spatial-corrupt/);
+});
+
+test("camera pose stability detects drift and requires both samples", () => {
+  const { cameraPoseStability } = require("../tools/spacetool/capture-runner.cjs");
+  const pose = (x, angle = 0) => ({ viewpoint: { available: true, positionM: [x, 0, 0], quaternion: [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)] } });
+  assert.equal(cameraPoseStability(pose(0), pose(0.01)).status, "STABLE");
+  assert.equal(cameraPoseStability(pose(0), pose(0.5)).status, "UNSTABLE");
+  assert.equal(cameraPoseStability(pose(0), { viewpoint: { available: false } }).status, "UNVERIFIABLE");
+});

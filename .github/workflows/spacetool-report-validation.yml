@@ -45,6 +45,11 @@ jobs:
           node-version: 20
       - name: Run repository test suite
         run: npm test
+      - name: Official MCP Inspector interoperability smoke test
+        run: |
+          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method tools/list
+          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method resources/list
+          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli node tools/spacetool/mcp-server.cjs --method prompts/list
       - name: Validate accepted-condition register
         run: node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json
       - name: Validate committed spatial reports

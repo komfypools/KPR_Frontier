@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs",
-    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs tests/spacetool-capture-runner.test.cjs tests/spacetool-viewpoint-coverage.test.cjs",
+    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs tests/spacetool-capture-runner.test.cjs tests/spacetool-capture-preflight.test.cjs tests/spacetool-viewpoint-coverage.test.cjs",
     "spacetool:validate": "node tools/spacetool/report-tool.cjs validate",
     "spacetool:validate-accepted": "node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json",
     "spacetool:compare": "node tools/spacetool/report-tool.cjs compare",
