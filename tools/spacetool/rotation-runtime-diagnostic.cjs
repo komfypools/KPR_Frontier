@@ -64,6 +64,10 @@ function analyze(samples) {
     playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
+    surfaceBodySamples: samples.filter(s => s.location && s.location.surfaceBody === "haven").length,
+    stationSamples: samples.filter(s => s.location && s.location.station).length,
+    structures: [...new Set(samples.map(s => s.location && s.location.structure).filter(Boolean))],
+    gravityFields: [...new Set(samples.map(s => s.location && s.location.gravityField).filter(Boolean))],
     pageErrors: [...new Set(samples.flatMap(s => s.pageErrors || []))].slice(0, 20)
   };
 }
@@ -116,6 +120,32 @@ async function main() {
         collisionDiagnostics: api.physics && api.physics.collisionDiagnostics
       };
     });
+    const preparation = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const compact = state => state ? {
+        mode: state.mode || null,
+        self: state.self ? { positionM: state.self.positionM || null, grounded: state.self.grounded === true, onFoot: state.self.onFoot === true, speedMS: state.self.speedMS } : null,
+        location: state.location || null,
+        geography: state.geography || null,
+        kineticField: state.kineticField || null,
+        events: Array.isArray(state.events) ? state.events.slice(-8) : []
+      } : null;
+      let home = null, railwayObservation = null;
+      try {
+        home = await api.agent.command({ action: "go_home", wait: 1200, stop: true });
+      } catch (error) {
+        home = { ok: false, error: String(error && error.message || error) };
+      }
+      try {
+        railwayObservation = await api.agent.command({ action: "observe_frontier_railway", wait: 500, stop: true });
+      } catch (error) {
+        railwayObservation = { ok: false, error: String(error && error.message || error) };
+      }
+      return {
+        home: home && { ok: home.ok === true, state: compact(home.state), keys: Object.keys(home) },
+        railwayObservation: railwayObservation && { ok: railwayObservation.ok === true, state: compact(railwayObservation.state), keys: Object.keys(railwayObservation) }
+      };
+    });
     const samples = [];
     const start = Date.now();
     while (Date.now() - start <= DURATION_MS) {
@@ -164,9 +194,10 @@ async function main() {
       durationRequestedMs: DURATION_MS,
       intervalMs: INTERVAL_MS,
       initial,
+      preparation,
       summary,
       classification: summary.onFootSamples > 0 && summary.groundedSamples > 0 && summary.geographyLocalPositionDeltaM !== null
-        ? "ON_FOOT_GROUNDED_OBSERVATION"
+        ? (summary.surfaceBodySamples > 0 ? "ON_FOOT_GROUNDED_HAVEN_SURFACE_OBSERVATION" : "ON_FOOT_GROUNDED_NON_SURFACE_OBSERVATION")
         : "NO_GROUNDED_ON_FOOT_PLAYER_OBSERVED",
       samples
     };
@@ -190,6 +221,12 @@ async function main() {
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
+      "- Haven surface samples: " + summary.surfaceBodySamples,
+      "- Station samples: " + summary.stationSamples,
+      "- Structures: " + summary.structures.join(", "),
+      "- Gravity fields: " + summary.gravityFields.join(", "),
+      "- Go-home preparation: " + (preparation.home && preparation.home.ok ? "succeeded" : "not confirmed"),
+      "- Railway observation action: " + (preparation.railwayObservation && preparation.railwayObservation.ok ? "succeeded" : "not confirmed"),
       "",
       "## Interpretation limits",
       "",
