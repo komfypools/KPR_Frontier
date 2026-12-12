@@ -1,44 +1,17 @@
-name: SpaceTool live scene capture
+name: SpaceTool calibrated six-viewpoint live campaign
 
 on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "HTTPS CyTube room URL (the configured KEPLER REACH client must load in this session)"
+        description: "HTTPS CyTube room URL containing the KEPLER REACH v0.6.177 client"
         required: true
+        default: "https://cytu.be/r/Kepler-Frontier"
         type: string
-      viewpoint_id:
-        description: "Guided viewpoint to label this capture (choose none for an unassigned capture)"
-        required: false
-        default: "none"
-        type: choice
-        options:
-          - none
-          - orbital-overview
-          - haven-approach
-          - central-settlement
-          - railway-corridor
-          - spaceport-interface
-          - terrain-perimeter
-      wait_timeout_ms:
-        description: "Maximum wait for the live SpaceTool API (15000–300000 ms)"
-        required: false
-        default: "120000"
-        type: string
-      screenshot_timeout_ms:
-        description: "Maximum wait for Chromium screenshot rendering (30000–180000 ms)"
-        required: false
-        default: "90000"
-        type: string
-      capture_campaign:
-        description: "Campaign ID used to compare new captures against other captures in the same six-viewpoint set"
-        required: false
-        default: "guided-viewpoints-v2"
-        type: string
-      duplicate_override_reason:
-        description: "Optional documented reason (at least 10 characters) to archive a duplicate pose; audit will still report the duplicate"
-        required: false
-        default: ""
+      campaign_id:
+        description: "Stable campaign ID; rerunning the same ID resumes verified completed viewpoints"
+        required: true
+        default: "haven-six-viewpoints-2026-12-12"
         type: string
 
 permissions:
@@ -49,63 +22,83 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  capture:
+  campaign:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Check out main
         uses: actions/checkout@v4
         with:
           ref: main
           persist-credentials: true
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Install Playwright
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Capture live SpaceTool report
+
+      - name: Prepare optional authenticated browser state
+        env:
+          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+        run: |
+          if [[ -z "$SPACETOOL_STORAGE_STATE_B64" ]]; then
+            echo "No Playwright storage-state secret configured; attempting the room's normal public/session access."
+            exit 0
+          fi
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
+          const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+          if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("SPACETOOL_STORAGE_STATE_B64 does not contain valid Playwright storage-state JSON.");
+          }
+          const file = path.join(process.env.RUNNER_TEMP, "spacetool-storage-state.json");
+          fs.writeFileSync(file, JSON.stringify(state), { flag: "wx", mode: 0o600 });
+          fs.appendFileSync(process.env.GITHUB_ENV, "SPACETOOL_STORAGE_STATE_PATH=" + file + "\n");
+          NODE
+
+      - name: Run calibrated six-viewpoint campaign
         id: capture
         env:
           SPACETOOL_TARGET_URL: ${{ inputs.target_url }}
-          SPACETOOL_WAIT_TIMEOUT_MS: ${{ inputs.wait_timeout_ms }}
-          SPACETOOL_SCREENSHOT_TIMEOUT_MS: ${{ inputs.screenshot_timeout_ms }}
-          SPACETOOL_CAPTURE_CAMPAIGN: ${{ inputs.capture_campaign }}
-          SPACETOOL_DUPLICATE_POSE_OVERRIDE_REASON: ${{ inputs.duplicate_override_reason }}
-          SPACETOOL_VIEWPOINT_ID: ${{ inputs.viewpoint_id != 'none' && inputs.viewpoint_id || '' }}
+          SPACETOOL_CAMPAIGN_ID: ${{ inputs.campaign_id }}
+          SPACETOOL_CAMERA_PRESETS: docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/camera-presets.json
+          SPACETOOL_HEADLESS: "true"
+          SPACETOOL_WAIT_TIMEOUT_MS: "180000"
+          SPACETOOL_CAMERA_MOVE_DURATION_MS: "1800"
+          SPACETOOL_CAMERA_POSITION_TOLERANCE_M: "0.15"
+          SPACETOOL_CAMERA_ANGLE_TOLERANCE_DEG: "0.75"
           SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
-          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
-        run: node tools/spacetool/capture-runner.cjs
-      - name: Validate captured report
-        env:
-          REPORT_PATH: ${{ steps.capture.outputs.report_path }}
-          SCREENSHOT_PATH: ${{ steps.capture.outputs.screenshot_path }}
-        run: |
-          if [[ -z "$REPORT_PATH" || ! -f "$REPORT_PATH" ]]; then
-            echo "Capture runner did not produce the expected report file." >&2
-            exit 1
-          fi
-          if [[ -z "$SCREENSHOT_PATH" || ! -f "$SCREENSHOT_PATH" ]]; then
-            echo "Capture runner did not produce its screenshot evidence." >&2
-            exit 1
-          fi
-          node tools/spacetool/report-tool.cjs validate "$REPORT_PATH"
-          echo "SPACETOOL_CAPTURE_PATH=$REPORT_PATH" >> "$GITHUB_ENV"
-          echo "SPACETOOL_SCREENSHOT_PATH=$SCREENSHOT_PATH" >> "$GITHUB_ENV"
-      - name: Commit immutable live capture
+        run: npm run spacetool:campaign
+
+      - name: Preserve completed and partial campaign evidence
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$SPACETOOL_CAPTURE_PATH" "$SPACETOOL_SCREENSHOT_PATH"
-          git commit -m "Archive live SpaceTool capture $SPACETOOL_CAPTURE_PATH"
+          git add -A docs/reports/spatial/
+          if git diff --cached --quiet; then
+            echo "No new campaign evidence or manifest changes to commit."
+            exit 0
+          fi
+          git commit -m "Archive SpaceTool live campaign evidence"
+          git pull --rebase origin main
           git push origin HEAD:main
-      - name: Upload capture artifact
+
+      - name: Upload campaign diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: spacetool-live-capture-${{ github.run_id }}
-          path: docs/reports/spatial/
+          name: spacetool-live-campaign-${{ github.run_id }}
+          path: |
+            docs/reports/spatial/campaigns/
+            docs/reports/spatial/haven-spatial-*.json
+            docs/reports/spatial/evidence/
           if-no-files-found: ignore
           retention-days: 30
