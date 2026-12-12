@@ -203,6 +203,16 @@ Bound the maximum accepted movement distance per call, subdivide across multiple
 
 Source: [Swept movement substep calculation and cap](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4292-L4317)
 
+**Finding PHYS-007 — solid-collider discovery is a one-time initialization pass (P1, open).**
+
+The source calls `rebuildSolidColliderCache()` once during `initialize()`, after static world construction. The function scans the current scene for `krSolidCollider` and `krSolidRoot` metadata, but there is no later call site in v0.6.177. `registerWalkableSurface()` can publish support meshes dynamically, but there is no equivalent public per-object solid-collider registration/removal API in the inspected runtime. A building, door, bridge component or dynamic obstacle added after initialization will not automatically enter the solid collision set merely because its mesh carries the metadata flag.
+
+The new construction system must have explicit collision registration and teardown methods, or a safe invalidation/rebuild contract. Avoid a full scene traversal every frame; use incremental registration for normal construction and a full rebuild only as a diagnostic/recovery path.
+
+Sources:
+- [Collider cache discovery implementation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L4059-L4111)
+- [Only initialization call site](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L15647)
+
 ### 3.4 Modular model foundation
 
 **SOURCE VERIFIED — implementation audit pending**
@@ -624,6 +634,7 @@ Sources:
 | PHYS-004 | P2 | Physics validation | Physical-body mass/density/strength fields are not finite-validated | Open |
 | PHYS-005 | P1 | Collision solver | Initial-overlap escape bypasses all collision checks for the full requested movement | Open |
 | PHYS-006 | P2 | Collision solver | 512-step cap can make actual movement substeps exceed configured maximum | Open |
+| PHYS-007 | P1 | Collider lifecycle | Solid collider discovery runs once at initialization; no incremental solid registration API is exposed | Open |
 | WORLD-001 | P1 | One World spatial queries | Instanced physical entities are excluded from finite-radius world-space queries | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | MOD-002 | P2 | Modular assets | GLB normalization mixes world-space AABB centre with local root position | Open |
