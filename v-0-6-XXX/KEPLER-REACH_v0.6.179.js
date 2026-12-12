@@ -9,6 +9,7 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.179: Expands registered InstancedMesh physical entities into per-instance world-space inventory bounds without changing simulation behavior.
   // - v0.6.178: Adds an in-page six-viewpoint capture wizard and evidence-bundle export for GitHub Actions validation.
   // - v0.6.176: Adds world-space camera navigation, stable guided-view holds, framing checks and a shared live-integration capability surface.
   // - v0.6.175: Adds scene-wide mesh inventory, camera viewpoint metadata and screenshot-linked evidence capture.
@@ -17343,7 +17344,7 @@ function createSpatialInventoryReconciliationCounter() {
         if(isInstance&&!instanceData){accounting.record("invalidBounds");return;}
         const box=isInstance?instanceData.box:new THREE.Box3().setFromObject(object);
         if(box.isEmpty()||![box.min.x,box.min.y,box.min.z,box.max.x,box.max.y,box.max.z].every(Number.isFinite)){accounting.record("invalidBounds");return;}
-        const chain=[];for(let n=object;n&&chain.length<12;n=n.parent);
+        const chain=[];for(let n=object;n&&chain.length<12;n=n.parent)chain.push(n);
         const logicalRoot=chain.find(n=>n.userData&&n.userData.krSolidRoot)||chain.find(n=>{const id=worldObjectIds.get(n)||n.userData&&n.userData.krWorldId,record=id&&worldEntities.get(id);return record&&(record.kind==="building"||record.metadata&&record.metadata.features);})||object;
         const logicalRootId=worldObjectIds.get(logicalRoot)||logicalRoot.userData&&logicalRoot.userData.krWorldId||logicalRoot.uuid;
         const logicalEntity=worldEntities.get(logicalRootId)||null;
