@@ -42,3 +42,28 @@ test("runtime diagnostic bounds sampling configuration", () => {
   assert.equal(boundedNumber("UNSET_ROTATION_TEST_VALUE", 500, 100, 1000), 500);
   assert.throws(() => boundedNumber("UNSET_ROTATION_TEST_VALUE", 50, 100, 1000));
 });
+
+test("runtime diagnostic reads the live API's direct geography and self-player shapes", () => {
+  const samples = [
+    {
+      t: 1000, mode: "walk", onFoot: true, grounded: true,
+      playerWorldPosition: [-985.2, 45.9, -655.39],
+      geography: { ready: true, bodyLocalPositionM: { x: -985.2, y: 45.9, z: -655.39 } },
+      navigation: { ready: true, position: { bodyLocalPositionM: { x: -985.2, y: 45.9, z: -655.39 } } }
+    },
+    {
+      t: 2000, mode: "walk", onFoot: true, grounded: true,
+      playerWorldPosition: [-984.2, 45.9, -655.39],
+      geography: { ready: true, bodyLocalPositionM: { x: -984.2, y: 45.9, z: -655.39 } },
+      navigation: { ready: true, position: { bodyLocalPositionM: { x: -984.2, y: 45.9, z: -655.39 } } }
+    }
+  ];
+  const summary = analyze(samples);
+  assert.equal(summary.modes[0], "walk");
+  assert.equal(summary.onFootSamples, 2);
+  assert.equal(summary.groundedSamples, 2);
+  assert.equal(summary.validGeographySamples, 2);
+  assert.equal(summary.geographyLocalPositionDeltaM, 1);
+  assert.equal(summary.navigationLocalPositionDeltaM, 1);
+  assert.equal(summary.playerWorldPositionDeltaM, 1);
+});
