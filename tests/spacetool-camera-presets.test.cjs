@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const {
-  PRESET_SCHEMA, RUNTIME_RELEASE, fingerprintPlan, poseFromSnapshot,
+  PRESET_SCHEMA, RUNTIME_RELEASE, CALIBRATION_COMPATIBLE_RELEASES, fingerprintPlan, poseFromSnapshot,
   poseDifference, validateCalibrationDocument
 } = require("../tools/spacetool/camera-presets.cjs");
 
@@ -15,6 +15,11 @@ const plan = {
   schema: "spacetool-guided-viewpoints/2",
   viewpoints: [{ id: "orbital-overview", sequence: 1 }]
 };
+
+test("SpaceTool targets 0.6.178 while preserving verified 0.6.177 calibration provenance", () => {
+  assert.equal(RUNTIME_RELEASE, "0.6.178");
+  assert.deepEqual(CALIBRATION_COMPATIBLE_RELEASES, ["0.6.177", "0.6.178"]);
+});
 
 test("plan fingerprint is stable and changes when viewpoint content changes", () => {
   assert.equal(fingerprintPlan(plan), fingerprintPlan(JSON.parse(JSON.stringify(plan))));
@@ -65,6 +70,10 @@ test("calibration document requires exact plan, target, operator approval and in
   assert.equal(validateCalibrationDocument(document, {
     repositoryRoot: root, plan, targetUrl: "https://cytu.be/r/Kepler-Frontier"
   }).ok, true);
+  const incompatible = { ...document, runtimeRelease: "0.6.176" };
+  assert.throws(() => validateCalibrationDocument(incompatible, {
+    repositoryRoot: root, plan, targetUrl: "https://cytu.be/r/Kepler-Frontier"
+  }), /verified compatible runtime release/);
   assert.throws(() => validateCalibrationDocument({ ...document, targetUrl: "https://cytu.be/r/Other" }, {
     repositoryRoot: root, plan, targetUrl: "https://cytu.be/r/Kepler-Frontier"
   }), /exactly match/);
