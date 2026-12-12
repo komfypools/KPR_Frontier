@@ -727,3 +727,16 @@ The findings reinforce several cross-cutting architecture requirements:
 6. **Evidence-driven acceptance:** current source traces do not establish live browser correctness. Luna grounding, railway boarding/collision, vessel bridge clearance, launch handoff and repeated model teardown need runtime tests.
 
 **Runtime changes:** none. **Release status:** no new runtime release authorized. The audit remains partial and the v0.6.177 live spatial survey is still outstanding.
+
+
+### LUNA-003 — lunar crater-rim strength is dropped before downstream terrain feature classification (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+`moonTerrainProfile()` calculates a local `rim` contribution while evaluating crater rims and uses it to choose the returned `landform`, but the returned sample object omits the `rim` property. `terrainFeatureDescriptor()` later reads `sample.rim` to calculate crater-rim strength. Because the property is absent, the descriptor normalizes it to zero, so its `crater-rim` feature class cannot be selected from the authoritative lunar profile even where the local profile classified the sample as a crater rim.
+
+**Consequence:** two terrain classification paths disagree: `moonTerrainProfile().landform` can report `crater-rim`, while the downstream feature descriptor sees no rim strength and may classify the same location as a plain or rolling plain. Any lunar region summaries or consumers of the feature descriptor inherit that loss of information.
+
+**Repair:** return the computed `rim` field in the lunar terrain sample and add consistency tests that compare profile landform, feature descriptor class/strength and named crater influence at crater centers, rims and surrounding plains.
+
+Sources: `moonTerrainProfile()`, lines 7961–7983; `terrainFeatureDescriptor()`, lines 7993–8011.
