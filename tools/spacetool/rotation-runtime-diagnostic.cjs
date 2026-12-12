@@ -253,7 +253,13 @@ async function main() {
         hold: 300, ttlMs: 1300, stop: true
       });
       const turnProbeAfter = getBasis();
-      const probeTurnSign = Math.sign(dot(turnProbeBefore.up, cross(turnProbeBefore.forward, turnProbeAfter.forward)));
+      const probeCross = dot(turnProbeBefore.up, cross(turnProbeBefore.forward, turnProbeAfter.forward));
+      const probeTurnSign = Math.sign(probeCross);
+      const probeTurnAngleDegrees = Math.atan2(
+        probeCross,
+        dot(turnProbeBefore.forward, turnProbeAfter.forward)
+      ) * 180 / Math.PI;
+      const turnRateDegreesPerSecond = Math.max(2, Math.abs(probeTurnAngleDegrees) / 0.3);
       if (!probeTurnSign) throw new Error("Could not calibrate the live turn direction.");
       let steps = 0, turnCommands = 0, walkCommands = 0;
       const movementTrace = [];
@@ -268,28 +274,36 @@ async function main() {
         const angleDot = Math.max(-1, Math.min(1, dot(currentBasis.forward, tangent)));
         const angleDegrees = Math.atan2(angleCross, angleDot) * 180 / Math.PI;
         if (Math.abs(angleDegrees) > 5) {
-          const hold = Math.min(1200, Math.max(100, Math.abs(angleDegrees) / 2.0 * 1000));
+          const hold = Math.min(1000, Math.max(100, Math.abs(angleDegrees) / turnRateDegreesPerSecond * 1000 * 0.7));
           const result = await api.agent.command({
             intent: { turn: Math.sign(angleDegrees) * probeTurnSign },
             by: "rotation-runtime-probe",
-            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1000), stop: true
+            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1500), stop: false
           });
           turnCommands++;
           movementTrace.push({
             kind: "turn", angleDegrees: Number(angleDegrees.toFixed(2)),
-            holdMs: Math.ceil(hold), ok: result && result.ok === true
+            holdMs: Math.ceil(hold), ok: result && result.ok === true,
+            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
+            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
+            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
+            positionM: result && result.state && result.state.self ? result.state.self.positionM : null
           });
         } else {
-          const hold = Math.min(1500, Math.max(250, remainingM / 5.2 * 1000));
+          const hold = Math.min(4000, Math.max(500, remainingM / 5.2 * 1000));
           const result = await api.agent.command({
             intent: { forward: 1 },
             by: "rotation-runtime-probe",
-            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1000), stop: true
+            hold: Math.ceil(hold), ttlMs: Math.ceil(hold + 1500), stop: false
           });
           walkCommands++;
           movementTrace.push({
             kind: "walk", distanceBeforeM: Number(remainingM.toFixed(2)),
-            holdMs: Math.ceil(hold), ok: result && result.ok === true
+            holdMs: Math.ceil(hold), ok: result && result.ok === true,
+            controllerSource: result && result.state && result.state.controller ? result.state.controller.source : null,
+            agentIntentActive: result && result.state && result.state.controller ? result.state.controller.agentIntentActive : null,
+            speedMS: result && result.state && result.state.self ? result.state.self.speedMS : null,
+            positionM: result && result.state && result.state.self ? result.state.self.positionM : null
           });
         }
         currentBasis = getBasis();
@@ -310,6 +324,8 @@ async function main() {
           finish: { latitudeDegrees: finish.latitudeDegrees, longitudeDegrees: finish.longitudeDegrees },
           initialDistanceM,
           remainingDistanceM: remainingM,
+          turnProbeAngleDegrees: probeTurnAngleDegrees,
+          estimatedTurnRateDegreesPerSecond: turnRateDegreesPerSecond,
           steps,
           turnCommands,
           walkCommands,
@@ -331,7 +347,7 @@ async function main() {
         let state;
         const keepaliveNow = Date.now();
         if (!window.__krRotationProbeLastKeepalive || keepaliveNow - window.__krRotationProbeLastKeepalive >= 8000) {
-          const keepalive = await api.agent.command({ intent: {}, by: "rotation-runtime-probe", wait: 0, stop: true });
+          const keepalive = await api.agent.command({ intent: {}, by: "rotation-runtime-probe", wait: 0, ttlMs: 60000, stop: false });
           window.__krRotationProbeLastKeepalive = Date.now();
           window.__krRotationProbeKeepaliveCount = (window.__krRotationProbeKeepaliveCount || 0) + 1;
           state = keepalive && keepalive.state || api.state();
