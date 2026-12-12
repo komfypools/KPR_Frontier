@@ -61,7 +61,7 @@ function validateAndExpandBundle(bundlePath, options = {}) {
     if (framing.operatorApproved !== true) throw new Error(required.id + " has not been explicitly approved.");
     if (typeof framing.approvalNote !== "string" || framing.approvalNote.trim().length < 8) throw new Error(required.id + " requires a framing note of at least eight characters.");
     if (typeof framing.approvedBy !== "string" || !framing.approvedBy.trim()) throw new Error(required.id + " requires an operator label.");
-    if (!Array.isArray(framing.evidenceChecks) || framing.evidenceChecks.length !== (required.evidenceChecks || []).length) throw new Error(required.id + " is missing the guided evidence-check record.");
+    if (!Array.isArray(framing.evidenceChecks) || JSON.stringify(framing.evidenceChecks) !== JSON.stringify(required.evidenceChecks || [])) throw new Error(required.id + " guided evidence checks do not exactly match the approved plan.");
     if (!Array.isArray(framing.landmarks) || !framing.landmarks.length) throw new Error(required.id + " requires at least one approved framing landmark.");
     for (const landmark of framing.landmarks) finiteVector(landmark.positionM, required.id + ".landmark.positionM");
     const evidence = source.evidence || {};
