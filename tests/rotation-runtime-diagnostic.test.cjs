@@ -103,7 +103,7 @@ test("runtime diagnostic detects accidental character/controller handoff during 
   assert.equal(summary.characterIdentityChanges, 1);
 });
 
-test("runtime diagnostic identifies only verified IRON JUNCTION platform support samples", () => {
+test("runtime diagnostic identifies only verified nearest railway platform support samples", () => {
   const summary = analyze([
     { t: 1000, onFoot: true, grounded: true, supportGrounded: true, supportId: "terrain:haven", railwayTargetWalkableId: "haven-station-platform-0" },
     { t: 1500, onFoot: true, grounded: true, supportGrounded: true, supportId: "haven-station-platform-0", railwayTargetWalkableId: "haven-station-platform-0" },
@@ -121,4 +121,15 @@ test("runtime diagnostic measures platform-local drift independently of world ro
   assert.ok(Math.abs(summary.supportLocalPositionDeltaM - 0.04) < 1e-9);
   assert.ok(Math.abs(summary.supportLocalPositionMaxDeviationM - 0.04) < 1e-9);
   assert.equal(summary.supportLocalPositionSamples, 3);
+});
+
+test("runtime diagnostic measures drift in the active physics support frame", () => {
+  const summary = analyze([
+    { t: 1000, currentSupportLocalPositionM: [0, 0.5, 0], supportId: "haven-equatorial-landbelt" },
+    { t: 2000, currentSupportLocalPositionM: [0.01, 0.5, 0], supportId: "haven-equatorial-landbelt" },
+    { t: 3000, currentSupportLocalPositionM: [0.02, 0.5, 0], supportId: "haven-equatorial-landbelt" }
+  ]);
+  assert.ok(Math.abs(summary.currentSupportLocalPositionDeltaM - 0.02) < 1e-9);
+  assert.ok(Math.abs(summary.currentSupportLocalPositionMaxDeviationM - 0.02) < 1e-9);
+  assert.equal(summary.currentSupportLocalPositionSamples, 3);
 });
