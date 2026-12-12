@@ -93,9 +93,9 @@ Accept `planet` as an alias for `haven`, and `moon` as an alias for `luna`, only
 
 ### 3.2 Existing inconsistency to resolve
 
-v0.6.177 internally normalizes both `moon` and `luna` to terrain body ID `moon`, while public geography reports `luna`. The planetary ecology region-identity path can retain the caller's raw `luna` alias and produce `luna-latXX-lonYY`, whereas terrain region queries use normalized `moon-latXX-lonYY`.
+v0.6.177 internally normalizes both `moon` and `luna` to terrain body ID `moon`. Terrain region queries and planetary ecology region identity both use that normalized ID, producing `moon-latXX-lonYY` regardless of input alias. Public geography reports the body as `luna`, so the mismatch is between the public body name and internal region-ID prefix—not between alias calls.
 
-**Blocking finding:** `GEO-001` in the [full code audit](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md).
+**Identity cleanup finding:** `GEO-001` in the [full code audit](https://github.com/komfypools/KPR_Frontier/blob/main/docs/audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md).
 
 New persisted feature IDs should use `luna`, not `moon`. Do not change the existing runtime until a compatibility and migration plan is approved.
 
