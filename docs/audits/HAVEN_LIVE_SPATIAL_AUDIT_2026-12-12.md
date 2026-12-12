@@ -125,3 +125,102 @@ The original campaign manifest is resumable with the same campaign ID. Completed
 7. Use the completed evidence to finalize the Haven district/parcel plan before beginning bespoke building construction.
 
 **No game runtime source or versioned JavaScript release was changed as part of this capture correction.**
+
+
+---
+
+## 10. Final six-viewpoint campaign acceptance — 2026-12-12
+
+**Campaign status: COMPLETE.** The resumed calibrated campaign finished successfully in [GitHub Actions run #48956557214](https://github.com/komfypools/KPR_Frontier/actions/runs/48956557214), commit `b528ae46ed1589db84058d0231309035d2425756`. The final manifest is `docs/reports/spatial/campaigns/haven-six-viewpoints-2026-12-12.json`.
+
+The manifest reports `status: COMPLETE` and a coverage audit of `PASS`:
+
+- 6 required viewpoints; 6 captured.
+- 6 measured camera poses; 6 distinct poses.
+- 0 duplicate pose pairs, 0 unassigned captures, 0 overridden captures.
+- 6 source reports inspected; 0 campaign failures; 0 campaign warnings.
+- Every viewpoint has a before/after camera sample and passed its stability bracket.
+- All captures target runtime release `0.6.177`, Chromium headless (SwiftShader requested), 1440×1000 viewport.
+
+The six immutable report/screenshot pairs are:
+
+| Viewpoint | Report timestamp | Screenshot SHA-256 |
+|---|---|---|
+| Orbital overview | `09-01-47-076Z` | `f4bb1db5af8092cc110fccf373a5512c3369635fa673aa0c70c60dac79e1c503` |
+| Haven approach | `09-03-08-516Z` | `c19a415a721525c1d11fa7ad8e96ef8ab0e5258dfa6c2a5bfaeee00ea5f9b25b` |
+| Central settlement | `09-04-04-078Z` | `cf30200e11fe3827728176277401d8c2c67086293e81030816e8e16aa33a52f5` |
+| Railway corridor | `09-16-15-804Z` | `3ad5063679230ebeedda0372c8439a025abf00b0442d1ee0cd0f609c0ea1d1ea` |
+| Spaceport interface | `09-18-42-467Z` | `8270e9f3149178508d8764ca71e0dda39c971c45f5970948a48615f6abb532f4` |
+| Terrain perimeter | `09-20-49-219Z` | `5dd5590abfa8b7da31d98c158389eb32a9db266e4eb8038bdfee9d7f1fc3e20c` |
+
+The original first run's three captures were retained and hash-verified; the resumed campaign captured the three missing viewpoints. The screenshot timeout correction was effective. The report-validation workflow and release-verification workflow for the final source commit both passed.
+
+### 10.1 Final viewpoint findings
+
+All six per-viewpoint reports remain `ISSUES_FOUND`; this is distinct from the campaign coverage audit. Campaign coverage means the six planned camera locations were captured and measured. It does **not** mean the physical environment passed inspection.
+
+The final terrain-perimeter report provides a useful final comparison:
+
+| Check | Earlier observed range | Terrain-perimeter |
+|---|---:|---:|
+| Railway–spaceport AABB candidates | 119–121 | 114 |
+| Settlement–railway AABB candidates | 26–29 | 25 |
+| Building–building AABB overlaps | 0 | 0 |
+| Closest building pair clearance | 37.53–38.23 m (earlier reports) | 40.78 m |
+
+The terrain-perimeter report's closest building pair is Sancho's Armory ↔ Whizz's Dance House, 40.7766 m. These values vary by viewpoint and registered inventory bounds. The report's collision checks remain broad-phase AABB comparisons, not oriented-box or triangle-level collision confirmation.
+
+The railway–spaceport candidates repeatedly include Haven water-bridge deck/walkway/rail segments against the `L'Astrolabe` offshore-spaceport root. Settlement–railway candidates repeatedly include water-bridge segments against settlement structures, including Sancho's Armory. These are now six-viewpoint-repeated spatial investigation targets. They are not yet proven mesh penetrations or necessarily invalid if intended vertical/structural separation exists.
+
+### 10.2 Confirmed building metadata
+
+The final report's three building records provide explicit dimensions and feature metadata:
+
+| Building | Dimensions (approx. m) | Metadata state |
+|---|---:|---|
+| Moon Man's Rx | 7.62 × 12.52 × 11.46 | Roof only; walls, floor, doors, windows and interior absent |
+| Sancho's Armory | 7.80 × 12.38 × 10.62 | Roof only; walls, floor, doors, windows and interior absent |
+| Whizz's Dance House | 19.62 × 26.18 × 20.69 | Walls, roof, floor and interior present; doors/windows absent; open-front flag |
+
+These are explicit source/runtime metadata, not a visual proof of every surface. Moon Man's Rx and Sancho's Armory are not ready to be treated as finished physical businesses. Whizz's Dance House has more structure but still lacks door/window declarations and requires railway-clearance review.
+
+### 10.3 Final registered-inventory snapshot
+
+The terrain-perimeter report records:
+
+| Measure | Count |
+|---|---:|
+| Inspected registered objects | 1,479 |
+| Active world entities (separate field) | 2,003 |
+| Railway entities | 846 |
+| Spaceport entities | 22 |
+| Settlement entities | 90 |
+| Buildings | 3 |
+| Registered solid colliders | 402 |
+| Registered walkable surfaces | 710 |
+| Collision-tagged entities | 402 |
+| Walkable-tagged entities | 710 |
+
+The 1,479 inspected-object count and 2,003 active-world-entity count are separate measures. The report scope is active registered world entities plus registered solid colliders and walkable surfaces; unregistered scene objects are excluded. The difference remains unexplained and is a source/runtime audit item.
+
+### 10.4 Operator notes and evidence limitations
+
+The operator-approved notes associated with the six views include:
+- Railway corridor: train visible in the background.
+- Spaceport interface: "Stuck in two boundary layers."
+- Terrain perimeter: "Towns underwater."
+
+These notes should guide a targeted visual/runtime investigation. They are not independently established diagnoses: the capture preflight verifies camera pose and a focus point in the frustum, but it does not check mesh occlusion or semantic scene identity.
+
+Every report continues to state `coverage.complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. Thus the **six-viewpoint camera campaign is complete**, while the **physical-environment audit is still incomplete**. Mesh-level penetration, complete unregistered-scene inventory, access/door/window checks, support correctness and full-terrain coverage remain outside the present evidence.
+
+### 10.5 Next engineering sequence
+
+1. Reconcile the 1,479 inspected objects against 2,003 active world entities and inventory excluded/unregistered scene objects.
+2. Inspect the `L'Astrolabe` offshore-spaceport root and Haven water-bridge geometry using oriented/mesh-level tests; determine whether overlap candidates represent real intersections or legitimate layered construction.
+3. Inspect the railway corridor against Sancho's Armory and Whizz's Dance House, including actual deck elevation, clearances and access.
+4. Investigate the operator-reported spaceport boundary-layer and underwater-town observations using targeted runtime inspection and screenshots.
+5. Finalize the physical site frame, district boundaries, parcels, transport corridors, and utility/access reservations.
+6. Only then begin the agreed one-building-at-a-time bespoke construction workflow.
+
+**Acceptance conclusion:** the six-viewpoint live capture campaign is complete and its manifest-level coverage audit passes. The Haven physical environment itself is not yet accepted as collision-, support-, access-, or terrain-correct.
