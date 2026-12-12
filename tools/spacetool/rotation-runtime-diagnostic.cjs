@@ -216,32 +216,49 @@ async function main() {
       if (!start || !Number.isFinite(start.latitudeDegrees) || !Number.isFinite(start.longitudeDegrees)) {
         throw new Error("Geographic position unavailable after Moon Man spawn.");
       }
+      const initialNavigation = api.navigation.current();
+      const initialHeadingDegrees = initialNavigation && initialNavigation.headingDegrees;
+      const turnProbe = await api.agent.command({
+        intent: { turn: 1 },
+        by: "rotation-runtime-probe",
+        hold: 250,
+        ttlMs: 1250,
+        stop: true
+      });
+      const headingAfterProbe = api.navigation.current();
+      const probeDelta = initialHeadingDegrees != null && headingAfterProbe
+        ? normalizeAngle(headingAfterProbe.headingDegrees - initialHeadingDegrees)
+        : 0;
+      const positiveTurnHeadingSign = Math.sign(probeDelta) || -1;
       let steps = 0, turnCommands = 0, walkCommands = 0;
-      let current = start, remainingM = distanceToTarget(start.latitudeDegrees, start.longitudeDegrees);
-      while (remainingM > 6 && steps < 32) {
+      let current = api.geography.current();
+      let remainingM = distanceToTarget(current.latitudeDegrees, current.longitudeDegrees);
+      while (remainingM > 6 && steps < 8) {
         const nav = api.navigation.current();
         const bearing = bearingToTarget(current.latitudeDegrees, current.longitudeDegrees);
         const heading = nav && Number.isFinite(nav.headingDegrees) ? nav.headingDegrees : bearing;
         const delta = normalizeAngle(bearing - heading);
-        let intent, hold;
         if (Math.abs(delta) > 7) {
-          hold = Math.min(1000, Math.max(50, Math.abs(delta) / 1.9 * 1000));
-          intent = { turn: Math.sign(delta) };
+          const hold = Math.min(1800, Math.max(60, Math.abs(delta) / 1.9 * 1000));
+          await api.agent.command({
+            intent: { turn: Math.sign(delta) * positiveTurnHeadingSign },
+            by: "rotation-runtime-probe",
+            hold: Math.ceil(hold),
+            ttlMs: Math.ceil(hold + 1000),
+            stop: true
+          });
           turnCommands++;
         } else {
-          hold = Math.min(1000, Math.max(200, remainingM / 4.5 * 1000));
-          intent = { forward: 1 };
+          const hold = Math.min(5000, Math.max(500, remainingM / 5.2 * 1000));
+          await api.agent.command({
+            intent: { forward: 1 },
+            by: "rotation-runtime-probe",
+            hold: Math.ceil(hold),
+            ttlMs: Math.ceil(hold + 1000),
+            stop: true
+          });
           walkCommands++;
         }
-        const command = api.agent.command({
-          intent,
-          by: "rotation-runtime-probe",
-          hold: Math.ceil(hold),
-          ttlMs: Math.ceil(hold + 1000),
-          stop: true
-        });
-        command.catch(() => {});
-        await new Promise(resolve => setTimeout(resolve, Math.ceil(hold + 150)));
         current = api.geography.current();
         if (!current || !Number.isFinite(current.latitudeDegrees) || !Number.isFinite(current.longitudeDegrees)) {
           throw new Error("Geographic position lost during railway approach.");
@@ -260,6 +277,10 @@ async function main() {
           start: { latitudeDegrees: start.latitudeDegrees, longitudeDegrees: start.longitudeDegrees },
           finish: { latitudeDegrees: current.latitudeDegrees, longitudeDegrees: current.longitudeDegrees },
           remainingDistanceM: remainingM,
+          startHeadingDegrees: initialHeadingDegrees,
+          finishHeadingDegrees: api.navigation.current() && api.navigation.current().headingDegrees,
+          turnProbeHeadingDeltaDegrees: probeDelta,
+          positiveTurnHeadingSign,
           steps,
           turnCommands,
           walkCommands,
