@@ -95,32 +95,33 @@ async function main() {
     await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.version === "0.6.179" && typeof window.KeplerReach.state === "function"), undefined, { timeout: 180000 });
     const initial = await page.evaluate(() => {
       const api = window.KeplerReach;
-      let state;
-      try { state = api.state(); } catch (e) { state = { error: String(e && e.message || e) }; }
-      let geography;
-      try { geography = api.geography.current(); } catch (e) { geography = { error: String(e && e.message || e) }; }
-      let navigation;
-      try { navigation = api.navigation.current(); } catch (e) { navigation = { error: String(e && e.message || e) }; }
-      const activeCharacter = api.characters && api.characters.active;
-      let agentDescription, inputSchema, actions, destinations;
-      try { agentDescription = api.agent && api.agent.describe(); } catch (e) { agentDescription = { error: String(e && e.message || e) }; }
-      try { inputSchema = api.input && api.input.schema; } catch (e) { inputSchema = { error: String(e && e.message || e) }; }
-      try { actions = api.actions && api.actions.list(); } catch (e) { actions = { error: String(e && e.message || e) }; }
-      try { destinations = api.navigation && api.navigation.destinations(); } catch (e) { destinations = { error: String(e && e.message || e) }; }
+      const state = api.state();
+      const geography = api.geography.current();
+      const navigation = api.navigation.current();
+      const self = state && state.self;
       return {
         version: api.version,
-        apiKeys: Object.keys(api).sort(),
-        state: state == null ? state : JSON.parse(JSON.stringify(state)),
-        geography: geography == null ? geography : JSON.parse(JSON.stringify(geography)),
-        navigation: navigation == null ? navigation : JSON.parse(JSON.stringify(navigation)),
-        activeCharacter: activeCharacter == null ? activeCharacter : JSON.parse(JSON.stringify(activeCharacter)),
-        agentDescription: agentDescription == null ? agentDescription : JSON.parse(JSON.stringify(agentDescription)),
-        inputSchema: inputSchema == null ? inputSchema : JSON.parse(JSON.stringify(inputSchema)),
-        actions: actions == null ? actions : JSON.parse(JSON.stringify(actions)),
-        destinations: destinations == null ? destinations : JSON.parse(JSON.stringify(destinations)),
-        supportSurfaces: api.physics && api.physics.supportSurfaces,
-        supportDiagnostics: api.physics && api.physics.supportDiagnostics,
-        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics
+        state: {
+          mode: state && state.mode || null,
+          self: self ? {
+            positionM: self.positionM || null,
+            forward: self.forward || null,
+            up: self.up || null,
+            grounded: self.grounded === true,
+            onFoot: self.onFoot === true,
+            speedMS: self.speedMS
+          } : null,
+          location: state && state.location || null,
+          geography: state && state.geography || null,
+          ship: state && state.ship || null,
+          worldSimulation: state && state.world && state.world.simulation || null
+        },
+        geography,
+        navigation,
+        activeCharacter: api.characters && api.characters.active || null,
+        supportSurfaceCount: api.physics && Array.isArray(api.physics.supportSurfaces) ? api.physics.supportSurfaces.length : null,
+        supportDiagnostics: api.physics && api.physics.supportDiagnostics || null,
+        collisionDiagnostics: api.physics && api.physics.collisionDiagnostics || null
       };
     });
     const preparation = await page.evaluate(async () => {
