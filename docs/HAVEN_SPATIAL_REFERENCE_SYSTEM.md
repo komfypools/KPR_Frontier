@@ -126,7 +126,7 @@ The existing implementation clamps:
 - +90° latitude into the final latitude band;
 - +180° longitude into the final longitude band.
 
-Public longitude normalization is −180° inclusive and +180° exclusive. The current terrain region index does not normalize its raw `atan2` longitude before banding; equivalent directions at the dateline can therefore fall into band 11 or band 00 depending on the sign of a near-zero Z component. This is tracked as `GEO-002` in the audit and must be resolved before region IDs are treated as canonical. Boundary tests must cover:
+Public longitude normalization is −180° inclusive and +180° exclusive. The current terrain region index does not normalize its raw `atan2` longitude before banding; equivalent directions at the dateline can therefore fall into band 11 or band 00 depending on the sign of a near-zero Z component. This is tracked as `GEO-002` in the audit and must be resolved before region IDs are treated as canonical. At the poles, the public coordinate model forces longitude to 0°, but the region index still derives longitude from the tiny X/Z components; this can assign the same pole to different longitude sectors. This is tracked as `GEO-003`. The embedded DEM sampler also clamps rather than wraps its horizontal pixel index at the seam (`TERRAIN-003`). Boundary tests must cover:
 - −90°, −60°, −30°, 0°, +30°, +60°, +90°;
 - −180°, −150°, −120°, …, +150°, +180°;
 - values immediately below and above every boundary;
