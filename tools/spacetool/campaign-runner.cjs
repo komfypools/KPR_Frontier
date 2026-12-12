@@ -7,8 +7,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { loadPlan, poseOf } = require("./viewpoint-coverage.cjs");
 const {
-  loadPlan, poseOf, cameraPoseStability, attachCaptureMetadata, reportFilename, validateTargetUrl
+  cameraPoseStability, attachCaptureMetadata, reportFilename, validateTargetUrl
 } = require("./capture-runner.cjs");
 const { preflightCapture } = require("./capture-preflight.cjs");
 const { validate } = require("./report-tool.cjs");
