@@ -11,7 +11,7 @@ The live integration is a shared browser-session interface for SpaceTool and fut
 
 The new browser bridge operates one dedicated Playwright Chromium session. It does not attach to, or control, a user's already-open browser tab. The browser can be authenticated manually or initialized from an external Playwright storage-state file. Storage-state files contain credentials/session tokens: keep them outside the repository and never commit them.
 
-Before running calibration or a campaign, make sure the Kepler Frontier room's injected game script is updated to v0.6.177. The adapter intentionally refuses an older runtime:
+Both the browser-native capture wizard and the optional Playwright campaign adapter require the Kepler Frontier room's injected game script to be updated to v0.6.177. The Playwright adapter intentionally refuses an older runtime:
 
 ```
 https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js
