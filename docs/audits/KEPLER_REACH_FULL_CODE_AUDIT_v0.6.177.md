@@ -288,7 +288,14 @@ This grid is for region identity, not construction parcels or building placement
 
 The public `navigation` API exposes current position, destinations, destination observations, waypoints, `plan()`, `planTo()`, `planMultiLeg()` and deviation checks. Route planning samples deterministic terrain and checks registered solid colliders. It returns `CLEAR`, `BLOCKED` or `UNVERIFIED`; travel time remains null until a validated movement-speed model is connected.
 
-The public API does not expose a navigation route-following/execution method in its `navigation.describe()` method list. Player/agent movement commands exist elsewhere, but the route planner is not thereby proven to drive them.
+The public API does not expose a navigation route-following/execution method in its `navigation.describe()` method list.
+
+There is, however, an existing path to player-controlled movement: `KeplerReach.agent.command({intent:{forward,turn,strafe},hold})` writes into the shared control boundary. The frame loop merges agent intent with human input, then the ordinary on-foot controller consumes the same movement keys and collision/support solver. Character ownership can lock out human input while an agent/script owns the character, with a documented 20-second inactivity grace period. This makes a safe route follower technically plausible without teleporting the player, but it still needs to be implemented as a controller that follows route samples, turns on the local tangent plane, checks progress/deviation, replans, and stops or yields control safely.
+
+Sources:
+- [On-foot movement and shared collision step](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L13297-L13430)
+- [Agent input merge and controller arbitration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L16194-L16274)
+- [Agent command interface](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17658-L17684)
 
 Sources:
 - [Geographic position conversion](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17231)
