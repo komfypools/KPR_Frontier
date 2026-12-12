@@ -399,3 +399,77 @@ The current v0.6.177 source has known gaps documented in the audit. This archite
 10. Survey and acceptance evidence is first-class.
 11. LOD visuals are not mistaken for playable buildings.
 12. A building is not accepted until a player can actually use it.
+
+
+---
+
+## 13. Mandatory contracts added by the v0.6.177 source-audit continuation
+
+The following requirements are now mandatory architecture gates, not optional implementation suggestions. They reconcile this target design with confirmed source behavior recorded in [the source-audit continuation](audits/KEPLER_REACH_SOURCE_AUDIT_CONTINUATION_v0.6.177.md).
+
+### 13.1 Transactional entity hierarchy and removal
+
+- Every logical child must carry an explicit `parentId`; render parenting is not sufficient.
+- A construction transaction must record every entity, collider, support, navigation/access registration, listener, timer and owned resource it creates.
+- Removal policy must be explicit per entity kind: `cascade`, `reject-if-children`, or deliberate `reparent`. There is no implicit orphaning.
+- Cascade removal runs in reverse dependency order and reconciles One World, physical-body, collider, support, navigation, interaction and visual registries.
+- A failed construction/removal operation must either restore the previous consistent state or return a structured incomplete-rollback report. Silent partial success is forbidden.
+- Repeated removal and cleanup after partial construction must be idempotent.
+
+### 13.2 Actor- and body-aware support contract
+
+The current support sampler uses the global player-selected surface body. The target contract must take an explicit body/frame context from the actor or its authoritative gravity/body association. It must not infer an external actor's terrain from the player's current mode.
+
+Each support registration must include:
+- stable support ID and logical owner ID;
+- celestial body/frame ID;
+- support geometry and local-to-world transform source;
+- walkability, slope and access constraints;
+- moving-support policy;
+- removal dependencies.
+
+Support candidates from incompatible body/facility frames must be excluded before nearest-surface selection. Tests must query Haven and Luna actors concurrently while the player changes bodies.
+
+### 13.3 Strict spatial input validation
+
+- World position arrays must contain exactly three finite numeric components.
+- Quaternions must contain exactly four finite numeric components and must be non-degenerate before normalization.
+- Numeric-string coercion must be an explicit API decision, never an accidental side effect.
+- All registry writes validate identity, parent references, body/frame references and transforms before mutating any authoritative registry.
+- Invalid values must be rejected, not silently truncated, clamped to a plausible coordinate or converted to zero.
+
+### 13.4 Resource ownership and release
+
+A shared resource ledger is required for geometries, materials, textures, render targets and other GPU-backed resources.
+
+- Ownership must be explicit for loaded assets, generated components, clones, previews and fallback objects.
+- Shared resources require reference-counted handles or another auditable shared-ownership mechanism.
+- Replacing/removing one model may release only resources no longer referenced by any live owner.
+- Failed loads and failed construction transactions release only resources acquired by that transaction.
+- Runtime teardown releases only runtime-owned resources; it must not blindly traverse and dispose arbitrary scene resources.
+- Tests must cover repeated load, clone, replace, preview, rollback and destroy with shared materials/textures. Browser tests should observe renderer memory trends over repeated cycles.
+
+### 13.5 Current-release verification
+
+Historical model tests remain valuable for compatibility but cannot stand in for current-release behavior. The test plan must:
+- exercise coordinate, navigation, support and registry contracts against the current canonical release or extracted shared modules;
+- add the missing SpaceTool preflight test or remove its stale package-script reference;
+- run both `npm test` and `npm run test:spacetool` in CI;
+- keep static/unit, browser integration and live visual acceptance results separate and accurately labelled.
+
+### 13.6 Implementation dependency order
+
+Do not begin the town/building migration until the following foundations are implemented and accepted in order:
+
+1. **Identity and validation:** strict vector/quaternion schemas, stable IDs, explicit body/frame references and parent graph validation.
+2. **Lifecycle transactions:** construction journal, dependency graph, rollback, hierarchy-aware removal and idempotent cleanup.
+3. **Physical registration boundary:** one adapter that registers/unregisters collider, support and navigation roles alongside One World metadata.
+4. **Coordinate frames:** body-fixed and facility/site ENU frames with reversible transforms, explicit units, origin identity and epoch/version where relevant.
+5. **Actor support and movement:** body-aware support selection, moving-support frame ownership, actor-volume collision and clearance validation.
+6. **Resource ownership:** geometry/material/texture ledger and safe asset clone/replace/dispose semantics.
+7. **Access and room graph:** doors, stairs, ramps, room connectivity, service access and NPC/player traversal.
+8. **Deterministic simulation integration:** fixed-step scheduling by subsystem with measured catch-up and frame budgets.
+9. **Survey and acceptance:** current-release live capture, spatial inventory, clearance checks, screenshots and reproducible evidence.
+10. **Reference vertical slice:** one fully functional building on a surveyed parcel, validated end-to-end before migrating the rest of Haven.
+
+This sequence deliberately puts shared world correctness before architectural production. It preserves working gameplay systems and allows each migration to be measured against a stable contract.
