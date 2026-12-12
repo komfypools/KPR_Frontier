@@ -100,7 +100,8 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, g
       ...(report.capture && typeof report.capture === "object" ? report.capture : {}),
       capturedAt,
       targetOrigin: new URL(targetUrl).origin,
-      runner: CAPTURE_RUNNER,\n      guidedViewpoint,
+      runner: CAPTURE_RUNNER,
+      guidedViewpoint,
       release: RELEASE,
       browser: "Chromium (headless; SwiftShader requested)",
       evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
