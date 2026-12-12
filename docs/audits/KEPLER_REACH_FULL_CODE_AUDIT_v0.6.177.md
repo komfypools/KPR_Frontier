@@ -73,6 +73,17 @@ The registry records kind, name, representation, owner, persistence, material, p
 
 **Important nuance:** the internal `PhysicalBodyRegistryService.remove()` removes only its sub-ledger record, but the inspected central `removeWorldEntity()` calls that helper while also clearing object identity metadata, collider/support references and the main world entity. The helper should not be treated as the public lifecycle API. Use the central WorldService removal boundary.
 
+**Finding WORLD-001 — instanced physical entities are not queryable by finite-radius world-space spatial searches (P1, open).**
+
+The world registry supports instanced records with `instanceId` and `localPosition`. Their snapshot transform is explicitly labeled `parent-local`, not world-space. Both `queryWorldEntities()` and `queryWorldSpatial()` skip parent-local records whenever a finite search radius is supplied; `queryWorldSpatial()` only returns them in an unbounded query, without a world-space distance. Physical interactions are built on the finite-radius spatial query, so instanced physical records (for example, asteroid instances) are not discoverable through the normal nearby-entity path.
+
+This may be acceptable for distant scenery, but it is not sufficient for addressable/interactive generated instances. Add an instance-transform resolver that combines the InstancedMesh world matrix with the instance matrix, or keep distant LOD instances visual-only and promote nearby instances to real Object3D logical entities.
+
+Sources:
+- [Instanced entity snapshot transform](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L435-L460)
+- [Finite-radius world entity/spatial query filtering](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L468-L480)
+- [Physical interaction query built on spatial results](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L500-L545)
+
 ### 3.2 WorldService and physical-body publication
 
 **SOURCE VERIFIED**
@@ -578,6 +589,7 @@ Sources:
 | PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
 | PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
 | PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
+| WORLD-001 | P1 | One World spatial queries | Instanced physical entities are excluded from finite-radius world-space queries | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | ID-003 | P2 | World identity | Automatic parent inference requires a directly registered Object3D parent | Open |
 | ID-004 | P2 | World identity | Physical/vehicle registration can fall back to ephemeral Object3D UUIDs | Open |
