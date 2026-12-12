@@ -412,9 +412,10 @@ The work is expected to produce these separate, version-controlled Markdown arti
 3. `docs/HAVEN_SURVEYOR_SPECIFICATION.md` — HUD/tool behavior, selection, measurement, export and evidence schema.
 4. `docs/PHYSICAL_ENVIRONMENT_ARCHITECTURE.md` — content definitions, construction pipeline and One World/physics contracts.
 5. `docs/HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md` — this coordinating plan.
-6. `docs/GROK_INDEPENDENT_DESIGN_REVIEW.md` — independent survey, design proposals and review findings.
+6. `docs/GROK_INDEPENDENT_DESIGN_REVIEW.md` — independent survey/design handoff brief, with the review itself pending.
 7. `docs/HAVEN_PHYSICAL_LOCATION_INVENTORY.md` — initial source-backed inventory of surface, maritime, orbital, railway and Luna locations.
-8. Machine-readable spatial inventory and survey/evidence schemas, with paths chosen after checking existing repository conventions.
+8. `docs/PHYSICAL_ENVIRONMENT_ARCHITECTURE.md` — target construction/identity/physics architecture.
+9. Machine-readable spatial inventory and survey/evidence schemas, with paths chosen after checking existing repository conventions.
 
 These documents are living specifications. Update them with dated findings and preserve prior evidence. Do not fabricate audit completion, test results, live measurements or visual approvals.
 
@@ -425,6 +426,8 @@ The following planning artifacts now exist on `main`:
 - [Haven spatial reference system](HAVEN_SPATIAL_REFERENCE_SYSTEM.md) — draft v0.1.
 - [Haven Surveyor specification](HAVEN_SURVEYOR_SPECIFICATION.md) — draft v0.1.
 - [Haven physical location inventory](HAVEN_PHYSICAL_LOCATION_INVENTORY.md) — initial source inventory; live survey and some remote locations remain outstanding.
+- [Physical environment architecture](PHYSICAL_ENVIRONMENT_ARCHITECTURE.md) — draft v0.1 target construction and registration architecture.
+- [Grok independent design review](GROK_INDEPENDENT_DESIGN_REVIEW.md) — handoff brief ready; independent review pending.
 
 Confirmed audit topics now include One World identity and parent relationships, AABB-based collision proxies, actor support sampling's dependence on the active player body, the `moon`/`luna` region-ID alias mismatch, incomplete building/site physical registration, station building collision omissions, route centreline versus actor-volume clearance, railway launch handoff wiring, maritime swept-hull limitations, and async runtime teardown risks.
 
