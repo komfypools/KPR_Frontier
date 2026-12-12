@@ -74,6 +74,25 @@ The CommonJS module exports `validate`, `compare`, `stableFindingKey`, `validate
 
 An opt-in Playwright runner and manually dispatched GitHub Actions workflow can capture a real in-page `window.KeplerReach.spatialInspection.inspect()` report and PNG screenshot from an HTTPS CyTube room. v0.6.175 reports include scene mesh inventory and camera viewpoint metadata; see [the evidence-capture specification](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#spacetool-evidence-capture-v06175). See [the capture runbook](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#opt-in-live-capture) for host allowlisting, optional session-state configuration, and limitations. The runner fails closed if the live API is unavailable or the report fails validation.
 
+
+## Guided viewpoint coverage audit
+
+Run the coverage audit locally:
+
+```sh
+npm run spacetool:coverage
+```
+
+The command scans archived `haven-spatial-*.json` captures in `docs/reports/spatial/`, selects the newest capture for each required viewpoint ID, validates the source report and referenced screenshot SHA-256, and compares measured camera positions and normalized quaternions across the six selected captures. It writes a JSON report to stdout only as a compact summary by default; supply an output path to save the full machine-readable result:
+
+```sh
+node tools/spacetool/viewpoint-coverage.cjs docs/reports/spatial docs/reports/spatial/viewpoint-coverage-latest.json
+```
+
+The default duplicate-pose tolerance is 1 metre and 2 degrees. A missing required viewpoint, invalid report, tampered screenshot, or duplicate camera pose produces `FAIL`; a missing camera pose or screenshot file produces `WARNING`. The command exits non-zero on `FAIL`. Use `--allow-findings` when generating an advisory report in CI so existing archived evidence can be inspected without masking the findings.
+
+A screenshot hash proves file integrity only. It never proves a distinct viewpoint, and a distinct camera pose does not prove correct framing. The audit compares the latest capture per viewpoint ID; older captures remain archived and are not overwritten. CI publishes the generated JSON coverage report and includes its summary in the workflow run.
+
 ## Live-scene boundary
 
 The game client must first export a report using the SpaceTool panel's DOWNLOAD JSON action or `window.KeplerReach.spatialInspection.downloadJSON()`. The MCP server then makes that archived report available to compatible LLM clients. It does not itself capture the active browser/WebGL scene.
