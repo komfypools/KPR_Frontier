@@ -1,12 +1,12 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.176",
-  "description": "Verification tooling for the KEPLER REACH CyTube game client, including SpaceTool spatial inspection, scene-mesh evidence and reproducible visual captures, camera calibration and resumable live campaigns.",
+  "version": "0.6.177",
+  "description": "Verification tooling for the KEPLER REACH CyTube game client, including browser-native guided viewpoint evidence capture, calibration validation, SpaceTool spatial inspection and resumable live campaigns.",
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs",
-    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs tests/spacetool-capture-runner.test.cjs tests/spacetool-capture-preflight.test.cjs tests/spacetool-viewpoint-coverage.test.cjs tests/spacetool-campaign-runner.test.cjs tests/spacetool-camera-presets.test.cjs tests/spacetool-playwright-adapter.test.cjs",
+    "test:spacetool": "node --test tests/spacetool-report-tool.test.cjs tests/spacetool-mcp.test.cjs tests/spacetool-download.test.cjs tests/spacetool-capture-runner.test.cjs tests/spacetool-capture-preflight.test.cjs tests/spacetool-viewpoint-coverage.test.cjs tests/spacetool-campaign-runner.test.cjs tests/spacetool-camera-presets.test.cjs tests/spacetool-playwright-adapter.test.cjs tests/spacetool-capture-bundle.test.cjs",
     "spacetool:validate": "node tools/spacetool/report-tool.cjs validate",
     "spacetool:validate-accepted": "node tools/spacetool/report-tool.cjs validate-accepted docs/spacetool/accepted-conditions.json",
     "spacetool:compare": "node tools/spacetool/report-tool.cjs compare",
@@ -14,6 +14,7 @@
     "spacetool:capture": "node tools/spacetool/capture-runner.cjs",
     "spacetool:coverage": "node tools/spacetool/viewpoint-coverage.cjs",
     "spacetool:campaign": "node tools/spacetool/campaign-runner.cjs",
-    "spacetool:calibrate": "node tools/spacetool/calibrate-viewpoints.cjs"
+    "spacetool:calibrate": "node tools/spacetool/calibrate-viewpoints.cjs",
+    "spacetool:bundle": "node tools/spacetool/validate-capture-bundle.cjs"
   }
 }
