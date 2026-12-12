@@ -1,0 +1,55 @@
+name: SpaceTool browser capture bundle
+
+on:
+  push:
+    paths:
+      - "docs/reports/spatial/inbox/**/*.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spacetool-browser-bundle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Find newly added capture bundle
+        id: bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep '^docs/reports/spatial/inbox/.*\.json$' | head -n 1 || true)"
+          if [[ -z "$FILE" ]]; then
+            echo "No bundle JSON was added in this commit."
+            exit 1
+          fi
+          echo "path=$FILE" >> "$GITHUB_OUTPUT"
+      - name: Validate bundle and expand immutable calibration evidence
+        run: node tools/spacetool/validate-capture-bundle.cjs "${{ steps.bundle.outputs.path }}"
+      - name: Run repository tests
+        run: npm test
+      - name: Archive normalized calibration in main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/reports/spatial/calibrations/
+          if git diff --cached --quiet; then
+            echo "No normalized calibration files to archive."
+            exit 1
+          fi
+          git commit -m "Archive validated browser viewpoint calibration"
+          git push
