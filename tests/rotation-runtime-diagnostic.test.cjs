@@ -91,3 +91,14 @@ test("runtime diagnostic tracks physics support grounding and player-to-support 
   assert.equal(summary.supportIdentityChanges, 1);
   assert.deepEqual(summary.supportIds, ["support:haven-station-platform-0", "none"]);
 });
+
+test("runtime diagnostic detects accidental character/controller handoff during the observation window", () => {
+  const summary = analyze([
+    { t: 1, character: { id: "moonman" }, controller: { source: "rotation-runtime-probe" } },
+    { t: 2, character: { id: "moonman" }, controller: { source: "rotation-runtime-probe" } },
+    { t: 3, character: { id: "explorer" }, controller: { source: "human" } }
+  ]);
+  assert.deepEqual(summary.characterIds, ["moonman", "explorer"]);
+  assert.deepEqual(summary.controllerSources, ["rotation-runtime-probe", "human"]);
+  assert.equal(summary.characterIdentityChanges, 1);
+});
