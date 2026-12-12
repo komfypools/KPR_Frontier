@@ -504,6 +504,14 @@ Sources:
 
 Source: [Route deviation radius selection](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1036-L1041)
 
+**Finding NAV-004 — off-route deviation measures distance to sampled vertices, not route segments (P2, open).**
+
+`checkDeviation()` iterates route sample points and returns the minimum great-circle distance to a vertex. It does not project the current position onto the geodesic segment between adjacent route samples. A player located close to the middle of a long route segment can therefore be reported farther off-route than their true distance to the route, with the error increasing as the route sample interval grows.
+
+Use point-to-geodesic-segment distance (or a local ENU segment projection with bounded segment length) and include the route's sampling resolution in the report. Retain nearest-vertex distance only as a diagnostic field.
+
+Source: [Route deviation check](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1036-L1045)
+
 ### 5.2 Route planning is not route execution
 
 **SOURCE VERIFIED**
@@ -667,6 +675,7 @@ Sources:
 | NAV-001 | P1 | Navigation | Route planning exists; safe player route execution is not established | Open |
 | NAV-002 | P1 | Navigation/physics | Route obstacle checks are centreline rays, not swept player-capsule clearance | Open |
 | NAV-003 | P2 | Navigation | Route deviation uses hard-coded 330 m / 48 m body radii | Open |
+| NAV-004 | P2 | Navigation | Off-route deviation measures nearest sampled point, not route segment | Open |
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | GEO-002 | P1 | Geography/identity | Dateline directions can resolve to longitude region band 11 or 00 | Open |
 | GEO-003 | P1 | Geography/identity | Polar region IDs can depend on undefined longitude despite coordinate API canonicalizing it | Open |
