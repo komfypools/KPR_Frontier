@@ -204,7 +204,7 @@ async function main() {
         const p1 = radians(lat1), p2 = radians(target.latitudeDegrees);
         const dp = p2 - p1, dl = radians(target.longitudeDegrees - lon1);
         const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-        return 660 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, a)));
+        return 660 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, a))));
       };
       const bearingToTarget = (lat1, lon1) => {
         const p1 = radians(lat1), p2 = radians(target.latitudeDegrees), dl = radians(target.longitudeDegrees - lon1);
