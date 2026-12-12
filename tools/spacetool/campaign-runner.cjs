@@ -189,7 +189,8 @@ async function runCampaign(options = {}) {
         const evidence = {
           screenshotPath: screenshotRelative, screenshotSha256,
           screenshotBytes: screenshot.length,
-          viewport: navigation.viewport || null
+          viewport: navigation.viewport || null,
+          browser: session.browserMode || "Chromium via Playwright (mode not reported)"
         };
         const report = attachCaptureMetadata(before, targetUrl || "https://cytu.be/", capturedAt,
           evidence, viewpoint, preflight, cameraSampling);
@@ -260,11 +261,13 @@ async function runCampaign(options = {}) {
 
 async function main() {
   try {
-    const adapterPath = process.env.SPACETOOL_BRIDGE_MODULE;
-    if (!adapterPath) throw new Error("Set SPACETOOL_BRIDGE_MODULE to an absolute path exporting the live bridge adapter.");
-    if (!path.isAbsolute(adapterPath)) throw new Error("SPACETOOL_BRIDGE_MODULE must be an absolute path.");
+    const configuredAdapterPath = process.env.SPACETOOL_BRIDGE_MODULE;
+    if (configuredAdapterPath && !path.isAbsolute(configuredAdapterPath)) throw new Error("SPACETOOL_BRIDGE_MODULE must be an absolute path.");
+    const adapterPath = configuredAdapterPath || path.join(__dirname, "playwright-bridge-adapter.cjs");
     const loaded = require(adapterPath);
-    const adapter = loaded && (loaded.default || loaded.adapter || loaded);
+    const adapter = loaded && (typeof loaded.createAdapter === "function"
+      ? loaded.createAdapter()
+      : (loaded.default || loaded.adapter || loaded));
     const result = await runCampaign({
       adapter,
       campaignId: process.env.SPACETOOL_CAMPAIGN_ID,
