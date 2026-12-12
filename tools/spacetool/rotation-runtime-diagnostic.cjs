@@ -80,6 +80,9 @@ function analyze(samples) {
     playerWorldPositionDeltaM: vectorDistance(first.playerWorldPosition, last.playerWorldPosition),
     supportIdentityChanges: samples.slice(1).filter((s, i) => (s.supportId || null) !== (samples[i].supportId || null)).length,
     supportIds: [...new Set(samples.map(s => s.supportId || "none"))],
+    characterIds: [...new Set(samples.map(s => s.character && s.character.id || "unknown"))],
+    controllerSources: [...new Set(samples.map(s => s.controller && s.controller.source || "unknown"))],
+    characterIdentityChanges: samples.slice(1).filter((s, i) => (s.character && s.character.id || null) !== (samples[i].character && samples[i].character.id || null)).length,
     surfaceBodySamples: samples.filter(s => s.location && s.location.surfaceBody === "haven").length,
     stationSamples: samples.filter(s => s.location && s.location.station).length,
     structures: [...new Set(samples.map(s => s.location && s.location.structure).filter(Boolean))],
@@ -162,6 +165,15 @@ async function main() {
       } catch (error) {
         characterPlacement = { ok: false, error: String(error && error.message || error) };
       }
+      let heartbeat = { ok: false };
+      try {
+        // The local agent controller has a 20-second human-control grace window.
+        // A neutral intent refreshes that lease without moving the actor.
+        void api.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe" });
+        heartbeat = { ok: true, ttlMs: 60000 };
+      } catch (error) {
+        heartbeat = { ok: false, error: String(error && error.message || error) };
+      }
       const current = api.state();
       return {
         characterPlacement: characterPlacement && {
@@ -169,6 +181,7 @@ async function main() {
           error: characterPlacement.error || null,
           character: characterPlacement.character || characterPlacement
         },
+        heartbeat,
         current: compact(current),
         initialSupport: current && current.world && current.world.simulation
           ? current.world.simulation.support || null
@@ -178,9 +191,17 @@ async function main() {
     process.stdout.write("[rotation-probe] beginning stationary sample window\\n");
     const samples = [];
     const start = Date.now();
+    let lastHeartbeatAt = start;
     while (Date.now() - start <= DURATION_MS) {
       let sample;
       try {
+        if (Date.now() - lastHeartbeatAt >= 10000) {
+          await pageEvaluateWithTimeout(page, () => {
+            void window.KeplerReach.agent.command({ intent: {}, ttlMs: 60000, by: "rotation-runtime-probe" });
+            return true;
+          }, 10000, "neutral agent heartbeat");
+          lastHeartbeatAt = Date.now();
+        }
         sample = await pageEvaluateWithTimeout(page, () => {
         const api = window.KeplerReach;
         const state = api.state();
@@ -204,6 +225,8 @@ async function main() {
           t: Date.now(),
           stateKeys: state && Object.keys(state),
           mode: state && state.mode || player && (player.mode || player.controlMode || player.state) || "unknown",
+          character: state && state.character || null,
+          controller: state && state.controller || null,
           onFoot: !!(player && (player.onFoot === true || player.mode === "on-foot" || player.mode === "foot")),
           grounded: !!(player && (player.grounded === true || player.isGrounded === true)),
           speedMS: player && Number.isFinite(player.speedMS) ? player.speedMS : null,
@@ -271,6 +294,9 @@ async function main() {
       "- Player world-position delta: " + summary.playerWorldPositionDeltaM,
       "- Support identity changes: " + summary.supportIdentityChanges,
       "- Support IDs: " + summary.supportIds.join(", "),
+      "- Character IDs: " + summary.characterIds.join(", "),
+      "- Controller sources: " + summary.controllerSources.join(", "),
+      "- Character identity changes: " + summary.characterIdentityChanges,
       "- Haven surface samples: " + summary.surfaceBodySamples,
       "- Station samples: " + summary.stationSamples,
       "- Structures: " + summary.structures.join(", "),
