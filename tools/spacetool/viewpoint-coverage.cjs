@@ -108,7 +108,7 @@ function latestByViewpoint(captures) {
   }
   return latest;
 }
-function auditCoverage(options = {}) {
+function countDistinctPoses(poses, options = {}) {\n  const representatives = [];\n  for (const pose of poses) {\n    if (!representatives.some(existing => isWithinPoseTolerance(existing, pose, options).duplicate)) representatives.push(pose);\n  }\n  return representatives.length;\n}\nfunction auditCoverage(options = {}) {
   const directory = path.resolve(options.directory || path.resolve(__dirname, "../../docs/reports/spatial"));
   const plan = loadPlan(options.planPath || PLAN_PATH);
   const repositoryRoot = path.resolve(options.repositoryRoot || path.resolve(__dirname, "../.."));
@@ -180,7 +180,7 @@ function auditCoverage(options = {}) {
       requiredViewpoints: plan.viewpoints.length,
       viewpointsCaptured: viewpoints.filter(item => item.capture).length,
       viewpointsWithMeasuredPose: viewpoints.filter(item => item.capture && item.capture.pose).length,
-      distinctMeasuredPoses: Math.max(0, selected.length - duplicates.length),
+      distinctMeasuredPoses: countDistinctPoses(selected.map(item => item.capture.pose), options),
       duplicatePosePairs: duplicates.length,
       unassignedCaptures: unassigned.length,
       sourceReportsInspected: files.length,
@@ -219,4 +219,4 @@ if (require.main === module) {
   try { main(process.argv.slice(2)); }
   catch (error) { console.error("SpaceTool viewpoint coverage error: " + error.message); process.exitCode = 1; }
 }
-module.exports = { REPORT_SCHEMA, loadPlan, poseOf, poseDifference, isWithinPoseTolerance, safeEvidencePath, inspectScreenshot, latestByViewpoint, auditCoverage };
+module.exports = { REPORT_SCHEMA, loadPlan, poseOf, poseDifference, isWithinPoseTolerance, safeEvidencePath, inspectScreenshot, latestByViewpoint, countDistinctPoses, auditCoverage };
