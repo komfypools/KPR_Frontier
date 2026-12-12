@@ -431,11 +431,19 @@ The six reports continue to identify the same explicit building-feature metadata
 - **SANCHO'S ARMORY:** walls, floor and interior marked absent as errors; doors and windows marked absent as warnings.
 - **Whizz's Dance House:** doors and windows marked absent as warnings.
 
+Across the 167 unique overlap pairs, the railway–spaceport family is concentrated around the L’Astrolabe offshore-spaceport root (29 pairs), one repeatedly referenced collider (29), and the L’Astrolabe deck support (28). The settlement–railway family is concentrated around Whizz’s Dance House (37 pairs) and Sancho’s Armory (16 pairs). This supports investigating a small number of bridge/spaceport and building/railway spatial clusters rather than treating every AABB pair as an independent construction defect.
 The reports also emit 1,040 informational `UNCLASSIFIED_ENTITY` records per viewpoint. These are informational classification results, not errors. They should be reviewed by entity kind and assigned to meaningful spatial categories where appropriate, rather than suppressed indiscriminately.
 
 ### 14.7 Collision and geometry limits
 
-The 520 asteroid entries are present in the spatial inventory with independent bounds and physical mass/density metadata. The report does **not** establish per-instance collision or walkable-surface registration: the instance entries show no instance-specific collision or walkable registration, and the shared-parent registry relationship is explicitly described as insufficient proof. This remains a separate source/runtime physics audit; do not infer that the asteroids are either collision-enabled or collision-disabled solely from the inventory report.
+The 520 asteroid entries are present in the spatial inventory with independent bounds and physical mass/density metadata. A follow-up source-path audit of v0.6.179 establishes the following distinction:
+
+- Asteroids are registered through `PhysicalBodyRegistryService.register` with `instanceId`, mass, density and material. That ledger publishes each instance to One World, but the default world tags are only `["physical"]`; the asteroid registration does not mark the shared InstancedMesh as a solid collider.
+- `rebuildSolidColliderCache()` builds the shared movement-collision set from objects explicitly marked `userData.krSolidCollider` or meshes under `userData.krSolidRoot`. Walkable surfaces are separately selected by `userData.krWalkableSurface`. The asteroid-belt construction/registration path does not set these collider or walkable markers.
+- `resolveSolidMovement()` tests candidates from that solid-collider set. It does not iterate the physical-body ledger or expand its instance records into capsule-collision shapes.
+- The mining laser has a separate, explicit per-instance raycast path: `ray.intersectObject(asteroidBelt, false)` reads the returned `instanceId` and passes it to `damageBeltAsteroid()`. This proves mining-target hit detection, not general actor/vehicle collision.
+
+**Source-audit conclusion:** individual asteroid identity, physical properties and mining-raycast interaction are implemented. Per-instance collision against the shared swept-capsule movement solver is not implemented by the inspected v0.6.179 path. This is now a concrete capability gap in that shared movement path, not merely an uncertainty in the spatial report. Whether asteroids should block characters, vehicles, ships, or all of them is a gameplay/physics requirement that must be decided before implementing collision; ship flight has separate movement code and should not be assumed to use the capsule solver.
 
 The reports remain `status: "ISSUES_FOUND"`, with `coverage.complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. The campaign manifest's six-view capture completion proves that all planned camera viewpoints were captured; it does not certify collision correctness, mesh penetration, support, terrain or building completeness.
 
