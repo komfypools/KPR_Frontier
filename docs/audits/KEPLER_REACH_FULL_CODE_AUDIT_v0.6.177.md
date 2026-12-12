@@ -332,6 +332,14 @@ Register the ranch/site root with a stable ID and explicitly set each plot's par
 
 Source: [Ranch cultivation plot construction and One World publication](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L3705-L3788)
 
+**Finding BLDG-004 — settlement collision roles are inferred from primitive dimensions, not architectural semantics (P1, open).**
+
+The central settlement's generic `box()` helper marks any box with height ≥0.72 m as a solid collider; its `cylinder()` helper marks any cylinder with height ≥1.25 m as solid. This makes collision depend on dimensions rather than intent: a tall decorative prop can become blocking, while a low wall/curb/barrier can remain non-solid. The separate `krSolidRoot` behavior on the three named buildings is even broader. Neither approach is a reliable authoring contract for the redesigned building kit.
+
+Replace dimension thresholds with explicit component roles (wall, frame, furnishing, sign, curb, glass, door leaf, etc.) and validate each generated proxy against the logical building definition.
+
+Source: [Settlement primitive helpers and collider heuristics](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L9265-L9305)
+
 ### 4.2 Broader location and infrastructure inventory
 
 **SOURCE VERIFIED — detailed construction review pending**
@@ -662,6 +670,7 @@ Sources:
 | BLDG-001 | P1 | Buildings | Moon Man's Rx and Sancho's Armory are incomplete billboard/block structures with key features explicitly absent | Open |
 | BLDG-002 | P1 | Buildings/site | Whizz's Dance House lacks doors/windows and requires parcel/railway corridor redesign | Open |
 | BLDG-003 | P1 | Procedural settlements | Instanced settlement blocks lack per-instance logical identities and physical building behavior | Open |
+| BLDG-004 | P1 | Building physics | Settlement helper infers collision from primitive height thresholds rather than semantic roles | Open |
 | ID-001 | P1 | World identity | Several named place/district roots lack explicit stable One World identity | Open |
 | ID-002 | P1 | World identity | Railway station depot/specialization buildings lack individual entity identities | Open |
 | TRANS-003 | P1 | Transport integration | Railway launch cradle callback is not supplied by the v0.6.177 initializer | Open |
