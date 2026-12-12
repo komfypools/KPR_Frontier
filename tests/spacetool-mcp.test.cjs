@@ -85,10 +85,11 @@ test("SpaceTool MCP server exposes tools, resources and prompts over stdio", asy
   assert.equal((await request("resources/read", { uri: "file:///etc/passwd" })).error.code, -32602);
 
   const modernMeta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": { name: "modern-test-client", version: "1" } };
-  const discover = await request("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+  const discover = await request("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } });
   assert.equal(discover.result.resultType, "complete");
   assert.ok(discover.result.supportedVersions.includes("2026-07-28"));
   assert.equal(discover.result._meta["io.modelcontextprotocol/serverInfo"].version, "1.3.0");
+  assert.equal((await request("server/discover", { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } })).error.code, -32022);
   const modernTools = await request("tools/list", { _meta: modernMeta });
   assert.equal(modernTools.result.resultType, "complete");
   assert.equal(modernTools.result.ttlMs, 0);

@@ -162,7 +162,7 @@ function respond(message) {
   try {
     if (message.method === "server/discover") {
       const meta = message.params && message.params._meta;
-      if (!meta || meta["io.modelcontextprotocol/protocolVersion"] !== "2026-07-28") return error(-32022, "Unsupported or missing MCP protocol version.");
+      if (!meta || meta["io.modelcontextprotocol/protocolVersion"] !== "2026-07-28" || !meta["io.modelcontextprotocol/clientCapabilities"] || typeof meta["io.modelcontextprotocol/clientCapabilities"] !== "object") return error(-32022, "Unsupported protocol version or missing modern MCP client-capabilities envelope.");
       return reply(resultEnvelope({
         supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"],
         capabilities: { tools: {}, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } },
