@@ -188,7 +188,7 @@ The report comparator normalizes runtime-generated UUIDs in `collider:<uuid>` id
 The six required checkpoints are orbital overview, Haven approach, central settlement, railway corridor, spaceport interface and terrain perimeter. The preferred v0.6.177 browser-native wizard presents their navigation guidance and evidence checks in the existing CyTube page, records the measured camera pose and screenshot, and requires explicit framing approval. The legacy CLI capture runner still supports selecting a viewpoint ID and campaign-scoped duplicate-pose preflight. Historical captures without that campaign ID are excluded so a clean replacement campaign can be built without rewriting old evidence. Duplicate overrides remain visible and do not suppress findings in the coverage audit. See [GUIDED_VIEWPOINTS_V2.md](../../docs/spacetool/GUIDED_VIEWPOINTS_V2.md) and the [machine-readable viewpoint plan](../../docs/spacetool/guided-viewpoints-v2.json).
 
 
-The live capture workflow exposes a separate Chromium screenshot-render timeout (default 90 seconds, bounded to 30–180 seconds). This is independent of the SpaceTool API readiness timeout; increase it for slow headless/WebGL rendering when the API becomes available but screenshot generation exceeds Playwright's default timeout.
+The live capture workflow exposes a separate Chromium screenshot-render timeout through `SPACETOOL_SCREENSHOT_TIMEOUT_MS` (default 90 seconds, bounded to 30–180 seconds). The calibrated GitHub campaign sets it to 120 seconds. The production adapter passes this value directly to Playwright `page.screenshot()`. This is independent of the SpaceTool API readiness timeout.
 
 
 ## Browser-native guided viewpoint calibration
