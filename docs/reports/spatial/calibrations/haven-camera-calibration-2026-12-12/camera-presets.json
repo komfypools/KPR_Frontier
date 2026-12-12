@@ -1,0 +1,338 @@
+{
+  "schema": "spacetool-camera-presets/1",
+  "calibrationId": "haven-camera-calibration-2026-12-12",
+  "runtimeRelease": "0.6.177",
+  "targetUrl": "https://cytu.be/r/Kepler-Frontier",
+  "planSchema": "spacetool-guided-viewpoints/2",
+  "planSha256": "49de353d43d11952829b44ae8c531f50e559805a9d47af0aab295a3a4ecdf31f",
+  "operator": "in-session operator",
+  "createdAt": "2026-12-12T05:06:53.395Z",
+  "coordinateSpace": "world-space metres",
+  "viewpointCount": 6,
+  "viewpoints": [
+    {
+      "id": "orbital-overview",
+      "sequence": 1,
+      "name": "Orbital overview",
+      "pose": {
+        "positionM": [
+          42.42716529098014,
+          48.62292406828948,
+          -1554.318235870684
+        ],
+        "targetM": [
+          37.495702029478814,
+          28.59367064977419,
+          -1456.4688123792941
+        ],
+        "upM": [
+          0,
+          1,
+          0
+        ],
+        "quaternion": [
+          -0.002534080794302716,
+          0.9946057992448452,
+          0.10062558953641615,
+          0.02504742049592002
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Taken from Last Stops outside landing pad apron",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T04:52:48.381Z",
+        "evidenceChecks": [
+          "Haven limb and full globe are visible",
+          "Major orbital structures are distinguishable",
+          "No major subject is clipped by the viewport"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              37.495702029478814,
+              28.59367064977419,
+              -1456.4688123792941
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/01-orbital-overview.jpg",
+        "screenshotSha256": "aa16d968836133ae78cc316f777b43b636ad1c83eaf07127715eb40d3a5c1318",
+        "screenshotBytes": 80530
+      }
+    },
+    {
+      "id": "haven-approach",
+      "sequence": 2,
+      "name": "Haven approach",
+      "pose": {
+        "positionM": [
+          38.13672600064433,
+          61.06731458216801,
+          -1515.9436544446032
+        ],
+        "targetM": [
+          19.614579630955856,
+          60.14047087711516,
+          -1417.6783449269192
+        ],
+        "upM": [
+          0.9182025059888633,
+          0.3545852691368112,
+          0.1765600320201232
+        ],
+        "quaternion": [
+          0.5644656570039996,
+          0.8201859969857223,
+          0.05656713105914691,
+          0.07398386374958554
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Flew a feet off last stop using kinetic field",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T04:54:24.648Z",
+        "evidenceChecks": [
+          "Approach context is visible",
+          "Haven surface orientation is clear",
+          "The landing/arrival area is not obscured by the HUD"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              19.614579630955856,
+              60.14047087711516,
+              -1417.6783449269192
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/02-haven-approach.jpg",
+        "screenshotSha256": "b5fc20bd7fead09fd3163025b23fe91ccc192790278807d3e787ee0787128f43",
+        "screenshotBytes": 83878
+      }
+    },
+    {
+      "id": "central-settlement",
+      "sequence": 3,
+      "name": "Central settlement",
+      "pose": {
+        "positionM": [
+          -217.65446787803953,
+          47.689527455574776,
+          -580.6285049445173
+        ],
+        "targetM": [
+          -198.0376375051876,
+          8.156926479817827,
+          -670.363411342275
+        ],
+        "upM": [
+          -0.9077704149495124,
+          0.13271834757735215,
+          0.39791797390759714
+        ],
+        "quaternion": [
+          -0.21124304519012949,
+          0.08186479017265248,
+          0.7189653942548426,
+          0.6570869758660319
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Trains in the background",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T04:59:31.045Z",
+        "evidenceChecks": [
+          "Central public space is identifiable",
+          "Adjacent buildings and street edges are visible",
+          "Camera is not inside geometry"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              -198.0376375051876,
+              8.156926479817827,
+              -670.363411342275
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/03-central-settlement.jpg",
+        "screenshotSha256": "b264854402acaa13fb94dc1e3807cee02338b8a839a4932c0daa0c09e8994f70",
+        "screenshotBytes": 70812
+      }
+    },
+    {
+      "id": "railway-corridor",
+      "sequence": 4,
+      "name": "Railway corridor",
+      "pose": {
+        "positionM": [
+          -192.82366636104095,
+          114.50912922037912,
+          -876.5153497670409
+        ],
+        "targetM": [
+          -187.64233358170983,
+          44.50809000637072,
+          -805.2902958913949
+        ],
+        "upM": [
+          -0.834403368707828,
+          0.32405710082530537,
+          -0.445822850125166
+        ],
+        "quaternion": [
+          0.6929208800893559,
+          -0.613176910291331,
+          -0.27164993416032834,
+          -0.2647282453620297
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Traian in background",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T05:00:30.353Z",
+        "evidenceChecks": [
+          "Track direction and corridor are visible",
+          "Supports or elevated structure are visible where present",
+          "Nearby crossings/interfaces can be distinguished"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              -187.64233358170983,
+              44.50809000637072,
+              -805.2902958913949
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/04-railway-corridor.jpg",
+        "screenshotSha256": "dbd3ec798c46e4594c238f2875b7761ef6af96de99dd5c6718990abe39b10bb2",
+        "screenshotBytes": 46927
+      }
+    },
+    {
+      "id": "spaceport-interface",
+      "sequence": 5,
+      "name": "Spaceport interface",
+      "pose": {
+        "positionM": [
+          48.35425932796341,
+          150.1438675718601,
+          -1021.4445805725558
+        ],
+        "targetM": [
+          145.02475316425725,
+          131.4961582825695,
+          -1003.920923428307
+        ],
+        "upM": [
+          -0.06614294163807333,
+          0.4606726662552626,
+          -0.8851021442956345
+        ],
+        "quaternion": [
+          -0.45819645475566295,
+          -0.6145521089139515,
+          0.27938280073109506,
+          0.5782101390795614
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Stuck in two boundry layers",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T05:04:37.680Z",
+        "evidenceChecks": [
+          "Pad/deck boundary is visible",
+          "Connecting infrastructure is visible",
+          "Adjacent railway/settlement relationship is legible"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              145.02475316425725,
+              131.4961582825695,
+              -1003.920923428307
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/05-spaceport-interface.jpg",
+        "screenshotSha256": "921ba9e5ab0d0eb81db591833163089a91987d599574b9f83b6085c8688948d6",
+        "screenshotBytes": 47244
+      }
+    },
+    {
+      "id": "terrain-perimeter",
+      "sequence": 6,
+      "name": "Terrain perimeter",
+      "pose": {
+        "positionM": [
+          -248.55405395075275,
+          1.532225750045598,
+          -665.173109771646
+        ],
+        "targetM": [
+          -197.76563089664063,
+          -1.775424631673967,
+          -579.0941022690681
+        ],
+        "upM": [
+          -0.9731900060656011,
+          -0.048187436368259735,
+          0.22489816155382433
+        ],
+        "quaternion": [
+          0.6995229621921456,
+          -0.6641254872980068,
+          -0.20273304102252754,
+          0.1688320957782294
+        ]
+      },
+      "framing": {
+        "operatorApproved": true,
+        "approvalNote": "Towns underwater",
+        "approvedBy": "in-session operator",
+        "approvedAt": "2026-12-12T05:06:45.344Z",
+        "evidenceChecks": [
+          "Developed-area edge is visible",
+          "Terrain transition is visible",
+          "The view provides a distinct angle from the central-settlement capture"
+        ],
+        "landmarks": [
+          {
+            "label": "operator-approved camera focus point",
+            "positionM": [
+              -197.76563089664063,
+              -1.775424631673967,
+              -579.0941022690681
+            ]
+          }
+        ]
+      },
+      "evidence": {
+        "screenshotPath": "docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/06-terrain-perimeter.jpg",
+        "screenshotSha256": "e6990b9cf7b97729b886281b55ba163223478e7fcefe40a43d3a7efe5963cd85",
+        "screenshotBytes": 78569
+      }
+    }
+  ]
+}
