@@ -96,6 +96,14 @@ Sources:
 - [WorldService facade](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1702-L1755)
 - [Physical-body registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1733-L1765)
 
+**Finding PHYS-004 — physical-body numeric profile fields are not finite-validated (P2, open).**
+
+`PhysicalBodyRegistryService.register()` applies `Math.max(0, Number(value))` to mass, density and structural strength without checking `Number.isFinite`. Negative values clamp to zero, but `NaN` and `Infinity` can remain in the physical-body ledger. The downstream One World registration separately normalizes invalid values through a different expression, so the body ledger and world entity may disagree (for example, a `NaN` body mass alongside a zero world-record mass). This can poison later gravity/mass calculations or diagnostics if invalid profiles enter through external APIs.
+
+Validate all physical scalar fields as finite, enforce domain-specific ranges, and reject invalid profiles before either the world registry or body ledger is mutated.
+
+Source: [Physical-body profile normalization and publication](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L1732-L1757)
+
 ### 3.3 Physical collision and support discovery
 
 **SOURCE VERIFIED**
@@ -589,6 +597,7 @@ Sources:
 | PHYS-001 | P1 | Physics/content | `krSolidRoot` promotes every descendant mesh to a solid collider; too coarse for general architectural assemblies | Open |
 | PHYS-002 | P1 | Physics/content | Solid collision is local-AABB proxy based, not triangle-accurate | Open |
 | PHYS-003 | P1 | Physics/context | Shared support sampler uses global active player body instead of actor-specific body context | Open |
+| PHYS-004 | P2 | Physics validation | Physical-body mass/density/strength fields are not finite-validated | Open |
 | WORLD-001 | P1 | One World spatial queries | Instanced physical entities are excluded from finite-radius world-space queries | Open |
 | MOD-001 | P1 | Modular assets | GLB loader/sockets do not provide architectural construction or One World physical registration | Open |
 | MOD-002 | P2 | Modular assets | GLB normalization mixes world-space AABB centre with local root position | Open |
