@@ -67,6 +67,10 @@ The CommonJS module exports `validate`, `compare`, `stableFindingKey`, `validate
 An opt-in Playwright runner and manually dispatched GitHub Actions workflow can capture a real in-page `window.KeplerReach.spatialInspection.inspect()` report and PNG screenshot from an HTTPS CyTube room. v0.6.175 reports include scene mesh inventory and camera viewpoint metadata; see [the evidence-capture specification](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#spacetool-evidence-capture-v06175). See [the capture runbook](../../docs/HAVEN_SPACETOOL_INTEROPERABILITY.md#opt-in-live-capture) for host allowlisting, optional session-state configuration, and limitations. The runner fails closed if the live API is unavailable or the report fails validation.
 
 
+## MCP and capture-preflight external review
+
+For an independent two-phase execution and engineering review of the expanded MCP interface and campaign-scoped capture preflight, use [MCP_PREFLIGHT_EXTERNAL_REVIEW_HANDOFF.md](../../docs/spacetool/MCP_PREFLIGHT_EXTERNAL_REVIEW_HANDOFF.md). It requests separate execution and analysis reports; the reviewer must not modify the repository.
+
 ## External LLM review\n\nFor an independent execution and engineering review, use [VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md](../../docs/spacetool/VIEWPOINT_COVERAGE_EXTERNAL_REVIEW_HANDOFF.md). It requests two separate deliverables: an execution report and a subsequent independent analysis report. The reviewer must not modify the repository.\n\n## Guided viewpoint coverage audit
 
 Run the coverage audit locally:
