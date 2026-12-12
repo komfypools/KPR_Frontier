@@ -217,9 +217,24 @@ The public API exposes:
 
 The descriptor states degrees and metres, geocentric latitude, east-positive longitude, altitude above deterministic terrain, and body-local axes (+Y north, +X prime meridian, +Z east).
 
-Source: [Public geography/navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18680-L18820) (exact public API range to be rechecked in the detailed API pass).
+Source: [Public geography/navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18902-L18923).
 
 The implementation of body-relative conversion begins at line 17165. It uses initialized Haven/Luna body roots and transforms positions into body-local geographic coordinates.
+
+### 5.1a Geographic region identity
+
+**SOURCE VERIFIED**
+
+The source defines a 30° × 30° latitude/longitude region grid with six latitude bands and twelve longitude bands (72 cells). The region identity is a data layer and does not alter terrain elevation. A separate feature-summary function samples nine deterministic interior points to describe a region; the region's broad label is descriptive, not a discontinuity in the terrain surface.
+
+The planetary ecology service independently derives a region key using the same 30° banding formula. The body identifier supplied to that function becomes part of the key, so body-name normalization must be included in the detailed cross-service audit.
+
+Sources:
+- [Primary region grid and feature descriptors](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L7985-L7993)
+- [Regional feature sampling](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L8036-L8047)
+- [Planetary ecology region identity](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17696-L17729)
+
+This grid is for region identity, not construction parcels or building placement. The Surveyor requires a separate local metric/ENU grid for site-scale measurement.
 
 ### 5.2 Route planning is not route execution
 
@@ -232,7 +247,7 @@ The public API does not expose a navigation route-following/execution method in 
 Sources:
 - [Geographic position conversion](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17165-L17231)
 - [Surface route planner](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L17233-L17238)
-- [Public navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18680-L18820) (exact range to be rechecked)
+- [Public navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18902-L18923)
 
 **Finding NAV-001 — route preview exists; safe player route execution is not established (P1, open).**
 
