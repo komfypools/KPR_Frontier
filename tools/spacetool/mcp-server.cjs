@@ -13,6 +13,7 @@ const REPORT_DIR = path.resolve(ROOT, "docs/reports/spatial");
 const ACCEPTED_FILE = path.resolve(ROOT, "docs/spacetool/accepted-conditions.json");
 const PLAN_FILE = path.resolve(ROOT, "docs/spacetool/guided-viewpoints-v2.json");
 const SERVER_INFO = { name: "kepler-reach-spacetool", version: "1.3.0" };
+let protocolEra = null;
 
 function safeFile(relative, allowedDirectory, label) {
   if (typeof relative !== "string" || !relative.trim()) throw new Error(label + " path is required");
@@ -162,7 +163,9 @@ function respond(message) {
   try {
     if (message.method === "server/discover") {
       const meta = message.params && message.params._meta;
+      if (protocolEra === "legacy") return error(-32022, "This stdio connection already negotiated a legacy MCP protocol version.");
       if (!meta || meta["io.modelcontextprotocol/protocolVersion"] !== "2026-07-28" || !meta["io.modelcontextprotocol/clientCapabilities"] || typeof meta["io.modelcontextprotocol/clientCapabilities"] !== "object") return error(-32022, "Unsupported protocol version or missing modern MCP client-capabilities envelope.");
+      protocolEra = "modern";
       return reply(resultEnvelope({
         supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"],
         capabilities: { tools: {}, resources: { listChanged: false }, prompts: { listChanged: false } },
@@ -171,11 +174,15 @@ function respond(message) {
     }
     const modern = modernMeta(message.params);
     if (modern) {
+      if (protocolEra !== "modern") return error(-32022, "Modern MCP requests require a successful server/discover negotiation on this stdio connection.");
       if (!hasId || !message.params._meta["io.modelcontextprotocol/clientCapabilities"] || typeof message.params._meta["io.modelcontextprotocol/clientCapabilities"] !== "object") {
         return error(-32602, "Modern MCP requests require a JSON-RPC id and io.modelcontextprotocol/clientCapabilities.");
       }
-    } else if (message.method !== "initialize" && message.method !== "ping" && hasId) {
-      return error(-32022, "MCP request is missing the 2026-07-28 protocol metadata envelope.");
+    } else if (message.method === "initialize") {
+      if (protocolEra === "modern") return error(-32022, "This stdio connection already negotiated the modern MCP protocol.");
+      protocolEra = "legacy";
+    } else if (protocolEra === "modern" || (protocolEra === null && message.method !== "ping" && hasId)) {
+      return error(-32022, "MCP request is missing the negotiated 2026-07-28 protocol metadata envelope or connection discovery.");
     }
     if (message.method === "initialize") {
       const requested = message.params && message.params.protocolVersion;
