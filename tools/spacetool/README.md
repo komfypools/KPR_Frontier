@@ -86,3 +86,8 @@ The game client must first export a report using the SpaceTool panel's DOWNLOAD 
 ### Repeat-capture identity normalization
 
 The report comparator normalizes runtime-generated UUIDs in `collider:<uuid>` identifiers to a stable runtime-collider token for finding identity and fingerprint comparison. The stable counterpart (for example, a named railway support segment) and multiplicity are retained. This prevents a fresh browser session's regenerated collider UUIDs from being reported as physical-world changes. It does not merge distinct stable endpoints or erase multiplicity changes.
+
+
+## Guided Viewpoints v2
+
+The live capture workflow supports six labeled inspection checkpoints: orbital overview, Haven approach, central settlement, railway corridor, spaceport interface and terrain perimeter. Navigate manually to each checkpoint, then select its ID in the workflow input. The report records the selected checkpoint separately from the measured runtime camera pose; it does not automatically move the camera or certify framing. See [GUIDED_VIEWPOINTS_V2.md](../../docs/spacetool/GUIDED_VIEWPOINTS_V2.md) and the [machine-readable viewpoint plan](../../docs/spacetool/guided-viewpoints-v2.json).
