@@ -130,20 +130,49 @@ async function main() {
         kineticField: state.kineticField || null,
         events: Array.isArray(state.events) ? state.events.slice(-8) : []
       } : null;
-      let home = null, railwayObservation = null;
+      let home = null, landing = null, disembark = null, railwayObservation = null;
       try {
         home = await api.agent.command({ action: "go_home", wait: 1200, stop: true });
       } catch (error) {
         home = { ok: false, error: String(error && error.message || error) };
+      }
+      const available = () => {
+        try { return api.actions.list().filter(item => item && item.available).map(item => item.name); }
+        catch (_) { return []; }
+      };
+      let availableActions = available();
+      if (availableActions.includes("landing_assist")) {
+        try {
+          landing = await api.agent.command({ action: "landing_assist", wait: 5000, stop: true });
+        } catch (error) {
+          landing = { ok: false, error: String(error && error.message || error) };
+        }
+      } else {
+        landing = { ok: false, skipped: true, reason: "landing_assist is not available at the home position", availableActions };
+      }
+      availableActions = available();
+      if (availableActions.includes("disembark")) {
+        try {
+          disembark = await api.agent.command({ action: "disembark", wait: 1200, stop: true });
+        } catch (error) {
+          disembark = { ok: false, error: String(error && error.message || error) };
+        }
+      } else {
+        disembark = { ok: false, skipped: true, reason: "disembark is not available after landing attempt", availableActions };
       }
       try {
         railwayObservation = await api.agent.command({ action: "observe_frontier_railway", wait: 500, stop: true });
       } catch (error) {
         railwayObservation = { ok: false, error: String(error && error.message || error) };
       }
+      const current = api.state();
       return {
         home: home && { ok: home.ok === true, state: compact(home.state), keys: Object.keys(home) },
-        railwayObservation: railwayObservation && { ok: railwayObservation.ok === true, state: compact(railwayObservation.state), keys: Object.keys(railwayObservation) }
+        landing: landing && { ok: landing.ok === true, skipped: landing.skipped === true, error: landing.error || null, state: compact(landing.state), keys: Object.keys(landing) },
+        disembark: disembark && { ok: disembark.ok === true, skipped: disembark.skipped === true, error: disembark.error || null, state: compact(disembark.state), keys: Object.keys(disembark) },
+        railwayObservation: railwayObservation && { ok: railwayObservation.ok === true, state: compact(railwayObservation.state), keys: Object.keys(railwayObservation) },
+        current: compact(current),
+        availableActions
       };
     });
     const samples = [];
