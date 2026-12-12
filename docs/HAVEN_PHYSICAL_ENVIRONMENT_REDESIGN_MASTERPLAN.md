@@ -429,7 +429,7 @@ The following planning artifacts now exist on `main`:
 - [Physical environment architecture](PHYSICAL_ENVIRONMENT_ARCHITECTURE.md) — draft v0.1 target construction and registration architecture.
 - [Grok independent design review](GROK_INDEPENDENT_DESIGN_REVIEW.md) — handoff brief ready; independent review pending.
 
-Confirmed audit topics now include One World identity and parent relationships, AABB-based collision proxies, actor support sampling's dependence on the active player body, the `moon`/`luna` region-ID alias mismatch, incomplete building/site physical registration, station building collision omissions, route centreline versus actor-volume clearance, railway launch handoff wiring, maritime swept-hull limitations, and async runtime teardown risks.
+Confirmed audit topics now include One World identity and parent relationships, AABB-based collision proxies, actor support sampling's dependence on the active player body, the public `luna` body ID versus internal `moon` region prefix, plus dateline/polar region-edge cases, incomplete building/site physical registration, station building collision omissions, route centreline versus actor-volume clearance, railway launch handoff wiring, maritime swept-hull limitations, and async runtime teardown risks.
 
 The latest documentation commit in this audit sequence triggered static CI run [48946168014](https://github.com/komfypools/KPR_Frontier/actions/runs/48946168014): 152 Node tests passed, 0 failed. This is automated test evidence only; it does not establish live movement, collision or visual acceptance.
 
