@@ -83,6 +83,7 @@ function createManifest(campaignId, plan, targetUrl, timestamp) {
     campaignId,
     planSchema: plan.schema,
     planTitle: plan.title,
+    planSha256: planFingerprint(plan),
     targetOrigin: targetUrl ? new URL(targetUrl).origin : null,
     targetUrl: targetUrl || null,
     status: "READY",
