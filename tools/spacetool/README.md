@@ -209,20 +209,16 @@ npm run spacetool:bundle -- docs/reports/spatial/inbox/<bundle>.json
 
 See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the v0.6.177 camera-navigation API, live capability surface, production Playwright adapter, calibration procedure and campaign runbook.
 
-Install the optional browser dependency:
+The CLI Playwright adapter remains an optional developer fallback for a later automated recapture campaign. It is not required for the browser-native calibration bundle or its GitHub Actions validation.
+
+If a developer explicitly chooses the Playwright campaign runner, install its optional dependency:
 
 ```sh
 npm install --no-save playwright
 npx playwright install chromium
 ```
 
-Calibrate the six actual viewpoints once. This is intentionally operator-guided; it records real camera poses and requires explicit framing approval:
-
-```sh
-SPACETOOL_TARGET_URL=https://cytu.be/r/Kepler-Frontier npm run spacetool:calibrate
-```
-
-Then run the full six-viewpoint campaign automatically through one Playwright browser session:
+After a valid calibration archive exists, the optional local campaign runner can recapture all six viewpoints through one dedicated browser session:
 
 ```sh
 SPACETOOL_CAMPAIGN_ID=haven-six-viewpoints-2026-12-11 \
