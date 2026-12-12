@@ -25,7 +25,7 @@ test("capture metadata identifies the actual origin, runner and release", () => 
   const report = { schema: "kepler-spatial-inspection/2", status: "OK" };
   const result = attachCaptureMetadata(report, "https://cytu.be/r/MediaEmpire", "2026-12-11T12:00:00.000Z");
   assert.equal(result.capture.targetOrigin, "https://cytu.be");
-  assert.equal(result.capture.release, "0.6.178");
+  assert.equal(result.capture.release, "0.6.179");
   assert.equal(result.capture.runner, "spacetool-playwright-capture/3");
   assert.equal(result.status, "OK");
 });
