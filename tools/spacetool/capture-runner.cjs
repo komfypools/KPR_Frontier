@@ -10,6 +10,8 @@ const { validate } = require("./report-tool.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const REPORT_DIR = path.join(ROOT, "docs/reports/spatial");
 const RELEASE = "0.6.175";
+const VIEWPOINT_PLAN_PATH = path.join(ROOT, "docs/spacetool/guided-viewpoints-v2.json");
+const CAPTURE_RUNNER = "spacetool-playwright-capture/3";
 
 function allowedHosts(value) {
   return String(value || "cytu.be").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -27,7 +29,7 @@ function validateTargetUrl(value, hosts = allowedHosts(process.env.SPACETOOL_ALL
   url.hash = "";
   return url.toString();
 }
-function reportFilename(date = new Date()) {
+function loadGuidedViewpoint(id, planPath = VIEWPOINT_PLAN_PATH) {\n  if (!id) return null;\n  const plan = JSON.parse(fs.readFileSync(planPath, "utf8"));\n  if (plan.schema !== "spacetool-guided-viewpoints/2" || !Array.isArray(plan.viewpoints)) throw new Error("Guided viewpoint plan has an unsupported schema.");\n  const viewpoint = plan.viewpoints.find(item => item.id === id);\n  if (!viewpoint) throw new Error("Unknown guided viewpoint ID: " + id);\n  return { planSchema: plan.schema, planTitle: plan.title, id: viewpoint.id, name: viewpoint.name, sequence: viewpoint.sequence, purpose: viewpoint.purpose, focus: viewpoint.focus, navigation: viewpoint.navigation, evidenceChecks: viewpoint.evidenceChecks, limitations: viewpoint.limitations };\n}\nfunction reportFilename(date = new Date()) {
   const stamp = date.toISOString().replace(/[:.]/g, "-");
   return "haven-spatial-" + stamp + ".json";
 }
@@ -82,7 +84,7 @@ async function acceptCyTubeScriptPermission(page) {
   return result;
 }
 
-function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null) {
+function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null, guidedViewpoint = null) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("SpaceTool returned no JSON report object.");
   return {
     ...report,
@@ -90,7 +92,7 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null) {
       ...(report.capture && typeof report.capture === "object" ? report.capture : {}),
       capturedAt,
       targetOrigin: new URL(targetUrl).origin,
-      runner: "spacetool-playwright-capture/2",
+      runner: CAPTURE_RUNNER,\n      guidedViewpoint,
       release: RELEASE,
       browser: "Chromium (headless; SwiftShader requested)",
       evidence: evidence ? { screenshotPath: evidence.screenshotPath, screenshotSha256: evidence.screenshotSha256, screenshotBytes: evidence.screenshotBytes, viewport: evidence.viewport || null } : null
@@ -98,7 +100,7 @@ function attachCaptureMetadata(report, targetUrl, capturedAt, evidence = null) {
   };
 }
 async function capture(options = {}) {
-  const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);
+  const targetUrl = validateTargetUrl(options.targetUrl || process.env.SPACETOOL_TARGET_URL);\n  const guidedViewpoint = loadGuidedViewpoint(options.viewpointId || process.env.SPACETOOL_VIEWPOINT_ID || "");
   const timeoutMs = Math.max(15000, Math.min(Number(options.timeoutMs || process.env.SPACETOOL_WAIT_TIMEOUT_MS || 120000), 300000));
   let playwright;
   try { playwright = require("playwright"); }
@@ -150,7 +152,7 @@ async function capture(options = {}) {
     const screenshotSha256 = require("node:crypto").createHash("sha256").update(screenshot).digest("hex");
     const relativeScreenshotPath = path.relative(ROOT, screenshotPath).split(path.sep).join("/");
     const evidence = { screenshotPath: relativeScreenshotPath, screenshotSha256, screenshotBytes: screenshot.length, viewport: page.viewportSize() };
-    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence);
+    const report = attachCaptureMetadata(raw, targetUrl, capturedAt, evidence, guidedViewpoint);
     const errors = validate(report);
     if (errors.length) throw new Error("Live report failed contract validation: " + errors.join("; "));
 
@@ -171,7 +173,7 @@ async function capture(options = {}) {
       inspected: report.counts.inspected,
       findings: report.findings.length,
       meshInventory: report.meshInventory ? report.meshInventory.totals : null,
-      viewpoint: report.viewpoint || null,
+      viewpoint: report.viewpoint || null,\n      guidedViewpoint,
       coverage: report.coverage,
       permission,
       pageErrors: pageErrors.slice(0, 10)
@@ -192,4 +194,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { allowedHosts, validateTargetUrl, reportFilename, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
+module.exports = { allowedHosts, validateTargetUrl, reportFilename, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission, capture };
