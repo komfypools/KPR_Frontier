@@ -740,3 +740,50 @@ The findings reinforce several cross-cutting architecture requirements:
 **Repair:** return the computed `rim` field in the lunar terrain sample and add consistency tests that compare profile landform, feature descriptor class/strength and named crater influence at crater centers, rims and surrounding plains.
 
 Sources: `moonTerrainProfile()`, lines 7961–7983; `terrainFeatureDescriptor()`, lines 7993–8011.
+
+
+### MAR-005 — vessel passage completion is based on vessel-center distance, not hull clearance (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`updateVesselBridgeProximity()` obtains the bridge reference center and measures `worldPosition.distanceTo(activeCenter)`. An active passage remains open while this center distance is at most 34 units; once it exceeds 34, the function completes the passage and may automatically close the movable bridge. The input contract contains vessel ID, world-space center position, air-draft and beam, but no vessel length, heading/orientation, hull footprint, swept path or clearance envelope. The initial bridge approach likewise chooses the nearest bridge by center distance and starts a request at 28 units.
+
+**Consequence:** for a long or rotated vessel, its center can pass the 34-unit completion threshold while part of its hull is still within the bridge span or its moving-deck envelope. The current code therefore implements a center-proximity state machine, not proof that the entire vessel has cleared the bridge. The existing limitation text correctly acknowledges that swept-hull collision is unimplemented.
+
+**Repair:** define a vessel physical profile (length, beam, draft/air-draft, local hull bounds and transform), transform its oriented hull into the bridge/channel frame, and test the full hull against the bridge swept volume and channel corridor. Passage completion must be based on the trailing hull clearing a defined safety margin, not the vessel origin/center. Include long, short, oblique and reverse-direction passage cases, plus interrupted movement and stale-passage recovery.
+
+Sources: `updateVesselBridgeProximity()`, lines 14630–14668; `requestBridgePassage()`, lines 14599–14628; `observe()` limitations, lines 15388–15394.
+
+### PHYS-010 — removing a parent world entity does not reconcile registered descendants (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+`registerWorldEntity()` accepts an optional `parentId`, and `syncWorldEntity()` may infer a direct parent ID when the Three.js parent is itself registered. However, `removeWorldEntity(id)` removes only the selected ID from `worldEntities`, removes that object's own physics/support/collider registrations, and deletes the selected registry record. It does not find descendants whose `parentId` points to the removed entity, cascade removal, reparent them, or mark their relationship invalid.
+
+**Consequence:** removing a facility, train, carriage or other logical parent can leave active child records whose `parentId` refers to a missing entity. Their Object3D children may also remain attached to a detached render root, and child physics/support registrations can outlive the intended parent lifecycle. The current removal API is therefore a per-record unregister operation, not a hierarchy-aware destruction transaction.
+
+**Repair:** make hierarchy semantics explicit: choose cascade, reject-if-children, or deliberate reparent policies per entity kind. Add a preflight dependency graph, remove descendants in reverse dependency order, unregister every child collider/support/navigation/body record, and commit only after all operations succeed; otherwise roll back. Add tests for parent removal with nested buildings/rooms, train/carriage/passenger and facility/vehicle relationships, including repeated removal and partial failure.
+
+Sources: `registerWorldEntity()`, lines 388–425; `syncWorldEntity()`, lines 426–456; `removeWorldEntity()`, lines 612–660.
+
+### RAIL-005 — passenger movement is carriage-local animation, not passenger transport scheduling (P2, confirmed)
+
+**SOURCE VERIFIED**
+
+The train update loop advances the consist and performs bounded movement for registered passenger actors. `updateTrainPassengerActors()` only moves an actor when it remains a direct child of its assigned carriage; its movement is constrained to that carriage's local bounds. The station service pauses the train for a fixed dwell interval when the passenger-car platform alignment reaches a station. The railway's own observation/limitations state that ticketing, timed passenger manifests, autonomous NPC boarding/disembarking and cross-carriage gangway navigation are not implemented.
+
+**Consequence:** the train has meaningful physical traversal and passenger animation, but no end-to-end passenger transport model: station dwell does not cause passenger arrival/departure, passenger destinations do not influence stops, and NPCs do not autonomously traverse gangways or station access. The visual presence of passengers must not be mistaken for a functioning passenger service.
+
+**Repair:** retain the existing moving-support and walkable-deck mechanics, then add a passenger service layer with origin/destination manifests, station dwell events, door/access state, capacity and seat/standing occupancy, gangway traversal, boarding/disembarking tasks, and failure/recovery states. Keep passenger AI separate from the train's geometric motion controller.
+
+Sources: `updateTrainPassengerActors()`, lines 15240–15265; `advanceTrainAtStations()`, lines 15267–15290; `railwayStatus()` and `observe()` limitations, lines 15350–15394.
+
+---
+
+## 15. Current pass status
+
+This continuation now includes additional source-verified lifecycle and transport findings: vessel passage completion does not prove full hull clearance; parent removal does not reconcile registered descendants; and train passenger animation is not an autonomous passenger transport service.
+
+The next source-audit pass should prioritize (a) the complete physical-body registry and support-surface lifecycle, (b) the local-frame and body-frame conversion APIs, and (c) model/resource ownership across all load, clone, replace and destroy paths. After those traces, consolidate the architecture specification rather than continuing to accumulate isolated observations.
+
+**Runtime changes:** none. **Release status:** no new runtime release. **Live survey:** v0.6.177 browser evidence remains outstanding.
