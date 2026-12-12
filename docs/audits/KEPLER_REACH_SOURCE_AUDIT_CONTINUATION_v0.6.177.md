@@ -303,3 +303,133 @@ Before dispatch, the target URL, authentication storage state, allowed-host conf
 
 Source: `.github/workflows/spacetool-live-capture.yml`.
 
+
+
+## 9. Actor support, route execution and guided-viewpoint trace
+
+This tranche traces the exact v0.6.177 implementation. Findings below distinguish a capability that exists from the stronger gameplay guarantee that has not yet been implemented or tested.
+
+### PHYS-008 — terrain support sampling is coupled to the globally active surface body, not the queried actor (P1, open)
+
+**SOURCE VERIFIED**
+
+`ActorSupportQueryService.sampleSurface(worldPosition)` chooses its world root, radius, terrain profile and gradient sample distance from the global `activeSurfaceBody`. `sampleFootSupport(worldPosition, up, options)` calls `sampleSurface(worldPosition)` without passing an actor/body identity. Its `options` can select a preferred structural support and rise/drop limits, but do not select the planetary body used by the terrain fallback.
+
+The public movement adapter accepts an arbitrary world-space actor position and derives gravity from that position. Its support request eventually enters the same support query path. Thus the physics interface can be asked to evaluate an actor at a position on a different celestial body from the player's currently active surface, while the terrain fallback still uses the global active body.
+
+**Consequence:** terrain fallback may be evaluated against the wrong planetary root/profile for off-player actors or cross-body simulation. This can misidentify the fallback support ID and produce incorrect support positions/height tests. The structural raycast also currently considers the shared global walkable-surface list, so a future multi-body support model must filter candidate supports by body/frame before selecting the nearest hit.
+
+**Repair:** add an explicit support context (canonical body ID, body root/frame and gravity-up) to every support query. Derive the body from a stable actor/physical entity context or require it in the query contract; do not silently infer it from player-global state. Tag walkable surfaces with their body/frame and filter them before raycasting. Retain a compatibility default only for player-only call sites, and make that fallback explicit in diagnostics.
+
+**Acceptance:** while the player remains on Haven, query/move an isolated actor on Luna and prove its terrain fallback, support ID, height and gravity frame all resolve to Luna; repeat in reverse; verify no cross-body structural support can win.
+
+Sources: `ActorSupportQueryService.sampleSurface()` and `sampleFootSupport()`, lines 4433–4579; `PhysicalActorMovementService.resolveStep()`, lines 4580 onward; `activeSurfaceBody`-based player transition logic.
+
+### PHYS-009 — physical-body scalar registration lacks finite-number validation (P1, open)
+
+**SOURCE VERIFIED**
+
+`PhysicalBodyRegistryService.register()` converts `massKg`, `densityKgM3` and `structuralStrength` using `Math.max(0, Number(value))`, then publishes the record through `WorldService.registerEntity()` before storing it in the body ledger. Unlike the later world-entity normalization reviewed in AUDIT-CORR-001, this expression has no `|| 0` fallback and no explicit `Number.isFinite` guard.
+
+Consequences:
+- `NaN` remains `NaN` through `Math.max(0, NaN)`.
+- Positive `Infinity` remains `Infinity`.
+- Negative finite values clamp to zero, which can hide an invalid profile instead of rejecting it.
+
+**Repair:** validate all supplied physical scalar values as finite, apply domain-specific limits, and reject invalid records before publishing the One World entity. Do not silently coerce invalid physical profiles into plausible values. Add boundary tests for NaN, positive/negative Infinity, negative values, zero, omitted values and valid finite values. Confirm the world entity and physical ledger remain unchanged after a rejected registration.
+
+Source: `PhysicalBodyRegistryService.register()`, lines 1732–1749.
+
+### NAV-003 — route deviation measures distance to sampled route points, not route segments (P2, open)
+
+**SOURCE VERIFIED**
+
+`HavenNavigationSpatialModel.checkDeviation()` loops through `route.points` and returns the minimum surface distance to a sample point. It does not calculate nearest distance to the continuous geodesic/segment between adjacent samples. An actor travelling between two samples can therefore be reported farther from the route than it actually is, with the error dependent on route sampling interval and curvature.
+
+**Repair:** compute minimum cross-track distance to each route segment in an appropriate local tangent frame (or robust spherical segment formulation), preserve endpoint handling and antimeridian/polar correctness, and report segment index/progress. Test positions directly on long segments, at segment midpoints, at bends, near endpoints, and across longitude wrap/polar regions.
+
+Source: `HavenNavigationSpatialModel.checkDeviation()`, lines 1036–1040.
+
+### NAV-004 — surface route obstacle validation is a centerline ray, not actor-volume clearance (P1, open)
+
+**SOURCE VERIFIED**
+
+`havenRouteObstacleCheck(previous,current)` casts a single ray along the route segment and intersects registered solid colliders. The route planner reports obstacle coverage as the number of registered colliders. It does not sweep a capsule or other actor envelope, inflate obstacles by actor radius, verify headroom/height clearance, validate doors/access states, or check the complete swept body volume.
+
+The route planner's own assurance text correctly limits CLEAR to evaluated terrain samples and registered-obstacle coverage at the reported resolution. It must not be represented as player-safe route clearance.
+
+**Repair:** plan/validate against a specified actor envelope and locomotion profile. Use capsule/convex sweep or conservative obstacle inflation, minimum headroom/width, step/ramp limits and semantic access/door states. A route should be CLEAR only for the declared actor profile and tested coverage; otherwise return BLOCKED or UNVERIFIED with reasons.
+
+Source: `havenRouteObstacleCheck()` and `planHavenSurfaceRoute()`, lines 17218–17234.
+
+### NAV-005 — geographic route planning is not a player route-following controller (P1, open)
+
+**SOURCE VERIFIED**
+
+The public navigation API exposes current position, destinations, waypoints, `plan()`, `planTo()`, `planMultiLeg()` and `checkDeviation()`. The API's `to(destinationId)` explicitly returns a direct-world-space observation with obstacle clearance not evaluated and terrain following not planned. The existing autonomous waypoint route controller located elsewhere in the source is scoped to a vehicle/NPC controller and its ownership checks; it is not a surface player route executor.
+
+The agent command API can submit ordinary locomotion intent, which is a plausible control path for a future player route follower. However, the current public surface-navigation API does not expose a complete route-follow operation that owns progress, deviation, replanning, stop/interrupt and player-control handoff.
+
+**Repair:** add a dedicated route-follow controller only after actor-volume route validation exists. It must move through ordinary player/agent movement and collision, never teleport or move only the camera. Include progress tracking, segment-based deviation, obstacle revalidation, replanning, cancellation, human override and explicit ownership handoff. Keep route planning and route execution separate APIs.
+
+Sources: public `navigation` API around lines 18890–18935; vehicle route controller `startRoute()/routeTick()`, lines 2188–2325; route planner lines 17233–17234.
+
+### VIEW-001 — camera navigation is camera-only and bypasses avatar movement/collision (P1, open as a capability-boundary item)
+
+**SOURCE VERIFIED**
+
+`CameraNavigationService.navigate()` interpolates the camera's world position and quaternion; `update()` applies those poses directly. Its own `describe()` explicitly states: "Camera only; does not move the player, ship, simulation or other browser sessions." The service does not perform a collision sweep or occlusion test during navigation. `verifyFraming()` checks that supplied points fall within the camera frustum and explicitly returns `occlusionChecked:false`.
+
+**Consequence:** this service is suitable for inspection/capture cameras and controlled presentation views, but it is not a safe substitute for player movement or a physically navigable tour. It can also frame a point that is geometrically in the frustum but hidden behind an intervening object.
+
+**Repair:** retain the camera-only service for evidence capture, but label it accordingly. For any future guided player tour, use the player movement controller and validated route system. For camera tours, add swept camera collision/clearance and optional ray/occlusion validation against the scene, plus an explicit policy for whether the camera may pass through architecture.
+
+Sources: `CameraNavigationService.navigate()/update()/verifyFraming()/describe()`, lines 12730–12920.
+
+### VIEW-002 — guided capture bundle lacks immutable source and live-session identity (P2, open)
+
+**SOURCE VERIFIED**
+
+The six-viewpoint capture service records a calibration ID, runtime release string, target URL, creation timestamp, operator, camera poses, framing approvals, screenshot SHA-256 digests and screenshot bytes. It verifies camera stability during screenshot capture and rejects near-duplicate camera poses. This is a useful foundation.
+
+However, the exported `spacetool-live-capture-bundle/1` does not include the live session ID exposed separately by the session API, nor the exact source commit/blob SHA of the running JavaScript. The release label alone is not an immutable source identity. This makes it harder to prove exactly which runtime source produced a capture if a release label is reused or the target page changes.
+
+It also contains six fixed high-level viewpoints. It does not by itself produce the complete scene/mesh inventory, terrain/ENU measurements, right-of-way survey or penetration evidence required for town layout approval.
+
+**Repair:** add `sessionId`, exact runtime source URL and immutable commit/blob SHA (when available), capture schema version, environment/browser metadata, and explicit inventory/survey report references. Keep screenshot hashes. Allow supplementary site-specific close-ups and measured survey stations without weakening the six baseline checkpoints. Link the capture bundle to the separate raw spatial inspection export.
+
+**Acceptance:** two captures from separate sessions must be distinguishable; every capture must resolve to one exact release source; a reviewer can reproduce the scene version and navigate from each screenshot to the corresponding raw spatial and measurement evidence.
+
+Sources: `GuidedCaptureService.downloadBundle()`, lines 18449–18463; `session.snapshot()`, lines 18540–18545; `CameraNavigationService.snapshot()`, lines 12770 onward.
+
+### TEST-008 — fixed-step scheduler is exposed but not integrated into the runtime simulation loop (P1, open)
+
+**SOURCE VERIFIED**
+
+The source defines and exports `FixedStepScheduler` as `KeplerReach.physics.simulation.fixedStepScheduler`, but a source-wide search of v0.6.177 finds no call to `FixedStepScheduler.create()`. The main animation loop continues to derive a capped variable `delta` from requestAnimationFrame and passes it directly to train, vehicle, actor, animation and environment update paths. The fixed-step scheduler is therefore an available factory, not the authoritative simulation scheduler.
+
+**Consequence:** the existence of a tested scheduler must not be interpreted as fixed-step integration of live movement, collision, trains or vehicles. Those systems continue to depend on render-frame delta and their own update behavior.
+
+**Repair:** do not blindly convert every visual update to fixed-step. First separate deterministic simulation state (movement, collision, vehicle/train state, NPC decisions) from render interpolation, camera and cosmetic animation. Integrate a bounded fixed-step accumulator for the deterministic systems, define overload/backlog behavior, and keep astronomy/world-time authority separate as the source comments require.
+
+**Acceptance:** run identical scripted simulation inputs at different render frame rates and show deterministic state outcomes within declared tolerances; test dropped frames, backlog caps, pause/resume, multiple actors, trains and disposal. Confirm cosmetic rendering remains smooth through interpolation.
+
+Sources: `FixedStepScheduler`, lines 1613–1688; main `animate(time)` loop, lines 15650–15755; public export at line 18957.
+
+---
+
+## 10. Updated dependency gates
+
+The following order is now required by the source evidence:
+
+1. **Identity and body context:** stable One World IDs, parent/child ownership, canonical body identity and actor-scoped support context.
+2. **Physical component lifecycle:** atomic registration/removal of colliders, support surfaces, physical bodies and resource ownership.
+3. **Movement/route safety:** actor-volume collision and support clearance, then segment-based route deviation and player route following.
+4. **Simulation timing:** deterministic fixed-step state updates separated from render/camera/cosmetic updates.
+5. **Survey/evidence:** live session + immutable source identity, complete registered/unregistered inventory, measurements, overlap evidence classes and close-up capture.
+6. **Site plan:** only after the above evidence, freeze district parcels, public space, railway/spaceport right-of-way, road/pedestrian routes, utility corridors and building sites.
+7. **Building pipeline:** reference building transaction and acceptance; then build individual named businesses and infrastructure using the proven pipeline.
+
+The town and individual business design phase remains intentionally downstream of these gates. Nothing in this audit requires the final businesses to be generated as anonymous generic templates. A reusable construction system is the infrastructure that lets each named place retain its own identity and handcrafted design.
+
+**Runtime changes:** none. **Release status:** no new runtime release authorized.
