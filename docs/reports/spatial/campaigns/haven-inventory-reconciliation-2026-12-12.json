@@ -1,0 +1,88 @@
+{
+  "schema": "spacetool-viewpoint-campaign/1",
+  "campaignId": "haven-inventory-reconciliation-2026-12-12",
+  "planSchema": "spacetool-guided-viewpoints/2",
+  "planTitle": "KEPLER REACH Guided Viewpoints",
+  "planSha256": "49de353d43d11952829b44ae8c531f50e559805a9d47af0aab295a3a4ecdf31f",
+  "targetOrigin": "https://cytu.be",
+  "targetUrl": "https://cytu.be/r/Kepler-Frontier",
+  "status": "PAUSED",
+  "createdAt": "2026-12-12T10:06:32.813Z",
+  "updatedAt": "2026-12-12T10:10:02.313Z",
+  "completedCount": 0,
+  "currentViewpointId": null,
+  "viewpoints": [
+    {
+      "id": "orbital-overview",
+      "sequence": 1,
+      "name": "Orbital overview",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    },
+    {
+      "id": "haven-approach",
+      "sequence": 2,
+      "name": "Haven approach",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    },
+    {
+      "id": "central-settlement",
+      "sequence": 3,
+      "name": "Central settlement",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    },
+    {
+      "id": "railway-corridor",
+      "sequence": 4,
+      "name": "Railway corridor",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    },
+    {
+      "id": "spaceport-interface",
+      "sequence": 5,
+      "name": "Spaceport interface",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    },
+    {
+      "id": "terrain-perimeter",
+      "sequence": 6,
+      "name": "Terrain perimeter",
+      "status": "PENDING",
+      "reportPath": null,
+      "screenshotPath": null,
+      "screenshotSha256": null,
+      "capturedAt": null,
+      "error": null
+    }
+  ],
+  "limitations": [
+    "A campaign is only as autonomous as its injected live bridge adapter.",
+    "The adapter must navigate the actual active game camera and independently verify framing.",
+    "Pose stability brackets the screenshot; it is not an atomic screenshot-plus-pose transaction.",
+    "A completed archive entry is immutable; recovery creates a new capture rather than overwriting evidence."
+  ]
+}
