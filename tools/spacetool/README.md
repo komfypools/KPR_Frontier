@@ -193,14 +193,32 @@ The live capture workflow exposes a separate Chromium screenshot-render timeout 
 
 ## Shared live integration and automated campaigns
 
-See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the shared live-bridge contract, current runtime capability inventory, permission boundaries, and the automated six-viewpoint campaign design.
+See [LIVE_INTEGRATION_AND_CAMPAIGN.md](../../docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md) for the v0.6.176 camera-navigation API, live capability surface, production Playwright adapter, calibration procedure and campaign runbook.
 
-The campaign coordinator is available as:
+Install the optional browser dependency:
 
 ```sh
+npm install --no-save playwright
+npx playwright install chromium
+```
+
+Calibrate the six actual viewpoints once. This is intentionally operator-guided; it records real camera poses and requires explicit framing approval:
+
+```sh
+SPACETOOL_TARGET_URL=https://cytu.be/r/Kepler-Frontier npm run spacetool:calibrate
+```
+
+Then run the full six-viewpoint campaign automatically through one Playwright browser session:
+
+```sh
+SPACETOOL_CAMPAIGN_ID=haven-six-viewpoints-2026-12-11 \
+SPACETOOL_TARGET_URL=https://cytu.be/r/Kepler-Frontier \
+SPACETOOL_CAMERA_PRESETS=docs/reports/spatial/calibrations/<calibration-id>/camera-presets.json \
 npm run spacetool:campaign
 ```
 
-It requires `SPACETOOL_BRIDGE_MODULE` to point to an absolute path exporting the five-method live adapter. It uses `SPACETOOL_CAMPAIGN_ID` and `SPACETOOL_TARGET_URL`, writes a resumable manifest under `docs/reports/spatial/campaigns/`, and preserves every completed report/screenshot. The coordinator is mock-tested and is not a claim that a production browser adapter exists.
+The production adapter is the default; `SPACETOOL_BRIDGE_MODULE` is only needed to inject an alternative adapter. The browser opens visibly by default so the operator can log in and approve CyTube's room-script permission prompt. The adapter does not auto-accept that prompt. An optional Playwright storage-state file may be supplied with `SPACETOOL_STORAGE_STATE_PATH`; keep that sensitive file outside the repository. Headless mode is opt-in via `SPACETOOL_HEADLESS=true`.
 
-**Current live boundary:** v0.6.175 has a local gameplay agent API and live spatial inspection, but it does not expose camera-pose navigation. It also does not synchronize game state over CyTube. The archive MCP remains read-only. Do not treat local agent actions as shared multiplayer changes, or run the six-viewpoint campaign as live-operational, until camera navigation, calibrated poses, a production adapter and real-session verification are implemented.
+The calibration and campaign evidence are immutable. Calibration output is pinned to the exact room URL, v0.6.176 runtime and guided-viewpoint plan fingerprint. The campaign rechecks pose tolerance and landmark frustum inclusion, brackets screenshots with camera-pose samples, archives reports/screenshots and runs the final coverage audit. Frustum checks do not detect occlusion or semantic scene identity; the operator's approval is retained with the calibration record.
+
+**Current live boundary:** camera navigation and the Playwright adapter are implemented, but the six real camera presets have not yet been calibrated and no live room run has been claimed. The game still does not synchronize gameplay state over CyTube. Local agent actions affect the local browser simulation; room chat and PM/DM remain separate future communication capabilities. The archive MCP remains read-only.
