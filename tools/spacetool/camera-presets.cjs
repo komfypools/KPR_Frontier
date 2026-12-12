@@ -79,7 +79,7 @@ function validateCalibrationDocument(document, options = {}) {
       vector(entry.pose.targetM, "targetM");
       vector(entry.pose.upM, "upM");
       if (!Array.isArray(entry.pose.quaternion) || entry.pose.quaternion.length !== 4 || !entry.pose.quaternion.every(Number.isFinite)) throw new Error("quaternion must contain four finite numbers.");
-      if (Math.hypot(...entry.pose.targetM.map((v,i)=>v-entry.pose.positionM[i])) < 1e-6) throw new Error("targetM must differ from positionM.");
+      const target = vector(entry.pose.targetM, "targetM");\n      const origin = vector(entry.pose.positionM, "positionM");\n      if (Math.hypot(...target.map((v,i)=>v-origin[i])) < 1e-6) throw new Error("targetM must differ from positionM.");
       if (!entry.framing || entry.framing.operatorApproved !== true) throw new Error("framing has not been explicitly approved by an operator.");
       if (typeof entry.framing.approvalNote !== "string" || entry.framing.approvalNote.trim().length < 8) throw new Error("framing approval note must contain at least eight characters.");
       if (!Array.isArray(entry.framing.landmarks) || !entry.framing.landmarks.length) throw new Error("at least one framing landmark is required.");
