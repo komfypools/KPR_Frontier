@@ -11,13 +11,13 @@ The live integration is a shared browser-session interface for SpaceTool and fut
 
 The new browser bridge operates one dedicated Playwright Chromium session. It does not attach to, or control, a user's already-open browser tab. The browser can be authenticated manually or initialized from an external Playwright storage-state file. Storage-state files contain credentials/session tokens: keep them outside the repository and never commit them.
 
-Before running calibration or a campaign, make sure the Kepler Frontier room's injected game script is updated to v0.6.176. The adapter intentionally refuses an older runtime:
+Before running calibration or a campaign, make sure the Kepler Frontier room's injected game script is updated to v0.6.177. The adapter intentionally refuses an older runtime:
 
 ```
-https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.176.js
+https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js
 ```
 
-## v0.6.176 runtime capabilities
+## v0.6.177 runtime capabilities
 
 The current release exposes:
 
@@ -46,7 +46,7 @@ It does not move the avatar, spacecraft, other game entities, simulation clock o
 
 ## Network boundary
 
-The v0.6.176 source still does not implement CyTube game-state synchronization. The game simulation and `agent.command()` operate in the local browser session; they do not replicate gameplay state or world mutations to other viewers. CyTube chat and PM/DM are separate room communication channels. Do not describe local agent actions as shared multiplayer changes until an authoritative synchronization layer is implemented and tested.
+The v0.6.177 source still does not implement CyTube game-state synchronization. The game simulation and `agent.command()` operate in the local browser session; they do not replicate gameplay state or world mutations to other viewers. CyTube chat and PM/DM are separate room communication channels. Do not describe local agent actions as shared multiplayer changes until an authoritative synchronization layer is implemented and tested.
 
 The `live.capabilities` object reports `communication: false` and `sharedWorldSync: false`. These are honest capability declarations, not policy restrictions. Room communication can be added as a separate adapter, and shared game-state synchronization can be designed as its own future milestone.
 
@@ -60,7 +60,7 @@ The `live.capabilities` object reports `communication: false` and `sharedWorldSy
 - `screenshot({ session, viewpoint })`
 - `close({ session })`
 
-It launches a dedicated Chromium context, opens the exact requested CyTube room, waits for the v0.6.176 runtime and camera API, verifies the target room did not redirect, and uses the same browser page for all six captures.
+It launches a dedicated Chromium context, opens the exact requested CyTube room, waits for the v0.6.177 runtime and camera API, verifies the target room did not redirect, and uses the same browser page for all six captures.
 
 The adapter defaults to a visible browser so the operator can log in and approve CyTube's room-script permission prompt. It **does not auto-accept** that prompt. Headless mode is opt-in and should be used only after a valid session state and the room's script permission are already available.
 
@@ -69,31 +69,41 @@ Optional authentication:
 - Without it, log in manually in the visible Chromium window.
 - No username or password is accepted on the command line or written to reports.
 
-## One-time viewpoint calibration
+## Browser-native six-viewpoint calibration (v0.6.177)
 
-The existing six-viewpoint plan contains human-readable navigation instructions, not measured camera coordinates. It is not safe to invent those positions. Calibrate the real scene once using:
+The preferred calibration path now runs inside the user's existing authenticated CyTube page. It does not require a second Chromium instance, Playwright installation, terminal commands or saved browser credentials.
 
-```sh
-npm install --no-save playwright
-npx playwright install chromium
-SPACETOOL_TARGET_URL=https://cytu.be/r/Kepler-Frontier npm run spacetool:calibrate
-```
+Update the Kepler Frontier room's injected script to the v0.6.177 URL above and reload the room. A **📷 GUIDED VIEWPOINT CAPTURE** control appears in the game page. Open it and follow its six checkpoints in order:
 
-The calibration tool opens the room in Chromium and walks the operator through the six viewpoints in plan order. For each one:
+1. Orbital overview
+2. Haven approach
+3. Central settlement
+4. Railway corridor
+5. Spaceport interface
+6. Terrain perimeter
 
-1. Move the camera using the game controls.
-2. Review the viewpoint's evidence checks in the terminal.
-3. Explicitly type `YES` to approve the actual framing and provide a short approval note.
-4. The tool samples camera pose before and after the screenshot and rejects unstable captures.
-5. It archives a screenshot and records world-space position, target, up vector, quaternion, approval and SHA-256 evidence.
+For each checkpoint, the panel displays the original viewpoint navigation guidance and evidence checks. Move the camera using the normal game controls, inspect the visible scene, check the approval box, enter a short framing note and press **APPROVE FRAMING & CAPTURE**. The panel records the actual world-space camera pose and a JPEG screenshot from the game's own WebGL canvas. It rejects unstable captures and camera poses duplicated against earlier checkpoints. No pose or visual approval is fabricated.
 
-The output is a new immutable calibration archive, by default:
+After all six captures, download the single JSON evidence bundle. The bundle contains the six camera poses, operator approvals, screenshot bytes and SHA-256 hashes. The in-page tool does not need a GitHub token and does not transmit the evidence to a third party.
 
-`docs/reports/spatial/calibrations/<calibration-id>/camera-presets.json`
+### GitHub Actions validation and archival
 
-The tool refuses to overwrite an existing calibration output. Use a new calibration ID for a new calibration run. The preset document is pinned to the exact room URL, runtime release and SHA-256 fingerprint of the guided-viewpoint plan.
+Upload the downloaded JSON file to:
 
-Calibration approval is an operator assertion about the visual content. The runtime can verify camera pose and that approved focus landmarks remain in the frustum; it does not infer whether the scene subject is semantically correct or unobstructed.
+`docs/reports/spatial/inbox/`
+
+Commit it to `main` using the GitHub website or another normal Git client. The `SpaceTool browser capture bundle` workflow starts automatically. It verifies:
+
+- exact v0.6.177 runtime and Kepler Frontier room URL;
+- all six required viewpoint IDs in plan order;
+- finite camera poses and distinct measured viewpoints;
+- explicit framing approval and required evidence checks;
+- screenshot MIME signatures, size limits and SHA-256 integrity;
+- calibration schema and exact guided-viewpoint plan fingerprint.
+
+On success, the workflow expands the bundle into an immutable calibration archive containing `camera-presets.json` and six screenshot files, then commits those normalized files to `main`. The workflow cannot access the live browser; all live capture happens inside CyTube before the bundle is uploaded.
+
+A bundle is limited to 24 MiB total and 5 MiB per screenshot. Calibration IDs must be unique; existing archives are never overwritten.
 
 ## Automated six-viewpoint campaign
 
@@ -152,8 +162,8 @@ Until game-state synchronization exists, this loop evaluates one local browser s
 |---|---|
 | Existing local gameplay/agent API | Implemented |
 | Live spatial inspection API | Implemented |
-| Versioned `KeplerReach.live` capability surface | Implemented in v0.6.176 |
-| World-space camera navigation and final-pose hold | Implemented in v0.6.176 |
+| Versioned `KeplerReach.live` capability surface | Implemented in v0.6.177 |
+| World-space camera navigation and final-pose hold | Implemented in v0.6.177 |
 | Camera frustum landmark check | Implemented; does not test occlusion |
 | Playwright live browser adapter | Implemented; not yet live-session verified |
 | Operator-guided six-viewpoint calibration tool | Implemented; requires a real operator session |
