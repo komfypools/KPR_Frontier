@@ -326,6 +326,17 @@ Sources:
 - [Frontier box helper and station building constructor](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14237-L14256)
 - [Station platform, buildings and station registration](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14848-L14908)
 
+**Finding TRANS-005 — maritime bridge logic has no swept-hull passage validation (P1, open).**
+
+The movable bridge state machine validates declared vessel height/beam, train clearance, active passage locks and explicit completion. The small passenger launch and personal watercraft call a proximity adapter using world-space centre distance. The source explicitly lists swept ship-hull collision as unimplemented, and no large-ship controller is present. A vessel may therefore be granted passage based on declared dimensions and a centre-distance threshold without proving that its full hull trajectory clears the bridge, piers and channel.
+
+The redesign should use a vessel collision envelope/swept hull or conservative inflated corridor, validate approach and exit trajectories, and preserve the existing explicit bridge interlock and passage-completion state machine.
+
+Sources:
+- [Bridge state and explicit limitation](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14560-L14630)
+- [Vessel proximity and centre-distance adapter](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14630-L14693)
+- [Maritime movement resolver and vehicle control](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10815-L10918)
+
 ### 4.3 Prior live spatial evidence
 
 **REPO DOCUMENTED — live capture is from v0.6.174, not the v0.6.177 audit baseline**
@@ -480,6 +491,17 @@ The documentation commit `63d81f8e90f455dce0c9eea3e3f4a8c55053fa3a` triggered wo
 
 This confirms the repository's current automated Node suite passed at that commit. It does not resolve the historical-release pinning issue for coordinate/navigation tests, and it does not provide live browser movement, collision or visual acceptance.
 
+**Finding TEST-002 — transportation acceptance helpers are predominantly structural or zero-distance contract checks (P1, open).**
+
+The railway acceptance helper verifies registered support flags, parent/hinge relationships, NPC attachment and service availability; it does not drive the player through a station, train or bridge. The maritime movement acceptance helper explicitly declares its scope as read-only registry/adapter checks and zero-distance resolver probes, and says it does not move either vehicle or simulate obstacle contact. The bridge passage acceptance helper exercises the passage state machine but not a vessel's physical trajectory through a bridge.
+
+These helpers are useful and should remain, but they must be supplemented with live movement tests: player walks onto/off train, traverses gangways and station platforms, climbs roof access, crosses movable spans, boards/disembarks boats, and vessels pass through bridges with clearance and hull sweep validation.
+
+Sources:
+- [Railway acceptance helper](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14477-L14562)
+- [Maritime acceptance scope](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L10815-L10875)
+- [Bridge passage acceptance helper](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L14693-L14847)
+
 ### 6.3 Test gaps to address
 
 - Current-release coordinate/navigation extraction and contract tests.
@@ -515,6 +537,7 @@ This confirms the repository's current automated Node suite passed at that commi
 | ID-002 | P1 | World identity | Railway station depot/specialization buildings lack individual entity identities | Open |
 | TRANS-003 | P1 | Transport integration | Railway launch cradle callback is not supplied by the v0.6.177 initializer | Open |
 | TRANS-004 | P1 | Railway station buildings | Station depot/specialization meshes lack explicit solid collision roles | Open |
+| TRANS-005 | P1 | Maritime/bridges | Vessel passage has no swept-hull collision/trajectory validation | Open |
 | LIFE-001 | P2 | Lifecycle | Frontier disposal silently suppresses One World entity-removal errors | Open |
 | LIFE-002 | P1 | Lifecycle | Async initialization may continue after destroy during awaited DEM setup | Open |
 | LIFE-003 | P2 | Lifecycle | UTC time-client timer/fetch loop is not stopped by runtime destroy | Open |
@@ -524,6 +547,7 @@ This confirms the repository's current automated Node suite passed at that commi
 | GEO-001 | P1 | Geography/identity | Luna region IDs can differ between `moon` and `luna` aliases | Open |
 | SPAT-001 | P1 | Survey | Existing inspector is registered-inventory/AABB-oriented and does not provide complete survey/mesh-level validation | Open |
 | TEST-001 | P1 | Tests | Coordinate/navigation tests target v0.6.163/v0.6.173, not the current v0.6.177 implementation | Open |
+| TEST-002 | P1 | Tests | Transportation acceptance helpers do not prove actual player traversal or swept vessel clearance | Open |
 | TRANS-001 | P0/P1* | Transport | Prior v0.6.174 live report found railway/spaceport broad-phase overlaps | Open; current release recheck required |
 | TRANS-002 | P1 | Transport/town | Prior v0.6.174 live report found settlement/railway broad-phase overlaps involving Dance House | Open; current release recheck required |
 
