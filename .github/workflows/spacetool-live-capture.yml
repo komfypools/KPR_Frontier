@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "HTTPS CyTube room URL containing the KEPLER REACH v0.6.177 client"
+        description: "HTTPS CyTube room URL containing the KEPLER REACH v0.6.178 client"
         required: true
         default: "https://cytu.be/r/Kepler-Frontier"
         type: string
       campaign_id:
         description: "Stable campaign ID; rerunning the same ID resumes verified completed viewpoints"
         required: true
-        default: "haven-six-viewpoints-2026-12-12"
+        default: "haven-inventory-reconciliation-2026-12-12"
         type: string
 
 permissions:
