@@ -433,3 +433,80 @@ The following order is now required by the source evidence:
 The town and individual business design phase remains intentionally downstream of these gates. Nothing in this audit requires the final businesses to be generated as anonymous generic templates. A reusable construction system is the infrastructure that lets each named place retain its own identity and handcrafted design.
 
 **Runtime changes:** none. **Release status:** no new runtime release authorized.
+
+
+## 11. Location-constructor and generated-settlement trace
+
+### BLDG-003 — procedural surface settlements are instanced visual proxies, not individual physical/addressable buildings (P1, open)
+
+**SOURCE VERIFIED**
+
+`createSurfaceSettlements(world)` creates one `THREE.InstancedMesh` of simple box geometry, assigns random-seeded transforms/colors to `CONFIG.settlementCount` instances, marks the aggregate with placement-obstacle metadata, and adds it to the world. It does not create a One World entity per settlement instance, a per-instance building identity hierarchy, individual room/access graphs, or per-building collision/support records.
+
+**Consequence:** these distant settlement clusters are visual/placement proxies. They must not be counted as completed towns, addressable buildings, functional services or individually inspectable construction features. The placement-obstacle metadata is useful for generation avoidance, but it is not a physical building contract.
+
+**Repair:** preserve instancing for distant visual LOD where it is useful. When a settlement is promoted to a playable/inspectable location, replace the corresponding proxy with a stable settlement/district/site identity and individually registered physical buildings. Maintain an explicit relationship between the proxy instance and promoted logical location so there is no duplicate visual/physical representation.
+
+Source: `createSurfaceSettlements()`, lines 7751–7790; called during world construction around line 10663.
+
+### BLDG-004 — central settlement district root is not independently published as a logical district entity (P2, open)
+
+**SOURCE VERIFIED**
+
+`createHavenSettlement(world)` creates a `THREE.Group` named only by its runtime object identity, attaches it to the planet world and populates it through nested local helpers. The two billboard shop roots are individually registered with generated building IDs, but the containing district root itself is not registered as a district/site entity in the traced constructor. This leaves no explicit One World parent record for the building roots and other settlement children.
+
+**Repair:** publish a stable district/site ID and explicit hierarchy: planetary body → settlement → district → parcel/site → building → room/component. Child entities should reference their logical parent IDs independently of Three.js parent transforms. The site plan can then move/rebuild a district without changing each building's identity.
+
+Source: `createHavenSettlement()` and `createShopBillboard()`, lines 9209–9355.
+
+### BLDG-005 — legacy shop placeholders declare missing building features in their own metadata (P1, confirmed)
+
+**SOURCE VERIFIED**
+
+The shared `createShopBillboard()` helper explicitly registers its shop root with feature metadata declaring `walls:false`, `floor:false`, `doors:false`, `windows:false` and `interior:false`. The rendered body is a single box, with a roof, signage and posts. The roof is tagged as a walkable surface, but the helper does not create a real entrance, accessible interior or shop-room graph.
+
+**Disposition:** replace these as complete individual businesses after the reference building and site-plan gates. The existing signs/names may be retained as creative reference, but the billboard helper is not a reusable finished-shop architecture.
+
+Source: `createShopBillboard()`, lines 9309–9330; calls for Moon Man's Rx and Sancho's Armory immediately following.
+
+### SITE-001 — current central-settlement placement is a local tangent approximation, not a surveyed site/cadastral model (P2, open)
+
+**SOURCE VERIFIED**
+
+The settlement constructor defines a fixed latitude/longitude anchor, derives east/north tangent vectors, and places local features through `surfaceFrame(x,z)`. The frame approximates the surface direction by normalizing `up + tangentOffset / planetRadius`, samples terrain elevation at that direction, and places the feature on the radial surface. This is a useful compact local placement helper, but it is not a surveyed ENU site model with parcel boundaries, terrain cut/fill, right-of-way, geodetic measurement records or construction tolerances.
+
+**Repair:** retain a body-local ENU/site frame as the authored design space, but make it explicit and survey-backed. Define how local coordinates map to the planetary surface, include terrain elevation and local orientation, and record parcel boundaries and tolerances. Use one shared coordinate transform for buildings, railway, roads, docks, utility corridors and survey evidence; do not let each constructor invent its own local approximation.
+
+Source: `createHavenSettlement()` local `surfaceFrame()` helper, lines 9209–9275.
+
+### SITE-002 — physical registration is a one-time scene traversal after static world construction (P1, open)
+
+**SOURCE VERIFIED**
+
+`registerCorePhysics()` explicitly registers the main planetary bodies, stations, player, spacecraft and other objects with `krPhysicsProfile` metadata. It then traverses the current scene and registers objects that already carry those profiles, as well as selected NPC/vehicle roots. The initializer calls it after creating the major static world locations, then calls `rebuildSolidColliderCache()`.
+
+This is a startup discovery pass, not a dynamic construction lifecycle. A building or component created after this traversal will not become a physical-body record merely by receiving `krPhysicsProfile`; nor will setting collision/support metadata automatically update the already-built collider cache.
+
+**Repair:** the construction transaction must call explicit registration services at creation time and own their rollback. Keep the startup traversal as a compatibility importer/diagnostic, not the normal route for new construction.
+
+Sources: `registerCorePhysics()`, lines 841–860; initialization sequence around lines 15615–15650.
+
+---
+
+## 12. Current source-trace status
+
+The audit continuation now contains corrections and source traces covering:
+
+- One World identity, physical-body ledger and collider/support registration;
+- actor support and cross-body context;
+- collision and route-planning assurance boundaries;
+- navigation deviation and route-execution gaps;
+- camera-only guided navigation and capture provenance;
+- fixed-step scheduler versus the live variable-delta render loop;
+- legacy settlement/shop constructors and instanced settlement proxies;
+- test coverage and CI/workflow scope;
+- Frontier launch, disposal and station/infrastructure lifecycle.
+
+This is a materially deeper audit, but it is still not a claim that every line and every call path in v0.6.177 has been reviewed. Remaining work includes complete constructor-by-constructor location inventory, dynamic body/support lifecycle callers, railway and maritime acceptance traces, terrain/coordinate edge cases, resource ownership across all constructors, and live browser evidence.
+
+**Runtime changes:** none. **Release status:** no new runtime release authorized.
