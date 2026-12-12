@@ -468,6 +468,18 @@ This means the coordinate/navigation unit tests do not directly extract their te
 
 Reference: [TESTING.md](https://github.com/komfypools/KPR_Frontier/blob/main/TESTING.md), [coordinate test](https://github.com/komfypools/KPR_Frontier/blob/main/tests/haven-coordinate-model.test.cjs), [navigation test](https://github.com/komfypools/KPR_Frontier/blob/main/tests/haven-navigation-spatial.test.cjs).
 
+### 6.4 Current CI run observed during this audit
+
+**CI VERIFIED — static Node test suite only**
+
+The documentation commit `63d81f8e90f455dce0c9eea3e3f4a8c55053fa3a` triggered workflow run [48945279878](https://github.com/komfypools/KPR_Frontier/actions/runs/48945279878). The `Static release verification` job completed successfully on Node.js 22.23.5. Its `npm test` run reported:
+- 152 tests;
+- 152 passed;
+- 0 failed;
+- 0 cancelled or skipped.
+
+This confirms the repository's current automated Node suite passed at that commit. It does not resolve the historical-release pinning issue for coordinate/navigation tests, and it does not provide live browser movement, collision or visual acceptance.
+
 ### 6.3 Test gaps to address
 
 - Current-release coordinate/navigation extraction and contract tests.
