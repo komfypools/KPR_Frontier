@@ -139,7 +139,17 @@ The passenger launch and personal watercraft are also present as moving vehicle 
 5. Expand the settlement inventory beyond the three registered building records, using render-scene traversal and live imagery.
 6. Build a gameplay dependency table for every station and named destination before any are removed.
 
-## 9. Source references
+
+
+## 10. Second-capture transform check
+
+A second report, `haven-spatial-2026-12-12T11-34-16-310Z.json`, was compared with the orbital-overview report captured at `11:32:59.373Z`. The second capture was at `11:34:16.310Z`, 76.937 seconds later.
+
+All 12 station IDs were present in both captures. Their Three.js world-space positions shifted by approximately 7.94–8.21 m (mean 8.002 m) between the two captures. The source updates `planetWorld.rotation.y` during simulation, so this is consistent with the planetary transform rotating while the stations remain attached to the planet.
+
+**Survey consequence:** a static world-space position is not a reliable parcel coordinate. Before the atlas can assign final geographic coordinates, the capture must include the planet transform and each structure's planet-local transform (or an equivalent stable latitude/longitude and surface-relative frame). The companion JSON now records the per-station displacement vectors.
+
+## 11. Source references
 
 - Live source report: `docs/reports/spatial/haven-spatial-2026-12-12T11-32-59-373Z.json`
 - Machine-readable measurements: `docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json`
