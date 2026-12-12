@@ -50,3 +50,10 @@ A viewpoint mismatch, incomplete checklist, changed viewport or substantially di
 ## Versioning
 
 Guided Viewpoints v2 is a SpaceTool capture/runbook enhancement. It does not change the KEPLER REACH runtime release number. The current capture runner identifies itself as spacetool-playwright-capture/3; the measured runtime remains 0.6.175.
+
+
+## Pose comparison thresholds and count semantics
+
+The default duplicate envelope is **1 metre and 2 degrees**: two viewpoints are considered duplicate only when both their camera positions and orientations fall within those limits. These are conservative initial engineering thresholds, not calibrated Haven framing envelopes; revisit them after a clean reference capture set exists.
+
+The audit normalizes quaternions before comparison, including direct helper calls, and treats opposite-sign quaternion representations as the same orientation. `duplicatePosePairs` is the authoritative list of pairwise matches. `distinctMeasuredPoses` counts connected components in the pairwise-duplicate graph (transitive closure), so a chain A–B and B–C groups all three even when A–C is outside tolerance. This count is a grouping summary, not a substitute for inspecting the pair list.

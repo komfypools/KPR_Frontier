@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { loadPlan, poseDifference, isWithinPoseTolerance, auditCoverage } = require("../tools/spacetool/viewpoint-coverage.cjs");
+const { loadPlan, poseDifference, isWithinPoseTolerance, countDistinctPoses, auditCoverage } = require("../tools/spacetool/viewpoint-coverage.cjs");
 
 function makeReport(id, sequence, position = [sequence * 10, 2, 3], options = {}) {
   const screenshot = Buffer.from("png-evidence-" + id + "-" + (options.stamp || "one"));
@@ -100,4 +100,24 @@ test("tampered screenshot evidence is a failure", t => {
   const result = auditCoverage({ directory: data.directory, repositoryRoot: data.root, files: data.files });
   assert.equal(result.status, "FAIL");
   assert.ok(result.issues.some(item => item.code === "SCREENSHOT_EVIDENCE_FAIL"));
+});
+
+test("poseDifference normalizes non-unit quaternions and preserves q/-q equivalence", () => {
+  const q = [0.1, 0.2, 0.3, 0.9];
+  const a = { positionM: [0, 0, 0], quaternion: q };
+  const b = { positionM: [0, 0, 0], quaternion: q.map(value => -value) };
+  assert.ok(poseDifference(a, b).angleDeg < 1e-7);
+  assert.equal(isWithinPoseTolerance(a, b).duplicate, true);
+  assert.throws(() => poseDifference(a, { positionM: [0, 0, 0], quaternion: [0, 0, 0, 0] }), /non-zero quaternions/);
+});
+
+test("distinct pose count uses order-independent connected components for non-transitive tolerances", () => {
+  const pose = x => ({ positionM: [x, 0, 0], quaternion: [0, 0, 0, 1] });
+  const a = pose(0), b = pose(0.6), c = pose(1.2);
+  const options = { positionToleranceM: 1, angleToleranceDeg: 2 };
+  assert.equal(isWithinPoseTolerance(a, b, options).duplicate, true);
+  assert.equal(isWithinPoseTolerance(b, c, options).duplicate, true);
+  assert.equal(isWithinPoseTolerance(a, c, options).duplicate, false);
+  assert.equal(countDistinctPoses([a, b, c], options), 1);
+  assert.equal(countDistinctPoses([c, b, a], options), 1);
 });

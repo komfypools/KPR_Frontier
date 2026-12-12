@@ -45,8 +45,12 @@ function poseOf(report) {
   return { positionM: pose.positionM, quaternion };
 }
 function poseDifference(a, b) {
+  const qa = normalizeQuaternion(a && a.quaternion);
+  const qb = normalizeQuaternion(b && b.quaternion);
+  if (!qa || !qb) throw new Error("Pose comparison requires finite, non-zero quaternions.");
+  if (!finiteVector(a.positionM, 3) || !finiteVector(b.positionM, 3)) throw new Error("Pose comparison requires finite 3D positions.");
   const positionM = Math.hypot(...a.positionM.map((value, i) => value - b.positionM[i]));
-  const dot = Math.min(1, Math.abs(a.quaternion.reduce((sum, value, i) => sum + value * b.quaternion[i], 0)));
+  const dot = Math.max(0, Math.min(1, Math.abs(qa.reduce((sum, value, i) => sum + value * qb[i], 0))));
   const angleDeg = 2 * Math.acos(dot) * 180 / Math.PI;
   return { positionM, angleDeg };
 }
@@ -109,11 +113,26 @@ function latestByViewpoint(captures) {
   return latest;
 }
 function countDistinctPoses(poses, options = {}) {
-  const representatives = [];
-  for (const pose of poses) {
-    if (!representatives.some(existing => isWithinPoseTolerance(existing, pose, options).duplicate)) representatives.push(pose);
+  // Count connected components in the pairwise-duplicate graph. This is
+  // order-independent and makes the transitive clustering rule explicit.
+  const parent = poses.map((_, index) => index);
+  const find = index => {
+    while (parent[index] !== index) {
+      parent[index] = parent[parent[index]];
+      index = parent[index];
+    }
+    return index;
+  };
+  const union = (a, b) => {
+    const rootA = find(a), rootB = find(b);
+    if (rootA !== rootB) parent[rootB] = rootA;
+  };
+  for (let i = 0; i < poses.length; i++) {
+    for (let j = i + 1; j < poses.length; j++) {
+      if (isWithinPoseTolerance(poses[i], poses[j], options).duplicate) union(i, j);
+    }
   }
-  return representatives.length;
+  return new Set(parent.map((_, index) => find(index))).size;
 }
 function auditCoverage(options = {}) {
   const directory = path.resolve(options.directory || path.resolve(__dirname, "../../docs/reports/spatial"));
@@ -199,6 +218,7 @@ function auditCoverage(options = {}) {
       screenshotHashesAreIntegrityEvidenceOnly: true,
       screenshotHashProvesDistinctViewpoint: false,
       poseComparisonUsesPositionAndQuaternion: true,
+      distinctPoseCountSemantics: "Connected components of the pairwise duplicate-pose graph; transitive closure is used, while duplicatePosePairs remains the authoritative pair list.",
       limitations: [
         "A distinct measured camera pose does not prove that the intended subject is correctly framed.",
         "A screenshot hash verifies file integrity, not visual viewpoint uniqueness or framing.",

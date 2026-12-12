@@ -66,7 +66,7 @@ jobs:
           {
             echo "## Guided viewpoint coverage"
             echo ""
-            node -e 'const r=require(process.argv[1]); console.log(JSON.stringify(r.summary,null,2))' "$RUNNER_TEMP/spacetool-viewpoint-coverage.json"
+            node -e 'const r=require(process.argv[1]); console.log("**Audit status: "+r.status+"**"); console.log(""); console.log("```json"); console.log(JSON.stringify(r.summary,null,2)); console.log("```"); const groups=new Map(); for(const i of r.issues||[]){const k=i.code||"UNKNOWN"; if(!groups.has(k))groups.set(k,[]); groups.get(k).push(i.viewpointId||((i.viewpointIds||[]).join(" / "))||i.file||"");} if(groups.size){console.log(""); console.log("### Findings"); for(const [code,ids] of groups) console.log("- **"+code+"**: "+ids.filter(Boolean).join(", "));} else console.log("No coverage findings.");' "$RUNNER_TEMP/spacetool-viewpoint-coverage.json"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Validate manually selected report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.report_path != '' }}
