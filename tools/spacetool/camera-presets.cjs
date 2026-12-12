@@ -5,7 +5,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 
 const PRESET_SCHEMA = "spacetool-camera-presets/1";
-const RUNTIME_RELEASE = "0.6.176";
+const RUNTIME_RELEASE = "0.6.177";
 
 function fingerprintPlan(plan) {
   return crypto.createHash("sha256").update(JSON.stringify(plan)).digest("hex");
