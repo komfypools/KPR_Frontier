@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { validateTargetUrl, reportFilename, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
+const { validateTargetUrl, reportFilename, screenshotTimeoutMs, loadGuidedViewpoint, attachCaptureMetadata, acceptCyTubeScriptPermission } = require("../tools/spacetool/capture-runner.cjs");
 
 test("capture runner accepts HTTPS on an explicitly allowed host", () => {
   assert.equal(validateTargetUrl("https://cytu.be/r/MediaEmpire", ["cytu.be"]), "https://cytu.be/r/MediaEmpire");
@@ -104,4 +104,12 @@ test("capture metadata records guided viewpoint separately from measured camera 
   const result = attachCaptureMetadata(report, "https://cytu.be/r/MediaEmpire", "2026-12-11T12:00:00.000Z", null, guided);
   assert.equal(result.capture.guidedViewpoint.id, "railway-corridor");
   assert.deepEqual(result.viewpoint, report.viewpoint);
+});
+
+test("screenshot timeout defaults to 90 seconds and is safely bounded", () => {
+  assert.equal(screenshotTimeoutMs(undefined), 90000);
+  assert.equal(screenshotTimeoutMs("45000"), 45000);
+  assert.equal(screenshotTimeoutMs("1000"), 30000);
+  assert.equal(screenshotTimeoutMs("999999"), 180000);
+  assert.equal(screenshotTimeoutMs("not-a-number"), 90000);
 });
