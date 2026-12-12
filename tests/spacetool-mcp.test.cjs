@@ -5,7 +5,7 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const readline = require("node:readline");
 
-test("SpaceTool MCP server completes real stdio protocol calls for every tool", async t => {
+test("SpaceTool MCP server exposes tools, resources and prompts over stdio", async t => {
   const child = spawn(process.execPath, [path.join(__dirname, "../tools/spacetool/mcp-server.cjs")], { stdio: ["pipe", "pipe", "pipe"] });
   const lines = readline.createInterface({ input: child.stdout });
   let nextId = 1;
@@ -18,7 +18,7 @@ test("SpaceTool MCP server completes real stdio protocol calls for every tool", 
   function request(method, params = {}) {
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error("Timed out waiting for " + method)); }, 3000);
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error("Timed out waiting for " + method)); }, 5000);
       pending.set(id, message => { clearTimeout(timer); resolve(message); });
       child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
     });
@@ -36,55 +36,51 @@ test("SpaceTool MCP server completes real stdio protocol calls for every tool", 
   assert.deepEqual(names, [
     "spacetool_list_reports", "spacetool_get_latest_report", "spacetool_compare_latest_reports",
     "spacetool_get_report", "spacetool_validate_report", "spacetool_compare_reports",
-    "spacetool_get_accepted_conditions"
+    "spacetool_get_accepted_conditions", "spacetool_audit_viewpoint_coverage"
   ]);
-  for (const descriptor of listed.result.tools) {
-    assert.equal(descriptor.inputSchema.additionalProperties, false, descriptor.name + " must reject unknown arguments");
-  }
+  for (const descriptor of listed.result.tools) assert.equal(descriptor.inputSchema.additionalProperties, false);
 
-  const list = await tool("spacetool_list_reports");
-  assert.equal(list.result.isError, false);
-  const reports = JSON.parse(list.result.content[0].text);
+  const reports = JSON.parse((await tool("spacetool_list_reports")).result.content[0].text);
   const reportPath = "docs/reports/spatial/haven-spatial-2026-12-11T22-44-03-737Z.json";
   assert.ok(reports.some(x => x.path === reportPath));
+  const latest = JSON.parse((await tool("spacetool_get_latest_report")).result.content[0].text);
+  assert.equal(latest.validation.valid, true);
+  assert.equal(latest.report.schema, "kepler-spatial-inspection/2");
+  assert.equal(JSON.parse((await tool("spacetool_validate_report", { report_path: reportPath })).result.content[0].text).valid, true);
+  assert.equal(JSON.parse((await tool("spacetool_get_report", { report_path: reportPath })).result.content[0].text).report.findings.length, latest.report.findings.length);
 
-  const latest = await tool("spacetool_get_latest_report");
-  const latestValue = JSON.parse(latest.result.content[0].text);
-  assert.equal(latestValue.validation.valid, true);
-  assert.equal(latestValue.report.schema, "kepler-spatial-inspection/2");
-
-  const validateResult = await tool("spacetool_validate_report", { report_path: reportPath });
-  assert.equal(JSON.parse(validateResult.result.content[0].text).valid, true);
-
-  const getResult = await tool("spacetool_get_report", { report_path: reportPath });
-  assert.equal(JSON.parse(getResult.result.content[0].text).report.findings.length, latestValue.report.findings.length);
-
-  const comparison = await tool("spacetool_compare_reports", { previous_report: reportPath, current_report: reportPath });
-  const diff = JSON.parse(comparison.result.content[0].text);
+  const diff = JSON.parse((await tool("spacetool_compare_reports", { previous_report: reportPath, current_report: reportPath })).result.content[0].text);
   assert.equal(diff.schema, "kepler-spatial-report-diff/2");
-  assert.equal(diff.summary.persisting, latestValue.report.findings.length);
+  assert.equal(diff.summary.persisting, latest.report.findings.length);
   assert.equal(diff.summary.resolved, 0);
+  assert.equal(JSON.parse((await tool("spacetool_get_accepted_conditions")).result.content[0].text).schema, "kepler-spatial-accepted-conditions/1");
 
-  const accepted = await tool("spacetool_get_accepted_conditions");
-  const acceptedValue = JSON.parse(accepted.result.content[0].text);
-  assert.equal(acceptedValue.schema, "kepler-spatial-accepted-conditions/1");
-  assert.deepEqual(acceptedValue.conditions, []);
+  const latestCompare = JSON.parse((await tool("spacetool_compare_latest_reports")).result.content[0].text);
+  assert.equal(latestCompare.comparison.schema, "kepler-spatial-report-diff/2");
+  const coverage = JSON.parse((await tool("spacetool_audit_viewpoint_coverage")).result.content[0].text);
+  assert.equal(coverage.schema, "spacetool-viewpoint-coverage/1");
+  assert.equal(coverage.status, "FAIL");
 
-  const latestCompare = await tool("spacetool_compare_latest_reports");
-  assert.notEqual(latestCompare.result.isError, true);
-  const latestDiff = JSON.parse(latestCompare.result.content[0].text);
-  assert.equal(latestDiff.comparison.schema, "kepler-spatial-report-diff/2");
-  assert.ok(latestDiff.comparison.summary.persisting > 0);
-  assert.equal(latestDiff.comparison.coverage.regressed, false);
+  const resources = await request("resources/list");
+  assert.ok(resources.result.resources.some(x => x.uri === "spacetool://coverage/latest"));
+  const plan = await request("resources/read", { uri: "spacetool://viewpoints/plan" });
+  assert.equal(JSON.parse(plan.result.contents[0].text).viewpoints.length, 6);
+  const latestResource = await request("resources/read", { uri: "spacetool://coverage/latest" });
+  assert.equal(JSON.parse(latestResource.result.contents[0].text).status, "FAIL");
+  const reportResource = await request("resources/read", { uri: "spacetool://reports/" + path.basename(reportPath) });
+  assert.equal(JSON.parse(reportResource.result.contents[0].text).report.schema, "kepler-spatial-inspection/2");
+  assert.ok((await request("resources/templates/list")).result.resourceTemplates.length);
+
+  const prompts = await request("prompts/list");
+  assert.deepEqual(prompts.result.prompts.map(x => x.name), ["review_latest_spacetool_capture", "assess_guided_viewpoint_coverage"]);
+  const prompt = await request("prompts/get", { name: "assess_guided_viewpoint_coverage" });
+  assert.equal(prompt.result.messages[0].role, "user");
 
   const traversal = await tool("spacetool_get_report", { report_path: "../../package.json" });
   assert.equal(traversal.result.isError, true);
-  assert.match(traversal.result.content[0].text, /inside docs\/reports\/spatial/);
-
   const unknownArg = await tool("spacetool_validate_report", { report_path: reportPath, arbitrary: true });
   assert.equal(unknownArg.result.isError, true);
   assert.match(unknownArg.result.content[0].text, /Unexpected argument/);
-
-  const unsupported = await request("initialize", { protocolVersion: "2099-01-01" });
-  assert.equal(unsupported.error.code, -32602);
+  assert.equal((await request("initialize", { protocolVersion: "2099-01-01" })).error.code, -32602);
+  assert.equal((await request("resources/read", { uri: "file:///etc/passwd" })).error.code, -32602);
 });

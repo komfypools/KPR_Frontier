@@ -5,22 +5,14 @@
 Run from the repository root:
 
 ```sh
-node tools/spacetool/mcp-server.cjs
+npm run spacetool:mcp
 ```
 
-Configure an MCP-capable client with a stdio server command of `node`, argument `tools/spacetool/mcp-server.cjs`, and the repository root as its working directory.
+Configure an MCP-capable host with a **stdio** server command of `node`, argument `tools/spacetool/mcp-server.cjs`, and the repository root as its working directory. The server implements MCP JSON-RPC initialization, tools, resources, resource templates, prompts and ping over newline-delimited stdio. It uses Node built-ins and the repository's existing report modules; no runtime dependency or API key is required.
 
-Available read-only tools:
+Available read-only tools include listing, retrieving, validating and comparing archived reports, retrieving accepted conditions, and running the guided-viewpoint coverage audit. Resources expose the report index, individual immutable reports, the six-viewpoint plan, accepted-condition register and latest coverage audit. Prompts provide repeatable instructions for reviewing a capture or assessing viewpoint coverage.
 
-- `spacetool_list_reports` — list archived reports.
-- `spacetool_get_latest_report` — retrieve and validate the newest report.
-- `spacetool_compare_latest_reports` — compare the two newest reports; requires at least two captures.
-- `spacetool_get_report` — retrieve a report and validation results.
-- `spacetool_validate_report` — validate structure and coverage claims.
-- `spacetool_compare_reports` — compare two reports, including duplicate finding multiplicity and coverage regression.
-- `spacetool_get_accepted_conditions` — retrieve the explicit exception register.
-
-For safety, report paths are restricted to `docs/reports/spatial/`; symlinks resolving outside that directory are rejected. The accepted-condition register is separately restricted to `docs/spacetool/`. The server cannot read arbitrary repository files, write files, or connect to a live game session. Unknown tool arguments are rejected.
+For safety, report paths are restricted to `docs/reports/spatial/`; symlinks resolving outside that directory are rejected. The accepted-condition register is separately restricted to `docs/spacetool/`. The server cannot read arbitrary repository files, write files, move the live camera, access a running browser, or capture the live WebGL scene. Unknown tool arguments are rejected. This is an archive-analysis MCP server, not a live-game control bridge.
 
 ## Comparison semantics
 
