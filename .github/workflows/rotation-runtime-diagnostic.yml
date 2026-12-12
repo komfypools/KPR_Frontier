@@ -1,0 +1,98 @@
+name: Planetary rotation live runtime diagnostic
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/spacetool/rotation-runtime-diagnostic.cjs"
+      - ".github/workflows/rotation-runtime-diagnostic.yml"
+  workflow_dispatch:
+    inputs:
+      duration_ms:
+        description: "Observation duration in milliseconds"
+        required: false
+        default: "30000"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rotation-runtime-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  live-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run deterministic diagnostic unit tests
+        run: node --test tests/rotation-runtime-diagnostic.test.cjs
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Prepare optional authenticated browser state
+        env:
+          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+        run: |
+          if [[ -z "$SPACETOOL_STORAGE_STATE_B64" ]]; then
+            echo "No storage-state secret configured; using public room access, as in the successful SpaceTool campaign."
+            exit 0
+          fi
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const state = JSON.parse(Buffer.from(process.env.SPACETOOL_STORAGE_STATE_B64, "base64").toString("utf8"));
+          if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) {
+            throw new Error("SPACETOOL_STORAGE_STATE_B64 is not valid Playwright storage state.");
+          }
+          const file = path.join(process.env.RUNNER_TEMP, "rotation-probe-storage-state.json");
+          fs.writeFileSync(file, JSON.stringify(state), { flag: "wx", mode: 0o600 });
+          fs.appendFileSync(process.env.GITHUB_ENV, "SPACETOOL_STORAGE_STATE_PATH=" + file + "\n");
+          NODE
+
+      - name: Capture stationary-player runtime samples
+        env:
+          SPACETOOL_TARGET_URL: https://cytu.be/r/Kepler-Frontier
+          SPACETOOL_HEADLESS: "true"
+          SPACETOOL_ALLOWED_HOSTS: cytu.be
+          ROTATION_PROBE_DURATION_MS: ${{ inputs.duration_ms || '30000' }}
+          ROTATION_PROBE_INTERVAL_MS: "500"
+        run: node tools/spacetool/rotation-runtime-diagnostic.cjs
+
+      - name: Archive runtime diagnostic
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/reports/rotation-runtime/
+          if git diff --cached --quiet; then
+            echo "No runtime report was produced."
+            exit 0
+          fi
+          git commit -m "Archive planetary rotation runtime diagnostic"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Upload runtime diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: planetary-rotation-runtime-${{ github.run_id }}
+          path: docs/reports/rotation-runtime/
+          if-no-files-found: warn
+          retention-days: 30
