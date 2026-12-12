@@ -36,7 +36,8 @@ test("v0.6.176 exposes camera navigation after gameplay camera controllers", () 
   assert.ok(source.includes('schema: "kepler-live-integration/1"'));
   assert.ok(source.includes("sharedWorldSync: false"));
 });
-\ntest("current release parses as JavaScript without executing browser code", () => {
+
+test("current release parses as JavaScript without executing browser code", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
