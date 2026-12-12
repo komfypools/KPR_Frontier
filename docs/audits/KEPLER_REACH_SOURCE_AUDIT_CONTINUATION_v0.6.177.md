@@ -876,3 +876,26 @@ The current source-audit continuation now covers the main transport/lifecycle, p
 **Next audit action:** reconcile the current architecture document against all findings and record the construction transaction, hierarchy-removal policy, actor/body-frame support contract, strict transform validation and reference-counted resource ownership as mandatory requirements. Then finish the live spatial survey workflow review and define the exact v0.6.177 capture request/evidence package.
 
 **No gameplay code has been changed. No new runtime release has been created.**
+
+
+## Live capture workflow investigation — 2026-12-12 (Run #11)
+
+The operator completed the browser-native six-viewpoint calibration for runtime v0.6.177. The validated calibration archive is `docs/reports/spatial/calibrations/haven-camera-calibration-2026-12-12/camera-presets.json`, with six operator-approved world-space poses and screenshot hashes. The subsequent manually dispatched workflow run #11 (GitHub Actions run ID `48954242694`) failed before report validation or repository commit. Its diagnostic artifact contains historical reports from v0.6.174/v0.6.175 and the current calibration bundle; it does not contain a newly accepted v0.6.177 spatial report.
+
+### CAP-001 — Manual live-capture workflow invokes the legacy single-shot runner
+
+`.github/workflows/spacetool-live-capture.yml` invokes `node tools/spacetool/capture-runner.cjs`, not `tools/spacetool/campaign-runner.cjs`. The workflow exposes `viewpoint_id` and `capture_campaign`, but the legacy runner does not load `camera-presets.json`, does not call `KeplerReach.cameraNavigation.navigate()`, and does not move the camera to the selected calibrated pose. The viewpoint selection is metadata attached to the report; the campaign ID is used only by duplicate-pose preflight. Therefore the workflow does not execute the six-viewpoint calibrated campaign described in `docs/spacetool/LIVE_INTEGRATION_AND_CAMPAIGN.md`.
+
+### CAP-002 — Legacy runner has no camera-settling phase
+
+`capture-runner.cjs` obtains one initial report, immediately takes a screenshot, then obtains one post-screenshot report. It compares only those two poses against strict limits of 0.1 m and 0.5 degrees. It does not wait for repeated stable samples before screenshot capture, and it has no retry/recovery loop. Run #11 failed with a measured bracket delta of 524.43827 m and 33.1939 degrees. This is a capture-camera stability failure; it is not evidence of a game-runtime or world-geometry failure. The screenshot interval is explicitly non-atomic, so bracketing remains a race-sensitive check.
+
+### CAP-003 — Calibrated campaign implementation exists but is not wired to a dispatch workflow
+
+`campaign-runner.cjs` and `playwright-bridge-adapter.cjs` implement the intended route: load and validate the approved calibration, open one v0.6.177 room session, navigate the actual camera to each preset using `KeplerReach.cameraNavigation.navigate()`, verify the measured pose and landmark frustum inclusion, then inspect and capture each viewpoint. However, the repository's current workflow directory has no dedicated campaign workflow; the only manual live-capture workflow still invokes the legacy single-shot runner. The campaign adapter requires `SPACETOOL_CAMERA_PRESETS`; optional authentication is supplied as a Playwright storage-state file path, while the legacy workflow currently exposes a base64 storage-state secret to the older runner. These integration differences must be addressed before dispatching the campaign from GitHub Actions.
+
+### Corrective direction
+
+Do not ask the operator to repeat the six-viewpoint calibration. Preserve the immutable calibration archive. Treat Run #11 as a failed legacy-runner diagnostic, not as a failed calibration. The next capture-tooling change should wire a dedicated workflow to the calibrated `spacetool:campaign` path, safely materialize any configured storage-state secret into a temporary file outside the repository, set the exact calibration preset path, and archive the campaign manifest/reports/screenshots only after report validation. Before relying on it, add tests for workflow/runner alignment, pose navigation, stability polling or bounded retry behavior, cleanup on failure, and preservation of incomplete campaign state. Keep the legacy one-shot runner clearly labeled as an uncalibrated diagnostic path or remove its misleading guided-campaign inputs.
+
+No game runtime code was changed by this investigation. No new release was created. The v0.6.177 calibration remains valid and immutable; a complete live spatial campaign is still pending.
