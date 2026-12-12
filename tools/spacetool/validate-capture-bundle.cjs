@@ -107,6 +107,7 @@ function validateAndExpandBundle(bundlePath, options = {}) {
     createdAt: bundle.createdAt, coordinateSpace: "world-space metres",
     viewpointCount: entries.length, viewpoints: entries
   };
+  fs.mkdirSync(path.dirname(outputDirectory), { recursive: true });
   fs.mkdirSync(outputDirectory, { recursive: false });
   try {
     for (let i = 0; i < decoded.length; i++) fs.writeFileSync(path.join(outputDirectory, String(i + 1).padStart(2, "0") + "-" + expected[i].id + (decoded[i].bytes[0] === 0xff ? ".jpg" : ".png")), decoded[i].bytes, { flag: "wx" });
