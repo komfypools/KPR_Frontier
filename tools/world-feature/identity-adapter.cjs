@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const { validateFeature } = require("./semantic-validator.cjs");
 const ID_PATTERN = /^[a-z0-9][a-z0-9._:-]{1,159}$/;
 const BODY_ALIASES = Object.freeze({ haven: "haven", planet: "haven", luna: "luna", moon: "luna" });
 const STORE_SCHEMA = "kepler-world-identity-reservations/1";
@@ -144,16 +145,25 @@ function createWorldFeatureIdentityAdapter(options) {
     const record = {
       id, key: normalized.key, bodyId: normalized.bodyId, kind: normalized.kind,
       template: normalized.template, authoredKey: normalized.authoredKey,
-      parentId, status: "reserved", createdAt: Number.isFinite(config.now && config.now()) ? config.now() : Date.now()
+      parentId, status: "reserved", createdAt: typeof config.now === "function" ? config.now() : Date.now()
     };
     persist(records.concat(record));
     return { ...record, reused: false };
+  }
+  function normalizeWorldSnapshot(snapshot) {
+    if (!snapshot) return null;
+    const metadata = snapshot.metadata || {};
+    const hasLogicalParent = Object.prototype.hasOwnProperty.call(metadata, "logicalParentId");
+    const logicalParentId = hasLogicalParent ? metadata.logicalParentId : snapshot.parentId;
+    return { ...snapshot, renderParentId: snapshot.parentId, parentId: logicalParentId, parentageConsistent: snapshot.parentId === logicalParentId };
   }
   function registerFeature(input) {
     ensureLoaded();
     const definition = input && input.definition;
     const object = input && input.object;
     if (!definition || typeof definition !== "object" || !object || typeof object !== "object") throw new TypeError("registerFeature requires definition and render/data object.");
+    const definitionErrors = validateFeature(definition);
+    if (definitionErrors.length) throw new Error("World Feature definition is invalid: " + definitionErrors.map(item => item.path + " [" + item.ruleId + "] " + item.message).join(" | "));
     const reservation = reserve({
       bodyId: definition.bodyId, kind: definition.kind, authoredKey: input.authoredKey,
       template: input.template || definition.template || "default", parentId: definition.parentId
@@ -166,19 +176,20 @@ function createWorldFeatureIdentityAdapter(options) {
       const metadata = existing.metadata || {};
       if (metadata.worldFeatureIdentityKey !== reservation.key) throw new Error("One World already contains this ID with a different identity key.");
       if (object.uuid && existing.objectUuid && object.uuid !== existing.objectUuid) throw new Error("One World identity is already bound to a different render object.");
-      return { entity: existing, reservation: getReservation(reservation.id), reused: true };
+      return { entity: normalizeWorldSnapshot(existing), reservation: getReservation(reservation.id), reused: true };
     }
     const entity = world.register(object, {
       id: reservation.id, name: String(definition.name), kind: definition.kind,
       parentId: definition.parentId, persistence: "persistent",
-      metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId, featureVersion: definition.version }
+      metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId, featureVersion: definition.version, logicalParentId: definition.parentId }
     });
     const confirmed = world.get(reservation.id);
     if (!entity || !confirmed || confirmed.id !== reservation.id) throw new Error("One World registration did not satisfy the identity postcondition.");
     const next = records.map(item => item.id === reservation.id ? { ...item, status: "registered" } : item);
     persist(next);
-    return { entity: confirmed, reservation: getReservation(reservation.id), reused: false };
+    return { entity: normalizeWorldSnapshot(confirmed), reservation: getReservation(reservation.id), reused: false };
   }
+  function lookup(id) { ensureLoaded(); return normalizeWorldSnapshot(world.get(String(id))); }
   function markRetired(id) {
     ensureLoaded();
     const record = records.find(item => item.id === String(id));
@@ -193,7 +204,7 @@ function createWorldFeatureIdentityAdapter(options) {
   load();
   return Object.freeze({
     schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
-    reserve, registerFeature, getReservation, markRetired, list,
+    reserve, registerFeature, lookup, getReservation, markRetired, list,
     get persistent() { return true; },
     get world() { return world; }
   });
