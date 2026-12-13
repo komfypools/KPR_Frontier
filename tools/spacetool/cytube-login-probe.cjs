@@ -140,7 +140,7 @@ async function main() {
     });
 
     report.diagnostics = state;
-    report.authentication.authenticated = state.logoutControlVisible || (!state.loginFormStillVisible && !state.inputs.some(x => x.type === "password"));
+    report.authentication.authenticated = state.logoutControlVisible || state.bodyTextExcerpt.toLowerCase().includes(username.toLowerCase());
     report.roomAccess.loaded = true;
     report.roomAccess.adminSettingsVisible = state.adminSettingsTextVisible;
     report.roomAccess.externalJavascriptVisible = state.externalJavascriptTextVisible;
