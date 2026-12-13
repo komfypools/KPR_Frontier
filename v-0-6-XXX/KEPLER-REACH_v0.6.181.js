@@ -6191,6 +6191,12 @@ const FaunaBehaviorService = (() => {
         // These two controls are persistent navigation controls, not
         // contextual actions. Keep the explorer selector available on foot
         // and the camera toggle available on foot and in the Space RV.
+        if(button===worldInfoToggle){
+          // SpaceTool is a persistent developer/navigation control in every
+          // movement mode; do not let contextual HUD filtering hide it.
+          button.style.display="inline-flex";
+          continue;
+        }
         if(button===explorerSelectorButton){
           button.style.display=onFoot&&!buggyMode?"inline-flex":"none";
           continue;
