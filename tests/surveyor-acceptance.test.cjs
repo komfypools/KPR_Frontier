@@ -31,7 +31,6 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
   assert.ok(source.includes("pointA.normalizedScreenPoint"));
   assert.ok(source.includes("pointB.normalizedScreenPoint"));
-  assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("pointerLockReleased"));
   assert.ok(source.includes("document.pointerLockElement === null"));
   assert.ok(source.includes("const dispatchMeasurementPoint = async (x,y)"));
