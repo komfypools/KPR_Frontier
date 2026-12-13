@@ -205,7 +205,9 @@ function vector4(value, label) {
   return value.map((entry,index)=>finite(entry,label+"["+index+"]"));
 }
 function composeMatrix4(parent, child) {
-  const a = matrix4(parent), b = matrix4(child), out = new Array(16).fill(0);
+  const a = Array.isArray(parent) && parent.length === 16 ? parent : matrix4(parent);
+  const b = Array.isArray(child) && child.length === 16 ? child : matrix4(child);
+  const out = new Array(16).fill(0);
   for (let row=0; row<4; row++) for (let col=0; col<4; col++) {
     for (let k=0; k<4; k++) out[col*4+row] += a[k*4+row] * b[col*4+k];
   }
