@@ -92,7 +92,6 @@ async function main() {
     const canvas = page.locator("canvas").first();
     const canvasBox = await canvas.boundingBox();
     if (!canvasBox) throw new Error("Game canvas is not visible.");
-    await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     await page.waitForFunction(() => {
       const status = document.querySelector("#kr-surveyor-identify-status");
       const value = status && status.textContent || "";
