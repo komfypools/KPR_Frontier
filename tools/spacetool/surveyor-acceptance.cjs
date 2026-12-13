@@ -28,6 +28,15 @@ async function main() {
     const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
     report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
+    const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    if (existingVersion !== RELEASE) {
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.181 release file injected into the live CyTube page by Playwright" };
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.181.js") });
+    } else {
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.181" };
+    }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
