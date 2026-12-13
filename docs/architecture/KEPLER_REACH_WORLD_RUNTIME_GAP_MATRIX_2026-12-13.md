@@ -171,7 +171,7 @@ The report itself states that unregistered scene objects are outside its registe
 
 The six-view campaign reports are earlier-release evidence. A fresh capture on v0.6.192 is still required to establish the current live inventory and runtime behavior.
 
-**Source:** [Surveyor and spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17370-L17420), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17140-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L19068-L19070).
+**Source:** [Surveyor UI and controls](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17194-L17663), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17071-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L19096).
 
 ## 5. Inventory-count reconciliation status
 
