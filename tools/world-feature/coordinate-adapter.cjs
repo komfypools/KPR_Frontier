@@ -159,6 +159,17 @@ function createSurveyOriginStore(options) {
       seen.add(key);
       return origin;
     });
+    const grouped = new Map();
+    for (const origin of validated) {
+      const prior = grouped.get(origin.originId) || [];
+      if (prior.length && prior[0].bodyId !== origin.bodyId) throw new Error("Survey-origin body ID cannot change between versions.");
+      prior.push(origin);
+      grouped.set(origin.originId, prior);
+    }
+    for (const [originId, versions] of grouped) {
+      versions.sort((a,b)=>a.version-b.version);
+      versions.forEach((origin,index)=>{ if(origin.version !== index+1) throw new Error("Survey-origin versions for " + originId + " must be sequential."); });
+    }
     records = validated;
     loaded = true;
     return { ok: true, count: records.length };
@@ -173,7 +184,9 @@ function createSurveyOriginStore(options) {
       if (JSON.stringify(existing) !== JSON.stringify(origin)) throw new Error("Survey origins are immutable; use a new version for changed origin data.");
       return existing;
     }
-    const versions = records.filter(record => record.originId === origin.originId).map(record => record.version);
+    const priorOrigins = records.filter(record => record.originId === origin.originId);
+    if (priorOrigins.some(record => record.bodyId !== origin.bodyId)) throw new Error("Survey-origin body ID cannot change between versions.");
+    const versions = priorOrigins.map(record => record.version);
     const expected = versions.length ? Math.max(...versions) + 1 : 1;
     if (origin.version !== expected) throw new Error("Survey-origin versions must be appended sequentially; expected version " + expected + ".");
     persist(records.concat(origin));
@@ -305,20 +318,37 @@ function worldToBodyLocal(bodyRootMatrix, worldPositionM) {
   const root = Array.isArray(bodyRootMatrix) && bodyRootMatrix.length === 16 ? bodyRootMatrix : matrix4(bodyRootMatrix);
   return transformPoint(invertMatrix4(root), worldPositionM);
 }
-function composeFeatureTransformChain(featureId, featureById) {
+function composeFeatureTransformChain(featureId, featureById, options) {
   if (!(featureById instanceof Map)) throw new TypeError("featureById must be a Map keyed by stable feature ID.");
+  const resolver = options && options.resolveTransform;
+  if (resolver !== undefined && typeof resolver !== "function") throw new TypeError("resolveTransform must be a function when supplied.");
   const chain=[], seen=new Set();
-  let current=String(featureId);
+  let current=String(featureId), bodyId=null;
   while(current){
     if(seen.has(current))throw new Error("Logical parent cycle detected at " + current + ".");
     seen.add(current);
     const feature=featureById.get(current);
     if(!feature)throw new Error("Missing logical feature in transform chain: " + current + ".");
+    if(feature.bodyId){
+      if(bodyId && feature.bodyId!==bodyId)throw new Error("Logical transform chain crosses body IDs.");
+      bodyId=feature.bodyId;
+    }
     chain.push(feature);
     current=feature.parentId===null?null:String(feature.parentId);
   }
   let result=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
-  for(let i=chain.length-1;i>=0;i--)result=composeMatrix4(result,matrix4(chain[i].transform));
+  for(let i=chain.length-1;i>=0;i--){
+    const feature=chain[i];
+    const parent=i===chain.length-1?null:chain[i+1];
+    let transform=feature.transform;
+    const frame=transform && transform.frame;
+    const expectedFrame=parent?"object-local":"body-local";
+    if(frame && frame!==expectedFrame){
+      if(!resolver)throw new Error("Transform frame " + frame + " for " + feature.id + " requires an explicit frame resolver; expected " + expectedFrame + ".");
+      transform=resolver(feature,parent);
+    }
+    result=composeMatrix4(result,matrix4(transform));
+  }
   return result;
 }
 module.exports = {
