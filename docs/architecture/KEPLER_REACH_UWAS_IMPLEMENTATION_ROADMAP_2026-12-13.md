@@ -284,7 +284,7 @@ M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work 
 - Added identity, coordinate and runtime-source tests: tests/world-feature-identity-adapter.test.cjs, tests/world-feature-coordinate-adapter.test.cjs and tests/world-feature-runtime-contract.test.cjs.
 - Added M3 progress report: docs/architecture/KEPLER_REACH_M3_IDENTITY_COORDINATE_ADAPTER_REPORT_2026-12-13.md.
 - First M3 full-suite run #916 FAIL: 241 passed, 5 failed. Root causes were analyzed and corrections committed; see M3 report. This run remains a recorded failure, not acceptance evidence.
-- Clean follow-up verification is running: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) and SpaceTool/repository test workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089). Do not mark M3 tests PASS until both relevant results are complete.
+- Corrected follow-up verification PASS: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) and SpaceTool/repository test workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089); each independently reports 255 passed, 0 failed, 0 cancelled, 0 skipped. MCP Inspector interoperability, accepted-condition, committed spatial-report and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manual report was supplied.
 - Runtime-level logical parent synchronization, live Three.js integration, generic instanced transform mutation and quaternion orientation across the left-handed ENU basis remain open. No live runtime release or world structures were changed.
 
 ## 5. Release and change-control policy
