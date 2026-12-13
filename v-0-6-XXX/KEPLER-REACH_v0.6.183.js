@@ -2,13 +2,14 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.182
+  // KEPLER REACH 0.6.183
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.183: Retires the auto-displayed guided capture panel; adds two-point field measurement, locally persistent notes and richer survey JSON export.
   // - v0.6.182: Improves Surveyor body-surface assignment, confidence-aware identity resolution, occlusion filtering, input validation and export semantics.
   // - v0.6.181: Clears the Haven town site (buildings, streets, fixtures, decor, wildlife fence) ahead of a full redesign.
   // - v0.6.179: Expands registered InstancedMesh physical entities into per-instance world-space inventory bounds without changing simulation behavior.
