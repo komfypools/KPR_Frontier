@@ -1,0 +1,204 @@
+"use strict";
+
+const crypto = require("node:crypto");
+const ID_PATTERN = /^[a-z0-9][a-z0-9._:-]{1,159}$/;
+const BODY_ALIASES = Object.freeze({ haven: "haven", planet: "haven", luna: "luna", moon: "luna" });
+const STORE_SCHEMA = "kepler-world-identity-reservations/1";
+
+function normalizeBodyId(value) {
+  const key = String(value || "").trim().toLowerCase();
+  const bodyId = BODY_ALIASES[key];
+  if (!bodyId) throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+  return bodyId;
+}
+function requiredText(value, label) {
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  if (!text) throw new TypeError(label + " is required.");
+  return text;
+}
+function identityKey(spec) {
+  const bodyId = normalizeBodyId(spec.bodyId);
+  const kind = requiredText(spec.kind, "kind").toLowerCase();
+  const authoredKey = requiredText(spec.authoredKey, "authoredKey");
+  const template = requiredText(spec.template || "default", "template");
+  if (!/^[a-z][a-z0-9-]*$/.test(kind)) throw new TypeError("kind must be a lowercase stable token.");
+  if (authoredKey.length > 240 || template.length > 120) throw new RangeError("Stable identity keys exceed their supported length.");
+  return { bodyId, kind, authoredKey, template, key: JSON.stringify([bodyId, kind, template, authoredKey]) };
+}
+function deterministicFeatureId(spec) {
+  const normalized = identityKey(spec);
+  const digest = crypto.createHash("sha256").update(normalized.key, "utf8").digest("hex").slice(0, 32);
+  return normalized.bodyId + "." + normalized.kind + "." + digest;
+}
+function validateReservationCatalog(records) {
+  const errors = [];
+  if (!Array.isArray(records)) return ["Reservation records must be an array."];
+  const byId = new Map();
+  const byKey = new Map();
+  const roots = new Map();
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    const at = "records[" + i + "]";
+    if (!record || typeof record !== "object" || Array.isArray(record)) { errors.push(at + " must be an object."); continue; }
+    if (typeof record.id !== "string" || !ID_PATTERN.test(record.id)) errors.push(at + ".id is invalid.");
+    if (typeof record.key !== "string" || !record.key) errors.push(at + ".key is required.");
+    if (byId.has(record.id)) errors.push(at + ".id duplicates " + byId.get(record.id) + ".");
+    else byId.set(record.id, at);
+    if (byKey.has(record.key)) errors.push(at + ".key duplicates " + byKey.get(record.key) + ".");
+    else byKey.set(record.key, at);
+    try {
+      if (normalizeBodyId(record.bodyId) !== record.bodyId) errors.push(at + ".bodyId is not canonical.");
+    } catch (_) { errors.push(at + ".bodyId is invalid."); }
+    if (!["body","region","district","parcel","building","room","road","railway","station","bridge","port","dock","platform","vehicle","facility","terrain-feature","resource","flora","fauna","prop","interactable","other"].includes(record.kind)) errors.push(at + ".kind is unsupported.");
+    if (!["reserved","registered","retired"].includes(record.status)) errors.push(at + ".status is invalid.");
+    if (record.parentId === null) {
+      if (record.kind !== "body") errors.push(at + " only body roots may have null parentId.");
+      if (roots.has(record.bodyId)) errors.push(at + " duplicates the body root " + roots.get(record.bodyId) + ".");
+      else roots.set(record.bodyId, record.id);
+    } else if (typeof record.parentId !== "string" || !record.parentId) errors.push(at + ".parentId must be a feature ID or null.");
+  }
+  for (let i = 0; i < records.length; i++) {
+    const record = records[i];
+    if (!record || typeof record !== "object" || record.parentId === null) continue;
+    const parent = records.find(item => item && item.id === record.parentId);
+    if (!parent) errors.push("records[" + i + "].parentId references a missing reservation.");
+    else if (parent.bodyId !== record.bodyId) errors.push("records[" + i + "].parentId crosses body boundaries.");
+    else if (parent.status === "retired" && record.status !== "retired") errors.push("records[" + i + "] has an active descendant of a retired parent.");
+  }
+  const edges = new Map(records.filter(r => r && typeof r.id === "string" && typeof r.parentId === "string").map(r => [r.id, r.parentId]));
+  const complete = new Set();
+  for (const start of edges.keys()) {
+    const path = [];
+    const positions = new Map();
+    let current = start;
+    while (edges.has(current)) {
+      if (positions.has(current)) {
+        errors.push("Parent cycle detected: " + path.slice(positions.get(current)).concat(current).join(" -> ") + ".");
+        break;
+      }
+      if (complete.has(current)) break;
+      positions.set(current, path.length);
+      path.push(current);
+      current = edges.get(current);
+    }
+    path.forEach(id => complete.add(id));
+  }
+  return errors;
+}
+function createWorldFeatureIdentityAdapter(options) {
+  const config = options || {};
+  const storage = config.storage;
+  const world = config.world;
+  const storageKey = config.storageKey || "kepler-reach-world-feature-identities-v1";
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with getItem/setItem is required.");
+  if (!world || typeof world.get !== "function" || typeof world.register !== "function") throw new TypeError("The authoritative One World API with get/register is required.");
+  let records = [];
+  let loaded = false;
+
+  function persist(next) {
+    const errors = validateReservationCatalog(next);
+    if (errors.length) throw new Error("Identity reservation catalog is invalid: " + errors.join(" "));
+    const payload = JSON.stringify({ schema: STORE_SCHEMA, records: next });
+    storage.setItem(storageKey, payload);
+    records = next;
+  }
+  function load() {
+    const raw = storage.getItem(storageKey);
+    if (!raw) { records = []; loaded = true; return { ok: true, count: 0 }; }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (error) { throw new Error("Identity reservation storage contains malformed JSON: " + error.message); }
+    if (!parsed || parsed.schema !== STORE_SCHEMA || !Array.isArray(parsed.records)) throw new Error("Identity reservation storage has an unsupported schema or shape.");
+    const errors = validateReservationCatalog(parsed.records);
+    if (errors.length) throw new Error("Identity reservation storage failed integrity checks: " + errors.join(" "));
+    records = parsed.records.map(record => ({ ...record }));
+    loaded = true;
+    return { ok: true, count: records.length };
+  }
+  function ensureLoaded() { if (!loaded) load(); }
+  function getReservation(id) {
+    ensureLoaded();
+    const record = records.find(item => item.id === String(id));
+    return record ? { ...record } : null;
+  }
+  function reserve(spec) {
+    ensureLoaded();
+    const normalized = identityKey(spec);
+    const id = deterministicFeatureId(spec);
+    const existing = records.find(item => item.key === normalized.key);
+    if (existing) {
+      if (existing.id !== id || existing.bodyId !== normalized.bodyId || existing.kind !== normalized.kind || existing.parentId !== (spec.parentId === undefined ? null : spec.parentId)) throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");
+      if (existing.status === "retired") throw new Error("Retired feature IDs are tombstoned and may never be reused.");
+      return { ...existing, reused: true };
+    }
+    if (records.some(item => item.id === id && item.key !== normalized.key)) throw new Error("Deterministic feature ID collision detected.");
+    const parentId = spec.parentId === undefined ? null : spec.parentId;
+    if (parentId !== null) {
+      const parent = records.find(item => item.id === parentId);
+      if (!parent) throw new Error("Parent identity must be reserved before a child identity.");
+      if (parent.bodyId !== normalized.bodyId) throw new Error("Parent and child must use the same canonical body ID.");
+      if (parent.status === "retired") throw new Error("Cannot reserve a child under a retired parent.");
+    } else if (normalized.kind !== "body") {
+      throw new Error("Only body features may be reserved as roots.");
+    }
+    if (normalized.kind === "body" && records.some(item => item.bodyId === normalized.bodyId && item.kind === "body" && item.parentId === null)) throw new Error("A body root is already reserved.");
+    const record = {
+      id, key: normalized.key, bodyId: normalized.bodyId, kind: normalized.kind,
+      template: normalized.template, authoredKey: normalized.authoredKey,
+      parentId, status: "reserved", createdAt: Number.isFinite(config.now && config.now()) ? config.now() : Date.now()
+    };
+    persist(records.concat(record));
+    return { ...record, reused: false };
+  }
+  function registerFeature(input) {
+    ensureLoaded();
+    const definition = input && input.definition;
+    const object = input && input.object;
+    if (!definition || typeof definition !== "object" || !object || typeof object !== "object") throw new TypeError("registerFeature requires definition and render/data object.");
+    const reservation = reserve({
+      bodyId: definition.bodyId, kind: definition.kind, authoredKey: input.authoredKey,
+      template: input.template || definition.template || "default", parentId: definition.parentId
+    });
+    if (definition.id !== reservation.id) throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
+    if (definition.name === undefined || !String(definition.name).trim()) throw new TypeError("Feature name is required.");
+    if (definition.parentId !== null && !world.get(definition.parentId)) throw new Error("Parent must be registered in One World before its child.");
+    const existing = world.get(reservation.id);
+    if (existing) {
+      const metadata = existing.metadata || {};
+      if (metadata.worldFeatureIdentityKey !== reservation.key) throw new Error("One World already contains this ID with a different identity key.");
+      if (object.uuid && existing.objectUuid && object.uuid !== existing.objectUuid) throw new Error("One World identity is already bound to a different render object.");
+      return { entity: existing, reservation: getReservation(reservation.id), reused: true };
+    }
+    const entity = world.register(object, {
+      id: reservation.id, name: String(definition.name), kind: definition.kind,
+      parentId: definition.parentId, persistence: "persistent",
+      metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId, featureVersion: definition.version }
+    });
+    const confirmed = world.get(reservation.id);
+    if (!entity || !confirmed || confirmed.id !== reservation.id) throw new Error("One World registration did not satisfy the identity postcondition.");
+    const next = records.map(item => item.id === reservation.id ? { ...item, status: "registered" } : item);
+    persist(next);
+    return { entity: confirmed, reservation: getReservation(reservation.id), reused: false };
+  }
+  function markRetired(id) {
+    ensureLoaded();
+    const record = records.find(item => item.id === String(id));
+    if (!record) throw new Error("Cannot retire an unknown feature identity.");
+    if (record.status === "retired") return { ...record, reused: true };
+    if (records.some(item => item.parentId === record.id && item.status !== "retired")) throw new Error("Cannot retire an identity with non-retired logical children.");
+    const next = records.map(item => item.id === record.id ? { ...item, status: "retired", retiredAt: Date.now() } : item);
+    persist(next);
+    return getReservation(id);
+  }
+  function list() { ensureLoaded(); return records.map(item => ({ ...item })); }
+  load();
+  return Object.freeze({
+    schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
+    reserve, registerFeature, getReservation, markRetired, list,
+    get persistent() { return true; },
+    get world() { return world; }
+  });
+}
+module.exports = {
+  STORE_SCHEMA, normalizeBodyId, deterministicFeatureId, validateReservationCatalog,
+  createWorldFeatureIdentityAdapter
+};
