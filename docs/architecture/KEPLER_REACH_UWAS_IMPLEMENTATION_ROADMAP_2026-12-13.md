@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 identity graph and coordinate/transform adapter in progress. Runtime content changes remain milestone-gated. Runtime content changes remain milestone-gated.
+**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified, browser-runtime integration still in progress. Runtime content changes remain milestone-gated. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -30,7 +30,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
+| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS — ISOLATED FOUNDATION VERIFIED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
 | M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
@@ -278,14 +278,14 @@ M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work 
 ### M3 progress record — 2026-12-13
 
 - M3 authorized after explicit M2 acceptance by the architecture owner.
-- Current source baseline v0.6.192, blob 4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d.
+- M1 audit baseline v0.6.192 remains preserved; M3 runtime baseline is v0.6.193, blob e832d5a59df809be3c8657332503e52670bbb421.
 - Added deterministic identity reservation adapter: tools/world-feature/identity-adapter.cjs.
-- Added body-local geographic, immutable survey-origin/ENU position and affine transform adapter: tools/world-feature/coordinate-adapter.cjs.
+- Added body-local geographic, immutable survey-origin/ENU position and affine transform adapter: tools/world-feature/coordinate-adapter.cjs; includes handedness-safe quaternion conjugation, world/body-root conversion, and explicit frame-resolver boundaries.
 - Added identity, coordinate and runtime-source tests: tests/world-feature-identity-adapter.test.cjs, tests/world-feature-coordinate-adapter.test.cjs and tests/world-feature-runtime-contract.test.cjs.
-- Added M3 progress report: docs/architecture/KEPLER_REACH_M3_IDENTITY_COORDINATE_ADAPTER_REPORT_2026-12-13.md.
-- First M3 full-suite run #916 FAIL: 241 passed, 5 failed. Root causes were analyzed and corrections committed; see M3 report. This run remains a recorded failure, not acceptance evidence.
+- Added M3 progress report: docs/architecture/KEPLER_REACH_M3_IDENTITY_COORDINATE_ADAPTER_REPORT_2026-12-13.md. Runtime release v0.6.193 separates logical parentId from renderParentId while preserving legacy inferred-parent fallback.
+- First M3 full-suite run #916 FAIL: 241 passed, 5 failed; later source assertion failures in #930/#298 were also diagnosed and corrected. Clean runs #949/#950/#299 PASS with 266/266 tests. Earlier failures remain recorded, not acceptance evidence.
 - Corrected follow-up verification PASS: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) and SpaceTool/repository test workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089); each independently reports 255 passed, 0 failed, 0 cancelled, 0 skipped. MCP Inspector interoperability, accepted-condition, committed spatial-report and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manual report was supplied.
-- Runtime-level logical parent synchronization, live Three.js integration, generic instanced transform mutation and quaternion orientation across the left-handed ENU basis remain open. No live runtime release or world structures were changed.
+- Live Three.js/CyTube integration and generic instanced transform mutation remain open. ENU position and orientation conversions are implemented through explicit basis vectors and handedness-safe rotation conjugation. v0.6.193 is a narrow runtime release change; no live-world structures were changed. The CommonJS adapter modules are not yet bundled as a browser runtime service.
 
 ## 5. Release and change-control policy
 
