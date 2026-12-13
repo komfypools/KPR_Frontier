@@ -43,7 +43,10 @@ async function main() {
     }, RELEASE, { timeout: 180000 });
     report.checks.runtimeLoaded = { pass: true, version: await page.evaluate(() => window.KeplerReach.version) };
     const toggleSelector = 'button[aria-label="Open SpaceTool navigation and spatial inspection"]';
-    await page.waitForSelector(toggleSelector, { state: "attached", timeout: 30000 });
+    // The top-bar button is created early, but remains hidden until the renderer
+    // and world initialization finish and createWorldInfoPanel() attaches the panel.
+    await page.waitForSelector("#kr-world-info", { state: "attached", timeout: 180000 });
+    await page.waitForSelector(toggleSelector, { state: "visible", timeout: 30000 });
     report.toggleDiagnostic = await page.locator(toggleSelector).evaluate(button => {
       const chain = [];
       for (let node = button; node && chain.length < 8; node = node.parentElement) {
@@ -53,9 +56,7 @@ async function main() {
       return { button: button.outerHTML, chain, rootExists: !!document.querySelector("#kr-root"), canvasCount: document.querySelectorAll("canvas").length, worldPanelExists: !!document.querySelector("#kr-world-info") };
     });
     await page.screenshot({ path: path.join(OUT, "before-panel-open.png"), fullPage: false, animations: "disabled" });
-    const toggle = page.locator(toggleSelector);
-    if (await toggle.isVisible()) await toggle.click();
-    else await toggle.evaluate(button => button.click());
+    await page.locator(toggleSelector).click();
     await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 30000 });
     await page.waitForSelector("#kr-surveyor-location", { state: "visible", timeout: 30000 });
     for (const selector of ["#kr-surveyor-body", "#kr-surveyor-latitude", "#kr-surveyor-longitude", "#kr-surveyor-altitude", "#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-notes", "#kr-surveyor-export"]) {
