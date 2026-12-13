@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.179.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v0.6.192.js"), "utf8");
 function section(start, end) {
   const a = source.indexOf(start);
   assert.notEqual(a, -1, "missing source anchor: " + start);
