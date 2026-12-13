@@ -15,6 +15,15 @@ test("live Surveyor Playwright acceptance runner parses and targets v0.6.181", (
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
 });
+test("browser acceptance verifies live coordinate fields and treats screenshot capture as supplemental", () => {
+  const source = fs.readFileSync(runnerPath, "utf8");
+  assert.ok(source.includes('/^(HAVEN|LUNA)\\s/.test(value)'));
+  assert.ok(source.includes('value.includes("BODY-LOCAL XYZ")'));
+  assert.ok(source.includes('value.includes("100 m BODY-LOCAL CELL")'));
+  assert.ok(source.includes("screenshotEvidence = { captured: false, warning:"));
+  assert.ok(source.includes("report.status = \"PASS\""));
+});
+
 test("GitHub Actions live acceptance workflow installs Chromium and preserves evidence", () => {
   const workflow = fs.readFileSync(workflowPath, "utf8");
   assert.ok(workflow.includes("workflow_dispatch:"));
