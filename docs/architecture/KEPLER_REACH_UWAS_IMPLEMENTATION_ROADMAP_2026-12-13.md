@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** Execution roadmap — documentation and read-only audit may proceed; runtime implementation remains gated by the milestone approvals below.
+**Status:** M1 accepted by architecture owner; M2 semantic-validator implementation in progress. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -16,7 +16,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 
 1. Keep the existing `main` branch. Do not create a parallel implementation branch unless a specific technical need is approved.
 2. Preserve historical versioned JavaScript releases and existing surveys, reports, screenshots, manifests and runtime captures as immutable reference evidence.
-3. Do not demolish, relocate, disable or modify live-world structures during architecture definition, source audit or isolated test work.
+3. No production-world demolition occurs during M0–M8 architecture and isolated-test work. M9 is now a clean-slate built-environment reset, governed by the reset decision record, a complete retirement manifest, a verified restore point and rollback plan.
 4. Do not introduce a parallel entity registry, transform graph, gravity system, collision world, support solver, navigation world or lifecycle manager.
 5. New runtime work must be isolated behind the approved WorldFeature integration boundary and must not be merged into a release until its relevant milestone gates pass.
 6. AABB overlap is a broad-phase candidate, not proof of mesh penetration. Registered-inventory coverage is not complete render-scene coverage.
@@ -28,15 +28,15 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | ID | Milestone | Status | Deliverable |
 |---|---|---|---|
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
-| M1 | Current-release source/API audit | IN PROGRESS | Release-aligned source map and architecture gap matrix |
-| M2 | Canonical feature contract and semantic validator | PLANNED | Schema plus executable single-record and whole-catalog validation |
+| M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
+| M2 | Canonical feature contract and semantic validator | IN PROGRESS | Schema plus executable single-record and whole-catalog validation |
 | M3 | Identity graph and coordinate/transform adapter | PLANNED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
 | M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
 | M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
-| M9 | Controlled legacy replacement and migration | BLOCKED BY M7 + M8 | Staged migration with replacement acceptance and recoverable retirement plan |
+| M9 | Clean-slate built-environment reset and rebuild | BLOCKED BY M7 + M8 + RESET PLAN | Retire existing built structures as a controlled batch; rebuild from approved new content packages |
 
 ### M0 — Architecture direction and evidence baseline
 
@@ -54,7 +54,7 @@ Existing evidence and decisions:
 
 ### M1 — Current-release source/API audit
 
-**Status: IN PROGRESS. This is the active milestone.**
+**Status: COMPLETE — ACCEPTED BY ARCHITECTURE OWNER (2026-12-13).**
 
 **Purpose:** reconcile the architecture contract with the actual current `main` runtime before implementing an adapter.
 
@@ -217,7 +217,7 @@ Existing evidence and decisions:
 - Every planned feature has a stable ID, parent, body/frame, placement, bounds and required physical-role specification.
 - Unknowns are marked rather than silently guessed.
 
-### M9 — Controlled legacy replacement and migration
+### M9 — Clean-slate built-environment reset and rebuild
 
 **Dependencies:** M7 and M8 accepted, plus explicit approval for each migration batch.
 
@@ -237,14 +237,14 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-The immediate work is limited to M1:
+The active work is M2: canonical feature contract and semantic validation. M1 is accepted. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
 - [x] Complete subsystem-level construction ownership and cleanup-path mapping (owner map, lexical census and confirmed teardown gaps recorded; detailed failure-injection tests are M4 acceptance work).
 - [x] Reconcile inventory-count semantics against a fresh v0.6.192 live report (run #45; raw JSON SHA-256 recorded in the gap matrix).
 - [x] Publish the initial runtime gap matrix.
-- [ ] Review and accept M1 before starting M2 implementation (READY FOR OWNER REVIEW; not yet accepted).
+- [x] Review and accept M1 (accepted by architecture owner on 2026-12-13).\n- [x] Record clean-slate built-environment retirement direction; preserve evidence and gate actual reset behind M7/M8 and a verified restore plan.\n- [ ] Complete M2 semantic validator, fixtures and validation report.
 
 ### M1 progress record — 2026-12-13
 
@@ -256,9 +256,9 @@ The immediate work is limited to M1:
 - SpaceTool report validation PASS: [run #293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`.
 - Surveyor live browser acceptance PASS: [run #45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`. Navigation, invalid-input recovery, identify, measurement, field-note persistence, export, reset and spatial-inventory capture passed.
 - Current v0.6.192 spatial report: [run #45 artifact](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921). Raw JSON SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`; 1,785 inspected registered entries, accounting complete; scene inventory 4,968 Mesh objects. Audit reports 113 broad-phase railway/spaceport AABB overlap candidates and 917 unclassified informational entries; coverage remains registered-inventory-only and mesh-level confirmation is false. Details and cautions are in the gap matrix.
-- M1 inventory-count reconciliation is PASS. Identity/parentage, body-local geographic conversion, local/world transform, instanced-entity limitations, physical registration and actor-support context seams are mapped in the gap matrix. Core coordinate, navigation, astronomy, calendar, schedule, time-authority, Surveyor and spatial-inventory tests now target v0.6.192; `tests/current-release-source-coverage.test.cjs` prevents drift. Static verification PASS on run #870. Outstanding architecture gaps include parent graph validation, durable ENU/frame semantics, generic instanced transform mutation, explicit actor/body support context, the two documented teardown omissions and their M4 failure-injection tests, and architecture-owner acceptance. M1 is READY FOR OWNER REVIEW, not yet accepted. No live structures were modified.
+- M1 inventory-count reconciliation is PASS. Identity/parentage, body-local geographic conversion, local/world transform, instanced-entity limitations, physical registration and actor-support context seams are mapped in the gap matrix. Core coordinate, navigation, astronomy, calendar, schedule, time-authority, Surveyor and spatial-inventory tests now target v0.6.192; `tests/current-release-source-coverage.test.cjs` prevents drift. Static verification PASS on run #870. Outstanding architecture gaps include parent graph validation, durable ENU/frame semantics, generic instanced transform mutation, explicit actor/body support context, the two documented teardown omissions and their M4 failure-injection tests, and architecture-owner acceptance. M1 was READY FOR OWNER REVIEW and was accepted by the architecture owner on 2026-12-13. The owner also directed a clean-slate rebuild of the existing built environment; see the reset decision record. No live structures were modified.
 
-## 5. Release and change-control policy
+### M1 acceptance and clean-slate direction — 2026-12-13\n\n- M1 accepted by architecture owner; M2 implementation may proceed.\n- Existing built structures are designated legacy content for eventual clean-slate retirement, not permanent production content.\n- Existing surveys, runtime captures, screenshots and reports remain immutable reference evidence.\n- The reset is not immediate: M7/M8, a complete reset manifest, verified restore point and rollback procedure remain mandatory.\n- M2 initial implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, and package scripts `world-feature:validate` / `test:world-feature`. CI verification is pending.\n\n## 5. Release and change-control policy
 
 - Keep the current repository branch and release-folder conventions.
 - Do not rewrite or delete historical `v-0-6-XXX/` releases.
@@ -279,7 +279,7 @@ The six-view spatial campaign establishes a completed capture-coverage campaign,
 
 The Unified World Architecture effort is complete only when:
 - M0–M8 are accepted;
-- M9 has been executed for the approved migration scope;
+- M9 clean-slate built-environment reset and rebuild has been executed for the approved scope;
 - the world uses One World as its sole runtime authority;
 - all persistent features conform to the canonical identity/frame/lifecycle contract;
 - physical roles are registered and removed through one verifiable boundary;
