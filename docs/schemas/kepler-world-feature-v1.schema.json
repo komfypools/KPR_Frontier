@@ -249,6 +249,27 @@
     },
     "metadata": {
       "type": "object"
+    },
+    "surveyOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "originId",
+        "version"
+      ],
+      "properties": {
+        "originId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9][a-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "description": "Immutable, versioned survey-origin reference required for local-enu feature definitions."
     }
   },
   "$defs": {
@@ -342,5 +363,31 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "coordinateFrame": {
+            "const": "local-enu"
+          }
+        },
+        "required": [
+          "coordinateFrame"
+        ]
+      },
+      "then": {
+        "required": [
+          "surveyOrigin"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "surveyOrigin"
+          ]
+        }
+      }
+    }
+  ]
 }
