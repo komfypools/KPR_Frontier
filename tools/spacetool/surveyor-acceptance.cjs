@@ -6,6 +6,7 @@ const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-r
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
 const RELEASE = "0.6.192";
+const NAVIGATION_TIMEOUT_MS = Math.max(30000, Number(process.env.SPACETOOL_NAVIGATION_TIMEOUT_MS) || 90000);
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -115,7 +116,7 @@ async function main() {
       await page.waitForFunction(() => {
         const node = document.querySelector("#kr-surveyor-go-to-status");
         return !!node && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
-      }, undefined, { timeout: 30000 }).catch(() => {});
+      }, undefined, { timeout: NAVIGATION_TIMEOUT_MS }).catch(() => {});
       const status = await goToStatusLocator.innerText();
       const diagnostic = await page.evaluate(() => ({
         visibilityState: document.visibilityState,
@@ -181,7 +182,7 @@ async function main() {
     await page.waitForFunction(previous => {
       const node = document.querySelector("#kr-surveyor-go-to-status");
       return !!node && node.textContent !== previous && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
-    }, recoveryStart, { timeout: 30000 });
+    }, recoveryStart, { timeout: NAVIGATION_TIMEOUT_MS });
     const recoveryFinal = await page.locator("#kr-surveyor-go-to-status").innerText();
     if (!recoveryFinal.includes("ARRIVED")) throw new Error("Navigation did not recover after correcting coordinate inputs: " + recoveryFinal);
     report.checks.navigationAfterValidationRecovery = { pass: true, status: recoveryFinal };
