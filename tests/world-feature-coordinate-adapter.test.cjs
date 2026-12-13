@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
-  enuToBodyLocal, bodyLocalToEnu, createEnuOrigin, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
+  enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
   invertMatrix4, composeFeatureTransformChain
 } = require("../tools/world-feature/coordinate-adapter.cjs");
 
