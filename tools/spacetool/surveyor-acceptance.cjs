@@ -178,13 +178,18 @@ async function main() {
     const correctedInputsStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
     report.checks.validationRecovery = { pass: !correctedInputsStatus.includes("GO TO FAILED"), status: correctedInputsStatus };
     if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + correctedInputsStatus);
-    const recoveryStart = await page.locator("#kr-surveyor-go-to-status").innerText();
     await page.locator("#kr-surveyor-go-to").click();
     try {
-      await page.waitForFunction(previous => {
-        const node = document.querySelector("#kr-surveyor-go-to-status");
-        return !!node && node.textContent !== previous && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
-      }, recoveryStart, { timeout: RECOVERY_NAVIGATION_TIMEOUT_MS });
+      // Require the new request to enter its navigating state first. The terminal
+      // ARRIVED text can legitimately be identical to the previous successful run.
+      await page.waitForFunction(() => {
+        const value = document.querySelector("#kr-surveyor-go-to-status")?.textContent || "";
+        return value.startsWith("Navigating inspection camera to ");
+      }, undefined, { timeout: 8000 });
+      await page.waitForFunction(() => {
+        const value = document.querySelector("#kr-surveyor-go-to-status")?.textContent || "";
+        return /^(ARRIVED|GO TO FAILED):?/.test(value);
+      }, undefined, { timeout: RECOVERY_NAVIGATION_TIMEOUT_MS });
     } catch (error) {
       const recoveryDiagnostic = await page.evaluate(() => ({
         status: document.querySelector("#kr-surveyor-go-to-status")?.textContent || null,
