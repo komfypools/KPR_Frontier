@@ -138,7 +138,7 @@ async function main() {
         adminSettingsTextVisible: admin,
         externalJavascriptTextVisible: external
       };
-    });
+    }, username);
 
     report.diagnostics = state;
     report.authentication.authenticated = state.logoutControlVisible || state.usernameVisible;
