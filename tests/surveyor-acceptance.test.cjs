@@ -29,7 +29,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("kepler-haven-survey-record/3"));
   assert.ok(source.includes("exported.measurements.length !== 1"));
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
-  assert.ok(source.includes("canvasBox.x + canvasBox.width / 2 + 40"));
+  assert.ok(source.includes("for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30])"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
   const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.184.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");

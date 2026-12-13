@@ -101,10 +101,18 @@ async function main() {
     report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
     await page.locator("#kr-surveyor-measure").click();
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
-    await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
-    await page.mouse.click(canvasBox.x + canvasBox.width / 2 + 40, canvasBox.y + canvasBox.height / 2);
-    await page.waitForFunction(() => (document.querySelector("#kr-surveyor-measure-status")?.textContent || "").includes("MEASURED DISTANCE"), undefined, { timeout: 10000 });
-    report.checks.twoPointMeasurement = { pass: true, status: await page.locator("#kr-surveyor-measure-status").innerText() };
+    const measureX = canvasBox.x + canvasBox.width / 2, measureY = canvasBox.y + canvasBox.height / 2;
+    await page.mouse.click(measureX, measureY);
+    let measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
+    // Search a small neighbourhood around the central visible surface. A failed
+    // raycast leaves the first anchor intact; the next visible hit completes it.
+    for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30]) {
+      if (measurementStatusText.includes("MEASURED DISTANCE")) break;
+      await page.mouse.click(measureX + offset, measureY);
+      measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
+    }
+    if (!measurementStatusText.includes("MEASURED DISTANCE")) throw new Error("Could not acquire two distinct visible measurement points: " + measurementStatusText);
+    report.checks.twoPointMeasurement = { pass: true, status: measurementStatusText };
     await page.locator("#kr-surveyor-latitude").fill("0");
     await page.locator("#kr-surveyor-longitude").fill("0");
     await page.locator("#kr-surveyor-altitude").fill("25");
