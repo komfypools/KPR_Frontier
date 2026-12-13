@@ -28,7 +28,7 @@ function validateFeature(feature, index = 0) {
   const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
   if (!isRecord(feature)) return [issue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
   const required = ["schema","id","name","kind","version","parentId","bodyId","coordinateFrame","units","transform","bounds","physical","lifecycle"];
-  const allowed = new Set([...required,"coordinateFrame","units","template","seed","metadata"]);
+  const allowed = new Set([...required,"template","seed","metadata"]);
   for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(issue(at(key), "REQUIRED_FIELD", "Required field is missing."));
   for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(issue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
   if (feature.schema !== "kepler-world-feature/1") errors.push(issue(at("schema"), "SCHEMA_VERSION", "Expected kepler-world-feature/1."));
@@ -126,6 +126,7 @@ function validateCatalog(features) {
 
   const parentEdges = new Map();
   const rootsByBody = new Map();
+  const representedBodies = new Set(features.filter((feature) => isRecord(feature) && ["haven","luna"].includes(feature.bodyId)).map((feature) => feature.bodyId));
   features.forEach((feature, index) => {
     if (!isRecord(feature) || typeof feature.id !== "string" || !ID_PATTERN.test(feature.id)) return;
     const p = "features[" + index + "]";
@@ -136,6 +137,8 @@ function validateCatalog(features) {
         else rootsByBody.set(feature.bodyId, feature.id);
       }
     } else {
+      if (feature.kind === "body") errors.push(issue(p + ".parentId", "BODY_PARENT", "A body root cannot have a parent."));
+      if (feature.parentId === feature.id) errors.push(issue(p + ".parentId", "SELF_PARENT", "A feature cannot be its own parent."));
       const parentIndex = byId.get(feature.parentId);
       if (parentIndex === undefined) errors.push(issue(p + ".parentId", "MISSING_PARENT", "Parent feature does not exist in this catalog."));
       else {
@@ -153,6 +156,8 @@ function validateCatalog(features) {
       });
     }
   });
+
+  for (const bodyId of representedBodies) if (!rootsByBody.has(bodyId)) errors.push(issue("features", "MISSING_BODY_ROOT", "Catalog contains " + bodyId + " features but no body root."));
 
   const visited = new Set();
   const reportedCycles = new Set();
