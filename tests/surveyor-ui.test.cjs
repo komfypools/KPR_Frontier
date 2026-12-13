@@ -34,6 +34,8 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
     "surveyRaycaster.setFromCamera(surveyPointer,camera)",
     "surveyRaycaster.intersectObject(scene,true)",
     "worldObjectIds.get(node)",
+    "parentChain,collisionRegistered",
+    "walkableRegistered:walkableSurfaces.includes(logicalRoot)||walkableSurfaces.includes(hit.object)",
     'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
     "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null"
   ]) assert.ok(source.includes(marker), "Missing selection marker: " + marker);
