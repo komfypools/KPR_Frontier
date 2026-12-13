@@ -75,12 +75,21 @@ async function main() {
     await page.locator("#kr-surveyor-latitude").fill("0");
     await page.locator("#kr-surveyor-longitude").fill("0");
     await page.locator("#kr-surveyor-altitude").fill("25");
+    const goToStatusLocator = page.locator("#kr-surveyor-go-to-status");
+    const initialGoToStatus = await goToStatusLocator.innerText();
     await page.locator("#kr-surveyor-go-to").click();
+    await page.waitForFunction((initial) => {
+      const status = document.querySelector("#kr-surveyor-go-to-status");
+      return !!(status && (status.textContent || "") !== initial);
+    }, initialGoToStatus, { timeout: 5000 }).catch(() => {});
+    const goToStartedStatus = await goToStatusLocator.innerText();
+    report.checks.coordinateGoToStarted = { status: goToStartedStatus };
     await page.waitForFunction(() => {
       const status = document.querySelector("#kr-surveyor-go-to-status");
       return !!(status && /ARRIVED|GO TO FAILED/.test(status.textContent || ""));
-    }, undefined, { timeout: 30000 });
-    const goToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    }, undefined, { timeout: 30000 }).catch(() => {});
+    const goToStatus = await goToStatusLocator.innerText();
+    report.checks.coordinateGoTo = { pass: goToStatus.includes("ARRIVED"), status: goToStatus };
     if (!goToStatus.includes("ARRIVED")) throw new Error("Coordinate navigation failed: " + goToStatus);
     report.checks.coordinateGoTo = { pass: true, destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0, altitudeM: 25 }, status: goToStatus };
     await page.locator("#kr-surveyor-latitude").fill("");
