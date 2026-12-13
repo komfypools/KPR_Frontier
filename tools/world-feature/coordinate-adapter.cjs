@@ -145,7 +145,7 @@ function createSurveyOriginStore(options) {
   const config = options || {};
   const storage = config.storage;
   const storageKey = config.storageKey || "kepler-reach-survey-origins-v1";
-  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with getItem/setItem is required.");
+  if (!storage || storage.persistent !== true || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with persistent=true and getItem/setItem is required.");
   const schema = "kepler-survey-origin-store/1";
   let records = [];
   let loaded = false;
