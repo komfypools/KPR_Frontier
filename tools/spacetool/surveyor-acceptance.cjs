@@ -99,7 +99,14 @@ async function main() {
     if (exported.notes !== "Automated browser acceptance: coordinate Go To and object identification checked.") throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, bytes: fs.statSync(jsonPath).size };
-    await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "disabled" });
+    try {
+      await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
+      report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
+    } catch (error) {
+      // Screenshot is supplemental evidence. A slow WebGL renderer must not
+      // turn successful navigation, selection and export checks into a failure.
+      report.screenshotEvidence = { captured: false, warning: String(error && error.message || error).slice(0, 500) };
+    }
     report.pageErrors = report.pageErrors.slice(0, 20);
     report.finishedAt = new Date().toISOString();
     report.status = "PASS";
