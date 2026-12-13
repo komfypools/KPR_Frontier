@@ -121,19 +121,20 @@ async function main() {
         placeholder: el.placeholder || null
       }));
       const controls = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(visible).map(el =>
-        (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 100)
+        (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 100)
       ).filter(Boolean);
       const admin = /admin settings/i.test(text);
       const external = /external javascript/i.test(text);
-      const loginVisible = /\\blog ?in\\b/i.test(text) && inputs.some(x => x.type === "password");
-      const logoutVisible = /\\blog ?out\\b/i.test(text);
+      const loginVisible = /\blog ?in\b/i.test(text) && inputs.some(x => x.type === "password");
+      const logoutVisible = /\blog ?out\b/i.test(text);
       return {
         title: document.title,
         bodyTextExcerpt: text.slice(0, 2500),
         inputs,
         controls: controls.slice(0, 100),
         loginFormStillVisible: loginVisible,
-        logoutControlVisible: logoutVisible,\n        usernameVisible: text.toLowerCase().includes(expectedUsername.toLowerCase()),
+        logoutControlVisible: logoutVisible,
+        usernameVisible: text.toLowerCase().includes(expectedUsername.toLowerCase()),
         adminSettingsTextVisible: admin,
         externalJavascriptTextVisible: external
       };
@@ -157,7 +158,8 @@ async function main() {
         inputs: state.inputs,
         controls: state.controls,
         loginFormStillVisible: state.loginFormStillVisible,
-        logoutControlVisible: state.logoutControlVisible,\n        usernameVisible: state.usernameVisible
+        logoutControlVisible: state.logoutControlVisible,
+        usernameVisible: state.usernameVisible
       },
       pageErrors: report.pageErrors
     }, null, 2) + "\n");
