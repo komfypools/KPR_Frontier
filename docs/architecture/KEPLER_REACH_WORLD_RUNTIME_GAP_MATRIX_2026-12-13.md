@@ -190,6 +190,39 @@ Those measures must not be treated as interchangeable. The earlier report's `act
 
 Reference: [2026-12-12 live spatial audit](../audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md).
 
+
+## 5.1 Current-release live inventory capture — PASS (v0.6.192)
+
+**Evidence class:** headless browser integration against the live CyTube room, followed by independent JSON parsing.  
+**Browser run:** [Surveyor acceptance #45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697) — PASS.  
+**Artifact:** [surveyor-browser-acceptance-49112222697.zip](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921) (retained through 2027-01-12).  
+**Raw spatial JSON:** `haven-spatial-inspection.json`, 7,734,603 bytes, SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`.  
+**Runtime:** v0.6.192; browser report status PASS; spatial audit status `ISSUES_FOUND` (audit findings are not a browser-test failure).
+
+### Reconciled registered inventory
+
+| Measure | Captured value | Interpretation |
+|---|---:|---|
+| Active One World entity records | 1,790 | Runtime active-entity population |
+| Inspected registered entries | 1,785 | Five active records were non-Object3D and excluded with an explicit accounting reason |
+| Active-record missing objects / invalid instances / invalid bounds / inspection errors | 0 / 0 / 0 / 0 | No such rejected candidates in this capture |
+| Supplemental collider/support candidates | 898 | All 898 were duplicate object references already claimed through active entities; zero supplemental-only entries |
+| Inventory accounting | COMPLETE | Both populations' candidate totals reconcile to included plus classified exclusions |
+| Instanced physical entries | 520 | Expanded from one InstancedMesh parent |
+| Scene Mesh objects | 4,968 | 4,964 visible, 4 hidden; inventory not truncated |
+| Scene geometry | 304,254 vertices / 334,530 triangles | Descriptive geometry counts, not collision proof |
+| Mesh objects with a direct stable world ID | 913 | Other mesh children may inherit logical identity through registered ancestors; this is not a count of missing logical entities |
+
+### Findings and coverage limits
+
+- The audit produced **113 `RAILWAY_SPACEPORT_OVERLAP` error-severity findings** and **917 `UNCLASSIFIED_ENTITY` informational findings**. The overlap candidates involve bridge/station/support entries around Haven water-rail bridge segments 73–82 and the Astrolabe spaceport, its deck and associated collider objects. These are AABB broad-phase candidates only; they do not establish mesh penetration or prove that the legacy structures are incorrectly placed. Preserve them for architecture/geometry review; do not modify the live structures during M1.
+- The 917 informational entries are predominantly support surfaces, asteroids, plants, NPCs/fauna and other entity kinds outside the inspector's three named groups (railway, spaceport, settlement). The current classifier is not a complete world taxonomy. `settlement: 0` and `buildings: 0` must not be interpreted as proof that no settlement/building content exists.
+- The report declares `coverage.complete: false`, `registeredInventoryOnly: true`, and `meshLevelConfirmation: false`. The 4,968-mesh traversal is a separate descriptive inventory; it does not upgrade the registered-object inspection into full logical/physical coverage or triangle-level collision validation.
+- The 898 supplemental collider/support candidates being duplicates is a reconciliation result, not missing data: these object references were already present among the active-entity objects. Their direct solver membership remains separately represented by collision/support counts.
+
+**M1 inventory task:** PASS — current-release report captured, parsed, and count populations reconciled.  
+**M1 complete acceptance:** still BLOCKED by the outstanding exhaustive resource-ownership/failure-path audit and architecture-owner review. The report's `ISSUES_FOUND` status is preserved as evidence, not suppressed.
+
 ## 6. Recommended adapter boundary
 
 The intended boundary remains one internal `WorldFeature` service that composes existing owners rather than replacing them.
@@ -248,9 +281,9 @@ High-priority manual trace targets include scene construction and reusable geome
 | Map physical registration split | PASS — static source | collider rebuild and support registration source references |
 | Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
 | Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Candidate geometry/material/object/listener/timer/dispose/load sites counted; ownership mapping and failure-path verification remain open |
-| Map Surveyor/evidence API | PARTIAL | verify current export fields and live current-release capture |
-| Reconcile inventory counts | NOT RUN for v0.6.192 | new current-release capture and field-by-field accounting |
-| Review CI on the audit commit | NOT RUN | current GitHub Actions results |
+| Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
+| Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
+| Review CI on current evidence commit | PASS — separate runs | static release #855, SpaceTool report validation #293, Surveyor browser acceptance #45 |
 | Accept M1 | BLOCKED | remaining source map, live capture decision and reviewed gap matrix |
 
 ## 8. Change-control statement
