@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
-  enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
+  enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, resolveFeatureSurveyOrigin, matrix4, composeMatrix4, transformPoint,
   invertMatrix4, bodyLocalToWorld, worldToBodyLocal, enuRotationToBodyLocalQuaternion,
   bodyLocalRotationToEnuQuaternion, composeFeatureTransformChain
 } = require("../tools/world-feature/coordinate-adapter.cjs");
@@ -253,4 +253,15 @@ test("survey-origin store rejects non-sequential persisted history and body chan
   payload.records.push({ ...payload.records[0], version:3 });
   storage.value = JSON.stringify(payload);
   assert.throws(() => createSurveyOriginStore({ storage }), /must be sequential/);
+});
+
+test("local-ENU feature origin references resolve by immutable ID/version and body", () => {
+  const values = new Map();
+  const storage = { getItem(key){return values.get(key)||null;}, setItem(key,value){values.set(key,value);} };
+  const store = createSurveyOriginStore({ storage });
+  store.create({ originId:"haven-origin-ref", bodyId:"haven", version:1, latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0] });
+  const feature = { bodyId:"haven", coordinateFrame:"local-enu", surveyOrigin:{originId:"haven-origin-ref",version:1} };
+  assert.equal(resolveFeatureSurveyOrigin(feature,store).originId,"haven-origin-ref");
+  assert.throws(() => resolveFeatureSurveyOrigin({ ...feature, bodyId:"luna" },store), /same canonical body/);
+  assert.throws(() => resolveFeatureSurveyOrigin({ ...feature, surveyOrigin:{originId:"missing",version:1} },store), /does not exist/);
 });
