@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
-  enuToBodyLocal, bodyLocalToEnu, matrix4, composeMatrix4, transformPoint,
+  enuToBodyLocal, bodyLocalToEnu, createEnuOrigin, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
   invertMatrix4, composeFeatureTransformChain
 } = require("../tools/world-feature/coordinate-adapter.cjs");
 
@@ -97,7 +97,7 @@ test("terrain normal is used as ENU up and east is re-orthogonalized", () => {
   const origin = createEnuOrigin({
     originId:"slope", bodyId:"haven", version:3,
     latitudeDegrees:15, longitudeDegrees:25, altitudeM:0,
-    bodyLocalOriginM:[900,200,300], terrainNormalM:[0.8,0.3,0.5]
+    bodyLocalOriginM:directionFromLatLon(15,25).map(value=>value*1000), terrainNormalM:[0.8,0.3,0.5]
   });
   const { east, north, up } = origin.basisBodyLocal;
   close(east.reduce((s,v,i)=>s*v*up[i],0),0);
@@ -141,4 +141,46 @@ test("transform chain rejects missing parents and cycles", () => {
 test("singular transform matrices are rejected", () => {
   const singular = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1];
   assert.throws(() => invertMatrix4(singular), /singular/);
+});
+
+test("survey-origin store persists immutable sequential versions", () => {
+  const values = new Map();
+  const storage = { getItem(key) { return values.get(key) || null; }, setItem(key,value) { values.set(key,value); } };
+  const firstStore = createSurveyOriginStore({ storage });
+  const first = firstStore.create({
+    originId:"haven-core-survey", bodyId:"haven", version:1,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0]
+  });
+  assert.equal(firstStore.get("haven-core-survey").version,1);
+  assert.throws(() => firstStore.create({
+    originId:"haven-core-survey", bodyId:"haven", version:3,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0]
+  }), /expected version 2/);
+  const second = firstStore.create({
+    originId:"haven-core-survey", bodyId:"haven", version:2,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:2, bodyLocalOriginM:[1002,0,0]
+  });
+  assert.equal(second.version,2);
+  assert.equal(firstStore.get("haven-core-survey",1).version,1);
+  const reloaded = createSurveyOriginStore({ storage });
+  assert.equal(reloaded.list().length,2);
+  assert.equal(reloaded.get("haven-core-survey").version,2);
+  assert.throws(() => reloaded.create({
+    originId:"haven-core-survey", bodyId:"haven", version:2,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:9, bodyLocalOriginM:[1009,0,0]
+  }), /immutable/);
+});
+test("survey-origin store fails closed on corrupt persisted content", () => {
+  const storage = { getItem() { return "{bad"; }, setItem() {} };
+  assert.throws(() => createSurveyOriginStore({ storage }), /malformed JSON/);
+});
+test("survey origins reject inconsistent coordinates and inward terrain normals", () => {
+  assert.throws(() => createEnuOrigin({
+    originId:"bad-direction", bodyId:"haven", version:1,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[0,1000,0]
+  }), /agree with/);
+  assert.throws(() => createEnuOrigin({
+    originId:"bad-normal", bodyId:"haven", version:1,
+    latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0], terrainNormalM:[-1,0,0]
+  }), /point outward/);
 });
