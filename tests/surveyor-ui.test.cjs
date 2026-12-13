@@ -37,6 +37,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
     "surveyRaycaster.setFromCamera(surveyPointer,camera)",
     "surveyRaycaster.intersectObject(scene,true)",
     "worldObjectIds.get(node)",
+    "const selectedBody=havenDistance<=lunaDistance?\"haven\":\"luna\"",
     "parentChain,collisionRegistered",
     "walkableRegistered:walkableSurfaces.includes(logicalRoot)||walkableSurfaces.includes(hit.object)",
     'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
