@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.181.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.182.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -38,20 +38,20 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
     "surveyRaycaster.intersectObject(scene,true)",
     "worldObjectIds.get(node)",
     "const selectedBody=havenDistance<=lunaDistance?\"haven\":\"luna\"",
-    "parentChain,collisionRegistered",
+    "identityResolution:resolution","parentChain,collisionRegistered",
     "walkableRegistered:walkableSurfaces.includes(logicalRoot)||walkableSurfaces.includes(hit.object)",
     'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
-    "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null"
+    "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null","surveyObjectIsPickable(object)"
   ]) assert.ok(source.includes(marker), "Missing selection marker: " + marker);
 });
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/1"',
+    'schema:"kepler-haven-survey-record/2"',
     "playerLocation:currentSurveySnapshot()",
     "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",
-    "triangleCollisionValidation:false",
+    "triangleCollisionValidation:false","bodyAssignment:"nearest sampled body surface within 50 km",
     "createObjectURL(blob)"
   ]) assert.ok(source.includes(marker), "Missing export marker: " + marker);
 });
@@ -67,4 +67,15 @@ test("live coordinate readout includes body-local, world and 100 metre grid-cell
   for (const marker of ["BODY-LOCAL XYZ", "WORLD XYZ", "100 m BODY-LOCAL CELL", "REGION "]) {
     assert.ok(source.includes(marker), "Missing coordinate display marker: " + marker);
   }
+});
+
+test("Surveyor labels identity confidence and refuses to invent stable IDs", () => {
+  for (const marker of ["identityConfidence:", "unresolved-mesh", "UUID IS NOT A STABLE ID", "registered-ancestor", "WORLD AABB EXTENTS"]) {
+    assert.ok(source.includes(marker), "Missing accuracy marker: " + marker);
+  }
+});
+
+test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
+  assert.ok(source.includes("blank fields are not treated as zero"));
+  assert.ok(source.includes("All coordinate fields must contain finite numbers."));
 });
