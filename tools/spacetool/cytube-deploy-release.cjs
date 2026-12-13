@@ -110,11 +110,10 @@ async function main() {
     const field = page.locator("#cs-externaljs");
     if (!(await field.isVisible().catch(() => false))) throw new Error("External Javascript URL field #cs-externaljs is not visible.");
     report.settings.fieldFound = true;
-    await field.fill(RELEASE_URL);
-    await field.dispatchEvent("input");
-    await field.dispatchEvent("change");
-    // CyTube autosaves the setting on field change/blur; allow the request to
-    // complete before reloading the room.
+    // CyTube's settings UI uses keyboard-driven autosave behavior. Type the
+    // URL as a user would rather than relying only on programmatic fill events.
+    await field.fill("");
+    await field.pressSequentially(RELEASE_URL, { delay: 8 });
     await field.press("Tab");
     await page.waitForTimeout(7000);
     const savedValue = await field.inputValue();
