@@ -27,7 +27,7 @@ function validateFeature(feature, index = 0) {
   const errors = [];
   const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
   if (!isRecord(feature)) return [issue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
-  const required = ["schema","id","name","kind","version","parentId","bodyId","transform","bounds","physical","lifecycle"];
+  const required = ["schema","id","name","kind","version","parentId","bodyId","coordinateFrame","units","transform","bounds","physical","lifecycle"];
   const allowed = new Set([...required,"coordinateFrame","units","template","seed","metadata"]);
   for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(issue(at(key), "REQUIRED_FIELD", "Required field is missing."));
   for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(issue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
