@@ -1,0 +1,169 @@
+{
+  "features": [
+    {
+      "schema": "kepler-world-feature/1",
+      "id": "haven.body",
+      "name": "Haven",
+      "kind": "body",
+      "version": 1,
+      "parentId": null,
+      "bodyId": "haven",
+      "coordinateFrame": "body-local",
+      "units": "m",
+      "transform": {
+        "frame": "body-local",
+        "positionM": [
+          0,
+          0,
+          0
+        ],
+        "rotationQuaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bounds": {
+        "frame": "body-local",
+        "aabb": {
+          "min": [
+            -1000,
+            -1000,
+            -1000
+          ],
+          "max": [
+            1000,
+            1000,
+            1000
+          ]
+        }
+      },
+      "physical": {
+        "collision": [],
+        "support": [],
+        "navigation": [],
+        "interactions": []
+      },
+      "lifecycle": {
+        "state": "defined",
+        "removalPolicy": "cascade"
+      }
+    },
+    {
+      "schema": "kepler-world-feature/1",
+      "id": "haven.loop.a",
+      "name": "Central District",
+      "kind": "district",
+      "version": 1,
+      "parentId": "haven.loop.b",
+      "bodyId": "haven",
+      "coordinateFrame": "body-local",
+      "units": "m",
+      "transform": {
+        "frame": "body-local",
+        "positionM": [
+          0,
+          10,
+          0
+        ],
+        "rotationQuaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bounds": {
+        "frame": "body-local",
+        "aabb": {
+          "min": [
+            -100,
+            0,
+            -100
+          ],
+          "max": [
+            100,
+            50,
+            100
+          ]
+        }
+      },
+      "physical": {
+        "collision": [],
+        "support": [],
+        "navigation": [],
+        "interactions": []
+      },
+      "lifecycle": {
+        "state": "defined",
+        "removalPolicy": "cascade"
+      }
+    },
+    {
+      "schema": "kepler-world-feature/1",
+      "id": "haven.loop.b",
+      "name": "Central District",
+      "kind": "district",
+      "version": 1,
+      "parentId": "haven.loop.a",
+      "bodyId": "haven",
+      "coordinateFrame": "body-local",
+      "units": "m",
+      "transform": {
+        "frame": "body-local",
+        "positionM": [
+          0,
+          10,
+          0
+        ],
+        "rotationQuaternion": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "bounds": {
+        "frame": "body-local",
+        "aabb": {
+          "min": [
+            -100,
+            0,
+            -100
+          ],
+          "max": [
+            100,
+            50,
+            100
+          ]
+        }
+      },
+      "physical": {
+        "collision": [],
+        "support": [],
+        "navigation": [],
+        "interactions": []
+      },
+      "lifecycle": {
+        "state": "defined",
+        "removalPolicy": "cascade"
+      }
+    }
+  ]
+}
