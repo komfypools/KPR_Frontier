@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified, browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
+**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified (270/270); browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -325,3 +325,11 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - M3 identity graph and coordinate/transform adapter work is authorized and in progress.
 - M3 source baseline remains runtime v0.6.192, blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`.
 - M3 work must use the existing One World registry as sole runtime authority; no parallel registry or transform graph, no production world edits.
+
+
+### M3 hardening update — 2026-12-13
+
+- Identity registration now validates the deterministic feature ID and confirms the logical parent is already registered in One World before persisting a new reservation. Failed preconditions no longer leave orphan `reserved` identity records.
+- Added regression tests for mismatched IDs and unregistered parents; the existing test suite now passes 270/270 in static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824).
+- Corrected the M3 report's ENU handedness wording: the left-handed basis itself is not a quaternion, while proper feature rotations are converted by basis conjugation and tested for round-trip/determinant invariants.
+- Browser-runtime integration and live-session verification remain NOT RUN; M3 is not accepted.
