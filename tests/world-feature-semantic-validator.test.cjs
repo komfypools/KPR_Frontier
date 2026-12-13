@@ -143,3 +143,12 @@ test("CLI returns exit code 2 for malformed JSON input", () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /FAIL/);
 });
+
+test("catalog validation is stable under feature ordering", () => {
+  const root = feature();
+  const nested = child();
+  const forward = validateCatalog([root, nested]);
+  const reversed = validateCatalog([nested, root]);
+  assert.equal(forward.valid, reversed.valid);
+  assert.deepEqual(forward.errors.map((entry) => entry.ruleId).sort(), reversed.errors.map((entry) => entry.ruleId).sort());
+});
