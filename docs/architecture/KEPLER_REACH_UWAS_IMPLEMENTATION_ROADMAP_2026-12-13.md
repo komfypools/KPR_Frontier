@@ -244,7 +244,10 @@ The active work is M2: canonical feature contract and semantic validation. M1 is
 - [x] Complete subsystem-level construction ownership and cleanup-path mapping (owner map, lexical census and confirmed teardown gaps recorded; detailed failure-injection tests are M4 acceptance work).
 - [x] Reconcile inventory-count semantics against a fresh v0.6.192 live report (run #45; raw JSON SHA-256 recorded in the gap matrix).
 - [x] Publish the initial runtime gap matrix.
-- [x] Review and accept M1 (accepted by architecture owner on 2026-12-13).\n- [x] Record clean-slate built-environment retirement direction; preserve evidence and gate actual reset behind M7/M8 and a verified restore plan.\n- [x] Implement the initial semantic validator and focused tests; initial full-suite verification PASS on run #893 (211/211).\n- [ ] Complete M2 semantic validator, fixture catalogs, CLI checks and validation report; follow-up semantic edge-case tests are running.
+- [x] Review and accept M1 (accepted by architecture owner on 2026-12-13).
+- [x] Record clean-slate built-environment retirement direction; preserve evidence and gate actual reset behind M7/M8 and a verified restore plan.
+- [x] Implement the initial semantic validator and focused tests; initial full-suite verification PASS on run #893 (211/211).
+- [ ] Complete M2 semantic validator, fixture catalogs, CLI checks and validation report; follow-up semantic edge-case tests are running.
 
 ### M1 progress record — 2026-12-13
 
@@ -258,7 +261,15 @@ The active work is M2: canonical feature contract and semantic validation. M1 is
 - Current v0.6.192 spatial report: [run #45 artifact](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921). Raw JSON SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`; 1,785 inspected registered entries, accounting complete; scene inventory 4,968 Mesh objects. Audit reports 113 broad-phase railway/spaceport AABB overlap candidates and 917 unclassified informational entries; coverage remains registered-inventory-only and mesh-level confirmation is false. Details and cautions are in the gap matrix.
 - M1 inventory-count reconciliation is PASS. Identity/parentage, body-local geographic conversion, local/world transform, instanced-entity limitations, physical registration and actor-support context seams are mapped in the gap matrix. Core coordinate, navigation, astronomy, calendar, schedule, time-authority, Surveyor and spatial-inventory tests now target v0.6.192; `tests/current-release-source-coverage.test.cjs` prevents drift. Static verification PASS on run #870. Outstanding architecture gaps include parent graph validation, durable ENU/frame semantics, generic instanced transform mutation, explicit actor/body support context, the two documented teardown omissions and their M4 failure-injection tests, and architecture-owner acceptance. M1 was READY FOR OWNER REVIEW and was accepted by the architecture owner on 2026-12-13. The owner also directed a clean-slate rebuild of the existing built environment; see the reset decision record. No live structures were modified.
 
-### M1 acceptance and clean-slate direction — 2026-12-13\n\n- M1 accepted by architecture owner; M2 implementation may proceed.\n- Existing built structures are designated legacy content for eventual clean-slate retirement, not permanent production content.\n- Existing surveys, runtime captures, screenshots and reports remain immutable reference evidence.\n- The reset is not immediate: M7/M8, a complete reset manifest, verified restore point and rollback procedure remain mandatory.\n- M2 initial implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, and package scripts `world-feature:validate` / `test:world-feature`. Full-suite run #893 passed 211/211 tests. Follow-up edge-case checks now cover represented-body roots, self-parenting and oriented bounds; latest CI run #896 is pending.\n\n## 5. Release and change-control policy
+### M1 acceptance and clean-slate direction — 2026-12-13
+
+- M1 accepted by architecture owner; M2 implementation may proceed.
+- Existing built structures are designated legacy content for eventual clean-slate retirement, not permanent production content.
+- Existing surveys, runtime captures, screenshots and reports remain immutable reference evidence.
+- The reset is not immediate: M7/M8, a complete reset manifest, verified restore point and rollback procedure remain mandatory.
+- M2 initial implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, and package scripts `world-feature:validate` / `test:world-feature`. Full-suite run #893 passed 211/211 tests. Follow-up edge-case checks now cover represented-body roots, self-parenting and oriented bounds; latest CI run #896 is pending.
+
+## 5. Release and change-control policy
 
 - Keep the current repository branch and release-folder conventions.
 - Do not rewrite or delete historical `v-0-6-XXX/` releases.
