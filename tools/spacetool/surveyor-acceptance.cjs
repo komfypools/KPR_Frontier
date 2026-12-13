@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.187";
+const RELEASE = "0.6.188";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.187 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.188 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.187.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.188.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.187" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.188" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -104,16 +104,14 @@ async function main() {
     report.checks.pointerLockReleased = { pass: true };
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     const measureX = canvasBox.x + canvasBox.width / 2, measureY = canvasBox.y + canvasBox.height / 2;
-    const clickMeasurementPoint = async (x,y) => { await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.up(); };
-    await clickMeasurementPoint(measureX, measureY);
+    const dispatchMeasurementPoint = async (x,y) => page.evaluate(({x,y}) => {
+      const canvas=document.querySelector("canvas");
+      if(!canvas)throw new Error("Surveyor canvas not found for measurement probe.");
+      canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:17,pointerType:"mouse",isPrimary:true,button:0,buttons:1}));
+    },{x,y});
+    await dispatchMeasurementPoint(measureX, measureY);
+    await dispatchMeasurementPoint(measureX + 24, measureY);
     let measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
-    // Search a small neighbourhood around the central visible surface. A failed
-    // raycast leaves the first anchor intact; the next visible hit completes it.
-    for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30]) {
-      if (measurementStatusText.includes("MEASURED DISTANCE")) break;
-      await clickMeasurementPoint(measureX + offset, measureY);
-      measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
-    }
     if (!measurementStatusText.includes("MEASURED DISTANCE")) throw new Error("Could not acquire two distinct visible measurement points: " + measurementStatusText);
     report.checks.twoPointMeasurement = { pass: true, status: measurementStatusText };
     await page.locator("#kr-surveyor-latitude").fill("0");

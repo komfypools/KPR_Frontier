@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.187 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; pointer-lock reacquisition guarded during world picking  
+**Status:** v0.6.188 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; standard client-coordinate picking and pointer-lock guard  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -430,3 +430,8 @@ The v0.6.185 live browser probe confirmed that repeated Playwright clicks at dif
 ## 21. Pointer-lock reacquisition guard — v0.6.187
 
 The v0.6.186 live acceptance still observed the browser delivering repeated clicks at the viewport centre after the one-time pointer-lock exit. v0.6.187 adds a `pointerlockchange` guard that exits any lock reacquired while Identify or Measure mode is active, and removes the guard on Surveyor teardown. Each measurement anchor now records whether pointer lock was active and the pointer movement delta. Acceptance requires pointer lock to remain inactive during both picks, distinct screen points/rays, and a non-zero measured distance.
+
+
+## 22. Standard pointer coordinates and controlled browser probe — v0.6.188
+
+The v0.6.187 acceptance still received viewport-centre coordinates from Playwright's mouse device despite pointer lock being inactive. v0.6.188 uses the standard `clientX/clientY` coordinates relative to the canvas rectangle (rather than relying on `offsetX/offsetY`) while retaining the pointer-lock guard. The browser acceptance now dispatches two controlled PointerEvents with distinct client coordinates directly to the actual renderer canvas. It verifies distinct normalized points/rays, inactive pointer lock and a non-zero world-space distance. This isolates the Surveyor raycast/measurement path from the headless browser's mouse-position behavior.
