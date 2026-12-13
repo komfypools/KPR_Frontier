@@ -4,7 +4,7 @@
 **Contract:** `kepler-world-feature/1`  
 **Validator:** `tools/world-feature/semantic-validator.cjs`  
 **Focused tests:** `tests/world-feature-semantic-validator.test.cjs`  
-**Status:** Initial M2 validator implementation verified by repository CI; M2 owner acceptance remains open until the full contract review.
+**Status:** M2 accepted by architecture owner on 2026-12-13; full-suite verification includes run #907.
 
 ## Commands
 
@@ -70,6 +70,7 @@ The CLI tests verify valid JSON output, actionable invalid-catalog findings, and
 
 - Full repository static verification: [run #903](https://github.com/komfypools/KPR_Frontier/actions/runs/49171583780) — **PASS**, 218 tests passed, 0 failed.
 - Follow-up documentation verification: [run #905](https://github.com/komfypools/KPR_Frontier/actions/runs/49171663631) — **PASS**, 218 tests passed, 0 failed; release integrity and syntax checks completed successfully.
+- Post-acceptance verification: [run #907](https://github.com/komfypools/KPR_Frontier/actions/runs/49175738795) — **PASS**, 218 tests passed, 0 failed; release integrity and syntax checks completed successfully.
 - Earlier full-suite baseline: [run #898](https://github.com/komfypools/KPR_Frontier/actions/runs/49171489271) — **PASS**, 214 tests passed, 0 failed.
 
 ## Important scope limitations
@@ -87,4 +88,4 @@ These are intentionally assigned to M3–M7. A valid catalog means the authored 
 
 ## Current milestone result
 
-M2 has a working validator, positive/negative fixtures, CLI behavior and passing repository CI. The architecture owner should review the v1 contract and this report before M2 is marked accepted and M3 begins.
+M2 has a working validator, positive/negative fixtures, CLI behavior and passing repository CI. The architecture owner accepted the v1 contract and this report on 2026-12-13; M3 identity and coordinate/transform adapter work is authorized.
