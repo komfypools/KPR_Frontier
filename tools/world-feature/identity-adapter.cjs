@@ -166,7 +166,7 @@ function createWorldFeatureIdentityAdapter(options) {
     const definitionErrors = validateFeature(definition);
     if (definitionErrors.length) throw new Error("World Feature definition is invalid: " + definitionErrors.map(item => item.path + " [" + item.ruleId + "] " + item.message).join(" | "));
     if (definition.coordinateFrame === "local-enu") {
-      if (!config.surveyOriginStore || typeof config.surveyOriginStore.get !== "function") throw new Error("local-enu registration requires a persistent surveyOriginStore.");
+      if (!config.surveyOriginStore || config.surveyOriginStore.persistent !== true || typeof config.surveyOriginStore.get !== "function") throw new Error("local-enu registration requires a persistent surveyOriginStore.");
       const origin = config.surveyOriginStore.get(definition.surveyOrigin.originId, definition.surveyOrigin.version);
       if (!origin) throw new Error("Referenced survey origin does not exist.");
       if (origin.bodyId !== normalizeBodyId(definition.bodyId)) throw new Error("Survey origin and feature must belong to the same canonical body.");
