@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.191.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.192.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
       - ".github/workflows/surveyor-browser-acceptance.yml"
   workflow_dispatch:
