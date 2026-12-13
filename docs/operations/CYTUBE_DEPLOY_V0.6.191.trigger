@@ -1,0 +1,1 @@
+Approved CyTube room deployment trigger for KEPLER REACH v0.6.191. The deployment workflow updates Channel Settings > Admin Settings > External Javascript, verifies auto-save persistence, accepts the external-script prompt, and checks the loaded runtime version.
