@@ -225,3 +225,32 @@ test("affine composition preserves non-uniform parent scale with rotated child",
   const result = transformPoint(combined,[1,0,0]);
   close(result[0],0); close(result[1],3); close(result[2],0);
 });
+
+test("transform composition requires explicit resolution for local-ENU and absolute frames", () => {
+  const root = { id:"haven.body", bodyId:"haven", parentId:null, transform:{ frame:"body-local", positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[1,1,1] } };
+  const child = { id:"haven.building", bodyId:"haven", parentId:"haven.body", transform:{ frame:"local-enu", positionM:[1,2,3], rotationQuaternion:[0,0,0,1], scale:[1,1,1] } };
+  const features = new Map([[root.id,root],[child.id,child]]);
+  assert.throws(() => composeFeatureTransformChain(child.id,features), /requires an explicit frame resolver/);
+  let resolved = false;
+  const matrix = composeFeatureTransformChain(child.id,features,{ resolveTransform(feature,parent) {
+    resolved = feature.id===child.id && parent.id===root.id;
+    return { positionM:[4,5,6], rotationQuaternion:[0,0,0,1], scale:[1,1,1] };
+  }});
+  assert.equal(resolved,true);
+  const point = transformPoint(matrix,[0,0,0]);
+  point.forEach((value,index)=>close(value,[4,5,6][index]));
+});
+test("transform composition rejects cross-body logical chains", () => {
+  const root = { id:"haven.body", bodyId:"haven", parentId:null, transform:identityTransform() };
+  const child = { id:"luna.child", bodyId:"luna", parentId:"haven.body", transform:identityTransform() };
+  assert.throws(() => composeFeatureTransformChain(child.id,new Map([[root.id,root],[child.id,child]])), /crosses body IDs/);
+});
+test("survey-origin store rejects non-sequential persisted history and body changes", () => {
+  const storage = { value:null, getItem() { return this.value; }, setItem(key,value) { this.value=value; } };
+  const store = createSurveyOriginStore({ storage });
+  store.create({ originId:"origin-a", bodyId:"haven", version:1, latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0] });
+  const payload = JSON.parse(storage.value);
+  payload.records.push({ ...payload.records[0], version:3 });
+  storage.value = JSON.stringify(payload);
+  assert.throws(() => createSurveyOriginStore({ storage }), /must be sequential/);
+});
