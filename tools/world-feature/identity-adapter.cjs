@@ -177,6 +177,7 @@ function createWorldFeatureIdentityAdapter(options) {
       const metadata = existing.metadata || {};
       if (metadata.worldFeatureIdentityKey !== reservation.key) throw new Error("One World already contains this ID with a different identity key.");
       if (object.uuid && existing.objectUuid && object.uuid !== existing.objectUuid) throw new Error("One World identity is already bound to a different render object.");
+      if (reservation.status !== "registered") persist(records.map(item => item.id === reservation.id ? { ...item, status: "registered" } : item));
       return { entity: normalizeWorldSnapshot(existing), reservation: getReservation(reservation.id), reused: true };
     }
     const entity = world.register(object, {
