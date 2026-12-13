@@ -92,6 +92,7 @@ async function main() {
     const canvas = page.locator("canvas").first();
     const canvasBox = await canvas.boundingBox();
     if (!canvasBox) throw new Error("Game canvas is not visible.");
+    await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     await page.waitForFunction(() => {
       const status = document.querySelector("#kr-surveyor-identify-status");
       const value = status && status.textContent || "";
@@ -101,7 +102,6 @@ async function main() {
     await page.locator("#kr-surveyor-measure").click();
     await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
     report.checks.pointerLockReleased = { pass: true };
-    await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     const measureX = canvasBox.x + canvasBox.width / 2, measureY = canvasBox.y + canvasBox.height / 2;
     const dispatchMeasurementPoint = async (x,y) => page.evaluate(({x,y}) => {
       const canvas=document.querySelector("canvas");
