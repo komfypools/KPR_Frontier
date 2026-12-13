@@ -39,7 +39,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
     "worldObjectIds.get(node)",
     "const selectedBody=havenDistance<=lunaDistance?\"haven\":\"luna\"",
     "identityResolution:resolution","parentChain,collisionRegistered",
-    "walkableRegistered:walkableSurfaces.includes(logicalRoot)||walkableSurfaces.includes(hit.object)",
+    "registeredIn(solidColliders)","registeredIn(walkableSurfaces)",
     'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
     "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null","surveyObjectIsPickable(object)"
   ]) assert.ok(source.includes(marker), "Missing selection marker: " + marker);
