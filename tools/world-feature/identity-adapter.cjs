@@ -165,6 +165,12 @@ function createWorldFeatureIdentityAdapter(options) {
     if (!definition || typeof definition !== "object" || !object || typeof object !== "object") throw new TypeError("registerFeature requires definition and render/data object.");
     const definitionErrors = validateFeature(definition);
     if (definitionErrors.length) throw new Error("World Feature definition is invalid: " + definitionErrors.map(item => item.path + " [" + item.ruleId + "] " + item.message).join(" | "));
+    if (definition.coordinateFrame === "local-enu") {
+      if (!config.surveyOriginStore || typeof config.surveyOriginStore.get !== "function") throw new Error("local-enu registration requires a persistent surveyOriginStore.");
+      const origin = config.surveyOriginStore.get(definition.surveyOrigin.originId, definition.surveyOrigin.version);
+      if (!origin) throw new Error("Referenced survey origin does not exist.");
+      if (origin.bodyId !== normalizeBodyId(definition.bodyId)) throw new Error("Survey origin and feature must belong to the same canonical body.");
+    }
     const reservation = reserve({
       bodyId: definition.bodyId, kind: definition.kind, authoredKey: input.authoredKey,
       template: input.template || definition.template || "default", parentId: definition.parentId
