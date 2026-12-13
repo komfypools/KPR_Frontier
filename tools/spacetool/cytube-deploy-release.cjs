@@ -111,8 +111,12 @@ async function main() {
     if (!(await field.isVisible().catch(() => false))) throw new Error("External Javascript URL field #cs-externaljs is not visible.");
     report.settings.fieldFound = true;
     await field.fill(RELEASE_URL);
+    await field.dispatchEvent("input");
     await field.dispatchEvent("change");
-    await page.waitForTimeout(2500);
+    // CyTube autosaves the setting on field change/blur; allow the request to
+    // complete before reloading the room.
+    await field.press("Tab");
+    await page.waitForTimeout(7000);
     const savedValue = await field.inputValue();
     report.settings.updated = savedValue === RELEASE_URL;
     if (!report.settings.updated) throw new Error("External Javascript field did not retain the canonical v0.6.191 URL.");
@@ -121,11 +125,19 @@ async function main() {
     // CyTube auto-saves this field. Reload settings once to verify persistence,
     // then return to the room so the configured external script is actually loaded.
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
-    await page.waitForTimeout(1800);
-    await clickExactText(page, "Channel Settings");
-    await clickExactText(page, "Admin Settings");
-    await clickExactText(page, "External Javascript");
-    const persistedValue = await page.locator("#cs-externaljs").inputValue().catch(() => "");
+    await page.waitForTimeout(3500);
+    const reopenedChannelSettings = await clickExactText(page, "Channel Settings");
+    const reopenedAdminSettings = reopenedChannelSettings && await clickExactText(page, "Admin Settings");
+    const persistedField = page.locator("#cs-externaljs");
+    const persistedVisible = await persistedField.isVisible().catch(() => false);
+    const persistedValue = persistedVisible ? await persistedField.inputValue().catch(() => "") : "";
+    report.settings.persistenceReopen = {
+      channelSettingsOpened: reopenedChannelSettings,
+      adminSettingsOpened: reopenedAdminSettings,
+      fieldVisible: persistedVisible,
+      urlMatches: persistedValue === RELEASE_URL
+    };
+    await page.screenshot({ path: path.join(OUT, "external-javascript-after-reload.png"), fullPage: false, animations: "disabled" });
     report.settings.persistedAfterReload = persistedValue === RELEASE_URL;
     if (!report.settings.persistedAfterReload) throw new Error("The configured External Javascript URL did not persist after reload.");
     await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
