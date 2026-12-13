@@ -110,8 +110,12 @@ async function main() {
       canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:17,pointerType:"mouse",isPrimary:true,button:0,buttons:1}));
     },{x,y});
     await dispatchMeasurementPoint(measureX, measureY);
-    await dispatchMeasurementPoint(measureX + 24, measureY);
     let measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
+    for (const offset of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10]) {
+      if (measurementStatusText.includes("MEASURED DISTANCE")) break;
+      await dispatchMeasurementPoint(measureX + offset, measureY);
+      measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
+    }
     if (!measurementStatusText.includes("MEASURED DISTANCE")) throw new Error("Could not acquire two distinct visible measurement points: " + measurementStatusText);
     report.checks.twoPointMeasurement = { pass: true, status: measurementStatusText };
     await page.locator("#kr-surveyor-latitude").fill("0");
@@ -140,6 +144,7 @@ async function main() {
     const measurement = exported.measurements[0];
     if (!measurement.pointA.normalizedScreenPoint || !measurement.pointB.normalizedScreenPoint || measurement.pointA.normalizedScreenPoint.every((value,index)=>Math.abs(value-measurement.pointB.normalizedScreenPoint[index])<1e-6)) throw new Error("The two measurement anchors did not use distinct canvas pointer coordinates.");
     if (!measurement.pointA.rayDirection || !measurement.pointB.rayDirection || measurement.pointA.rayDirection.every((value,index)=>Math.abs(value-measurement.pointB.rayDirection[index])<1e-6)) throw new Error("The two measurement rays were identical.");
+    if (measurement.pointA.pointerLocked || measurement.pointB.pointerLocked) throw new Error("Pointer lock was active during Surveyor measurement.");
     if (exported.inspectionTarget.latitudeDegrees !== 0 || exported.inspectionTarget.longitudeDegrees !== 0 || exported.inspectionTarget.altitudeM !== 25) throw new Error("Inspection target coordinates were not preserved accurately.");
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");

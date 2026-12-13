@@ -37,6 +37,8 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("const dispatchMeasurementPoint = async (x,y)"));
   assert.ok(source.includes("new PointerEvent(\"pointerdown\""));
   assert.ok(source.includes("clientX:x,clientY:y"));
+  assert.ok(source.includes("for (const offset of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10])"));
+  assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
   const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.188.js"), "utf8");
