@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.188 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; standard client-coordinate picking and pointer-lock guard  
+**Status:** v0.6.189 — coordinate navigation, object identification, nearby registered-object discovery, two-point measurements, persistent field notes and JSON evidence export implemented  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -435,3 +435,10 @@ The v0.6.186 live acceptance still observed the browser delivering repeated clic
 ## 22. Standard pointer coordinates and controlled browser probe — v0.6.188
 
 The v0.6.187 acceptance still received viewport-centre coordinates from Playwright's mouse device despite pointer lock being inactive. v0.6.188 uses the standard `clientX/clientY` coordinates relative to the canvas rectangle (rather than relying on `offsetX/offsetY`) while retaining the pointer-lock guard. The browser acceptance now dispatches two controlled PointerEvents with distinct client coordinates directly to the actual renderer canvas. It verifies distinct normalized points/rays, inactive pointer lock and a non-zero world-space distance. This isolates the Surveyor raycast/measurement path from the headless browser's mouse-position behavior.
+
+
+## 23. Nearby registered-object discovery — v0.6.189
+
+A raycast can legitimately hit the planetary surface even when the operator is visually aiming at an object that is not individually registered or whose render mesh is not pickable. v0.6.189 adds a nearby-entity query around both the Go To target and the latest identified surface point. The Surveyor panel lists up to 12 nearby registered structures, vehicles and objects with stable IDs, kinds and distances. Selecting a row sets the active inspection target to that registered entity and exports its world position, identity, available bounds and collision/walkable tags.
+
+The JSON record also carries the nearby registered-entity shortlist and the search centre/radius. If no registered objects are in range, the UI explicitly says so rather than pretending the planetary surface hit is a building. This keeps unregistered scene meshes distinguishable from stable world entities.

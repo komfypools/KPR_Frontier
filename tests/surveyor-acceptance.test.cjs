@@ -6,11 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.188", () => {
+test("live Surveyor Playwright acceptance runner parses and targets v0.6.189", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.188"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.188.js") })'));
+  assert.ok(source.includes('const RELEASE = "0.6.189"'));
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.189.js") })'));
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
@@ -42,7 +42,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
-  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.188.js"), "utf8");
+  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.189.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
 
