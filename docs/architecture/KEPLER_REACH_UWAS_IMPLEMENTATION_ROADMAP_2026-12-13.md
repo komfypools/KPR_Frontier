@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 accepted by architecture owner; M2 semantic-validator implementation in progress. Runtime content changes remain milestone-gated.
+**Status:** M1 accepted by architecture owner; M2 implementation and CI verification complete, awaiting owner acceptance. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -249,7 +249,7 @@ M1 is accepted. M2 implementation and CI verification are complete and READY FOR
 - [x] Review and accept M1 (accepted by architecture owner on 2026-12-13).
 - [x] Record clean-slate built-environment retirement direction; preserve evidence and gate actual reset behind M7/M8 and a verified restore plan.
 - [x] Implement the initial semantic validator and focused tests; initial full-suite verification PASS on run #893 (211/211).
-- [ ] Complete M2 semantic validator, fixture catalogs, CLI checks and validation report; follow-up semantic edge-case tests are running.
+- [x] Complete M2 semantic validator, fixture catalogs, CLI checks and validation report; full-suite CI PASS on runs #903 and #905 (218/218).
 
 ### M1 progress record — 2026-12-13
 
@@ -272,6 +272,7 @@ M1 is accepted. M2 implementation and CI verification are complete and READY FOR
 - M2 implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, fixtures under `tests/fixtures/world-feature/`, and package scripts `world-feature:validate` / `test:world-feature`.
 - M2 validation report: `KEPLER_REACH_WORLD_FEATURE_VALIDATION_REPORT_2026-12-13.md`.
 - Full repository static verification PASS: [run #903](https://github.com/komfypools/KPR_Frontier/actions/runs/49171583780), 218 tests passed, 0 failed.
+- Follow-up documentation verification PASS: [run #905](https://github.com/komfypools/KPR_Frontier/actions/runs/49171663631), 218 tests passed, 0 failed.
 - M2 status: READY FOR OWNER REVIEW. Deterministic ID reservation/generation and persistence remain M3 responsibilities; no runtime adapter or world content was changed.
 
 ## 5. Release and change-control policy
