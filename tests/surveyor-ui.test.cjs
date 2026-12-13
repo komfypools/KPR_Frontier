@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.184.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.185.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -86,6 +86,8 @@ test("Surveyor provides two-point world measurement and exports measurement reco
     'id="kr-surveyor-measure"',
     'id="kr-surveyor-measure-status"',
     "surveyMeasurePoints.push",
+    "screenPositionPx:[Number(event.clientX),Number(event.clientY)]",
+    "rayDirection:surveyRaycaster.ray.direction.toArray()",
     "Math.hypot(dx,dy,dz)",
     "horizontalWorldPlaneDistanceM:horizontalM",
     "verticalDeltaM:dy",

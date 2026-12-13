@@ -1,7 +1,7 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.184",
+  "version": "0.6.185",
   "description": "Verification tooling for the KEPLER REACH CyTube game client, including in-game Surveyor coordinate navigation, object identification, field measurements and evidence export.",
   "scripts": {
     "test": "node --test",

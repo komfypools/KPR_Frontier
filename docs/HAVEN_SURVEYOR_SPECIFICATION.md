@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.184 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; live browser acceptance passed  
+**Status:** v0.6.185 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; pointer-coordinate diagnostics added  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -415,3 +415,8 @@ The v0.6.183 live browser acceptance passed against the actual CyTube page. Its 
 Exported inspection targets now preserve blank coordinate fields as `null` rather than converting an empty string to numeric zero. This prevents an incomplete target from being misrepresented as a deliberate coordinate. The acceptance runner restores and verifies the test target before export.
 
 The live acceptance still selects a registered scene object (the automated centre-screen probe resolves the Haven body/planet). A specific user-created building has not yet been selected by the automated test; building-level selection and a real operator measurement of a building remain manual acceptance tasks.
+
+
+## 19. Measurement pointer diagnostics — v0.6.185
+
+The v0.6.184 live acceptance could acquire two raycast hits but reported identical world-space points even when Playwright clicked different screen pixels. v0.6.185 switches NDC calculation to canvas-local `offsetX/offsetY` when available (with client-coordinate fallback) and records each measurement anchor's screen pixel, normalized canvas point and ray direction. The live acceptance now requires distinct normalized pointer coordinates, distinct rays and a non-zero world distance. This makes the underlying issue observable instead of accepting a zero-length result.
