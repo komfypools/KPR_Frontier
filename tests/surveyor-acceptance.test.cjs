@@ -34,9 +34,10 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("pointerLockReleased"));
   assert.ok(source.includes("document.pointerLockElement === null"));
-  assert.ok(source.includes("for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30])"));
-  assert.ok(source.includes("const clickMeasurementPoint = async (x,y)"));
-  assert.ok(source.includes("await page.mouse.move(x,y)"));
+  assert.ok(source.includes("const dispatchMeasurementPoint = async (x,y)"));
+  assert.ok(source.includes("new PointerEvent(\"pointerdown\""));
+  assert.ok(source.includes("clientX:x,clientY:y"));
+  assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
   const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.188.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
