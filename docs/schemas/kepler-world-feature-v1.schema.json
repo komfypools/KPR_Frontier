@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kepler-reach.invalid/schemas/kepler-world-feature-v1.schema.json",
+  "title": "KEPLER REACH World Feature",
+  "description": "Canonical definition contract for addressable world features. This validates content definitions, not live runtime registration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "kind",
+    "version",
+    "parentId",
+    "bodyId",
+    "transform",
+    "bounds",
+    "physical",
+    "lifecycle"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kepler-world-feature/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160,
+      "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+      "description": "Immutable globally unique feature ID."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "body",
+        "region",
+        "district",
+        "parcel",
+        "building",
+        "room",
+        "road",
+        "railway",
+        "station",
+        "bridge",
+        "port",
+        "dock",
+        "platform",
+        "vehicle",
+        "facility",
+        "terrain-feature",
+        "resource",
+        "flora",
+        "fauna",
+        "prop",
+        "interactable",
+        "other"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parentId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 3,
+      "maxLength": 160
+    },
+    "bodyId": {
+      "type": "string",
+      "enum": [
+        "haven",
+        "luna"
+      ]
+    },
+    "coordinateFrame": {
+      "type": "string",
+      "enum": [
+        "body-local",
+        "local-enu",
+        "object-local",
+        "world"
+      ]
+    },
+    "units": {
+      "type": "string",
+      "const": "m"
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame",
+        "positionM",
+        "rotationQuaternion",
+        "scale"
+      ],
+      "properties": {
+        "frame": {
+          "type": "string",
+          "enum": [
+            "body-local",
+            "local-enu",
+            "object-local",
+            "world"
+          ]
+        },
+        "positionM": {
+          "$ref": "#/$defs/vector3"
+        },
+        "rotationQuaternion": {
+          "$ref": "#/$defs/quaternion"
+        },
+        "scale": {
+          "$ref": "#/$defs/positiveVector3"
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame",
+        "aabb"
+      ],
+      "properties": {
+        "frame": {
+          "type": "string",
+          "enum": [
+            "body-local",
+            "local-enu",
+            "object-local",
+            "world"
+          ]
+        },
+        "aabb": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/vector3"
+            },
+            "max": {
+              "$ref": "#/$defs/vector3"
+            }
+          }
+        },
+        "obb": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "centerM",
+            "halfExtentsM",
+            "rotationQuaternion"
+          ],
+          "properties": {
+            "centerM": {
+              "$ref": "#/$defs/vector3"
+            },
+            "halfExtentsM": {
+              "$ref": "#/$defs/positiveVector3"
+            },
+            "rotationQuaternion": {
+              "$ref": "#/$defs/quaternion"
+            }
+          }
+        }
+      }
+    },
+    "physical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collision",
+        "support",
+        "navigation",
+        "interactions"
+      ],
+      "properties": {
+        "collision": {
+          "$ref": "#/$defs/roleList"
+        },
+        "support": {
+          "$ref": "#/$defs/roleList"
+        },
+        "navigation": {
+          "$ref": "#/$defs/roleList"
+        },
+        "interactions": {
+          "$ref": "#/$defs/roleList"
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "removalPolicy"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "defined",
+            "building",
+            "active",
+            "failed",
+            "retiring",
+            "retired"
+          ]
+        },
+        "removalPolicy": {
+          "type": "string",
+          "enum": [
+            "cascade",
+            "reject-if-children",
+            "reparent"
+          ]
+        },
+        "transactionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "template": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "number": {
+      "type": "number"
+    },
+    "vector3": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "positiveVector3": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "quaternion": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Must be normalized by semantic validation; JSON Schema cannot conveniently enforce unit norm."
+    },
+    "roleList": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "ownerId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 3
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ownerId": {
+            "type": "string",
+            "minLength": 3
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
