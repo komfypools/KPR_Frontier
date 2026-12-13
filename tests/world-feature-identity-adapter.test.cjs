@@ -10,6 +10,7 @@ const {
 function memoryStorage(initial) {
   const values = new Map(initial ? [["kepler-reach-world-feature-identities-v1", initial]] : []);
   return {
+    persistent: true,
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key, value) { values.set(key, value); },
     values
@@ -136,7 +137,7 @@ test("corrupt persisted identity data fails closed instead of resetting", () => 
   assert.throws(() => createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() }), /malformed JSON/);
 });
 test("storage write failure does not publish an in-memory reservation", () => {
-  const storage = { getItem() { return null; }, setItem() { throw new Error("disk full"); } };
+  const storage = { persistent:true, getItem() { return null; }, setItem() { throw new Error("disk full"); } };
   const adapter = createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() });
   assert.throws(() => reserveRoot(adapter, "haven"), /disk full/);
   assert.equal(adapter.list().length, 0);
@@ -173,6 +174,7 @@ test("registration retry reconciles a world entity after reservation status pers
   const values = new Map();
   let writes = 0;
   const storage = {
+    persistent:true,
     getItem(key) { return values.has(key) ? values.get(key) : null; },
     setItem(key,value) { writes++; if (writes === 2) throw new Error("simulated status persistence failure"); values.set(key,value); }
   };
@@ -208,4 +210,9 @@ test("local-ENU registration requires a persisted matching survey origin", () =>
   const wrongBody = { persistent:true, get() { return {bodyId:"luna"}; } };
   const wrongAdapter = createWorldFeatureIdentityAdapter({ storage:memoryStorage(), world:fakeWorld(), surveyOriginStore:wrongBody });
   assert.throws(() => wrongAdapter.registerFeature({definition:enuDefinition,object:{uuid:"wrong-body"},authoredKey:"enu-district"}), /same canonical body/);
+});
+
+test("identity adapter rejects storage that does not declare durable persistence", () => {
+  const volatile = { getItem(){return null;}, setItem(){} };
+  assert.throws(() => createWorldFeatureIdentityAdapter({ storage:volatile, world:fakeWorld() }), /persistent=true/);
 });
