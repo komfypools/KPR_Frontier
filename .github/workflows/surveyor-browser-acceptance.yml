@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "CyTube room URL running KEPLER REACH v0.6.191"
+        description: "CyTube room URL running KEPLER REACH v0.6.192"
         required: true
         default: "https://cytu.be/r/Kepler-Frontier"
         type: string
@@ -27,10 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out main
+      - name: Check out triggering commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
