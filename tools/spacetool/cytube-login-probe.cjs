@@ -113,7 +113,7 @@ async function main() {
       await page.waitForTimeout(7000);
     }
 
-    const state = await page.evaluate((expectedUsername, expectedPath) => {
+    const state = await page.evaluate(({ expectedUsername, expectedPath }) => {
       const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
       const text = document.body?.innerText || "";
       const inputs = Array.from(document.querySelectorAll("input")).filter(visible).map(el => ({
@@ -149,7 +149,7 @@ async function main() {
         adminSettingsTextVisible: admin,
         externalJavascriptTextVisible: external
       };
-    }, username, new URL(targetUrl).pathname);
+    }, { expectedUsername: username, expectedPath: new URL(targetUrl).pathname });
 
     report.diagnostics = state;
     report.authentication.authenticated = state.logoutControlVisible || state.usernameVisible;
