@@ -18,11 +18,11 @@ test("current release exposes the existing One World registry as the identity au
   assert.match(source, /already owned by a different object/);
 });
 test("current release preserves explicit logical parentage and separately tracks render parentage", () => {
-  assert.match(source, /e\\.parentId = profile\\.parentId !== undefined \\? profile\\.parentId : \\(e\\.parentId \\|\\| null\\)/);
-  assert.match(source, /e\\.logicalParentId=profile\\.parentId;e\\.logicalParentExplicit=true/);
-  assert.match(source, /e\\.renderParentId=parent\\|\\|null; if\\(e\\.logicalParentExplicit\\)e\\.parentId=e\\.logicalParentId; else if\\(parent\\)e\\.parentId=parent;/);
-  assert.match(source, /logicalParentId:e\\.logicalParentExplicit\\?e\\.logicalParentId:null,renderParentId:e\\.renderParentId\\|\\|null/);
-  assert.match(source, /e\\.metadata = \\{ \\.\\.\\.\\(e\\.metadata \\|\\| \\{\\}\\), \\.\\.\\.profile\\.metadata \\}/);
+  assert.ok(source.includes("e.parentId = profile.parentId !== undefined ? profile.parentId : (e.parentId || null);"));
+  assert.ok(source.includes("if(profile.parentId!==undefined){e.logicalParentId=profile.parentId;e.logicalParentExplicit=true;}"));
+  assert.ok(source.includes("const parent=o.parent && worldObjectIds.get(o.parent); e.renderParentId=parent||null; if(e.logicalParentExplicit)e.parentId=e.logicalParentId; else if(parent)e.parentId=parent;"));
+  assert.ok(source.includes("logicalParentId:e.logicalParentExplicit?e.logicalParentId:null,renderParentId:e.renderParentId||null"));
+  assert.ok(source.includes("e.metadata = { ...(e.metadata || {}), ...profile.metadata }"));
 });
 test("current release exposes canonical geographic axes and coordinate model", () => {
   assert.match(source, /\+Y north pole/);
