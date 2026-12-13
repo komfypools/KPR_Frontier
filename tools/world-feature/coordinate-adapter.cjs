@@ -120,6 +120,14 @@ function deepFreeze(value) {
   }
   return value;
 }
+function resolveFeatureSurveyOrigin(feature, originStore) {
+  if (!feature || feature.coordinateFrame !== "local-enu" || !feature.surveyOrigin) throw new TypeError("Feature must declare a local-enu frame and surveyOrigin reference.");
+  if (!originStore || typeof originStore.get !== "function") throw new TypeError("A persistent survey-origin store is required.");
+  const origin = originStore.get(feature.surveyOrigin.originId, feature.surveyOrigin.version);
+  if (!origin) throw new Error("Referenced survey origin does not exist: " + feature.surveyOrigin.originId + "#" + feature.surveyOrigin.version + ".");
+  if (origin.bodyId !== normalizeBodyId(feature.bodyId)) throw new Error("Survey origin and feature must belong to the same canonical body.");
+  return origin;
+}
 function enuToBodyLocal(origin, enuM) {
   const enu = vector3(enuM, "enuM");
   const basis = origin && origin.basisBodyLocal;
@@ -353,7 +361,7 @@ function composeFeatureTransformChain(featureId, featureById, options) {
 }
 module.exports = {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
-  geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
+  geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin, resolveFeatureSurveyOrigin,
   enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
   invertMatrix4, bodyLocalToWorld, worldToBodyLocal, enuRotationToBodyLocalQuaternion,
   bodyLocalRotationToEnuQuaternion, composeFeatureTransformChain
