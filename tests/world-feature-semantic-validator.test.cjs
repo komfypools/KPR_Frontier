@@ -83,3 +83,23 @@ test("rejects missing required fields and unknown fields", () => {
   assert.ok(rules.includes("REQUIRED_FIELD"));
   assert.ok(rules.includes("FINITE_POSITION"));
 });
+
+test("requires exactly one body root for every represented body", () => {
+  const missing = validateCatalog([child()]);
+  assert.ok(missing.errors.some((e) => e.ruleId === "MISSING_BODY_ROOT"));
+  const duplicate = validateCatalog([feature(), feature({ id: "haven.other.body", name: "Second Haven root" })]);
+  assert.ok(duplicate.errors.some((e) => e.ruleId === "DUPLICATE_BODY_ROOT"));
+});
+
+test("rejects self-parenting and body roots with parents", () => {
+  const self = child({ parentId: "haven.district.central" });
+  const bodyWithParent = feature({ parentId: "haven.district.central" });
+  const rules = validateCatalog([feature(), self, bodyWithParent]).errors.map((e) => e.ruleId);
+  assert.ok(rules.includes("SELF_PARENT"));
+  assert.ok(rules.includes("BODY_PARENT"));
+});
+
+test("rejects malformed oriented bounds", () => {
+  const bad = feature({ bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] }, obb: { centerM: [0,0,0], halfExtentsM: [1,1,1], rotationQuaternion: [0,0,0,1], unexpected: true } } });
+  assert.ok(validateFeature(bad).some((e) => e.ruleId === "VALID_OBB"));
+});
