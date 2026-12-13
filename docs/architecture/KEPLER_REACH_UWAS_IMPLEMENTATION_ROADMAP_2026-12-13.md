@@ -1,0 +1,277 @@
+# KEPLER REACH Unified World Architecture — Milestone Roadmap
+
+**Date:** 2026-12-13  
+**Repository:** `komfypools/KPR_Frontier`  
+**Branch:** `main`  
+**Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
+**Status:** Execution roadmap — documentation and read-only audit may proceed; runtime implementation remains gated by the milestone approvals below.
+
+## 1. Mission
+
+Deliver one validated world architecture for KEPLER REACH / Haven Equatorial Frontier. All new natural and built features must use the existing One World runtime as the sole authority for logical identity, parentage, transforms, body context, spatial queries, gravity and physical simulation.
+
+The work is milestone-gated. Each milestone has a concrete deliverable, verification evidence and an exit condition. A milestone is not complete because a document or schema exists; it is complete only when its acceptance evidence is recorded.
+
+## 2. Operating rules
+
+1. Keep the existing `main` branch. Do not create a parallel implementation branch unless a specific technical need is approved.
+2. Preserve historical versioned JavaScript releases and existing surveys, reports, screenshots, manifests and runtime captures as immutable reference evidence.
+3. Do not demolish, relocate, disable or modify live-world structures during architecture definition, source audit or isolated test work.
+4. Do not introduce a parallel entity registry, transform graph, gravity system, collision world, support solver, navigation world or lifecycle manager.
+5. New runtime work must be isolated behind the approved WorldFeature integration boundary and must not be merged into a release until its relevant milestone gates pass.
+6. AABB overlap is a broad-phase candidate, not proof of mesh penetration. Registered-inventory coverage is not complete render-scene coverage.
+7. Every verification report uses `PASS`, `FAIL`, `NOT RUN` or `BLOCKED`, and identifies its evidence class: source/static, deterministic unit, headless browser integration, or live user-session observation.
+8. No milestone may silently promote an inferred relationship or unverified field into a source-confirmed fact.
+
+## 3. Milestone register
+
+| ID | Milestone | Status | Deliverable |
+|---|---|---|---|
+| M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
+| M1 | Current-release source/API audit | IN PROGRESS | Release-aligned source map and architecture gap matrix |
+| M2 | Canonical feature contract and semantic validator | PLANNED | Schema plus executable single-record and whole-catalog validation |
+| M3 | Identity graph and coordinate/transform adapter | PLANNED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
+| M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
+| M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
+| M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
+| M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
+| M9 | Controlled legacy replacement and migration | BLOCKED BY M7 + M8 | Staged migration with replacement acceptance and recoverable retirement plan |
+
+### M0 — Architecture direction and evidence baseline
+
+**Status: COMPLETE (documentation baseline exists).**
+
+Existing evidence and decisions:
+- `docs/architecture/KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md`
+- `docs/schemas/kepler-world-feature-v1.schema.json`
+- `tests/unified-world-architecture.test.cjs`
+- `docs/HAVEN_SPATIAL_REFERENCE_SYSTEM.md`
+- `docs/HAVEN_SURVEYOR_SPECIFICATION.md`
+- `docs/reports/spatial/` and `docs/audits/`
+
+**Exit evidence:** the One World authority boundary, four-representation model, immutable identity rule, explicit parentage, physical-role separation, transactional lifecycle direction and no-demolition constraint are documented.
+
+### M1 — Current-release source/API audit
+
+**Status: IN PROGRESS. This is the active milestone.**
+
+**Purpose:** reconcile the architecture contract with the actual current `main` runtime before implementing an adapter.
+
+**Tasks**
+1. Establish the exact current release and source blob on `main`; do not rely on older audit baselines without checking them against current source.
+2. Map One World entity creation, identity lookup, parentage, transforms, body context and spatial query interfaces.
+3. Map gravity resolution, actor support selection, collision discovery/registration, navigation obstacles and interaction registration.
+4. Map object construction, event listeners, timers, render/GPU ownership and cleanup paths.
+5. Identify APIs that are public, private, initialization-only, global-state-dependent or unsafe for multi-body use.
+6. Trace the known Haven/Luna gravity-context question as a core world-system audit item; do not patch legacy railway content.
+7. Compare the source/runtime inventory fields and explain the distinction between active entities, inspected objects, scene meshes, physical instances and supplemental collider/support entries.
+8. Produce a gap matrix with exact file/function/line references, evidence class, impact, dependency and proposed adapter seam.
+
+**Deliverables**
+- `docs/architecture/KEPLER_REACH_WORLD_RUNTIME_GAP_MATRIX_2026-12-13.md`
+- Updated source-reference section in the architecture contract, if required.
+
+**Exit criteria**
+- Every required architecture responsibility is mapped to a current source API or explicitly marked missing/unsafe.
+- Current-release and historical evidence baselines are clearly distinguished.
+- No live runtime behavior or world content is changed by this milestone.
+- Every high-impact unknown has a specific verification plan.
+
+### M2 — Canonical feature contract and semantic validator
+
+**Dependencies:** M1 accepted.
+
+**Tasks**
+1. Review `kepler-world-feature-v1.schema.json` against the M1 gap matrix.
+2. Keep JSON Schema validation for local shape and types; add semantic validation for rules JSON Schema cannot safely enforce.
+3. Validate finite numeric values, normalized quaternions, ordered bounds, frame/unit compatibility and allowed root kinds.
+4. Validate whole-catalog unique IDs, parent existence, acyclic parent graphs, owner references, stable component IDs and reference integrity.
+5. Validate deterministic identity inputs; reject IDs derived from array position or mutable coordinates.
+6. Add positive and negative fixtures, including malformed, duplicate, cyclic, dangling-reference and valid nested examples.
+7. Ensure validation is read-only and cannot mutate runtime state.
+
+**Deliverables**
+- Versioned validator module and CLI/test interface.
+- Valid/invalid fixture catalog.
+- Validation report format with path, rule ID, severity and actionable message.
+
+**Exit criteria**
+- All fixtures produce expected outcomes.
+- Duplicate IDs, cycles, missing parents, non-finite transforms, invalid quaternions and inverted bounds are rejected.
+- Existing spatial-report validation remains separate from content-definition validation.
+
+### M3 — Identity graph and coordinate/transform adapter
+
+**Dependencies:** M1 and M2 accepted.
+
+**Tasks**
+1. Define the authoritative identity reservation and lookup path through One World.
+2. Define logical parent/child relationships independently of render hierarchy.
+3. Normalize legacy body aliases at input boundaries; persist canonical body IDs.
+4. Define body-local, local-ENU, object-local and world-frame conversion boundaries.
+5. Require immutable, versioned survey origins for persisted ENU placements.
+6. Define transform composition through nested and rotating parents without persisting transient world-space placement as the durable planetary reference.
+7. Add deterministic tests for round trips, nested transforms, rotating supports and insertion-order-independent generation.
+
+**Exit criteria**
+- No duplicate identity or orphan logical parent can be committed.
+- Frame conversions round-trip within declared tolerances.
+- World-space runtime transforms can be reconstructed from durable body-local definitions and authoritative parent transforms.
+
+### M4 — Transactional construction and lifecycle
+
+**Dependencies:** M2 and M3 accepted.
+
+**Tasks**
+1. Define one WorldFeature adapter as the only supported construction boundary.
+2. Validate definitions and reserve identity before allocating runtime resources.
+3. Create logical, render and physical representations with explicit ownership.
+4. Track every allocated entity, mesh, geometry, material, collider, support surface, navigation entry, listener and timer.
+5. Roll back all resources if any required stage fails.
+6. Implement explicit removal policies: `cascade`, `reject-if-children` and `reparent`.
+7. Make teardown idempotent and reverse dependency order.
+8. Add failure injection at every construction stage.
+
+**Exit criteria**
+- Every injected failure returns the runtime to the pre-construction state.
+- Repeated teardown is safe.
+- No orphan entity, collider, support surface, navigation/interaction reference, listener, timer or owned GPU resource remains.
+
+### M5 — Physical registration and actor-context correctness
+
+**Dependencies:** M1, M3 and M4 accepted.
+
+**Tasks**
+1. Verify registration parity between One World metadata and actual gameplay collision/support consumers.
+2. Separate visual meshes, collision proxies, support surfaces, navigation obstacles and interaction volumes.
+3. Define explicit logical owner IDs and stable IDs for each physical role.
+4. Make support and gravity resolution use the actor's body/context rather than stale global surface state.
+5. Define moving-support behavior for rotating bodies, lifts, bridges, platforms and vehicle decks.
+6. Define dynamic registration updates for doors, gates and movable structures.
+7. Keep navigation clearance checks actor-profile-aware and distinguish `CLEAR`, `BLOCKED` and `UNVERIFIED`.
+
+**Exit criteria**
+- Tests prove that required physical roles reach their real consumers and are removed from all consumers.
+- Multi-body and moving-support fixtures pass.
+- A semantic tag alone cannot produce a false collision/support acceptance.
+
+### M6 — Survey, evidence and performance acceptance
+
+**Dependencies:** M2–M5 accepted.
+
+**Tasks**
+1. Align Surveyor selection and exported records with canonical feature IDs and frame labels.
+2. Preserve the collaborative coordinate-based inspection workflow; do not reintroduce the retired guided-viewpoint-capture panel as the primary workflow.
+3. Record definition version, runtime release/source blob, body/frame, camera pose, measurements, coverage and evidence references.
+4. Distinguish registered inventory, full scene traversal, per-instance inventory, collider/support registration and mesh-level verification.
+5. Add reproducible before/after comparisons with coverage-regression safeguards.
+6. Measure frame time, draw calls, triangles, memory, active entities and collider/support counts on a representative scene.
+7. Separate automated/static, deterministic, headless-browser and live-session acceptance.
+
+**Exit criteria**
+- A feature can be identified and measured by stable ID and exported as a reproducible evidence record.
+- Reports never imply complete coverage from partial inventory.
+- Performance budgets are recorded before and after the vertical slice.
+
+### M7 — Complete vertical-slice feature
+
+**Dependencies:** M2–M6 accepted.
+
+**Scope:** one small, representative, disposable fixture. Do not select a production settlement or permanent landmark.
+
+**Required demonstration**
+1. Validate a feature definition.
+2. Construct it through the single adapter.
+3. Resolve its stable identity and parent chain.
+4. Confirm body/frame placement and bounds.
+5. Inspect render ownership and all physical roles.
+6. Traverse it with a test actor; verify collision, support and navigation behavior.
+7. Exercise one interaction or state transition.
+8. Rebuild it deterministically.
+9. Inject a failure and prove rollback.
+10. Retire it and prove complete teardown.
+11. Export a Surveyor/SpaceTool evidence record.
+12. Record performance and regression results.
+
+**Exit criteria**
+- All automated and browser integration tests pass.
+- Live-session checks are separately recorded as PASS, FAIL, NOT RUN or BLOCKED.
+- No permanent world entity is introduced by the test fixture.
+- Architecture owner review accepts the vertical slice before production content work.
+
+### M8 — Haven master plan and content packages
+
+**Dependencies:** M7 accepted.
+
+**Tasks**
+1. Review `HAVEN_MASTER_SITE_PLAN_2026-12-12.md` against the accepted architecture and current evidence.
+2. Resolve district boundaries, parcels, circulation, terrain/shoreline datums, rail, port/spaceport interfaces and expansion reservations.
+3. Separate source-confirmed facts, survey observations, planning inferences and approved design decisions.
+4. Define coordinated infrastructure packages and shared clearance/access envelopes.
+5. Convert approved structures and parcels into schema-valid definitions.
+6. Preserve the existing register as a reference; do not inherit old coordinates or dimensions automatically.
+
+**Exit criteria**
+- The site plan and package interfaces are explicitly approved.
+- Every planned feature has a stable ID, parent, body/frame, placement, bounds and required physical-role specification.
+- Unknowns are marked rather than silently guessed.
+
+### M9 — Controlled legacy replacement and migration
+
+**Dependencies:** M7 and M8 accepted, plus explicit approval for each migration batch.
+
+**Tasks**
+1. Create a reversible migration manifest mapping legacy feature/function to replacement feature IDs.
+2. Preserve old evidence and release files.
+3. Introduce replacements in isolated batches with rollback points.
+4. Verify destinations, gameplay functions, access, collision, support, navigation and performance before retirement.
+5. Retire old structures only after their replacements pass acceptance.
+6. Reconcile final world inventory and record all intentionally retired IDs permanently.
+
+**Exit criteria**
+- No required destination or gameplay interface is lost.
+- Each replacement passes the same feature-level acceptance as the vertical slice.
+- Migration is traceable and reversible until final acceptance.
+- Retired IDs are never reused.
+
+## 4. Active work queue
+
+The immediate work is limited to M1:
+- [ ] Verify the current `main` release and source blob.
+- [ ] Map One World identity, hierarchy and transform APIs.
+- [ ] Map gravity, collision, support, navigation and interaction registration.
+- [ ] Map construction ownership and cleanup paths.
+- [ ] Reconcile inventory-count semantics against the current report implementation.
+- [ ] Publish the runtime gap matrix.
+- [ ] Review and accept M1 before starting M2 implementation.
+
+## 5. Release and change-control policy
+
+- Keep the current repository branch and release-folder conventions.
+- Do not rewrite or delete historical `v-0-6-XXX/` releases.
+- Architecture documents, schemas, validators and tests may be committed independently of a gameplay release.
+- Runtime JavaScript changes require the relevant milestone gate and must use the established release filename convention.
+- A passing CI run proves only the checks actually executed. It does not prove live gameplay or visual correctness.
+- Any change that affects live-world content, physics, transforms or lifecycle must identify its milestone, tests, rollback path and live acceptance plan.
+
+## 6. Current baseline cautions
+
+The repository contains architecture and design artifacts written against different historical runtime baselines. For example, the architecture contract cites v0.6.177, the built-environment register cites v0.6.179 and the current package/release is v0.6.191. M1 must reconcile these before any runtime adapter is designed.
+
+The existing feature schema and architecture contract tests are valuable starting points, but their presence alone does not establish that a semantic catalog validator or runtime registration adapter exists.
+
+The six-view spatial campaign establishes a completed capture-coverage campaign, not complete physical-world correctness. Inventory totals, AABB candidates, and feature metadata must retain their stated scope and limitations.
+
+## 7. Definition of project completion
+
+The Unified World Architecture effort is complete only when:
+- M0–M8 are accepted;
+- M9 has been executed for the approved migration scope;
+- the world uses One World as its sole runtime authority;
+- all persistent features conform to the canonical identity/frame/lifecycle contract;
+- physical roles are registered and removed through one verifiable boundary;
+- representative live content passes automated, browser and live-session acceptance;
+- the final survey and performance evidence are archived.
+
+Until then, report progress by milestone and evidence, not by percentage guesses.
