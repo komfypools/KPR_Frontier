@@ -250,9 +250,9 @@ The immediate work is limited to M1:
 
 - Initial source-grounded gap matrix: `KEPLER_REACH_WORLD_RUNTIME_GAP_MATRIX_2026-12-13.md`.
 - Roadmap and milestone tracker issue: [#4](https://github.com/komfypools/KPR_Frontier/issues/4).
-- Documentation-only commits; no runtime JavaScript or live-world structures changed.
+- Documentation, test and package-metadata commits; no runtime JavaScript or live-world structures changed.
 - Current-release revalidation — v0.6.192 source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`: the audited One World registry/transform, actor-physics, collider discovery, support registration and entity-removal source ranges match v0.6.191 byte-for-byte. Changed Surveyor/spatial-inspection code was separately exercised in live browser acceptance.
-- Static release verification PASS: [run #855](https://github.com/komfypools/KPR_Frontier/actions/runs/49112225486), tested commit `51f934154d9cb8f8fa1df637241f4d86f5bf24d7`; package metadata and current-release source tests are aligned to v0.6.192.
+- Static release verification PASS: [run #873](https://github.com/komfypools/KPR_Frontier/actions/runs/49114519583), tested commit `20b2cd376659e3c11148e1ea123f9e12209afa47`; package metadata and core current-release source tests are aligned to v0.6.192.
 - SpaceTool report validation PASS: [run #293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`.
 - Surveyor live browser acceptance PASS: [run #45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`. Navigation, invalid-input recovery, identify, measurement, field-note persistence, export, reset and spatial-inventory capture passed.
 - Current v0.6.192 spatial report: [run #45 artifact](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921). Raw JSON SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`; 1,785 inspected registered entries, accounting complete; scene inventory 4,968 Mesh objects. Audit reports 113 broad-phase railway/spaceport AABB overlap candidates and 917 unclassified informational entries; coverage remains registered-inventory-only and mesh-level confirmation is false. Details and cautions are in the gap matrix.
