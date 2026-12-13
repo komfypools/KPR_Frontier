@@ -1,0 +1,25 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
+const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
+test("live Surveyor Playwright acceptance runner parses and targets v0.6.181", () => {
+  const source = fs.readFileSync(runnerPath, "utf8");
+  assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
+  assert.ok(source.includes('const RELEASE = "0.6.181"'));
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.181.js") })'));
+  for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
+    assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
+  }
+});
+test("GitHub Actions live acceptance workflow installs Chromium and preserves evidence", () => {
+  const workflow = fs.readFileSync(workflowPath, "utf8");
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes("push:"));
+  assert.ok(workflow.includes("npx playwright install --with-deps chromium"));
+  assert.ok(workflow.includes("SPACETOOL_STORAGE_STATE_B64"));
+  assert.ok(workflow.includes("actions/upload-artifact@v4"));
+});
