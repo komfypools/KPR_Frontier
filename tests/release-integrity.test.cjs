@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.179";
+const expectedVersion = "0.6.181";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.179 preserves guided capture and expands instanced physical inventory", () => {
+test("v0.6.181 preserves guided capture, instanced inventory and adds the in-game Surveyor", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -47,6 +47,27 @@ test("v0.6.179 preserves guided capture and expands instanced physical inventory
   assert.ok(source.includes('accountingComplete:entityReconciliation.accountingComplete&&supplementalReconciliation.accountingComplete'));
 });
 
+
+test("v0.6.181 SpaceTool includes coordinate navigation, live grid readout, object identification and survey export", () => {
+  const source = fs.readFileSync(releasePath, "utf8");
+  for (const marker of [
+    "SURVEYOR // COORDINATES",
+    "SEND / GO TO",
+    "USE MY LOCATION",
+    "IDENTIFY OBJECT: OFF",
+    "EXPORT SURVEY JSON",
+    "kepler-haven-survey-record/1",
+    "HavenCoordinateModel.directionFromLatLon(latitude,longitude)",
+    "CameraNavigationService.navigate",
+    "surveyRaycaster.intersectObject(scene,true)",
+    "worldAabbM",
+    "bodyLocal100mCell",
+    "kr-surveyor-location"
+  ]) assert.ok(source.includes(marker), "Missing Surveyor feature marker: " + marker);
+  assert.ok(source.includes('removeEventListener("pointerdown",surveyIdentifyPointer,true)'), "Identify listener must be removed during teardown");
+  assert.ok(source.includes("it does not move your character"), "Coordinate navigation must distinguish camera navigation from player teleportation");
+});
+
 test("current release parses as JavaScript without executing browser code", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
@@ -60,6 +81,8 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.176.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.177.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.178.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.179.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.180.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
