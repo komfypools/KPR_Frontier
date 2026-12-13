@@ -6,7 +6,8 @@ const {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
   enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
-  invertMatrix4, composeFeatureTransformChain
+  invertMatrix4, bodyLocalToWorld, worldToBodyLocal, enuRotationToBodyLocalQuaternion,
+  bodyLocalRotationToEnuQuaternion, composeFeatureTransformChain
 } = require("../tools/world-feature/coordinate-adapter.cjs");
 
 function close(actual, expected, tolerance = 1e-8) {
@@ -183,4 +184,44 @@ test("survey origins reject inconsistent coordinates and inward terrain normals"
     originId:"bad-normal", bodyId:"haven", version:1,
     latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0], terrainNormalM:[-1,0,0]
   }), /point outward/);
+});
+
+function rotationMatrix(quaternion) {
+  const m = matrix4({ positionM:[0,0,0], rotationQuaternion:quaternion, scale:[1,1,1] });
+  return [[m[0],m[4],m[8]],[m[1],m[5],m[9]],[m[2],m[6],m[10]]];
+}
+function matrixClose(a,b,tolerance=1e-8) {
+  for(let row=0;row<3;row++)for(let col=0;col<3;col++)close(a[row][col],b[row][col],tolerance);
+}
+test("ENU/body-local quaternion conversion round-trips through the left-handed basis", () => {
+  const origins = [
+    createEnuOrigin({ originId:"orientation-eq", bodyId:"haven", version:1, latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0] }),
+    createEnuOrigin({ originId:"orientation-pole", bodyId:"luna", version:1, latitudeDegrees:90, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[0,1000,0] })
+  ];
+  const q = [0.1825741858,0.3651483717,0.5477225575,0.7302967433];
+  const expected = rotationMatrix(q);
+  for(const origin of origins) {
+    const bodyQ = enuRotationToBodyLocalQuaternion(origin,q);
+    const recovered = bodyLocalRotationToEnuQuaternion(origin,bodyQ);
+    matrixClose(rotationMatrix(recovered),expected);
+    const bodyRotation = rotationMatrix(bodyQ);
+    const determinant = bodyRotation[0][0]*(bodyRotation[1][1]*bodyRotation[2][2]-bodyRotation[1][2]*bodyRotation[2][1])
+      -bodyRotation[0][1]*(bodyRotation[1][0]*bodyRotation[2][2]-bodyRotation[1][2]*bodyRotation[2][0])
+      +bodyRotation[0][2]*(bodyRotation[1][0]*bodyRotation[2][1]-bodyRotation[1][1]*bodyRotation[2][0]);
+    close(determinant,1);
+  }
+});
+test("body-local and world position adapters round-trip through body-root transforms", () => {
+  const root = { positionM:[120,-50,8], rotationQuaternion:[0,0,Math.SQRT1_2,Math.SQRT1_2], scale:[2,2,2] };
+  const local = [3,-4,5];
+  const world = bodyLocalToWorld(root,local);
+  const recovered = worldToBodyLocal(root,world);
+  recovered.forEach((value,index)=>close(value,local[index]));
+});
+test("affine composition preserves non-uniform parent scale with rotated child", () => {
+  const parent = matrix4({ positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[2,3,4] });
+  const child = matrix4({ positionM:[0,0,0], rotationQuaternion:[0,0,Math.SQRT1_2,Math.SQRT1_2], scale:[1,1,1] });
+  const combined = composeMatrix4(parent,child);
+  const result = transformPoint(combined,[1,0,0]);
+  close(result[0],0); close(result[1],3); close(result[2],0);
 });
