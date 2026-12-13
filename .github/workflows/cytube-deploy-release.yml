@@ -1,6 +1,12 @@
 name: Deploy KEPLER REACH v0.6.191 to CyTube room
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cytube-deploy-release.yml
+      - tools/spacetool/cytube-deploy-release.cjs
+      - docs/operations/CYTUBE_DEPLOY_V0.6.191.trigger
   workflow_dispatch:
     inputs:
       target_url:
