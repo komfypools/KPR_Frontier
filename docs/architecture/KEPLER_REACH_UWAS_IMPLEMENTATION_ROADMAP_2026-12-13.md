@@ -238,13 +238,20 @@ Existing evidence and decisions:
 ## 4. Active work queue
 
 The immediate work is limited to M1:
-- [ ] Verify the current `main` release and source blob.
-- [ ] Map One World identity, hierarchy and transform APIs.
-- [ ] Map gravity, collision, support, navigation and interaction registration.
-- [ ] Map construction ownership and cleanup paths.
-- [ ] Reconcile inventory-count semantics against the current report implementation.
-- [ ] Publish the runtime gap matrix.
+- [x] Verify the current `main` release and source blob (package/runtime v0.6.191; source blob recorded in the gap matrix).
+- [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
+- [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
+- [ ] Complete construction ownership and cleanup-path tracing across subsystems.
+- [ ] Reconcile inventory-count semantics against a fresh v0.6.191 live report.
+- [x] Publish the initial runtime gap matrix.
 - [ ] Review and accept M1 before starting M2 implementation.
+
+### M1 progress record — 2026-12-13
+
+- Initial source-grounded gap matrix: `KEPLER_REACH_WORLD_RUNTIME_GAP_MATRIX_2026-12-13.md`.
+- Roadmap and milestone tracker issue: [#4](https://github.com/komfypools/KPR_Frontier/issues/4).
+- Documentation-only commits; no runtime JavaScript or live-world structures changed.
+- M1 remains IN PROGRESS. A fresh v0.6.191 live capture and the full resource-ownership audit are still outstanding.
 
 ## 5. Release and change-control policy
 
