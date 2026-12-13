@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const sourcePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.192.js");
+const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"));
+const sourcePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v" + packageJson.version + ".js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("current release exposes the existing One World registry as the identity authority", () => {
@@ -16,10 +17,12 @@ test("current release exposes the existing One World registry as the identity au
   assert.match(source, /const id = String\(profile\.id \|\| object\.name \|\| object\.uuid \|\| ""\)/);
   assert.match(source, /already owned by a different object/);
 });
-test("current release keeps logical identity metadata but currently infers parentId from render parent", () => {
-  assert.match(source, /e\.parentId = profile\.parentId !== undefined \? profile\.parentId : \(e\.parentId \|\| null\)/);
-  assert.match(source, /const parent=o\.parent && worldObjectIds\.get\(o\.parent\); if\(parent\)e\.parentId=parent;/);
-  assert.match(source, /e\.metadata = \{ \.\.\.\(e\.metadata \|\| \{\}\), \.\.\.profile\.metadata \}/);
+test("current release preserves explicit logical parentage and separately tracks render parentage", () => {
+  assert.match(source, /e\\.parentId = profile\\.parentId !== undefined \\? profile\\.parentId : \\(e\\.parentId \\|\\| null\\)/);
+  assert.match(source, /e\\.logicalParentId=profile\\.parentId;e\\.logicalParentExplicit=true/);
+  assert.match(source, /e\\.renderParentId=parent\\|\\|null; if\\(e\\.logicalParentExplicit\\)e\\.parentId=e\\.logicalParentId; else if\\(parent\\)e\\.parentId=parent;/);
+  assert.match(source, /logicalParentId:e\\.logicalParentExplicit\\?e\\.logicalParentId:null,renderParentId:e\\.renderParentId\\|\\|null/);
+  assert.match(source, /e\\.metadata = \\{ \\.\\.\\.\\(e\\.metadata \\|\\| \\{\\}\\), \\.\\.\\.profile\\.metadata \\}/);
 });
 test("current release exposes canonical geographic axes and coordinate model", () => {
   assert.match(source, /\+Y north pole/);

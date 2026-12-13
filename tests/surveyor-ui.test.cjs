@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.192.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.193.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {

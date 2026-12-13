@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.192";
+const expectedVersion = "0.6.193";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.192 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.193 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +49,7 @@ test("v0.6.192 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.192 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.193 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -96,6 +96,7 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.179.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.180.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.181.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.192.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {

@@ -155,7 +155,8 @@ function createWorldFeatureIdentityAdapter(options) {
     const metadata = snapshot.metadata || {};
     const hasLogicalParent = Object.prototype.hasOwnProperty.call(metadata, "logicalParentId");
     const logicalParentId = hasLogicalParent ? metadata.logicalParentId : snapshot.parentId;
-    return { ...snapshot, renderParentId: snapshot.parentId, parentId: logicalParentId, parentageConsistent: snapshot.parentId === logicalParentId };
+    const renderParentId = snapshot.renderParentId !== undefined ? snapshot.renderParentId : snapshot.parentId;
+    return { ...snapshot, renderParentId, parentId: logicalParentId, parentageConsistent: snapshot.parentId === logicalParentId, renderParentMatchesLogical: renderParentId === logicalParentId };
   }
   function registerFeature(input) {
     ensureLoaded();

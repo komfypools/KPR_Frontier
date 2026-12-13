@@ -151,11 +151,13 @@ test("logical parent identity is preserved separately from render-parent synchro
   const childDef = definition(deterministicFeatureId({ bodyId:"haven", kind:"district", authoredKey:"central" }), "haven", "district", "Central", root.id);
   adapter.registerFeature({ definition: childDef, object: { uuid:"child" }, authoredKey:"central" });
   const entity = world.get(childDef.id);
-  entity.parentId = "render-parent-not-logical";
+  entity.parentId = root.id;
+  entity.renderParentId = "render-parent-not-logical";
   const normalized = adapter.lookup(childDef.id);
   assert.equal(normalized.parentId, root.id);
   assert.equal(normalized.renderParentId, "render-parent-not-logical");
-  assert.equal(normalized.parentageConsistent, false);
+  assert.equal(normalized.parentageConsistent, true);
+  assert.equal(normalized.renderParentMatchesLogical, false);
 });
 test("invalid World Feature definitions are rejected before One World registration", () => {
   const world = fakeWorld();
