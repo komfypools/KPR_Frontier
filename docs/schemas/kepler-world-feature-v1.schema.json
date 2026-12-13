@@ -13,6 +13,8 @@
     "version",
     "parentId",
     "bodyId",
+    "coordinateFrame",
+    "units",
     "transform",
     "bounds",
     "physical",
