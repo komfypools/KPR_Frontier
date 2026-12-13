@@ -6,12 +6,12 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.182", () => {
+test("live Surveyor Playwright acceptance runner parses and targets v0.6.183", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
   assert.ok(source.includes('const RELEASE = "0.6.182"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.182.js") })'));
-  for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.183.js") })'));
+  for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
 });
@@ -25,6 +25,11 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("blankCoordinateRejected"));
   assert.ok(source.includes("accuracyMetadata: true"));
   assert.ok(source.includes("NO PICKABLE OBJECT"));
+  assert.ok(source.includes("twoPointMeasurement"));
+  assert.ok(source.includes("kepler-haven-survey-record/3"));
+  assert.ok(source.includes("exported.measurements.length !== 1"));
+  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.183.js"), "utf8");
+  assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
 
 test("GitHub Actions live acceptance workflow installs Chromium and preserves evidence", () => {
