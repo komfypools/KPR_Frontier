@@ -263,7 +263,7 @@ async function main() {
       return api.exportJSON();
     });
     const spatialInventoryPath = path.join(OUT, "haven-spatial-inspection.json");
-    fs.writeFileSync(spatialInventoryPath, spatialInventoryJson + "\\n");
+    fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);
     const spatialInventory = JSON.parse(fs.readFileSync(spatialInventoryPath, "utf8"));
     if (spatialInventory.schema !== "kepler-spatial-inspection/2") throw new Error("Unexpected live spatial inventory schema: " + spatialInventory.schema);
     if (!spatialInventory.counts || !spatialInventory.inventoryReconciliation || !spatialInventory.meshInventory) throw new Error("Live spatial inventory is missing count reconciliation or scene-mesh inventory.");
