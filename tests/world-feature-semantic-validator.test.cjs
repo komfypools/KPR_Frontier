@@ -49,8 +49,9 @@ test("rejects inverted AABB bounds and frame mismatch", () => {
 test("rejects duplicate feature IDs, missing parents and parent cycles", () => {
   const a = feature({ id: "haven.alpha", parentId: "haven.beta" });
   const b = child({ id: "haven.beta", parentId: "haven.alpha" });
-  const duplicate = child({ id: "haven.alpha", parentId: "haven.body" });
-  const result = validateCatalog([a,b,duplicate]);
+  const duplicate = child({ id: "haven.duplicate", parentId: "haven.body" });
+  const duplicateAgain = child({ id: "haven.duplicate", parentId: "haven.body" });
+  const result = validateCatalog([a,b,duplicate,duplicateAgain]);
   const rules = result.errors.map((e) => e.ruleId);
   assert.ok(rules.includes("DUPLICATE_FEATURE_ID"));
   assert.ok(rules.includes("PARENT_CYCLE"));
