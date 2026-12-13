@@ -45,9 +45,9 @@ The repository's architecture and evidence documents were written against differ
 | Haven Surveyor specification | v0.6.177 | Surveyor design and early implementation baseline |
 | Built-environment register | v0.6.179 | Existing environment source inventory |
 | Built-environment redesign brief | v0.6.179 | Six-view survey/design baseline |
-| Current package and release file | v0.6.191 | Current source target for M1 |
+| Current package and release file | v0.6.192 | Current source target for M1 |
 
-Current source file: [KEPLER-REACH v0.6.191](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js).
+Current source file: [KEPLER-REACH v0.6.192](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js).
 
 The six-view spatial campaign is valuable preserved evidence, but its reports target earlier runtime releases. A fresh live capture on v0.6.192 is required before describing the current runtime's counts or live behavior as accepted.
 
@@ -169,7 +169,7 @@ The current release exposes public geography, navigation and spatial-inspection 
 
 The report itself states that unregistered scene objects are outside its registered-object inspection scope, that AABB intersections are broad-phase findings, and that mesh inventory does not perform triangle-level intersection testing. These safeguards must remain intact.
 
-The six-view campaign reports are earlier-release evidence. A fresh capture on v0.6.191 is still required to establish the current live inventory and runtime behavior.
+The six-view campaign reports are earlier-release evidence. A fresh capture on v0.6.192 is still required to establish the current live inventory and runtime behavior.
 
 **Source:** [Surveyor and spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17370-L17420), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17140-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L19068-L19070).
 
@@ -230,7 +230,7 @@ The v0.6.192 source shows several subsystem-specific cleanup owners, but not one
 | Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
 | Map lifecycle/resource cleanup | PARTIAL — targeted trace | Frontier and modular-model ownership, runtime listener cleanup, local timers and runtime-wide disposal mapped; exhaustive allocation ledger and failure-path verification remain open |
 | Map Surveyor/evidence API | PARTIAL | verify current export fields and live current-release capture |
-| Reconcile inventory counts | NOT RUN for v0.6.191 | new current-release capture and field-by-field accounting |
+| Reconcile inventory counts | NOT RUN for v0.6.192 | new current-release capture and field-by-field accounting |
 | Review CI on the audit commit | NOT RUN | current GitHub Actions results |
 | Accept M1 | BLOCKED | remaining source map, live capture decision and reviewed gap matrix |
 
