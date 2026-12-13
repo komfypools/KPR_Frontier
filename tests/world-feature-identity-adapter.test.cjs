@@ -201,11 +201,11 @@ test("local-ENU registration requires a persisted matching survey origin", () =>
   enuDefinition.bounds.frame="local-enu";
   enuDefinition.surveyOrigin={originId:"haven-origin-enu",version:1};
   assert.throws(() => rootAdapter.registerFeature({definition:enuDefinition,object:{uuid:"enu-object"},authoredKey:"enu-district"}), /persistent surveyOriginStore/);
-  const surveyOriginStore = { get(originId,version) { return originId==="haven-origin-enu" && version===1 ? {originId,version,bodyId:"haven"} : null; } };
+  const surveyOriginStore = { persistent:true, get(originId,version) { return originId==="haven-origin-enu" && version===1 ? {originId,version,bodyId:"haven"} : null; } };
   const adapter = createWorldFeatureIdentityAdapter({ storage, world, surveyOriginStore });
   const result = adapter.registerFeature({definition:enuDefinition,object:{uuid:"enu-object"},authoredKey:"enu-district"});
   assert.equal(result.reservation.status,"registered");
-  const wrongBody = { get() { return {bodyId:"luna"}; } };
+  const wrongBody = { persistent:true, get() { return {bodyId:"luna"}; } };
   const wrongAdapter = createWorldFeatureIdentityAdapter({ storage:memoryStorage(), world:fakeWorld(), surveyOriginStore:wrongBody });
   assert.throws(() => wrongAdapter.registerFeature({definition:enuDefinition,object:{uuid:"wrong-body"},authoredKey:"enu-district"}), /same canonical body/);
 });
