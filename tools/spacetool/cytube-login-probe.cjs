@@ -108,9 +108,12 @@ async function main() {
       if (!(await visible(submit))) throw new Error("Login fields were found, but no visible login submit control was identified.");
       await submit.click();
       await page.waitForTimeout(3000);
+      // Login can return to the site home page; explicitly reopen the room.
+      await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await page.waitForTimeout(7000);
     }
 
-    const state = await page.evaluate((expectedUsername) => {
+    const state = await page.evaluate((expectedUsername, expectedPath) => {
       const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
       const text = document.body?.innerText || "";
       const inputs = Array.from(document.querySelectorAll("input")).filter(visible).map(el => ({
@@ -125,10 +128,18 @@ async function main() {
       ).filter(Boolean);
       const admin = /admin settings/i.test(text);
       const external = /external javascript/i.test(text);
+      const roomSelectors = ["#videowrap", "#chatwrap", "#userlist", "#playlistrow", "#queue", "#chatline"];
+      const roomMarkers = roomSelectors.filter(selector => visible(document.querySelector(selector)));
+      const currentPath = window.location.pathname;
+      const roomLoaded = currentPath === expectedPath && roomMarkers.length > 0;
       const loginVisible = /\blog ?in\b/i.test(text) && inputs.some(x => x.type === "password");
       const logoutVisible = /\blog ?out\b/i.test(text);
       return {
         title: document.title,
+        currentPath,
+        expectedPath,
+        roomMarkers,
+        roomLoaded,
         bodyTextExcerpt: text.slice(0, 2500),
         inputs,
         controls: controls.slice(0, 100),
@@ -138,11 +149,11 @@ async function main() {
         adminSettingsTextVisible: admin,
         externalJavascriptTextVisible: external
       };
-    }, username);
+    }, username, new URL(targetUrl).pathname);
 
     report.diagnostics = state;
     report.authentication.authenticated = state.logoutControlVisible || state.usernameVisible;
-    report.roomAccess.loaded = true;
+    report.roomAccess.loaded = state.roomLoaded;
     report.roomAccess.adminSettingsVisible = state.adminSettingsTextVisible;
     report.roomAccess.externalJavascriptVisible = state.externalJavascriptTextVisible;
     await page.screenshot({ path: path.join(OUT, "room-after-login.png"), fullPage: false, animations: "disabled" });
@@ -155,6 +166,10 @@ async function main() {
       roomAccess: report.roomAccess,
       diagnostics: {
         title: state.title,
+        currentPath: state.currentPath,
+        expectedPath: state.expectedPath,
+        roomMarkers: state.roomMarkers,
+        roomLoaded: state.roomLoaded,
         inputs: state.inputs,
         controls: state.controls,
         loginFormStillVisible: state.loginFormStillVisible,
@@ -164,6 +179,7 @@ async function main() {
       pageErrors: report.pageErrors
     }, null, 2) + "\n");
     if (!report.authentication.authenticated) throw new Error("CyTube login could not be confirmed. Inspect the sanitized diagnostics and screenshot artifact.");
+    if (!report.roomAccess.loaded) throw new Error("CyTube authentication succeeded, but the requested room did not render. Inspect the sanitized diagnostics and screenshot artifact.");
   } catch (error) {
     report.status = "FAIL";
     report.error = String(error?.message || error).slice(0, 1000);
