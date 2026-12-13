@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 accepted by architecture owner; M2 implementation and CI verification complete, awaiting owner acceptance. Runtime content changes remain milestone-gated.
+**Status:** M1 and M2 accepted by architecture owner; M3 identity graph and coordinate/transform adapter in progress. Runtime content changes remain milestone-gated. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -29,8 +29,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 |---|---|---|---|
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
-| M2 | Canonical feature contract and semantic validator | READY FOR OWNER REVIEW | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | PLANNED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
+| M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
+| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
 | M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
@@ -105,7 +105,7 @@ Existing evidence and decisions:
 
 ### M3 — Identity graph and coordinate/transform adapter
 
-**Dependencies:** M1 and M2 accepted.
+**Dependencies:** M1 and M2 accepted (both accepted 2026-12-13).
 
 **Tasks**
 1. Define the authoritative identity reservation and lookup path through One World.
@@ -239,7 +239,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-M1 is accepted. M2 implementation and CI verification are complete and READY FOR OWNER REVIEW; M3 must wait for M2 acceptance. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work is authorized and in progress. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -273,7 +273,7 @@ M1 is accepted. M2 implementation and CI verification are complete and READY FOR
 - M2 validation report: `KEPLER_REACH_WORLD_FEATURE_VALIDATION_REPORT_2026-12-13.md`.
 - Full repository static verification PASS: [run #903](https://github.com/komfypools/KPR_Frontier/actions/runs/49171583780), 218 tests passed, 0 failed.
 - Follow-up documentation verification PASS: [run #905](https://github.com/komfypools/KPR_Frontier/actions/runs/49171663631), 218 tests passed, 0 failed.
-- M2 status: READY FOR OWNER REVIEW. Deterministic ID reservation/generation and persistence remain M3 responsibilities; no runtime adapter or world content was changed.
+- M2 status: ACCEPTED by architecture owner on 2026-12-13. Deterministic ID reservation/generation and persistence are now authorized as M3 work; no live-world content was changed.
 
 ## 5. Release and change-control policy
 
@@ -304,3 +304,12 @@ The Unified World Architecture effort is complete only when:
 - the final survey and performance evidence are archived.
 
 Until then, report progress by milestone and evidence, not by percentage guesses.
+
+
+### M2 acceptance and M3 authorization — 2026-12-13
+
+- Architecture owner explicitly accepted the canonical World Feature v1 contract and semantic validator.
+- Verification: [run #907](https://github.com/komfypools/KPR_Frontier/actions/runs/49175738795) PASS; 218 tests passed, 0 failed, 0 cancelled, 0 skipped. Release integrity and syntax checks passed.
+- M3 identity graph and coordinate/transform adapter work is authorized and in progress.
+- M3 source baseline remains runtime v0.6.192, blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`.
+- M3 work must use the existing One World registry as sole runtime authority; no parallel registry or transform graph, no production world edits.
