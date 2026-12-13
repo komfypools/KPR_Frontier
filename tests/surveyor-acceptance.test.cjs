@@ -22,6 +22,9 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes('value.includes("100 m BODY-LOCAL CELL")'));
   assert.ok(source.includes("screenshotEvidence = { captured: false, warning:"));
   assert.ok(source.includes("report.status = \"PASS\""));
+  assert.ok(source.includes("blankCoordinateRejected"));
+  assert.ok(source.includes("accuracyMetadata: true"));
+  assert.ok(source.includes("NO PICKABLE OBJECT"));
 });
 
 test("GitHub Actions live acceptance workflow installs Chromium and preserves evidence", () => {
