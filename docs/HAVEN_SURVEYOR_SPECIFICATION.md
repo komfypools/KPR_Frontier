@@ -366,3 +366,19 @@ Browser evidence artifact:
 surveyor-browser-acceptance-49054506787 (GitHub Actions run #10, retained 30 days).
 
 The final successful report is artifacts/surveyor-acceptance/report.json inside that artifact. The acceptance runner treats the final screenshot as supplemental evidence so renderer screenshot timeouts cannot invalidate successful functional checks.
+
+
+## 16. Surveyor accuracy and usability improvements — v0.6.182
+
+The v0.6.182 pass improves the first in-game Surveyor without changing player movement or world simulation:
+
+- The SpaceTool panel is wider and has a taller, still bounded scroll area; coordinate fields and notes have accessible labels and the Identify toggle exposes its pressed state.
+- Go To rejects blank and non-finite coordinate input rather than silently interpreting an empty field as zero. Latitude and longitude controls expose their valid ranges.
+- Object picking excludes objects hidden anywhere in the ancestor chain and objects whose materials are all invisible.
+- Geographic body assignment compares the hit point's radial distance against each body's sampled terrain surface. It no longer chooses a body merely because its centre is closer. Points more than 50 km from either sampled body surface are explicitly left geographically unresolved.
+- Identity resolution records whether the hit was an exact registered entity, an explicit component owner, a registered ancestor, or an unresolved mesh. Confidence is high, medium or none accordingly. A Three.js UUID is never presented as a stable world ID.
+- Collider and walkable membership are checked through the selected object's ancestry. This remains registration evidence, not proof of collision solver behavior.
+- Object dimensions are explicitly described as world-axis-aligned bounding-box extents, not oriented physical dimensions.
+- Survey exports use schema `kepler-haven-survey-record/2` and declare these limits.
+
+These changes are source-level improvements pending the v0.6.182 automated static and live-browser acceptance runs. The existing live-browser test's centre-screen selection is not, by itself, evidence of accurate building selection.
