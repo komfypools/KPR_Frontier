@@ -56,6 +56,13 @@ test("Survey export combines location, object selection, notes and coverage limi
   ]) assert.ok(source.includes(marker), "Missing export marker: " + marker);
 });
 
+test("SpaceTool toggle is preserved by contextual HUD button filtering", () => {
+  const source = fs.readFileSync(sourcePath, "utf8");
+  const filter = source.slice(source.indexOf("const contextualButtons="), source.indexOf("modeHint.style.display=\"none\";", source.indexOf("const contextualButtons=")));
+  assert.ok(filter.includes("if(button===worldInfoToggle)"), "SpaceTool must have an explicit persistent-control exception");
+  assert.ok(filter.includes('button.style.display="inline-flex"'), "SpaceTool must remain visible in every movement mode");
+});
+
 test("live coordinate readout includes body-local, world and 100 metre grid-cell references", () => {
   for (const marker of ["BODY-LOCAL XYZ", "WORLD XYZ", "100 m BODY-LOCAL CELL", "REGION "]) {
     assert.ok(source.includes(marker), "Missing coordinate display marker: " + marker);
