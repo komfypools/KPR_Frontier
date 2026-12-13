@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.181 — initial in-game Surveyor implemented in the SpaceTool panel; runtime acceptance and user-session validation pending  
+**Status:** v0.6.183 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; live browser acceptance pending  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -382,3 +382,27 @@ The v0.6.182 pass improves the first in-game Surveyor without changing player mo
 - Survey exports use schema `kepler-haven-survey-record/2` and declare these limits.
 
 These changes are source-level improvements pending the v0.6.182 automated static and live-browser acceptance runs. The existing live-browser test's centre-screen selection is not, by itself, evidence of accurate building selection.
+
+
+## 17. Field inspection workflow — v0.6.183
+
+The Surveyor is the primary in-game interface for collaborative inspection of specific world locations. The separate legacy guided viewpoint calibration panel is no longer automatically mounted in the game display; its calibration API and evidence-validation pipeline remain available for explicit use, but the player-facing inspection flow is the Surveyor.
+
+### Operator workflow
+
+1. The project author supplies a named target, body, latitude, longitude and terrain-relative altitude. Stable feature ID and a short description are included when available.
+2. The operator enters the coordinates in Surveyor and uses **GO TO**. This moves only the inspection camera to a stand-off position aimed at the requested coordinate; it does not teleport the player.
+3. The operator enables **IDENTIFY OBJECT** and clicks the visible feature. The report records stable identity when resolvable, otherwise an explicitly unresolved/session-only identity, plus hit position, geographic location, bounds and dimensions.
+4. The operator enables **MEASURE DISTANCE** and clicks two visible points. The tool records both world-space anchors, straight-line Euclidean distance, horizontal XZ component and vertical Y delta in metres. Multiple spans can be recorded in one inspection.
+5. Field notes are retained locally in the browser between panel closes/reloads on the same origin. Notes are not synchronized to the game room or GitHub; the operator includes them in the export.
+6. **EXPORT SURVEY JSON** downloads a machine-readable inspection record containing runtime/room identity, live player location, entered inspection target, selected feature, measurements, notes, camera pose, coordinate semantics and declared coverage limitations.
+7. The operator sends the JSON to the project author with any separate screenshots. The author uses the coordinates, stable ID, measurements and notes to make a targeted change and returns an updated target/report for reinspection.
+
+### v0.6.183 implementation and limits
+
+- The legacy calibration widget is no longer auto-installed each render frame, so its “guided viewpoint capture” button and instructional text no longer appear in the game display. The underlying API remains callable explicitly for historical calibration workflows.
+- Surveyor modes are mutually exclusive: Identify and Measure cannot both consume the same pointer event.
+- Two-point measurement is a straight-line world-space distance, not terrain-following/geodesic distance, path distance, an oriented building dimension, or a collision-clearance proof. The exported coordinate frame and method are explicit.
+- Notes are stored in browser localStorage under a Surveyor-specific key. They are local to that browser profile/origin and are not a shared collaboration channel. Export before clearing browser data or changing browsers.
+- JSON export schema is `kepler-haven-survey-record/3`; it includes entered target coordinates, camera pose and an array of measurement records. The export remains a local browser download and is not automatically uploaded to GitHub.
+- The browser acceptance test now exercises coordinate navigation, blank-coordinate rejection, object identification, two-point measurement, note retention in the export and JSON schema. Mobile touch usability and an operator-run inspection of a specific building remain separate acceptance items.
