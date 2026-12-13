@@ -63,7 +63,7 @@ test("v0.6.186 SpaceTool includes improved coordinate navigation, confidence-awa
     "Number.isFinite(event.offsetX)?event.offsetX:event.clientX-rect.left",
     "normalizedScreenPoint:surveyPointer.toArray()",
     "document.exitPointerLock()",
-    "pointer lock released; click the first point"
+    "pointer lock released; click the first point",
     "measurements:surveyMeasurements.slice()",
     "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     "localStorage.setItem(\"kr-surveyor-field-notes-v1\"",
