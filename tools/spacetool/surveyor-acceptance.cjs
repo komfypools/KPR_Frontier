@@ -83,6 +83,11 @@ async function main() {
     const goToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
     if (!goToStatus.includes("ARRIVED")) throw new Error("Coordinate navigation failed: " + goToStatus);
     report.checks.coordinateGoTo = { pass: true, destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0, altitudeM: 25 }, status: goToStatus };
+    await page.locator("#kr-surveyor-latitude").fill("");
+    await page.locator("#kr-surveyor-go-to").click();
+    const blankCoordinateStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    if (!blankCoordinateStatus.includes("blank fields are not treated as zero")) throw new Error("Blank coordinates were not rejected: " + blankCoordinateStatus);
+    report.checks.blankCoordinateRejected = { pass: true, status: blankCoordinateStatus };
     await page.locator("#kr-surveyor-identify").click();
     const canvas = page.locator("canvas").first();
     const canvasBox = await canvas.boundingBox();
@@ -91,7 +96,7 @@ async function main() {
     await page.waitForFunction(() => {
       const status = document.querySelector("#kr-surveyor-identify-status");
       const value = status && status.textContent || "";
-      return value.includes("No visible object intersected") || value.includes("ID: ");
+      return value.includes("NO PICKABLE OBJECT") || value.includes("ID: ");
     }, undefined, { timeout: 10000 });
     report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
     await page.locator("#kr-surveyor-notes").fill("Automated browser acceptance: coordinate Go To and object identification checked.");
@@ -104,7 +109,9 @@ async function main() {
     if (exported.schema !== "kepler-haven-survey-record/2") throw new Error("Unexpected survey export schema.");
     if (exported.notes !== "Automated browser acceptance: coordinate Go To and object identification checked.") throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
-    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, bytes: fs.statSync(jsonPath).size };
+    if (!exported.coverage || !exported.coverage.bodyAssignment || !exported.coverage.identityConfidence) throw new Error("Survey export is missing accuracy/coverage declarations.");
+    if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
+    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, bytes: fs.statSync(jsonPath).size };
     try {
       await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
       report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
