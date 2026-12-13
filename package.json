@@ -15,6 +15,8 @@
     "spacetool:coverage": "node tools/spacetool/viewpoint-coverage.cjs",
     "spacetool:campaign": "node tools/spacetool/campaign-runner.cjs",
     "spacetool:calibrate": "node tools/spacetool/calibrate-viewpoints.cjs",
-    "spacetool:bundle": "node tools/spacetool/validate-capture-bundle.cjs"
+    "spacetool:bundle": "node tools/spacetool/validate-capture-bundle.cjs",
+    "world-feature:validate": "node tools/world-feature/semantic-validator.cjs",
+    "test:world-feature": "node --test tests/world-feature-semantic-validator.test.cjs"
   }
 }
