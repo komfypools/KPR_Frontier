@@ -27,7 +27,14 @@ function validateFeature(feature, index = 0) {
   const errors = [];
   const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
   if (!isRecord(feature)) return [issue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
+  const required = ["schema","id","name","kind","version","parentId","bodyId","transform","bounds","physical","lifecycle"];
+  const allowed = new Set([...required,"coordinateFrame","units","template","seed","metadata"]);
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(issue(at(key), "REQUIRED_FIELD", "Required field is missing."));
+  for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(issue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
   if (feature.schema !== "kepler-world-feature/1") errors.push(issue(at("schema"), "SCHEMA_VERSION", "Expected kepler-world-feature/1."));
+  if (feature.template !== undefined && (typeof feature.template !== "string" || !feature.template.trim())) errors.push(issue(at("template"), "TEMPLATE_STRING", "template must be a non-empty string."));
+  if (feature.seed !== undefined && !Number.isInteger(feature.seed)) errors.push(issue(at("seed"), "SEED_INTEGER", "seed must be an integer."));
+  if (feature.metadata !== undefined && !isRecord(feature.metadata)) errors.push(issue(at("metadata"), "METADATA_OBJECT", "metadata must be an object."));
   if (typeof feature.id !== "string" || !ID_PATTERN.test(feature.id)) errors.push(issue(at("id"), "STABLE_ID_FORMAT", "ID must be 3–160 lowercase letters, digits, dots, underscores, colons or hyphens."));
   if (typeof feature.name !== "string" || !feature.name.trim() || feature.name.length > 160) errors.push(issue(at("name"), "NAME_REQUIRED", "Name must be a non-empty string of at most 160 characters."));
   if (!KINDS.has(feature.kind)) errors.push(issue(at("kind"), "KIND_ALLOWED", "Feature kind is not in the canonical kind set."));
@@ -53,7 +60,7 @@ function validateFeature(feature, index = 0) {
     if (!FRAMES.has(bounds.frame)) errors.push(issue(at("bounds.frame"), "BOUNDS_FRAME", "Unsupported bounds frame."));
     if (transform && bounds.frame !== transform.frame) errors.push(issue(at("bounds.frame"), "BOUNDS_FRAME_MISMATCH", "bounds.frame must match transform.frame."));
     const aabb = bounds.aabb;
-    if (!isRecord(aabb) || !finiteVector(aabb.min, 3) || !finiteVector(aabb.max, 3)) errors.push(issue(at("bounds.aabb"), "FINITE_AABB", "AABB min and max must each contain exactly three finite numbers."));
+    if (!isRecord(aabb) || !Object.prototype.hasOwnProperty.call(aabb,"min") || !Object.prototype.hasOwnProperty.call(aabb,"max") || Object.keys(aabb).some((key) => !["min","max"].includes(key)) || !finiteVector(aabb.min, 3) || !finiteVector(aabb.max, 3)) errors.push(issue(at("bounds.aabb"), "FINITE_AABB", "AABB must contain only min and max, each with exactly three finite numbers."));
     else if (aabb.min.some((n, i) => n > aabb.max[i])) errors.push(issue(at("bounds.aabb"), "ORDERED_AABB", "Every AABB minimum must be less than or equal to its maximum."));
     if (bounds.obb !== undefined && bounds.obb !== null) {
       const obb = bounds.obb;
@@ -62,7 +69,7 @@ function validateFeature(feature, index = 0) {
   }
 
   if (!isRecord(feature.physical)) errors.push(issue(at("physical"), "PHYSICAL_OBJECT", "physical must be an object."));
-  else for (const roleName of PHYSICAL_ROLES) {
+  else {\n    for (const key of PHYSICAL_ROLES) if (!Object.prototype.hasOwnProperty.call(feature.physical,key)) errors.push(issue(at("physical." + key), "REQUIRED_FIELD", "Required physical role list is missing."));\n    for (const key of Object.keys(feature.physical)) if (!PHYSICAL_ROLES.includes(key)) errors.push(issue(at("physical." + key), "UNKNOWN_FIELD", "Unknown physical role list."));\n    for (const roleName of PHYSICAL_ROLES) {
     const list = feature.physical[roleName];
     if (!Array.isArray(list)) { errors.push(issue(at("physical." + roleName), "ROLE_LIST", "Physical role must be an array.")); continue; }
     list.forEach((component, componentIndex) => {
