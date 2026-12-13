@@ -1,0 +1,54 @@
+name: CyTube automation account login probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "CyTube room to open after authentication"
+        required: true
+        default: "https://cytu.be/r/Kepler-Frontier"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cytube-login-probe
+  cancel-in-progress: false
+
+jobs:
+  login-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Log in to CyTube and inspect room permissions
+        env:
+          CYTUBE_TARGET_URL: ${{ inputs.target_url }}
+          CYTUBE_USERNAME: ${{ secrets.CYTUBE_USERNAME }}
+          CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
+          SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
+        run: node tools/spacetool/cytube-login-probe.cjs
+
+      - name: Upload sanitized login diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cytube-login-probe-${{ github.run_id }}
+          path: artifacts/cytube-login/
+          if-no-files-found: warn
+          retention-days: 14
