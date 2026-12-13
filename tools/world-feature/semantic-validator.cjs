@@ -28,7 +28,7 @@ function validateFeature(feature, index = 0) {
   const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
   if (!isRecord(feature)) return [issue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
   const required = ["schema","id","name","kind","version","parentId","bodyId","coordinateFrame","units","transform","bounds","physical","lifecycle"];
-  const allowed = new Set([...required,"template","seed","metadata"]);
+  const allowed = new Set([...required,"template","seed","metadata","surveyOrigin"]);
   for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(issue(at(key), "REQUIRED_FIELD", "Required field is missing."));
   for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(issue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
   if (feature.schema !== "kepler-world-feature/1") errors.push(issue(at("schema"), "SCHEMA_VERSION", "Expected kepler-world-feature/1."));
@@ -43,6 +43,15 @@ function validateFeature(feature, index = 0) {
   if (!["haven","luna"].includes(feature.bodyId)) errors.push(issue(at("bodyId"), "BODY_ID_ALLOWED", "bodyId must be haven or luna."));
   if (feature.coordinateFrame !== undefined && !FRAMES.has(feature.coordinateFrame)) errors.push(issue(at("coordinateFrame"), "FRAME_ALLOWED", "Unsupported coordinateFrame."));
   if (feature.units !== undefined && feature.units !== "m") errors.push(issue(at("units"), "UNITS_METERS", "Feature units must be meters (m)."));
+  if (feature.coordinateFrame === "local-enu") {
+    if (!isRecord(feature.surveyOrigin)) errors.push(issue(at("surveyOrigin"), "SURVEY_ORIGIN_REQUIRED", "local-enu features require an immutable surveyOrigin reference."));
+    else {
+      for (const key of ["originId","version"]) if (!Object.prototype.hasOwnProperty.call(feature.surveyOrigin,key)) errors.push(issue(at("surveyOrigin." + key), "REQUIRED_FIELD", "Required survey-origin field is missing."));
+      for (const key of Object.keys(feature.surveyOrigin)) if (!["originId","version"].includes(key)) errors.push(issue(at("surveyOrigin." + key), "UNKNOWN_FIELD", "Unknown survey-origin field."));
+      if (typeof feature.surveyOrigin.originId !== "string" || !ID_PATTERN.test(feature.surveyOrigin.originId)) errors.push(issue(at("surveyOrigin.originId"), "SURVEY_ORIGIN_ID", "surveyOrigin.originId must be a valid stable ID."));
+      if (!Number.isInteger(feature.surveyOrigin.version) || feature.surveyOrigin.version < 1) errors.push(issue(at("surveyOrigin.version"), "SURVEY_ORIGIN_VERSION", "surveyOrigin.version must be a positive integer."));
+    }
+  } else if (feature.surveyOrigin !== undefined) errors.push(issue(at("surveyOrigin"), "SURVEY_ORIGIN_FRAME", "surveyOrigin is only valid when coordinateFrame is local-enu."));
 
   const transform = feature.transform;
   if (!isRecord(transform)) errors.push(issue(at("transform"), "TRANSFORM_OBJECT", "transform must be an object."));
