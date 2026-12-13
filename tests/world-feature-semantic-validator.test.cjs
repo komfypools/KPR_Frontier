@@ -74,3 +74,11 @@ test("rejects non-body roots and cross-body parentage", () => {
   assert.ok(rules.includes("ROOT_KIND"));
   assert.ok(rules.includes("CROSS_BODY_PARENT"));
 });
+
+test("rejects missing required fields and unknown fields", () => {
+  const bad = feature({ unexpected: true, transform: { frame: "body-local" } });
+  const rules = validateFeature(bad).map((e) => e.ruleId);
+  assert.ok(rules.includes("UNKNOWN_FIELD"));
+  assert.ok(rules.includes("REQUIRED_FIELD"));
+  assert.ok(rules.includes("FINITE_POSITION"));
+});
