@@ -25,7 +25,7 @@ test("architecture keeps definition, logical, render and physical representation
 test("canonical feature schema requires identity, hierarchy, body, transform, bounds, physics and lifecycle", () => {
   assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
   assert.equal(schema.properties.schema.const, "kepler-world-feature/1");
-  for (const key of ["id", "name", "kind", "version", "parentId", "bodyId", "transform", "bounds", "physical", "lifecycle"]) {
+  for (const key of ["id", "name", "kind", "version", "parentId", "bodyId", "coordinateFrame", "units", "transform", "bounds", "physical", "lifecycle"]) {
     assert.ok(schema.required.includes(key), "schema must require " + key);
   }
   assert.equal(schema.properties.bodyId.enum.join(","), "haven,luna");
