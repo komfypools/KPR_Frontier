@@ -219,6 +219,25 @@ The v0.6.192 source shows several subsystem-specific cleanup owners, but not one
 
 **Remaining uncertainty:** this is a targeted ownership trace, not an exhaustive allocation-to-owner ledger. Shared geometry/material ownership, all timers and asynchronous loads, cross-subsystem registry cleanup, navigation/interaction references and every construction failure path still need a complete inventory and deterministic failure-injection tests. M1 remains IN PROGRESS.
 
+
+### Mechanical resource-site census — v0.6.192
+
+A line-level regex scan of the 19,252-line v0.6.192 source blob (`4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`) found these candidate source lines:
+
+| Candidate site | Matching lines |
+|---|---:|
+| Three.js geometry constructors | 309 |
+| Three.js material constructors | 119 |
+| Three.js scene-object constructors | 397 |
+| DOM/event listener registrations | 86 |
+| Timeout/interval/animation-frame calls | 12 |
+| Explicit `.dispose()` calls | 27 |
+| Loader/fetch-related references | 7 |
+
+These are lexical line counts, not unique object counts or proof of a leak. Some lines contain multiple allocations; some allocations are indirect or factory-created; disposal may be delegated to a parent owner. The scan is useful as a review index, not as an exhaustive ownership ledger. In particular, the disparity between candidate allocation lines and explicit dispose-call lines must not be interpreted as a leak count without tracing shared ownership and lifecycle scopes.
+
+High-priority manual trace targets include scene construction and reusable geometry/material factories, player/avatar and equipment construction, fauna/flora packages, Haven Frontier package creation/rollback, voxel chunk replacement, modular-model loading, Surveyor/route panel listeners, renderer/input listeners, recurring sync timers, and asynchronous GLTF imports. Failure injection is still needed to verify partial initialization and late async completion after teardown.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
@@ -228,7 +247,7 @@ The v0.6.192 source shows several subsystem-specific cleanup owners, but not one
 | Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
 | Map physical registration split | PASS — static source | collider rebuild and support registration source references |
 | Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
-| Map lifecycle/resource cleanup | PARTIAL — targeted trace | Frontier and modular-model ownership, runtime listener cleanup, local timers and runtime-wide disposal mapped; exhaustive allocation ledger and failure-path verification remain open |
+| Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Candidate geometry/material/object/listener/timer/dispose/load sites counted; ownership mapping and failure-path verification remain open |
 | Map Surveyor/evidence API | PARTIAL | verify current export fields and live current-release capture |
 | Reconcile inventory counts | NOT RUN for v0.6.192 | new current-release capture and field-by-field accounting |
 | Review CI on the audit commit | NOT RUN | current GitHub Actions results |
