@@ -249,6 +249,62 @@ function invertMatrix4(matrix) {
   for(let row=0;row<4;row++)for(let col=0;col<4;col++)out[col*4+row]=rows[row][col+4];
   return out;
 }
+function matrix3Multiply(a, b) {
+  return Array.from({ length: 3 }, (_, row) => Array.from({ length: 3 }, (_, col) =>
+    a[row][0] * b[0][col] + a[row][1] * b[1][col] + a[row][2] * b[2][col]
+  ));
+}
+function matrix3Transpose(matrix) {
+  return Array.from({ length: 3 }, (_, row) => Array.from({ length: 3 }, (_, col) => matrix[col][row]));
+}
+function matrix3ToQuaternion(matrix) {
+  const m = matrix;
+  const trace = m[0][0] + m[1][1] + m[2][2];
+  let x, y, z, w;
+  if (trace > 0) {
+    const s = Math.sqrt(trace + 1) * 2;
+    w = 0.25 * s; x = (m[2][1] - m[1][2]) / s; y = (m[0][2] - m[2][0]) / s; z = (m[1][0] - m[0][1]) / s;
+  } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+    const s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2;
+    w = (m[2][1] - m[1][2]) / s; x = 0.25 * s; y = (m[0][1] + m[1][0]) / s; z = (m[0][2] + m[2][0]) / s;
+  } else if (m[1][1] > m[2][2]) {
+    const s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2;
+    w = (m[0][2] - m[2][0]) / s; x = (m[0][1] + m[1][0]) / s; y = 0.25 * s; z = (m[1][2] + m[2][1]) / s;
+  } else {
+    const s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2;
+    w = (m[1][0] - m[0][1]) / s; x = (m[0][2] + m[2][0]) / s; y = (m[1][2] + m[2][1]) / s; z = 0.25 * s;
+  }
+  const length = Math.hypot(x, y, z, w);
+  if (length < EPSILON) throw new RangeError("Rotation matrix cannot be converted to a quaternion.");
+  return [x / length, y / length, z / length, w / length];
+}
+function enuBasisMatrix(origin) {
+  const basis = origin && origin.basisBodyLocal;
+  if (!basis) throw new TypeError("A versioned survey origin is required.");
+  return [
+    [basis.east[0], basis.north[0], basis.up[0]],
+    [basis.east[1], basis.north[1], basis.up[1]],
+    [basis.east[2], basis.north[2], basis.up[2]]
+  ];
+}
+function enuRotationToBodyLocalQuaternion(origin, rotationQuaternion) {
+  const basis = enuBasisMatrix(origin);
+  const rotation = quaternionToMatrix3(rotationQuaternion);
+  return matrix3ToQuaternion(matrix3Multiply(matrix3Multiply(basis, rotation), matrix3Transpose(basis)));
+}
+function bodyLocalRotationToEnuQuaternion(origin, rotationQuaternion) {
+  const basisTranspose = matrix3Transpose(enuBasisMatrix(origin));
+  const rotation = quaternionToMatrix3(rotationQuaternion);
+  return matrix3ToQuaternion(matrix3Multiply(matrix3Multiply(basisTranspose, rotation), matrix3Transpose(basisTranspose)));
+}
+function bodyLocalToWorld(bodyRootMatrix, bodyLocalM) {
+  const root = Array.isArray(bodyRootMatrix) && bodyRootMatrix.length === 16 ? bodyRootMatrix : matrix4(bodyRootMatrix);
+  return transformPoint(root, bodyLocalM);
+}
+function worldToBodyLocal(bodyRootMatrix, worldPositionM) {
+  const root = Array.isArray(bodyRootMatrix) && bodyRootMatrix.length === 16 ? bodyRootMatrix : matrix4(bodyRootMatrix);
+  return transformPoint(invertMatrix4(root), worldPositionM);
+}
 function composeFeatureTransformChain(featureId, featureById) {
   if (!(featureById instanceof Map)) throw new TypeError("featureById must be a Map keyed by stable feature ID.");
   const chain=[], seen=new Set();
@@ -269,5 +325,6 @@ module.exports = {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
   enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
-  invertMatrix4, composeFeatureTransformChain
+  invertMatrix4, bodyLocalToWorld, worldToBodyLocal, enuRotationToBodyLocalQuaternion,
+  bodyLocalRotationToEnuQuaternion, composeFeatureTransformChain
 };
