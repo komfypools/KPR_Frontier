@@ -168,3 +168,22 @@ test("invalid World Feature definitions are rejected before One World registrati
   assert.throws(() => adapter.registerFeature({ definition: invalid, object: { uuid:"invalid" }, authoredKey:"canonical-body-root", template:"world-root" }), /FINITE_POSITION/);
   assert.equal(world.get(root.id), null);
 });
+
+test("registration retry reconciles a world entity after reservation status persistence failed", () => {
+  const values = new Map();
+  let writes = 0;
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key,value) { writes++; if (writes === 2) throw new Error("simulated status persistence failure"); values.set(key,value); }
+  };
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(adapter, "haven");
+  const rootDefinition = definition(root.id, "haven", "body", "Haven", null);
+  assert.throws(() => adapter.registerFeature({ definition:rootDefinition, object:{uuid:"root-retry"}, authoredKey:"canonical-body-root", template:"world-root" }), /simulated status persistence failure/);
+  assert.ok(world.get(root.id), "One World registration succeeded before the storage failure");
+  assert.equal(adapter.getReservation(root.id).status,"reserved");
+  const retried = adapter.registerFeature({ definition:rootDefinition, object:{uuid:"root-retry"}, authoredKey:"canonical-body-root", template:"world-root" });
+  assert.equal(retried.reservation.status,"registered");
+  assert.equal(retried.reused,true);
+});
