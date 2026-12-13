@@ -100,6 +100,8 @@ async function main() {
     }, undefined, { timeout: 10000 });
     report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
     await page.locator("#kr-surveyor-measure").click();
+    await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
+    report.checks.pointerLockReleased = { pass: true };
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     const measureX = canvasBox.x + canvasBox.width / 2, measureY = canvasBox.y + canvasBox.height / 2;
     await page.mouse.click(measureX, measureY);
