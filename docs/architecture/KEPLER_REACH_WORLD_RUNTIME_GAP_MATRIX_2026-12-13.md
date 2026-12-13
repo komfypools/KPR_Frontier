@@ -3,11 +3,20 @@
 **Project:** KEPLER REACH / Haven Equatorial Frontier  
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
-**Audit status:** INITIAL STATIC-SOURCE PASS — M1 remains IN PROGRESS  
-**Runtime baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.191.js`  
-**Runtime source blob:** `03a8331346a77ed7ee2d7cc687c1b9a5b7ad6d22`  
-**Package version:** `0.6.191`  
-**Current main commit after roadmap creation:** `55865e640678f473978a1ec79fbe34a864db4f25`
+**Audit status:** INITIAL STATIC-SOURCE PASS + v0.6.192 targeted revalidation — M1 remains IN PROGRESS  
+**Runtime baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.192.js`  
+**Runtime source blob:** `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`  
+**Package version:** `0.6.192`  
+**Current main commit at this revalidation:** `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`
+
+
+## 1.1 Current-release revalidation — v0.6.192
+
+The current main release is v0.6.192, source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`. Targeted source comparison against v0.6.191 confirms the following audited ranges are byte-for-byte unchanged: One World identity/transform and registry functions (lines 390–710), collider discovery (4060–4130), actor physics/support query (4430–4610), cleanup/removal subsystems (6730–7310), support registration (11840–11980), and the related lifecycle/render integration range (15200–15490). This preserves the source-grounded findings for those specific ranges.
+
+The spatial-inspection implementation, Surveyor UI and public API ranges changed in v0.6.192; they are not covered by the byte-for-byte comparison. Current v0.6.192 entry points include `inspectHavenSpatialScene` at line 17071, `downloadHavenSpatialReport` at 17180, `createWorldInfoPanel` at 17194, the camera-navigation API export at 18708 and the spatial-inspection API export at 19096. Those changed sections require their own full review and current-release live evidence before M1 acceptance.
+
+**Verification evidence (separate from M1 acceptance):** static release verification PASS and SpaceTool report validation PASS on main commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`; Surveyor live browser acceptance is still running. No current-release live spatial capture has been accepted. M1 remains IN PROGRESS.
 
 ## 1. Executive assessment
 
@@ -38,9 +47,9 @@ The repository's architecture and evidence documents were written against differ
 | Built-environment redesign brief | v0.6.179 | Six-view survey/design baseline |
 | Current package and release file | v0.6.191 | Current source target for M1 |
 
-Current source file: [KEPLER-REACH v0.6.191](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js).
+Current source file: [KEPLER-REACH v0.6.191](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js).
 
-The six-view spatial campaign is valuable preserved evidence, but its reports target earlier runtime releases. A fresh live capture on v0.6.191 is required before describing the current runtime's counts or live behavior as accepted.
+The six-view spatial campaign is valuable preserved evidence, but its reports target earlier runtime releases. A fresh live capture on v0.6.192 is required before describing the current runtime's counts or live behavior as accepted.
 
 ## 3. Runtime responsibility matrix
 
@@ -74,7 +83,7 @@ The current source creates:
 
 The facade is already the right integration seam in principle. The architecture should extend this seam rather than create a parallel world registry.
 
-**Source:** [Registry and identity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L390-L446), [WorldService facade](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L1714-L1740).
+**Source:** [Registry and identity](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L390-L446), [WorldService facade](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L1714-L1740).
 
 ### 4.2 Identity and parentage are not yet a validated graph
 
@@ -88,7 +97,7 @@ However:
 
 The canonical feature validator must enforce graph semantics before the adapter commits anything.
 
-**Source:** [registerWorldEntity and syncWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L400-L468).
+**Source:** [registerWorldEntity and syncWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L400-L468).
 
 ### 4.3 The generic transform API is not the durable feature-placement API
 
@@ -102,7 +111,7 @@ This is not yet equivalent to the feature contract:
 
 The existing geography API should be reused as a conversion dependency, not duplicated.
 
-**Source:** [Entity transform snapshots and setter](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L447-L468), [setWorldEntityTransform](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L632-L657), [public geography API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L19048-L19055).
+**Source:** [Entity transform snapshots and setter](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L447-L468), [setWorldEntityTransform](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L632-L657), [public geography API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L19048-L19055).
 
 ### 4.4 Semantic physical registration and solver registration are distinct
 
@@ -112,7 +121,7 @@ Actual collision discovery is performed by `rebuildSolidColliderCache`, which tr
 
 The current source therefore has multiple related but separate physical-registration paths. The WorldFeature adapter must call the real consumers through one explicit, testable boundary and verify both sides.
 
-**Source:** [Physical entity tagging](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L614-L625), [collider/support discovery and publication](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L4071-L4122), [walkable surface registration](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L11856-L11867).
+**Source:** [Physical entity tagging](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L614-L625), [collider/support discovery and publication](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L4071-L4122), [walkable surface registration](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L11856-L11867).
 
 ### 4.5 Actor support still depends on global active-surface state
 
@@ -122,7 +131,7 @@ The terrain support query chooses `planetWorld` or `moonWorld`, the radius and t
 
 This is a core world-system concern. It should be solved at the actor/body-context boundary, not by modifying legacy railway or structure code.
 
-**Source:** [Actor physics evaluation](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L547-L612), [ActorSupportQueryService](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L4445-L4587), [temporary Haven surface-context setup in acceptance probe](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L2893-L2919).
+**Source:** [Actor physics evaluation](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L547-L612), [ActorSupportQueryService](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L4445-L4587), [temporary Haven surface-context setup in acceptance probe](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L2893-L2919).
 
 ### 4.6 Entity removal is not a complete feature teardown
 
@@ -137,7 +146,7 @@ It does not, by itself, implement the architecture contract's full lifecycle tra
 
 Those responsibilities may be handled by individual subsystem owners today. M4 must inventory them and define one reverse-dependency cleanup ledger without bypassing existing owners.
 
-**Source:** [removeWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L673-L701).
+**Source:** [removeWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L673-L701).
 
 ### 4.7 Existing validation tests are a contract smoke test, not a semantic validator
 
@@ -162,11 +171,11 @@ The report itself states that unregistered scene objects are outside its registe
 
 The six-view campaign reports are earlier-release evidence. A fresh capture on v0.6.191 is still required to establish the current live inventory and runtime behavior.
 
-**Source:** [Surveyor and spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L17370-L17420), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L17140-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L19068-L19070).
+**Source:** [Surveyor and spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17370-L17420), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L17140-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.192.js#L19068-L19070).
 
 ## 5. Inventory-count reconciliation status
 
-**Status: NOT COMPLETE for the current v0.6.191 live runtime.**
+**Status: NOT COMPLETE for the current v0.6.192 live runtime.**
 
 The earlier six-view campaign and audit contain separate measures for:
 - active One World entity records;
@@ -175,7 +184,7 @@ The earlier six-view campaign and audit contain separate measures for:
 - instanced physical records;
 - scene Mesh objects and their geometry totals.
 
-Those measures must not be treated as interchangeable. The earlier report's `activeWorldEntities` and `inspected` fields were captured on an earlier runtime baseline. The v0.6.191 inspector source now includes explicit inventory-reconciliation counters and separately reports scene-mesh inventory, but no v0.6.191 live capture has been accepted in this audit.
+Those measures must not be treated as interchangeable. The earlier report's `activeWorldEntities` and `inspected` fields were captured on an earlier runtime baseline. The v0.6.192 inspector source now includes explicit inventory-reconciliation counters and separately reports scene-mesh inventory, but no v0.6.192 live capture has been accepted in this audit.
 
 **Required M1 action:** capture the current release, preserve the raw JSON, and reconcile each count from the report's own inclusion/exclusion and duplicate/invalid-instance accounting fields. Do not infer a count by subtracting two fields unless their definitions and populations are proven identical.
 
@@ -200,7 +209,7 @@ This is a proposed decomposition for review, not a claim that these modules alre
 
 | Task | Status | Evidence needed |
 |---|---|---|
-| Confirm current release and source blob | PASS | package v0.6.191 and source blob recorded above |
+| Confirm current release and source blob | PASS | package v0.6.192 and source blob recorded above |
 | Map One World identity and facade | PASS — static source | registry and facade line references above |
 | Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
 | Map physical registration split | PASS — static source | collider rebuild and support registration source references |
