@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified, browser-runtime integration still in progress. Runtime content changes remain milestone-gated. Runtime content changes remain milestone-gated.
+**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified, browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
