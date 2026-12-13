@@ -128,7 +128,7 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /planMultiLeg\(ids,options=\{\}\)/);
   assert.match(source, /function inspectHavenSpatialScene/);
   assert.match(source, /coverage:{complete:false/);
-  assert.match(source, /registered solid colliders only/);
+  assert.match(source, /registered colliders and registered walkable surfaces are inspected/);
   assert.match(source, /SURFACE ROUTE CHECK/);
   assert.match(source, /CHECK ROUTE/);
   assert.match(source, /SAVE WAYPOINT/);
@@ -158,7 +158,8 @@ test("runtime exposes waypoint, route and spatial inspection APIs without overst
   assert.match(source, /worldInfoPanelCollapsed=true/);
   assert.match(source, /RUN SPATIAL AUDIT/);
   assert.match(source, /COPY JSON/);
-  assert.match(source, /COVERAGE IS NOT COMPLETE/);
+  assert.match(source, /coverage:\{complete:false,registeredInventoryOnly:true,meshLevelConfirmation:false\}/);
+  assert.match(source, /unregistered scene objects are excluded/);
   assert.match(source, /analyzeSpatialInventory/);
   assert.match(source, /kepler-spatial-audit\/2/);
   assert.match(source, /MISSING_COLLIDER_REGISTRATION/);
@@ -206,17 +207,16 @@ test("spatial audit suppresses intersections between parts of the same logical b
   assert.equal(overlaps.length,1);
   assert.deepEqual([overlaps[0].evidence.a.id,overlaps[0].evidence.b.id],["root","other"]);
 });
-test("Haven storefronts and Whizz dance house publish logical building feature inventories",()=>{
-  assert.match(source,/haven:building:/);
-  assert.match(source,/kind:"building",name,tags:\["settlement","building","shop"\]/);
-  assert.match(source,/features:\{walls:false,roof:true,floor:false,doors:false,windows:false,interior:false\}/);
-  assert.match(source,/haven:building:whizz-dance-house/);
-  assert.match(source,/features:\{walls:true,roof:true,floor:true,doors:false,windows:false,interior:true,openFront:true\}/);
+test("current release preserves explicit unknown building-feature coverage without inventing legacy building records",()=>{
+  assert.match(source,/Building features are assessed only when entity metadata explicitly declares a features inventory/);
+  assert.match(source,/BUILDING_FEATURES_UNVERIFIED/);
+  assert.match(source,/coverage:\{complete:false,registeredInventoryOnly:true,meshLevelConfirmation:false\}/);
+  assert.doesNotMatch(source,/haven:building:/);
 });
 
 test("live spatial inspector builds ancestry and logical-root metadata without ReferenceError",()=>{
   const start=source.indexOf("function inspectHavenSpatialScene(options={})");
-  const end=source.indexOf("function createWorldInfoPanel()",start);
+  const end=source.indexOf("function downloadHavenSpatialReport(report)",start);
   assert.ok(start>=0&&end>start,"inspector function boundaries exist");
   const fnSource=source.slice(start,end).trim();
   const entries=[];
@@ -229,6 +229,18 @@ test("live spatial inspector builds ancestry and logical-root metadata without R
     worldObjectIds:new Map([[root,entity.id]]),
     solidColliders:[collider],
     walkableSurfaces:[],
+    scene:null,
+    camera:null,
+    renderer:null,
+    createSpatialInventoryIdentityTracker(){
+      const claimed=new Set();
+      return {claimObject(object){if(claimed.has(object))return false;claimed.add(object);return true;},claimInstance(){return true;},isInstancedParent(){return false;},snapshot(){return {instancedMeshParents:0};}};
+    },
+    createSpatialInventoryReconciliationCounter(){
+      let candidates=0,accounted=0,included=0;
+      return {record(kind){candidates++;accounted++;if(kind==="included")included++;},snapshot(){return {candidates,accountedRecords:accounted,included,missingObject:0,nonObject3D:0,duplicateObjectReference:0,duplicateInstancedInstance:0,invalidInstance:0,invalidBounds:0,inspectionError:0,accountingComplete:candidates===accounted};}};
+    },
+    getSpatialInventoryInstanceBounds(){return null;},
     HavenNavigationSpatialModel:{analyzeSpatialInventory(items){entries.push(...items);return {status:"REVIEW_REQUIRED",checks:[],findings:[],counts:{buildings:1},coverage:{complete:false}}}},
     THREE:{
       Vector3:class{constructor(){this.x=0;this.y=0;this.z=0}toArray(){return [this.x,this.y,this.z]}},
