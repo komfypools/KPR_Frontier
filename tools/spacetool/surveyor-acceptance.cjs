@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
+const RELEASE = "0.6.181";
+const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
+function storageState() {
+  const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
+  if (!encoded) return undefined;
+  const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
+  return state;
+}
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const playwright = require("playwright");
+  const browser = await playwright.chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
+  const report = { schema: "kepler-surveyor-browser-acceptance/1", startedAt: new Date().toISOString(), runtimeExpected: RELEASE, targetOrigin: new URL(targetUrl).origin, checks: {}, pageErrors: [] };
+  let context;
+  try {
+    const state = storageState();
+    context = await browser.newContext({ ...(state ? { storageState: state } : {}), acceptDownloads: true, viewport: { width: 1440, height: 1000 } });
+    const page = await context.newPage();
+    page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 400)));
+    const response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
+    }, RELEASE, { timeout: 180000 });
+    report.checks.runtimeLoaded = { pass: true, version: await page.evaluate(() => window.KeplerReach.version) };
+    await page.waitForSelector('button[aria-label="Open SpaceTool navigation and spatial inspection"]', { state: "visible", timeout: 60000 });
+    await page.locator('button[aria-label="Open SpaceTool navigation and spatial inspection"]').click();
+    await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 30000 });
+    await page.waitForSelector("#kr-surveyor-location", { state: "visible", timeout: 30000 });
+    for (const selector of ["#kr-surveyor-body", "#kr-surveyor-latitude", "#kr-surveyor-longitude", "#kr-surveyor-altitude", "#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-notes", "#kr-surveyor-export"]) {
+      if (await page.locator(selector).count() !== 1) throw new Error("Surveyor control missing or duplicated: " + selector);
+    }
+    report.checks.panelAndControls = { pass: true, expanded: await page.locator("#kr-world-info").isVisible() };
+    report.checks.liveLocation = { pass: true, text: await page.locator("#kr-surveyor-location").innerText() };
+    await page.locator("#kr-surveyor-body").selectOption("haven");
+    await page.locator("#kr-surveyor-latitude").fill("0");
+    await page.locator("#kr-surveyor-longitude").fill("0");
+    await page.locator("#kr-surveyor-altitude").fill("25");
+    await page.locator("#kr-surveyor-go-to").click();
+    await page.waitForFunction(() => {
+      const status = document.querySelector("#kr-surveyor-go-to-status");
+      return !!(status && /ARRIVED|GO TO FAILED/.test(status.textContent || ""));
+    }, undefined, { timeout: 30000 });
+    const goToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    if (!goToStatus.includes("ARRIVED")) throw new Error("Coordinate navigation failed: " + goToStatus);
+    report.checks.coordinateGoTo = { pass: true, destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0, altitudeM: 25 }, status: goToStatus };
+    await page.locator("#kr-surveyor-identify").click();
+    const canvas = page.locator("canvas").first();
+    const canvasBox = await canvas.boundingBox();
+    if (!canvasBox) throw new Error("Game canvas is not visible.");
+    await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+    await page.waitForFunction(() => {
+      const status = document.querySelector("#kr-surveyor-identify-status");
+      const value = status && status.textContent || "";
+      return value.includes("No visible object intersected") || value.includes("ID: ");
+    }, undefined, { timeout: 10000 });
+    report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
+    await page.locator("#kr-surveyor-notes").fill("Automated browser acceptance: coordinate Go To and object identification checked.");
+    const downloadPromise = page.waitForEvent("download", { timeout: 15000 });
+    await page.locator("#kr-surveyor-export").click();
+    const download = await downloadPromise;
+    const jsonPath = path.join(OUT, "survey-export.json");
+    await download.saveAs(jsonPath);
+    const exported = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+    if (exported.schema !== "kepler-haven-survey-record/1") throw new Error("Unexpected survey export schema.");
+    if (exported.notes !== "Automated browser acceptance: coordinate Go To and object identification checked.") throw new Error("Survey notes did not survive export.");
+    if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
+    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, bytes: fs.statSync(jsonPath).size };
+    await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "disabled" });
+    report.pageErrors = report.pageErrors.slice(0, 20);
+    report.finishedAt = new Date().toISOString();
+    report.status = "PASS";
+    fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  } catch (error) {
+    report.status = "FAIL";
+    report.error = String(error && error.stack || error).slice(0, 5000);
+    report.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
+    throw error;
+  } finally {
+    if (context) await context.close().catch(() => {});
+    await browser.close().catch(() => {});
+  }
+}
+main().catch(error => { process.stderr.write("Surveyor browser acceptance failed: " + String(error && error.stack || error) + "\n"); process.exitCode = 1; });
