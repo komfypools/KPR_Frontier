@@ -40,7 +40,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
     "surveyNearestBody(worldPoint)",
     "identityResolution:resolution","parentChain,collisionRegistered",
     "registeredIn(solidColliders)","registeredIn(walkableSurfaces)",
-    'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
+    'identityStatus:registered?"registered-world-entity":"unresolved-scene-object"',
     "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null","surveyObjectIsPickable(object)"
   ]) assert.ok(source.includes(marker), "Missing selection marker: " + marker);
 });
