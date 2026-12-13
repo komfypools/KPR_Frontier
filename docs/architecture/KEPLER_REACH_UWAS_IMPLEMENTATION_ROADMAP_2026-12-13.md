@@ -241,18 +241,22 @@ The immediate work is limited to M1:
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
-- [ ] Complete construction ownership and cleanup-path tracing across subsystems.
-- [ ] Reconcile inventory-count semantics against a fresh v0.6.192 live report.
+- [ ] Complete construction ownership and cleanup-path tracing across subsystems (targeted trace and lexical census recorded; exhaustive owner/failure-path ledger remains open).
+- [x] Reconcile inventory-count semantics against a fresh v0.6.192 live report (run #45; raw JSON SHA-256 recorded in the gap matrix).
 - [x] Publish the initial runtime gap matrix.
-- [ ] Review and accept M1 before starting M2 implementation.
+- [ ] Review and accept M1 before starting M2 implementation (BLOCKED pending exhaustive lifecycle audit and architecture-owner review).
 
 ### M1 progress record — 2026-12-13
 
 - Initial source-grounded gap matrix: `KEPLER_REACH_WORLD_RUNTIME_GAP_MATRIX_2026-12-13.md`.
 - Roadmap and milestone tracker issue: [#4](https://github.com/komfypools/KPR_Frontier/issues/4).
 - Documentation-only commits; no runtime JavaScript or live-world structures changed.
-- Current-release revalidation — v0.6.192 source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`: the audited One World registry/transform, actor-physics, collider discovery, support registration and entity-removal source ranges match v0.6.191 byte-for-byte. Spatial-inspection and Surveyor code changed and require refreshed source review. Static release verification PASS on commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`; SpaceTool report validation PASS on commit `a7cf223db196686638af823272801cc555668e7a`; live browser acceptance is running separately. M1 remains IN PROGRESS; this does not close the outstanding resource-ownership audit or current-release live inventory capture.
-- M1 remains IN PROGRESS. A fresh v0.6.192 live capture and the full resource-ownership audit are still outstanding.
+- Current-release revalidation — v0.6.192 source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`: the audited One World registry/transform, actor-physics, collider discovery, support registration and entity-removal source ranges match v0.6.191 byte-for-byte. Changed Surveyor/spatial-inspection code was separately exercised in live browser acceptance.
+- Static release verification PASS: [run #855](https://github.com/komfypools/KPR_Frontier/actions/runs/49112225486), tested commit `51f934154d9cb8f8fa1df637241f4d86f5bf24d7`; package metadata and current-release source tests are aligned to v0.6.192.
+- SpaceTool report validation PASS: [run #293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`.
+- Surveyor live browser acceptance PASS: [run #45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`. Navigation, invalid-input recovery, identify, measurement, field-note persistence, export, reset and spatial-inventory capture passed.
+- Current v0.6.192 spatial report: [run #45 artifact](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921). Raw JSON SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`; 1,785 inspected registered entries, accounting complete; scene inventory 4,968 Mesh objects. Audit reports 113 broad-phase railway/spaceport AABB overlap candidates and 917 unclassified informational entries; coverage remains registered-inventory-only and mesh-level confirmation is false. Details and cautions are in the gap matrix.
+- M1 inventory-count reconciliation is PASS. M1 remains IN PROGRESS/BLOCKED overall: exhaustive resource ownership and failure-path audit plus architecture-owner review remain outstanding. No live structures were modified.
 
 ## 5. Release and change-control policy
 
