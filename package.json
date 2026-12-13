@@ -17,7 +17,7 @@
     "spacetool:calibrate": "node tools/spacetool/calibrate-viewpoints.cjs",
     "spacetool:bundle": "node tools/spacetool/validate-capture-bundle.cjs",
     "world-feature:validate": "node tools/world-feature/semantic-validator.cjs",
-    "test:world-feature": "node --test tests/world-feature-semantic-validator.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs",
-    "test:world-feature-adapters": "node --test tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs"
+    "test:world-feature": "node --test tests/world-feature-semantic-validator.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs",
+    "test:world-feature-adapters": "node --test tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs"
   }
 }
