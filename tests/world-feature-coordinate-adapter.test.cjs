@@ -146,7 +146,7 @@ test("singular transform matrices are rejected", () => {
 
 test("survey-origin store persists immutable sequential versions", () => {
   const values = new Map();
-  const storage = { getItem(key) { return values.get(key) || null; }, setItem(key,value) { values.set(key,value); } };
+  const storage = { persistent:true, getItem(key) { return values.get(key) || null; }, setItem(key,value) { values.set(key,value); } };
   const firstStore = createSurveyOriginStore({ storage });
   const first = firstStore.create({
     originId:"haven-core-survey", bodyId:"haven", version:1,
@@ -172,7 +172,7 @@ test("survey-origin store persists immutable sequential versions", () => {
   }), /immutable/);
 });
 test("survey-origin store fails closed on corrupt persisted content", () => {
-  const storage = { getItem() { return "{bad"; }, setItem() {} };
+  const storage = { persistent:true, getItem() { return "{bad"; }, setItem() {} };
   assert.throws(() => createSurveyOriginStore({ storage }), /malformed JSON/);
 });
 test("survey origins reject inconsistent coordinates and inward terrain normals", () => {
@@ -246,7 +246,7 @@ test("transform composition rejects cross-body logical chains", () => {
   assert.throws(() => composeFeatureTransformChain(child.id,new Map([[root.id,root],[child.id,child]])), /crosses body IDs/);
 });
 test("survey-origin store rejects non-sequential persisted history and body changes", () => {
-  const storage = { value:null, getItem() { return this.value; }, setItem(key,value) { this.value=value; } };
+  const storage = { persistent:true, value:null, getItem() { return this.value; }, setItem(key,value) { this.value=value; } };
   const store = createSurveyOriginStore({ storage });
   store.create({ originId:"origin-a", bodyId:"haven", version:1, latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0] });
   const payload = JSON.parse(storage.value);
@@ -257,11 +257,16 @@ test("survey-origin store rejects non-sequential persisted history and body chan
 
 test("local-ENU feature origin references resolve by immutable ID/version and body", () => {
   const values = new Map();
-  const storage = { getItem(key){return values.get(key)||null;}, setItem(key,value){values.set(key,value);} };
+  const storage = { persistent:true, getItem(key){return values.get(key)||null;}, setItem(key,value){values.set(key,value);} };
   const store = createSurveyOriginStore({ storage });
   store.create({ originId:"haven-origin-ref", bodyId:"haven", version:1, latitudeDegrees:0, longitudeDegrees:0, altitudeM:0, bodyLocalOriginM:[1000,0,0] });
   const feature = { bodyId:"haven", coordinateFrame:"local-enu", surveyOrigin:{originId:"haven-origin-ref",version:1} };
   assert.equal(resolveFeatureSurveyOrigin(feature,store).originId,"haven-origin-ref");
   assert.throws(() => resolveFeatureSurveyOrigin({ ...feature, bodyId:"luna" },store), /same canonical body/);
   assert.throws(() => resolveFeatureSurveyOrigin({ ...feature, surveyOrigin:{originId:"missing",version:1} },store), /does not exist/);
+});
+
+test("survey-origin store rejects volatile storage", () => {
+  const volatile = { getItem(){return null;}, setItem(){} };
+  assert.throws(() => createSurveyOriginStore({ storage:volatile }), /persistent=true/);
 });
