@@ -9,7 +9,7 @@ const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser
 test("live Surveyor Playwright acceptance runner parses and targets v0.6.183", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.182"'));
+  assert.ok(source.includes('const RELEASE = "0.6.183"'));
   assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.183.js") })'));
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
