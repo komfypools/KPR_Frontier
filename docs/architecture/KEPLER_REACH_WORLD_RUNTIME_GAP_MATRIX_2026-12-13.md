@@ -16,7 +16,7 @@ The current main release is v0.6.192, source blob `4bdcd357e43fd6810c3ec2fb51025
 
 The spatial-inspection implementation, Surveyor UI and public API ranges changed in v0.6.192; they are not covered by the byte-for-byte comparison. Current v0.6.192 entry points include `inspectHavenSpatialScene` at line 17071, `downloadHavenSpatialReport` at 17180, `createWorldInfoPanel` at 17194, the camera-navigation API export at 18708 and the spatial-inspection API export at 19096. Those changed sections require their own full review and current-release live evidence before M1 acceptance.
 
-**Verification evidence (separate from M1 acceptance):** static release verification PASS and SpaceTool report validation PASS on main commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`; Surveyor live browser acceptance is still running. No current-release live spatial capture has been accepted. M1 remains IN PROGRESS.
+**Verification evidence (separate from M1 acceptance):** static release verification PASS on commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4` and SpaceTool report validation PASS on commit `a7cf223db196686638af823272801cc555668e7a`; Surveyor live browser acceptance is still running. No current-release live spatial capture has been accepted. M1 remains IN PROGRESS.
 
 ## 1. Executive assessment
 
