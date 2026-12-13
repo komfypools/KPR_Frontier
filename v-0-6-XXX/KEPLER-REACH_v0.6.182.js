@@ -9,6 +9,7 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
+  // - v0.6.182: Improves Surveyor body-surface assignment, confidence-aware identity resolution, occlusion filtering, input validation and export semantics.
   // - v0.6.181: Clears the Haven town site (buildings, streets, fixtures, decor, wildlife fence) ahead of a full redesign.
   // - v0.6.179: Expands registered InstancedMesh physical entities into per-instance world-space inventory bounds without changing simulation behavior.
   // - v0.6.178: Adds an in-page six-viewpoint capture wizard and evidence-bundle export for GitHub Actions validation.
@@ -17445,7 +17446,7 @@ function createWorldInfoPanel() {
     }
     function surveyNearestBody(worldPoint){
       const candidates=[];
-      for(const candidate of [{body:"haven",key:"haven"},{body:"luna",key:"moon"}]){
+      for(const candidate of [{body:"haven",key:"haven"},{body:"luna",key:"luna"}]){
         try{
           const info=terrainBodyInfo(candidate.key);
           if(!info||!info.root)continue;
