@@ -1,0 +1,76 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { validateFeature, validateCatalog } = require("../tools/world-feature/semantic-validator.cjs");
+
+function feature(overrides = {}) {
+  return {
+    schema: "kepler-world-feature/1", id: "haven.body", name: "Haven", kind: "body", version: 1,
+    parentId: null, bodyId: "haven", coordinateFrame: "body-local", units: "m",
+    transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+    bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+    physical: { collision: [], support: [], navigation: [], interactions: [] },
+    lifecycle: { state: "defined", removalPolicy: "cascade" },
+    ...overrides
+  };
+}
+function child(overrides = {}) {
+  return feature({
+    id: "haven.district.central", name: "Central", kind: "district", parentId: "haven.body",
+    physical: { collision: [], support: [], navigation: [], interactions: [] },
+    ...overrides
+  });
+}
+
+test("accepts a valid single feature and valid nested catalog", () => {
+  assert.deepEqual(validateFeature(feature()), []);
+  const result = validateCatalog([feature(), child()]);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+});
+
+test("rejects non-finite transforms, non-normalized quaternions and non-positive scales", () => {
+  const bad = feature({ transform: { frame: "body-local", positionM: [0, Infinity, 0], rotationQuaternion: [0,0,0,2], scale: [1,0,1] } });
+  const result = validateFeature(bad);
+  const rules = result.map((e) => e.ruleId);
+  assert.ok(rules.includes("FINITE_POSITION"));
+  assert.ok(rules.includes("NORMALIZED_QUATERNION"));
+  assert.ok(rules.includes("POSITIVE_SCALE"));
+});
+
+test("rejects inverted AABB bounds and frame mismatch", () => {
+  const bad = feature({ coordinateFrame: "body-local", transform: { frame: "world", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] }, bounds: { frame: "body-local", aabb: { min: [2,0,0], max: [1,1,1] } } });
+  const rules = validateFeature(bad).map((e) => e.ruleId);
+  assert.ok(rules.includes("FRAME_MISMATCH"));
+  assert.ok(rules.includes("BOUNDS_FRAME_MISMATCH"));
+  assert.ok(rules.includes("ORDERED_AABB"));
+});
+
+test("rejects duplicate feature IDs, missing parents and parent cycles", () => {
+  const a = feature({ id: "haven.alpha", parentId: "haven.beta" });
+  const b = child({ id: "haven.beta", parentId: "haven.alpha" });
+  const duplicate = child({ id: "haven.alpha", parentId: "haven.body" });
+  const result = validateCatalog([a,b,duplicate]);
+  const rules = result.errors.map((e) => e.ruleId);
+  assert.ok(rules.includes("DUPLICATE_FEATURE_ID"));
+  assert.ok(rules.includes("PARENT_CYCLE"));
+  assert.ok(!rules.includes("MISSING_PARENT"));
+  assert.equal(validateCatalog([child({ parentId: "haven.missing" })]).errors.some((e) => e.ruleId === "MISSING_PARENT"), true);
+});
+
+test("rejects duplicate component IDs and dangling component owners", () => {
+  const component = { id: "haven.collider.main", role: "solid", ownerId: "haven.missing" };
+  const root = feature({ physical: { collision: [component], support: [], navigation: [], interactions: [] } });
+  const nested = child({ physical: { collision: [{ ...component, ownerId: "haven.body" }], support: [], navigation: [], interactions: [] } });
+  const rules = validateCatalog([root,nested]).errors.map((e) => e.ruleId);
+  assert.ok(rules.includes("DUPLICATE_COMPONENT_ID"));
+  assert.ok(rules.includes("MISSING_COMPONENT_OWNER"));
+});
+
+test("rejects non-body roots and cross-body parentage", () => {
+  const badRoot = child({ parentId: null });
+  const crossBody = child({ bodyId: "luna" });
+  const rules = validateCatalog([feature(),badRoot,crossBody]).errors.map((e) => e.ruleId);
+  assert.ok(rules.includes("ROOT_KIND"));
+  assert.ok(rules.includes("CROSS_BODY_PARENT"));
+});
