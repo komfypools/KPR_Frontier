@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.186.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.187.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -99,6 +99,8 @@ test("Surveyor provides two-point world measurement and exports measurement reco
 
 test("Surveyor releases pointer lock for reliable world picking", () => {
   assert.ok(source.includes("document.exitPointerLock()"));
+  assert.ok(source.includes("document.addEventListener(\"pointerlockchange\",enforceSurveyPointerUnlock)"));
+  assert.ok(source.includes("pointerLocked:!!document.pointerLockElement"));
   assert.ok(source.includes("renderer.domElement.style.cursor=\"crosshair\""));
   assert.ok(source.includes("pointer lock released"));
 });
