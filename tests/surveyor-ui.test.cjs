@@ -101,7 +101,7 @@ test("Surveyor releases pointer lock for reliable world picking", () => {
   assert.ok(source.includes("document.exitPointerLock()"));
   assert.ok(source.includes("document.addEventListener(\"pointerlockchange\",enforceSurveyPointerUnlock)"));
   assert.ok(source.includes("pointerLocked:!!document.pointerLockElement"));
-  assert.ok(source.includes("id=\"kr-surveyor-nearby\""));
+  assert.ok(source.includes("nearbyList.id=\"kr-surveyor-nearby\""));
   assert.ok(source.includes("function selectNearbyEntity"));
   assert.ok(source.includes("renderer.domElement.style.cursor=\"crosshair\""));
   assert.ok(source.includes("pointer lock released"));
