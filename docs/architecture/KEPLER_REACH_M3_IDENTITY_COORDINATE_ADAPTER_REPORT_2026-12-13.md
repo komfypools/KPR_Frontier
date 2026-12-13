@@ -38,7 +38,7 @@ Implementation: tools/world-feature/identity-adapter.cjs.
 - Does not use display names, coordinates, array indices, iteration order or mutable transforms as identity inputs.
 - Requires body roots to be reserved before children and parents to be reserved before descendants.
 - Rejects cross-body parentage, duplicate body roots, parent changes for an existing stable key, dangling parents and parent cycles in persisted reservations.
-- Persists reservations through an injected synchronous durable storage interface; fails closed on corrupt storage or failed writes.
+- Persists reservations through an injected synchronous storage adapter that must explicitly declare persistent=true; fails closed on corrupt storage or failed writes. The caller remains responsible for supplying genuinely durable storage.
 - Marks retired IDs as tombstones; retired IDs cannot be reused.
 - Validates a feature definition with the M2 semantic validator before calling the authoritative world.register.
 - Confirms registration through world.get and stores the immutable identity key and logical parent ID in One World metadata.
@@ -65,7 +65,7 @@ geographicToBodyLocal requires body radius, terrain elevation and terrain-relati
 
 ### 4.2 Immutable survey origins and ENU basis
 
-createSurveyOriginStore persists versioned, immutable survey origins. Versions must be appended sequentially; existing versions cannot be edited or overwritten. Each origin records body ID, stable origin ID, version, latitude/longitude/altitude, body-local origin and explicit basis vectors.
+createSurveyOriginStore persists versioned, immutable survey origins through an adapter that must declare persistent=true. Versions must be appended sequentially; existing versions cannot be edited or overwritten. Each origin records body ID, stable origin ID, version, latitude/longitude/altitude, body-local origin and explicit basis vectors.
 
 **Important handedness finding:** with the existing body axes, at the prime meridian the physical basis vectors are East = +Z, North = +Y, Up = +X. The ordered [East, North, Up] basis has determinant -1. It is therefore left-handed relative to the existing body-local axes and cannot itself be represented by a unit quaternion. The adapter records this handedness and uses explicit basis-vector mapping for ENU positions. For feature rotations, it maps proper rotations by conjugation through the orthogonal reflection basis (B × R × Bᵀ), which produces a proper body-local rotation matrix; the inverse mapping is also implemented. It never attempts to represent the reflected ENU basis itself as a quaternion.
 
@@ -97,9 +97,9 @@ The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified 
 
 ## 7. Follow-up verification
 
-- Static release verification: [run #950](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900205) — PASS, 266 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
-- SpaceTool and repository validation: [run #299](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900169) — PASS, 266 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
-- Intermediate clean verification: [run #949](https://github.com/komfypools/KPR_Frontier/actions/runs/49177840092) — PASS, 266/266 tests.
+- Static release verification: [run #959](https://github.com/komfypools/KPR_Frontier/actions/runs/49178205975) — PASS, 268 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
+- SpaceTool and repository validation: [run #300](https://github.com/komfypools/KPR_Frontier/actions/runs/49178206030) — PASS, 268 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
+- Previous verification baseline: [run #950](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900205) — PASS, 266/266 tests; [run #949](https://github.com/komfypools/KPR_Frontier/actions/runs/49177840092) — PASS, 266/266 tests.
 - Runtime release v0.6.193 static verification: [run #931](https://github.com/komfypools/KPR_Frontier/actions/runs/49177408657) — PASS, 255/255 tests; [run #933](https://github.com/komfypools/KPR_Frontier/actions/runs/49177495006) — PASS, 258/258 tests.
 
 ## 8. M3 limitations and remaining exit work
