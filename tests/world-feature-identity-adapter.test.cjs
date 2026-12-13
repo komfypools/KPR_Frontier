@@ -1,0 +1,135 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  normalizeBodyId, deterministicFeatureId, validateReservationCatalog,
+  createWorldFeatureIdentityAdapter
+} = require("../tools/world-feature/identity-adapter.cjs");
+
+function memoryStorage(initial) {
+  const values = new Map(initial ? [["kepler-reach-world-feature-identities-v1", initial]] : []);
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, value); },
+    values
+  };
+}
+function fakeWorld() {
+  const entities = new Map();
+  return {
+    entities,
+    get(id) { return entities.get(String(id)) || null; },
+    register(object, profile) {
+      const entity = { id: profile.id, name: profile.name, kind: profile.kind, parentId: profile.parentId, objectUuid: object.uuid || null, metadata: { ...profile.metadata } };
+      entities.set(entity.id, entity);
+      return entity;
+    }
+  };
+}
+function reserveRoot(adapter, bodyId) {
+  return adapter.reserve({ bodyId, kind: "body", authoredKey: "canonical-body-root", template: "world-root", parentId: null });
+}
+
+test("body aliases normalize to canonical persisted IDs", () => {
+  assert.equal(normalizeBodyId("planet"), "haven");
+  assert.equal(normalizeBodyId("moon"), "luna");
+  assert.throws(() => normalizeBodyId("mars"), /canonical/);
+});
+test("deterministic IDs depend on stable authored identity, not name or coordinates", () => {
+  const a = deterministicFeatureId({ bodyId: "planet", kind: "building", authoredKey: "haven-core/hall-01", template: "civic-hall" });
+  const b = deterministicFeatureId({ bodyId: "haven", kind: "building", authoredKey: "haven-core/hall-01", template: "civic-hall" });
+  assert.equal(a, b);
+  assert.match(a, /^haven\.building\.[a-f0-9]{32}$/);
+  assert.notEqual(a, deterministicFeatureId({ bodyId: "haven", kind: "building", authoredKey: "haven-core/hall-02", template: "civic-hall" }));
+});
+test("reservations are deterministic and idempotent across reloads", () => {
+  const storage = memoryStorage();
+  const world = fakeWorld();
+  const first = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(first, "haven");
+  const child = first.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", template: "district-v1", parentId: root.id });
+  const second = createWorldFeatureIdentityAdapter({ storage, world });
+  assert.equal(second.getReservation(child.id).id, child.id);
+  assert.equal(second.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", template: "district-v1", parentId: root.id }).id, child.id);
+  assert.equal(second.list().length, 2);
+});
+test("child identity requires a previously reserved same-body parent", () => {
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", parentId: "missing" }), /reserved before/);
+  const root = reserveRoot(adapter, "haven");
+  assert.throws(() => adapter.reserve({ bodyId: "luna", kind: "district", authoredKey: "wrong-body", parentId: root.id }), /same canonical body/);
+});
+test("non-body roots and duplicate body roots are rejected", () => {
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "root", parentId: null }), /Only body features/);
+  reserveRoot(adapter, "haven");
+  assert.throws(() => reserveRoot(adapter, "planet"), /body root is already reserved/);
+});
+test("immutable identity key cannot be rebound to a different parent", () => {
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
+  const root = reserveRoot(adapter, "haven");
+  const other = adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "other", parentId: root.id });
+  adapter.reserve({ bodyId: "haven", kind: "building", authoredKey: "hall", parentId: other.id });
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "building", authoredKey: "hall", parentId: root.id }), /different immutable identity or parentage/);
+});
+test("registerFeature registers through One World and confirms identity metadata", () => {
+  const storage = memoryStorage();
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(adapter, "haven");
+  const rootObject = { uuid: "root-object" };
+  const rootDefinition = { id: root.id, bodyId: "haven", kind: "body", name: "Haven", parentId: null, version: 1 };
+  const registeredRoot = adapter.registerFeature({ definition: rootDefinition, object: rootObject, authoredKey: "canonical-body-root", template: "world-root" });
+  assert.equal(registeredRoot.entity.id, root.id);
+  assert.equal(registeredRoot.reservation.status, "registered");
+  const childDefinition = {
+    id: deterministicFeatureId({ bodyId: "haven", kind: "district", authoredKey: "central", template: "district-v1" }),
+    bodyId: "haven", kind: "district", name: "Central", parentId: root.id, version: 1
+  };
+  const child = adapter.registerFeature({ definition: childDefinition, object: { uuid: "district-object" }, authoredKey: "central", template: "district-v1" });
+  assert.equal(child.entity.parentId, root.id);
+  assert.equal(world.get(childDefinition.id).metadata.worldFeatureIdentityKey.length > 0, true);
+});
+test("registerFeature refuses a pre-existing One World ID with another identity", () => {
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world });
+  const root = reserveRoot(adapter, "haven");
+  world.entities.set(root.id, { id: root.id, metadata: { worldFeatureIdentityKey: "different" } });
+  assert.throws(() => adapter.registerFeature({
+    definition: { id: root.id, bodyId: "haven", kind: "body", name: "Haven", parentId: null, version: 1 },
+    object: { uuid: "root" }, authoredKey: "canonical-body-root", template: "world-root"
+  }), /different identity key/);
+});
+test("retired IDs are tombstoned and never reused", () => {
+  const storage = memoryStorage();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() });
+  const root = reserveRoot(adapter, "haven");
+  const child = adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", parentId: root.id });
+  adapter.markRetired(child.id);
+  assert.equal(adapter.getReservation(child.id).status, "retired");
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", parentId: root.id }), /never be reused/);
+  assert.throws(() => adapter.markRetired(root.id), /non-retired logical children/);
+});
+test("reservation catalog rejects duplicate IDs, dangling parents and cycles", () => {
+  const records = [
+    { id: "haven.body", key: "root", bodyId: "haven", kind: "body", parentId: null, status: "reserved" },
+    { id: "haven.a", key: "a", bodyId: "haven", kind: "district", parentId: "haven.b", status: "reserved" },
+    { id: "haven.b", key: "b", bodyId: "haven", kind: "district", parentId: "haven.a", status: "reserved" },
+    { id: "haven.b", key: "duplicate", bodyId: "haven", kind: "district", parentId: "missing", status: "reserved" }
+  ];
+  const errors = validateReservationCatalog(records);
+  assert.ok(errors.some(error => error.includes("duplicates")));
+  assert.ok(errors.some(error => error.includes("cycle")));
+  assert.ok(errors.some(error => error.includes("missing reservation")));
+});
+test("corrupt persisted identity data fails closed instead of resetting", () => {
+  const storage = memoryStorage("{not-json");
+  assert.throws(() => createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() }), /malformed JSON/);
+});
+test("storage write failure does not publish an in-memory reservation", () => {
+  const storage = { getItem() { return null; }, setItem() { throw new Error("disk full"); } };
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() });
+  assert.throws(() => reserveRoot(adapter, "haven"), /disk full/);
+  assert.equal(adapter.list().length, 0);
+});
