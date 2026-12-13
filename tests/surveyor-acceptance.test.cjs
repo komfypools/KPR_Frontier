@@ -42,6 +42,13 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
+  assert.ok(source.includes('value.startsWith("Navigating inspection camera to ")'));
+  assert.ok(source.includes('/^(ARRIVED|GO TO FAILED):?/'));
+  assert.ok(!source.includes("node.textContent !== recoveryStart"));
+  assert.ok(source.includes("exported.inspectionTarget.body !== destination.body"));
+  assert.ok(source.includes("api.exportJSON()"));
+  assert.ok(source.includes("haven-spatial-inspection.json"));
+  assert.ok(source.includes("inventoryReconciliation.accountingComplete !== true"));
   const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.192.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
