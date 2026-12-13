@@ -1,6 +1,8 @@
 "use strict";
 
 const test = require("node:test");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const { validateFeature, validateCatalog } = require("../tools/world-feature/semantic-validator.cjs");
 
@@ -102,4 +104,42 @@ test("rejects self-parenting and body roots with parents", () => {
 test("rejects malformed oriented bounds", () => {
   const bad = feature({ bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] }, obb: { centerM: [0,0,0], halfExtentsM: [1,1,1], rotationQuaternion: [0,0,0,1], unexpected: true } } });
   assert.ok(validateFeature(bad).some((e) => e.ruleId === "VALID_OBB"));
+});
+
+test("CLI returns deterministic JSON PASS for a valid fixture catalog", () => {
+  const root = path.resolve(__dirname, "..");
+  const result = spawnSync(process.execPath, [
+    path.join(root, "tools/world-feature/semantic-validator.cjs"),
+    path.join(__dirname, "fixtures/world-feature/valid-catalog.json"),
+    "--json"
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.valid, true);
+  assert.equal(report.featureCount, 2);
+  assert.deepEqual(report.errors, []);
+});
+
+test("CLI returns actionable errors and exit code 1 for an invalid catalog", () => {
+  const root = path.resolve(__dirname, "..");
+  const result = spawnSync(process.execPath, [
+    path.join(root, "tools/world-feature/semantic-validator.cjs"),
+    path.join(__dirname, "fixtures/world-feature/invalid-cycle-catalog.json"),
+    "--json"
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.valid, false);
+  assert.ok(report.errors.some((entry) => entry.ruleId === "PARENT_CYCLE"));
+  assert.ok(report.errors.every((entry) => entry.path && entry.message && entry.severity === "error"));
+});
+
+test("CLI returns exit code 2 for malformed JSON input", () => {
+  const root = path.resolve(__dirname, "..");
+  const result = spawnSync(process.execPath, [
+    path.join(root, "tools/world-feature/semantic-validator.cjs"),
+    path.join(__dirname, "fixtures/world-feature/malformed.json")
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /FAIL/);
 });
