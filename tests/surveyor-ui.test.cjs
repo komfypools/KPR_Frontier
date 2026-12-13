@@ -19,12 +19,15 @@ test("coordinate entry uses the canonical geographic coordinate model in degrees
     "latitude < -90||latitude>90",
     "longitude < -180||longitude>180",
     "terrainDirectionSample(info.id,direction)",
-    "info.radius+sample.elevation+altitude"
+    "info.radius+sample.elevation+altitude",
+    "const radialUp=new THREE.Vector3(direction[0],direction[1],direction[2]).applyQuaternion(bodyRotation).normalize()",
+    "const viewUp=localNorth.applyQuaternion(bodyRotation).normalize()"
   ]) assert.ok(source.includes(marker), "Missing coordinate conversion marker: " + marker);
 });
 
 test("Go To moves only the inspection camera and aims at the exact target", () => {
-  assert.ok(source.includes("CameraNavigationService.navigate({positionM:cameraPosition.toArray(),targetM:target.target.toArray(),upM:target.up.toArray()"));
+  assert.ok(source.includes("CameraNavigationService.navigate({positionM:cameraPosition.toArray(),targetM:target.target.toArray(),upM:target.viewUp.toArray()"));
+  assert.ok(source.includes("addScaledVector(target.radialUp"));
   assert.ok(source.includes("GO TO moves the inspection camera to the requested surface coordinate; it does not move your character."));
   assert.ok(!source.includes("goToButton.addEventListener(\"click\",()=>{placePlayerOnSurface"));
 });
