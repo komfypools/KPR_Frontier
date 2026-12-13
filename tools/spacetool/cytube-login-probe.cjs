@@ -34,14 +34,14 @@ async function findCredentialInputs(page) {
   const userCandidates = [
     page.locator('input[name="username"]'),
     page.locator('input[name="login"]'),
-    page.locator('#login'),
-    page.locator('#username'),
+    page.locator('input#login'),
+    page.locator('input#username'),
     page.locator('input[autocomplete="username"]'),
     page.locator('input[type="text"]')
   ];
   const passCandidates = [
     page.locator('input[name="password"]'),
-    page.locator('#password'),
+    page.locator('input#password'),
     page.locator('input[autocomplete="current-password"]'),
     page.locator('input[type="password"]')
   ];
