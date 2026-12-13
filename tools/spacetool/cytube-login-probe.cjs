@@ -110,7 +110,7 @@ async function main() {
       await page.waitForTimeout(3000);
     }
 
-    const state = await page.evaluate(() => {
+    const state = await page.evaluate((expectedUsername) => {
       const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
       const text = document.body?.innerText || "";
       const inputs = Array.from(document.querySelectorAll("input")).filter(visible).map(el => ({
@@ -133,14 +133,14 @@ async function main() {
         inputs,
         controls: controls.slice(0, 100),
         loginFormStillVisible: loginVisible,
-        logoutControlVisible: logoutVisible,
+        logoutControlVisible: logoutVisible,\n        usernameVisible: text.toLowerCase().includes(expectedUsername.toLowerCase()),
         adminSettingsTextVisible: admin,
         externalJavascriptTextVisible: external
       };
     });
 
     report.diagnostics = state;
-    report.authentication.authenticated = state.logoutControlVisible || state.bodyTextExcerpt.toLowerCase().includes(username.toLowerCase());
+    report.authentication.authenticated = state.logoutControlVisible || state.usernameVisible;
     report.roomAccess.loaded = true;
     report.roomAccess.adminSettingsVisible = state.adminSettingsTextVisible;
     report.roomAccess.externalJavascriptVisible = state.externalJavascriptTextVisible;
@@ -157,7 +157,7 @@ async function main() {
         inputs: state.inputs,
         controls: state.controls,
         loginFormStillVisible: state.loginFormStillVisible,
-        logoutControlVisible: state.logoutControlVisible
+        logoutControlVisible: state.logoutControlVisible,\n        usernameVisible: state.usernameVisible
       },
       pageErrors: report.pageErrors
     }, null, 2) + "\n");
