@@ -228,12 +228,12 @@ test("affine composition preserves non-uniform parent scale with rotated child",
 
 test("transform composition requires explicit resolution for local-ENU and absolute frames", () => {
   const root = { id:"haven.body", bodyId:"haven", parentId:null, transform:{ frame:"body-local", positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[1,1,1] } };
-  const child = { id:"haven.building", bodyId:"haven", parentId:"haven.body", transform:{ frame:"local-enu", positionM:[1,2,3], rotationQuaternion:[0,0,0,1], scale:[1,1,1] } };
+  const child = { id:"haven.building", bodyId:"haven", parentId:"haven.body", surveyOrigin:{originId:"haven-origin-01",version:1}, transform:{ frame:"local-enu", positionM:[1,2,3], rotationQuaternion:[0,0,0,1], scale:[1,1,1] } };
   const features = new Map([[root.id,root],[child.id,child]]);
   assert.throws(() => composeFeatureTransformChain(child.id,features), /requires an explicit frame resolver/);
   let resolved = false;
   const matrix = composeFeatureTransformChain(child.id,features,{ resolveTransform(feature,parent) {
-    resolved = feature.id===child.id && parent.id===root.id;
+    resolved = feature.id===child.id && parent.id===root.id && feature.surveyOrigin.originId==="haven-origin-01" && feature.surveyOrigin.version===1;
     return { positionM:[4,5,6], rotationQuaternion:[0,0,0,1], scale:[1,1,1] };
   }});
   assert.equal(resolved,true);
