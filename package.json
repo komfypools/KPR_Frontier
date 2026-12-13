@@ -19,6 +19,7 @@
     "world-feature:validate": "node tools/world-feature/semantic-validator.cjs",
     "test:world-feature": "node --test tests/world-feature-semantic-validator.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs",
     "test:world-feature-adapters": "node --test tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs",
-    "test:world-feature-runtime-contract": "node --test tests/world-feature-runtime-contract.test.cjs"
+    "test:world-feature-runtime-contract": "node --test tests/world-feature-runtime-contract.test.cjs",
+    "test:world-feature-foundation": "npm run test:world-feature"
   }
 }
