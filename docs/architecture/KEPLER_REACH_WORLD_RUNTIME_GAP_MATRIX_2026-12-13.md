@@ -287,6 +287,32 @@ Positive ownership patterns confirmed in the same source:
 
 **Disposition:** keep both confirmed gaps in the M1 source/API gap register. Do not patch runtime v0.6.192 during the read-only M1 audit. Convert them into required lifecycle acceptance tests and teardown fixes under the approved transactional lifecycle milestone; verify repeated create/destroy, in-flight time-sync completion, orientation/resize after destroy, and remount without accumulating handlers.
 
+
+## 6.3 Identity, frames and actor-context seams — v0.6.192
+
+### Identity and parentage
+
+- `registerWorldEntity()` is the central registry insertion path (lines 400–450). It enforces non-empty IDs and rejects an ID already owned by a different object. It records `kind`, `representation`, `owner`, `persistence`, `instanceId`, `localPosition`, `spatialRoot`, `spatialOffset`, `parentId`, tags, state and metadata. `worldObjectIds` is a WeakMap from registered Object3D roots to IDs.
+- `syncWorldEntity()` derives a registered object's world transform and can infer `parentId` only when its immediate render parent is itself in `worldObjectIds` (approximately lines 450–480). Logical parentage is therefore not guaranteed by arbitrary render nesting.
+- The registry accepts `parentId` as supplied metadata but does not validate that the parent exists, belongs to the same body, or that the logical parent graph is acyclic. Duplicate IDs are guarded; dangling/cyclic parent semantics are not. These belong in the M2 whole-catalog semantic validator and M3 adapter.
+- `removeWorldEntity()` clears registry identity and selected physical collections (lines 673–701), but it does not own arbitrary render-object detachment, geometry/material disposal, feature listeners or timers. Feature lifecycle must remain a separate transaction.
+
+### Coordinate and transform boundaries
+
+- `HavenCoordinateModel` (lines 936–1013) defines body-local spherical direction with +Y north, +X prime meridian and +Z east, geocentric latitude and east-positive longitude. It provides direction/lat-lon conversion, spherical surface distance, bearing and destination-point math.
+- `getGeographicPositionAt()` (lines 16924–16951) transforms a world point through the selected body's root into body-local coordinates, derives geocentric lat/lon, and measures altitude above the deterministic terrain sample. `getCurrentGeographicPosition()` selects a body using the player surface-body state or nearest body centre (lines 16953–16966).
+- `setWorldEntityTransform()` (lines 637–665) supports local or world position/quaternion/rotation/scale for non-instanced Object3D entities. It explicitly rejects `instanceId !== null`. `syncWorldEntity()` records instanced entity `localPosition` as `parent-local` (lines 450–480), but the generic transform setter does not update instance matrices.
+- No canonical persisted ENU origin/version or general body-local/ENU/object-local frame adapter is exposed by these paths. The current geographic model is a coordinate conversion utility, not a durable feature-placement frame contract. M2/M3 must define explicit frame identifiers, immutable origin metadata, units and conversions before persistent parcel placement.
+
+### Physics and body context
+
+- `registerPhysicalWorldEntity()` maps role flags/kinds to shared physical tags and then reuses `registerWorldEntity()` (lines 614–635). `registerWalkableSurface()` adds the mesh to the shared walkable collection and reuses the existing World identity where available (lines 11868–11882).
+- `PhysicalActorMovementService.resolveStep()` queries gravity at the actor's world-space start position and derives actor up from that field (around lines 4615 onward).
+- **Body-context risk requiring a multi-body fixture:** `ActorSupportQueryService.sampleSurface()` selects the terrain root/profile using the global `activeSurfaceBody` (around lines 4470–4510), rather than an explicit actor/body context passed into the support query. A non-player actor, or an actor on a body different from the active player surface, may therefore receive terrain support from the wrong body even though gravity is position-queried. Do not label this a confirmed runtime failure until a two-body actor test reproduces it; the adapter contract must make body context explicit.
+- `sampleFootSupport()` raycasts the shared `walkableSurfaces` collection, refreshes each support's parent transform chain, applies slope/rise/drop limits and falls back to terrain sampling (lines 4512–4605). Support ownership is shared, but actor/body filtering is not explicit in this function signature.
+
+**M1 disposition:** identity, transform, coordinate and physical-registration seams are mapped. Parent graph validation, persistent ENU/frame semantics, generic instanced-transform mutation and explicit actor/body support context remain gaps with specific M2/M3/M5 verification requirements. No runtime behavior was changed.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
