@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.185 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; pointer-coordinate diagnostics added  
+**Status:** v0.6.186 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; Surveyor releases pointer lock for world picking  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -420,3 +420,8 @@ The live acceptance still selects a registered scene object (the automated centr
 ## 19. Measurement pointer diagnostics — v0.6.185
 
 The v0.6.184 live acceptance could acquire two raycast hits but reported identical world-space points even when Playwright clicked different screen pixels. v0.6.185 switches NDC calculation to canvas-local `offsetX/offsetY` when available (with client-coordinate fallback) and records each measurement anchor's screen pixel, normalized canvas point and ray direction. The live acceptance now requires distinct normalized pointer coordinates, distinct rays and a non-zero world distance. This makes the underlying issue observable instead of accepting a zero-length result.
+
+
+## 20. Pointer-lock interaction fix — v0.6.186
+
+The v0.6.185 live browser probe confirmed that repeated Playwright clicks at different requested coordinates were delivered to the canvas at the same screen coordinate and produced identical ray directions and world points. This is consistent with the game's pointer-lock interaction mode keeping the pointer centred. Surveyor now exits pointer lock when Identify or Measure mode is enabled, switches the canvas cursor to a crosshair, and restores the normal cursor when both modes are off. The user can then click distinct visible world points without the game recentering the pointer. The export retains screen-point and ray-direction diagnostics so future measurement tests can prove that anchors are distinct.

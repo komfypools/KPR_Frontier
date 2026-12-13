@@ -6,11 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.185", () => {
+test("live Surveyor Playwright acceptance runner parses and targets v0.6.186", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.185"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.185.js") })'));
+  assert.ok(source.includes('const RELEASE = "0.6.186"'));
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.186.js") })'));
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
@@ -31,9 +31,11 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
   assert.ok(source.includes("pointA.normalizedScreenPoint"));
   assert.ok(source.includes("pointB.normalizedScreenPoint"));
+  assert.ok(source.includes("pointerLockReleased"));
+  assert.ok(source.includes("document.pointerLockElement === null"));
   assert.ok(source.includes("for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30])"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
-  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.185.js"), "utf8");
+  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.186.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
 
