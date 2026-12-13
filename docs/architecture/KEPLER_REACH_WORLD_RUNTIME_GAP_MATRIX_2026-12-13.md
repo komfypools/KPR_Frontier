@@ -341,7 +341,7 @@ Positive ownership patterns confirmed in the same source:
 | Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Confirmed un-stopped time-authority loop and two unremoved mobile window listeners documented; exhaustive allocation ownership and failure-path verification remain open |
 | Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
 | Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
-| Review CI on current evidence commit | PASS — separate runs | static release #855, SpaceTool report validation #293, Surveyor browser acceptance #45 |
+| Review CI on current evidence commit | PASS — separate runs | static release #873, SpaceTool report validation #293, Surveyor browser acceptance #45; core current-release source coverage guard included in static suite |
 | Accept M1 | BLOCKED | remaining source map, live capture decision and reviewed gap matrix |
 
 ## 8. Change-control statement
