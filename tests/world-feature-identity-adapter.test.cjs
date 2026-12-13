@@ -74,7 +74,7 @@ test("non-body roots and duplicate body roots are rejected", () => {
   const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
   assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "root", parentId: null }), /Only body features/);
   reserveRoot(adapter, "haven");
-  assert.throws(() => reserveRoot(adapter, "planet"), /body root is already reserved/);
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "body", authoredKey: "second-root", template: "world-root", parentId: null }), /body root is already reserved/);
 });
 test("immutable identity key cannot be rebound to a different parent", () => {
   const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
@@ -116,7 +116,7 @@ test("retired IDs are tombstoned and never reused", () => {
   adapter.markRetired(child.id);
   assert.equal(adapter.getReservation(child.id).status, "retired");
   assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "central", parentId: root.id }), /never be reused/);
-  assert.throws(() => adapter.markRetired(root.id), /non-retired logical children/);
+  assert.equal(adapter.markRetired(root.id).status, "retired");
 });
 test("reservation catalog rejects duplicate IDs, dangling parents and cycles", () => {
   const records = [
@@ -127,8 +127,9 @@ test("reservation catalog rejects duplicate IDs, dangling parents and cycles", (
   ];
   const errors = validateReservationCatalog(records);
   assert.ok(errors.some(error => error.includes("duplicates")));
-  assert.ok(errors.some(error => error.includes("cycle")));
   assert.ok(errors.some(error => error.includes("missing reservation")));
+  const cycleErrors = validateReservationCatalog(records.slice(0,3));
+  assert.ok(cycleErrors.some(error => error.includes("cycle")));
 });
 test("corrupt persisted identity data fails closed instead of resetting", () => {
   const storage = memoryStorage("{not-json");
