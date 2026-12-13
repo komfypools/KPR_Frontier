@@ -68,7 +68,7 @@ function validateFeature(feature, index = 0) {
     else if (aabb.min.some((n, i) => n > aabb.max[i])) errors.push(issue(at("bounds.aabb"), "ORDERED_AABB", "Every AABB minimum must be less than or equal to its maximum."));
     if (bounds.obb !== undefined && bounds.obb !== null) {
       const obb = bounds.obb;
-      if (!isRecord(obb) || !finiteVector(obb.centerM, 3) || !finiteVector(obb.halfExtentsM, 3) || obb.halfExtentsM.some((n) => n <= 0) || !quaternionIsNormalized(obb.rotationQuaternion)) errors.push(issue(at("bounds.obb"), "VALID_OBB", "OBB requires finite center, positive finite half-extents and a normalized quaternion."));
+      if (!isRecord(obb) || Object.keys(obb).some((key) => !["centerM","halfExtentsM","rotationQuaternion"].includes(key)) || !["centerM","halfExtentsM","rotationQuaternion"].every((key) => Object.prototype.hasOwnProperty.call(obb,key)) || !finiteVector(obb.centerM, 3) || !finiteVector(obb.halfExtentsM, 3) || obb.halfExtentsM.some((n) => n <= 0) || !quaternionIsNormalized(obb.rotationQuaternion)) errors.push(issue(at("bounds.obb"), "VALID_OBB", "OBB requires finite center, positive finite half-extents and a normalized quaternion."));
     }
   }
 
