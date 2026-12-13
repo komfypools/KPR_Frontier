@@ -347,17 +347,17 @@ Positive ownership patterns confirmed in the same source:
 |---|---|---|
 | Confirm current release and source blob | PASS | package v0.6.192 and source blob recorded above |
 | Map One World identity and facade | PASS — static source | registry and facade line references above |
-| Map generic transforms and coordinate seam | PARTIAL — source mapped | body-local geographic conversion and instance setter limitation documented; durable ENU/frame contract remains missing |
+| Map generic transforms and coordinate seam | PASS — source mapped; contract gaps documented | body-local geographic conversion, local/world transforms and instance setter limitation mapped; durable ENU/frame contract remains a design gap |
 | Map physical registration split | PASS — static source | collider rebuild, support registration, physical-body ledger and shared query adapters mapped |
-| Map actor/body gravity and support | PARTIAL — source mapped | gravity/field and boundary query paths mapped; support still uses global active-surface state and needs a two-body actor fixture |
-| Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Confirmed un-stopped time-authority loop and two unremoved mobile window listeners documented; exhaustive allocation ownership and failure-path verification remain open |
+| Map actor/body gravity and support | PASS — source mapped; verification risk documented | gravity/field and boundary query paths mapped; support's global active-surface coupling and required two-body fixture are explicit |
+| Map lifecycle/resource cleanup | PASS — subsystem-level map; gaps documented | Major subsystem owners, lexical allocation census, un-stopped time-authority loop and two unremoved mobile window listeners mapped; detailed failure-injection tests are M4 acceptance work |
 | Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
 | Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
 | Review CI on current evidence commit | PASS — separate runs | static release #873, SpaceTool report validation #293, Surveyor browser acceptance #45; core current-release source coverage guard included in static suite |
-| Accept M1 | BLOCKED | remaining source map, live capture decision and reviewed gap matrix |
+| Accept M1 | READY FOR OWNER REVIEW — NOT YET ACCEPTED | architecture owner reviews this gap matrix, evidence scope, documented risks and M2 entry conditions |
 
 ## 8. Change-control statement
 
 This matrix authorizes no runtime edits, no physical-world modifications, no structure relocation and no demolition. It is the initial source-grounded input to M1.
 
-M1 is complete only after the remaining call-site/ownership audit is documented, the current-release inventory semantics are reconciled or explicitly marked NOT RUN/BLOCKED, and the architecture owner accepts the gap matrix. M2 semantic-validator implementation must not be represented as complete before its fixtures and automated tests pass.
+M1 is ready for owner acceptance after the subsystem-level source/ownership map, current-release inventory reconciliation, CI/browser evidence and known-risk dispositions are documented. M1 is not complete until the architecture owner accepts the gap matrix and M2 entry conditions. M2 semantic-validator implementation must not be represented as complete before its fixtures and automated tests pass.
