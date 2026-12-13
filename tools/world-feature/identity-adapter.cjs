@@ -91,7 +91,7 @@ function createWorldFeatureIdentityAdapter(options) {
   const storage = config.storage;
   const world = config.world;
   const storageKey = config.storageKey || "kepler-reach-world-feature-identities-v1";
-  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with getItem/setItem is required.");
+  if (!storage || storage.persistent !== true || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with persistent=true and getItem/setItem is required.");
   if (!world || typeof world.get !== "function" || typeof world.register !== "function") throw new TypeError("The authoritative One World API with get/register is required.");
   let records = [];
   let loaded = false;
