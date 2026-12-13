@@ -67,7 +67,7 @@ async function main() {
     await page.waitForFunction(() => {
       const readout = document.querySelector("#kr-surveyor-location");
       const value = readout && readout.textContent || "";
-      return /^(HAVEN|LUNA)\\s/.test(value) && value.includes("BODY-LOCAL XYZ") && value.includes("100 m BODY-LOCAL CELL");
+      return /^(HAVEN|LUNA)\s/.test(value) && value.includes("BODY-LOCAL XYZ") && value.includes("100 m BODY-LOCAL CELL");
     }, undefined, { timeout: 15000 });
     const liveLocationText = await page.locator("#kr-surveyor-location").innerText();
     report.checks.liveLocation = { pass: true, text: liveLocationText };
