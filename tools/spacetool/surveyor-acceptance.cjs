@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.181";
+const RELEASE = "0.6.182";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.181 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.182 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.181.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.182.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.181" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.182" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -101,7 +101,7 @@ async function main() {
     const jsonPath = path.join(OUT, "survey-export.json");
     await download.saveAs(jsonPath);
     const exported = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-    if (exported.schema !== "kepler-haven-survey-record/1") throw new Error("Unexpected survey export schema.");
+    if (exported.schema !== "kepler-haven-survey-record/2") throw new Error("Unexpected survey export schema.");
     if (exported.notes !== "Automated browser acceptance: coordinate Go To and object identification checked.") throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, bytes: fs.statSync(jsonPath).size };
