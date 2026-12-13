@@ -329,15 +329,27 @@ Positive ownership patterns confirmed in the same source:
 
 **Assessment:** ownership is distributed among subsystem-specific disposers plus a runtime-wide scene sweep. The source has several good local patterns, but no single feature-owned resource ledger covers render objects, GPU resources, physical registrations, DOM listeners, timers and async work together. M1 records this architecture gap; M4 must implement and failure-test the transactional owner boundary.
 
+
+## 6.5 Gravity, boundaries, navigation and interaction adapters — v0.6.192
+
+- **Gravity query:** `queryGravityField(worldPosition)` transforms the query into each registered field root's local frame, evaluates box/radial influence, and selects by priority (around lines 794–835). `registerGravityField()` publishes the field through the One World registry with a spatial root/offset and metadata. This is a world-position query, not an explicit actor/body-context contract; body context remains implicit in the field definitions and actor support path.
+- **Physical-body ledger:** `PhysicalBodyRegistryService` owns body records while publishing each body into One World; it intentionally does not duplicate identity, transforms, gravity, collision or motion state (around lines 1740–1820). The existing registry remains the single identity authority.
+- **World boundaries:** `registerSphericalBoundary()` stores the boundary in the shared boundary list and publishes a One World entity; `resolveWorldBoundaries()` applies the boundary/portal behavior (around lines 835–900). This is a spherical boundary service, not a general body-local parcel/feature boundary contract.
+- **Physical interaction discovery:** `queryPhysicalInteractions()` composes `queryWorldSpatial()` into solids, supports, terrain, structures, actors, gravity fields and boundaries (around lines 525–557). `discoverPhysicalInteractions()` is a read-only projection. It does not itself execute arbitrary feature actions.
+- **Action execution:** `ActionService` is the common action registry/dispatcher; `VehicleCapabilityService` observes current range/occupancy/availability, and `VehicleInteractionService.execute()` resolves a stable vehicle ID to an available action (around lines 1820–1880 and 2537–2555). Other domain interactions remain in their own owners (ecology/ranch/resident handlers); there is no generic transactional WorldFeature interaction registration/removal API.
+- **Surface route planning:** `planHavenSurfaceRoute()` samples the deterministic terrain profile and calls `havenRouteObstacleCheck()` between route samples (around lines 16980–17020). The obstacle check raycasts only `solidColliders`; an empty collider set returns `UNVERIFIED`, and a successful check proves only the sampled path against registered colliders. It does not test unregistered scene meshes, full body boundaries, dynamic actor movement or mesh-level intersections.
+
+**M1 disposition:** current gravity, boundary, query and action seams are mapped. The adapter split is explicit: discovery is read-only; actions are dispatched by domain owners; route clearance is limited to deterministic terrain plus registered solid colliders. The missing generic feature-action transaction and explicit actor/body/frame context remain design gaps for M2/M3/M5, not grounds for adding a parallel registry.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
 |---|---|---|
 | Confirm current release and source blob | PASS | package v0.6.192 and source blob recorded above |
 | Map One World identity and facade | PASS — static source | registry and facade line references above |
-| Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
-| Map physical registration split | PASS — static source | collider rebuild and support registration source references |
-| Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
+| Map generic transforms and coordinate seam | PARTIAL — source mapped | body-local geographic conversion and instance setter limitation documented; durable ENU/frame contract remains missing |
+| Map physical registration split | PASS — static source | collider rebuild, support registration, physical-body ledger and shared query adapters mapped |
+| Map actor/body gravity and support | PARTIAL — source mapped | gravity/field and boundary query paths mapped; support still uses global active-surface state and needs a two-body actor fixture |
 | Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Confirmed un-stopped time-authority loop and two unremoved mobile window listeners documented; exhaustive allocation ownership and failure-path verification remain open |
 | Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
 | Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
