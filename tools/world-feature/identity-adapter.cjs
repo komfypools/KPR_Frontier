@@ -171,13 +171,14 @@ function createWorldFeatureIdentityAdapter(options) {
       if (!origin) throw new Error("Referenced survey origin does not exist.");
       if (origin.bodyId !== normalizeBodyId(definition.bodyId)) throw new Error("Survey origin and feature must belong to the same canonical body.");
     }
-    const reservation = reserve({
+    const identitySpec = {
       bodyId: definition.bodyId, kind: definition.kind, authoredKey: input.authoredKey,
       template: input.template || definition.template || "default", parentId: definition.parentId
-    });
-    if (definition.id !== reservation.id) throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
-    if (definition.name === undefined || !String(definition.name).trim()) throw new TypeError("Feature name is required.");
+    };
+    const expectedId = deterministicFeatureId(identitySpec);
+    if (definition.id !== expectedId) throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
     if (definition.parentId !== null && !world.get(definition.parentId)) throw new Error("Parent must be registered in One World before its child.");
+    const reservation = reserve(identitySpec);
     const existing = world.get(reservation.id);
     if (existing) {
       const metadata = existing.metadata || {};

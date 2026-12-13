@@ -80,7 +80,7 @@ This is a pure deterministic math layer. It converts body-local/world positions 
 ## 5. Source findings requiring continued M3 work
 
 1. **Render/logical parent conflict:** runtime synchronization can overwrite parentId from the render hierarchy. The current wrapper preserves logical parent metadata only at its own boundary. A complete runtime integration decision and tests remain open.
-2. **ENU handedness:** the current body axis convention makes ordered East/North/Up left-handed. Position mapping is implemented using explicit basis vectors; quaternion orientation conversion is intentionally not provided.
+2. **ENU handedness:** the current body axis convention makes the ordered East/North/Up basis left-handed, so the basis itself cannot be encoded as a unit quaternion. Position mapping uses explicit basis vectors; proper feature rotations are converted by conjugating through the orthogonal basis and are covered by round-trip/determinant tests.
 3. **Terrain tangent naming:** terrainWorldSample constructs east as +Y cross radial. At the prime meridian this points toward -Z (west), opposite the declared +Z east direction. The terrain-normal finite-difference calculation uses symmetric samples; do not reuse that local vector as the canonical geographic East basis without a separate review.
 4. **Luna alias:** terrainBodyInfo accepts luna but returns internal body ID moon; canonical persisted feature identity remains luna.
 5. **Instanced transforms:** setWorldEntityTransform refuses instances. Per-instance mutation remains unsupported by the generic API and must not be assumed by M3.

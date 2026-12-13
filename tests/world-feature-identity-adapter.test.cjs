@@ -99,6 +99,29 @@ test("registerFeature registers through One World and confirms identity metadata
   assert.equal(child.entity.parentId, root.id);
   assert.equal(world.get(childDefinition.id).metadata.worldFeatureIdentityKey.length > 0, true);
 });
+test("registerFeature rejects a mismatched deterministic ID without reserving it", () => {
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world: fakeWorld() });
+  const wrongId = deterministicFeatureId({ bodyId:"haven", kind:"body", authoredKey:"not-the-authored-key", template:"world-root" });
+  const rootDefinition = definition(wrongId, "haven", "body", "Haven", null);
+  assert.throws(() => adapter.registerFeature({
+    definition: rootDefinition, object:{uuid:"wrong-id"}, authoredKey:"canonical-body-root", template:"world-root"
+  }), /does not match the deterministic reservation/);
+  assert.equal(adapter.list().length, 0);
+});
+
+test("registerFeature does not reserve a child before its One World parent is registered", () => {
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world });
+  const root = reserveRoot(adapter, "haven");
+  const childId = deterministicFeatureId({ bodyId:"haven", kind:"district", authoredKey:"central", template:"default" });
+  const childDefinition = definition(childId, "haven", "district", "Central", root.id);
+  assert.throws(() => adapter.registerFeature({
+    definition: childDefinition, object:{uuid:"district"}, authoredKey:"central"
+  }), /Parent must be registered in One World/);
+  assert.equal(adapter.getReservation(childId), null);
+  assert.equal(adapter.list().length, 1);
+});
+
 test("registerFeature refuses a pre-existing One World ID with another identity", () => {
   const world = fakeWorld();
   const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world });
