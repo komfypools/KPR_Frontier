@@ -51,12 +51,12 @@ test("v0.6.182 preserves guided capture and instanced inventory while improving 
 test("v0.6.182 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
-    "SURVEYOR // COORDINATES",
+    "SURVEYOR // LOCATION",
     "SEND / GO TO",
     "USE MY LOCATION",
     "IDENTIFY OBJECT: OFF",
     "EXPORT SURVEY JSON",
-    "kepler-haven-survey-record/1",
+    "kepler-haven-survey-record/2",
     "HavenCoordinateModel.directionFromLatLon(latitude,longitude)",
     "CameraNavigationService.navigate",
     "surveyRaycaster.intersectObject(scene,true)",
@@ -83,6 +83,7 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.178.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.179.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.180.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.181.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
