@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.189 — coordinate navigation, object identification, nearby registered-object discovery, two-point measurements, persistent field notes and JSON evidence export implemented  
+**Status:** v0.6.190 — coordinate navigation, object identification, selectable nearby registered structures/vehicles, two-point measurements, persistent field notes and JSON evidence export implemented  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -442,3 +442,8 @@ The v0.6.187 acceptance still received viewport-centre coordinates from Playwrig
 A raycast can legitimately hit the planetary surface even when the operator is visually aiming at an object that is not individually registered or whose render mesh is not pickable. v0.6.189 adds a nearby-entity query around both the Go To target and the latest identified surface point. The Surveyor panel lists up to 12 nearby registered structures, vehicles and objects with stable IDs, kinds and distances. Selecting a row sets the active inspection target to that registered entity and exports its world position, identity, available bounds and collision/walkable tags.
 
 The JSON record also carries the nearby registered-entity shortlist and the search centre/radius. If no registered objects are in range, the UI explicitly says so rather than pretending the planetary surface hit is a building. This keeps unregistered scene meshes distinguishable from stable world entities.
+
+
+## 24. Nearby object shortlist quality and stable selection acceptance — v0.6.190
+
+The v0.6.189 live browser probe discovered nearby stable entities at the target coordinate, including a railway station, bridge and train tender, alongside support-surface helper entities. v0.6.190 removes support-surface and solid-collider helpers from the default nearby shortlist so the operator sees meaningful structures, vehicles and objects first. The live acceptance now selects the first nearby registered entity and requires the exported record to preserve its stable ID and `nearby-registered-entity` identity resolution. This directly exercises the intended workflow of navigating to coordinates, choosing the actual building/vehicle, measuring and exporting actionable evidence.

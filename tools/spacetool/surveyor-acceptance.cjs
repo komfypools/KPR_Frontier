@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.189";
+const RELEASE = "0.6.190";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.189 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.190 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.189.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.190.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.189" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.190" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -110,6 +110,12 @@ async function main() {
       return value.includes("NO PICKABLE OBJECT") || value.includes("ID: ");
     }, undefined, { timeout: 10000 });
     report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
+    const nearbyButtonsAfterIdentify = page.locator("#kr-surveyor-nearby button");
+    const nearbyCountAfterIdentify = await nearbyButtonsAfterIdentify.count();
+    if (nearbyCountAfterIdentify < 1) throw new Error("No registered nearby objects were available to select at the inspection coordinate.");
+    await nearbyButtonsAfterIdentify.first().click();
+    await page.waitForFunction(() => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("NEARBY REGISTERED ENTITY"), undefined, { timeout: 5000 });
+    report.checks.nearbyObjectSelection = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
     await page.locator("#kr-surveyor-measure").click();
     await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
     report.checks.pointerLockReleased = { pass: true };
@@ -149,7 +155,8 @@ async function main() {
     if (exported.notes !== "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.") throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     if (!exported.coverage || !exported.coverage.bodyAssignment || !exported.coverage.identityConfidence) throw new Error("Survey export is missing accuracy/coverage declarations.");
-    if (!Array.isArray(exported.nearbyEntities)) throw new Error("Survey export is missing nearby registered-object evidence.");
+    if (!Array.isArray(exported.nearbyEntities) || exported.nearbyEntities.length < 1) throw new Error("Survey export is missing nearby registered-object evidence.");
+    if (!exported.selectedObject || !exported.selectedObject.stableId || exported.selectedObject.identityResolution !== "nearby-registered-entity") throw new Error("Survey export did not preserve the selected nearby registered object identity.");
     if (!Array.isArray(exported.measurements) || exported.measurements.length !== 1 || !Number.isFinite(exported.measurements[0].distanceM)) throw new Error("Survey export is missing the measured two-point distance.");
     if (exported.measurements[0].distanceM <= 0.01) throw new Error("Two-point measurement did not produce a meaningful non-zero distance.");
     const measurement = exported.measurements[0];
@@ -159,7 +166,7 @@ async function main() {
     if (exported.inspectionTarget.latitudeDegrees !== 0 || exported.inspectionTarget.longitudeDegrees !== 0 || exported.inspectionTarget.altitudeM !== 25) throw new Error("Inspection target coordinates were not preserved accurately.");
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
-    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, bytes: fs.statSync(jsonPath).size };
+    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
     try {
       await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
       report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
