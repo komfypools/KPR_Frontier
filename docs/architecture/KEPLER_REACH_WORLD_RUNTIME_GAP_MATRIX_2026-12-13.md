@@ -313,6 +313,22 @@ Positive ownership patterns confirmed in the same source:
 
 **M1 disposition:** identity, transform, coordinate and physical-registration seams are mapped. Parent graph validation, persistent ENU/frame semantics, generic instanced-transform mutation and explicit actor/body support context remain gaps with specific M2/M3/M5 verification requirements. No runtime behavior was changed.
 
+
+## 6.4 Subsystem resource-owner map — v0.6.192
+
+| Subsystem / resource | Current owner and cleanup path | Remaining verification |
+|---|---|---|
+| Voxel chunk meshes | `rebuildChunkMesh()` removes the previous mesh and disposes its geometry; `clearVoxelWorldContents()` removes chunk meshes and disposes geometry before clearing the chunk map (around lines 3285–3460) | Verify material ownership, repeated rebuild/clear and failure during mesh creation |
+| Temporary explorer equipment beams/sparks/flashes | Per-frame expiry path removes each object, traverses descendants and disposes geometry/materials before removing the beam record (around lines 6460–6500) | Verify every child resource and interrupted teardown while effects are active |
+| Modular GLTF models and workshop instances | `disposeModularModelObject()` detaches and traverses geometry/materials; `loadModularModel()` disposes partially loaded/normalized scenes on failure or late completion after destroy; workshop disposal delegates to this owner (around lines 6734–6795 and 10824) | Verify shared-resource aliasing, repeated removal, async import/load race and fallback failure injection |
+| Haven Frontier content package | Package owns entities, root, geometry/material sets; idempotent `dispose()` removes registered entities and root, then disposes owned/traversed resources; construction catch invokes rollback (around lines 15158–15190) | Verify every failure point and parity across all feature registries |
+| Player name-tag sprite | `setPlayerNameTag()` detaches the old sprite and disposes its canvas texture and material before replacement (around lines 16554–16565) | Verify repeated label updates and destroy during replacement |
+| Runtime scene resources | `destroy()` cancels the animation frame, executes registered cleanup closures, disposes renderer, drains modular models and traverses the remaining scene to dispose geometry/material resources (around lines 19160–19229) | Scene traversal is a final sweep, not a substitute for explicit feature ownership or cleanup of non-scene resources |
+| DOM/global listeners | Keyboard/blur, renderer pointer/resize and Surveyor pointer-lock/panel listeners are registered in cleanup closures; mobile orientationchange and mobile resize listeners are not (around lines 6574–6588, 15324–15340, 15429–15440, 17468–17665, and 6015–6016) | Remove missing mobile listeners and test remount without listener accumulation |
+| Timers / network sync | UI hint/status timers replace their previous timeout; dig-hold timer clears on release; blob URLs are revoked after download. `HavenTimeAuthorityClient` runs a repeating 15-minute timeout and is not stopped by runtime destroy (around lines 1430–1455 and 19243) | Stop service on destroy; consider aborting in-flight fetch; audit the delayed habitat-gate callback and all transient timers |
+
+**Assessment:** ownership is distributed among subsystem-specific disposers plus a runtime-wide scene sweep. The source has several good local patterns, but no single feature-owned resource ledger covers render objects, GPU resources, physical registrations, DOM listeners, timers and async work together. M1 records this architecture gap; M4 must implement and failure-test the transactional owner boundary.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
