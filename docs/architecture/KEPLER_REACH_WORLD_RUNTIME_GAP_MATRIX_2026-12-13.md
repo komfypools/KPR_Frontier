@@ -271,6 +271,22 @@ These are lexical line counts, not unique object counts or proof of a leak. Some
 
 High-priority manual trace targets include scene construction and reusable geometry/material factories, player/avatar and equipment construction, fauna/flora packages, Haven Frontier package creation/rollback, voxel chunk replacement, modular-model loading, Surveyor/route panel listeners, renderer/input listeners, recurring sync timers, and asynchronous GLTF imports. Failure injection is still needed to verify partial initialization and late async completion after teardown.
 
+
+## 6.2 Confirmed lifecycle cleanup gaps — M1 source audit
+
+Targeted v0.6.192 review found two concrete runtime-destroy cleanup omissions. These are source-confirmed gaps, not inferred leaks:
+
+1. **Public time-authority client is not stopped by runtime destruction.** `HavenTimeAuthorityClient` owns a recurring `setTimeout` loop (lines 1430–1455) and exposes `stop()`, but `destroy()` does not call it (lines 19160–19229). The client is started automatically at the end of the runtime (line 19243). Unless stopped, the periodic HTTPS synchronization can continue after the game runtime is destroyed, retaining service state and performing background network activity. An in-flight fetch is not currently abortable. Proposed fix at the approved lifecycle milestone: stop the client as part of idempotent runtime teardown and consider an AbortController/generation guard so late completion cannot schedule work after destruction.
+2. **Mobile layout listeners are not removed by runtime destruction.** Anonymous `window` listeners for `orientationchange` and `resize` are installed at lines 6015–6016. Unlike the keyboard/blur listeners (cleanup around 6579), renderer resize listener (around 15434), and Surveyor pointer-lock/panel listeners (around 17662), these two registrations have no corresponding cleanup closure. The orientation handler also schedules a delayed layout callback. Proposed fix: retain named handler references, remove both listeners in the runtime cleanup collection, and cancel any pending layout timeout.
+
+Positive ownership patterns confirmed in the same source:
+- `HavenEquatorialFrontier.dispose()` is idempotent, removes its registered entities and root, and disposes tracked plus root-traversed geometry/material resources; its construction catch path invokes rollback (around lines 15158–15190).
+- `loadModularModel()` disposes a loaded GLTF scene when destruction occurs during asynchronous loading or normalization/attachment fails (around lines 6750–6795).
+- Keyboard/blur, renderer pointer, renderer resize, and Surveyor pointer-lock/panel listeners have explicit cleanup closures.
+- Runtime destroy cancels camera navigation and the animation frame, runs registered cleanup closures, disposes major feature owners and the renderer, drains modular models and traverses remaining scene resources.
+
+**Disposition:** keep both confirmed gaps in the M1 source/API gap register. Do not patch runtime v0.6.192 during the read-only M1 audit. Convert them into required lifecycle acceptance tests and teardown fixes under the approved transactional lifecycle milestone; verify repeated create/destroy, in-flight time-sync completion, orientation/resize after destroy, and remount without accumulating handlers.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
@@ -280,7 +296,7 @@ High-priority manual trace targets include scene construction and reusable geome
 | Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
 | Map physical registration split | PASS — static source | collider rebuild and support registration source references |
 | Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
-| Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Candidate geometry/material/object/listener/timer/dispose/load sites counted; ownership mapping and failure-path verification remain open |
+| Map lifecycle/resource cleanup | PARTIAL — targeted trace + lexical census | Confirmed un-stopped time-authority loop and two unremoved mobile window listeners documented; exhaustive allocation ownership and failure-path verification remain open |
 | Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
 | Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
 | Review CI on current evidence commit | PASS — separate runs | static release #855, SpaceTool report validation #293, Surveyor browser acceptance #45 |
