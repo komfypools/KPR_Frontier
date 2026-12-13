@@ -7,16 +7,16 @@
 **Runtime baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.192.js`  
 **Runtime source blob:** `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`  
 **Package version:** `0.6.192`  
-**Current main commit at this revalidation:** `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`
+**Current main commit at this revalidation:** `c8bde63280a264ea5c5355fe46197c2611a3e73c`
 
 
 ## 1.1 Current-release revalidation — v0.6.192
 
 The current main release is v0.6.192, source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`. Targeted source comparison against v0.6.191 confirms the following audited ranges are byte-for-byte unchanged: One World identity/transform and registry functions (lines 390–710), collider discovery (4060–4130), actor physics/support query (4430–4610), cleanup/removal subsystems (6730–7310), support registration (11840–11980), and the related lifecycle/render integration range (15200–15490). This preserves the source-grounded findings for those specific ranges.
 
-The spatial-inspection implementation, Surveyor UI and public API ranges changed in v0.6.192; they are not covered by the byte-for-byte comparison. Current v0.6.192 entry points include `inspectHavenSpatialScene` at line 17071, `downloadHavenSpatialReport` at 17180, `createWorldInfoPanel` at 17194, the camera-navigation API export at 18708 and the spatial-inspection API export at 19096. Those changed sections require their own full review and current-release live evidence before M1 acceptance.
+The spatial-inspection implementation, Surveyor UI and public API ranges changed in v0.6.192. Those sections were separately reviewed at their current entry points and exercised in the live browser workflow. The current-release browser run and live inventory artifact are recorded in §5.1; this is current-release evidence, not proof of full render-scene or mesh-level correctness.
 
-**Verification evidence (separate from M1 acceptance):** static release verification PASS on commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4` and SpaceTool report validation PASS on commit `a7cf223db196686638af823272801cc555668e7a`; Surveyor live browser acceptance is still running. No current-release live spatial capture has been accepted. M1 remains IN PROGRESS.
+**Verification evidence (separate from M1 acceptance):** static release verification PASS on run [#870](https://github.com/komfypools/KPR_Frontier/actions/runs/49114205913); SpaceTool report validation PASS on run [#293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707); Surveyor live browser acceptance PASS on run [#45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697). The v0.6.192 spatial inventory was captured and independently parsed; details, SHA-256 and coverage limits are recorded in §5.1. M1 remains IN PROGRESS/BLOCKED by lifecycle audit completion and architecture-owner review.
 
 ## 1. Executive assessment
 
@@ -69,7 +69,7 @@ The six-view spatial campaign is valuable preserved evidence, but its reports ta
 | Lifecycle removal | `removeWorldEntity` removes selected registry, collider, support, body, gravity and boundary records | It does not itself own full scene detachment, resource disposal, listener/timer cleanup or logical-child policy | GAP |
 | Construction transaction | Service-specific construction and cleanup exist in multiple subsystems | No single WorldFeature adapter or general rollback ledger was found in the current release source | GAP |
 | Definition validation | JSON schema exists in `docs/schemas/kepler-world-feature-v1.schema.json` | No executable whole-catalog semantic validator is evidenced by the current tools/tests layout | GAP |
-| Survey/evidence | Surveyor and spatial-inspection APIs export coordinates, selection, measurements and coverage-limited reports | Needs canonical feature contract alignment and current-release acceptance | PARTIAL |
+| Survey/evidence | Surveyor and spatial-inspection APIs export coordinates, selection, measurements and coverage-limited reports | Current-release browser acceptance and inventory capture pass; canonical feature contract alignment and complete coverage remain future work | PASS — current-release workflow; architecture alignment PARTIAL |
 | Performance acceptance | Spatial inspector records mesh/triangle counts and registration counts | No architecture-wide feature performance budget or baseline/after vertical-slice report is evidenced | GAP |
 
 ## 4. Source-grounded findings
