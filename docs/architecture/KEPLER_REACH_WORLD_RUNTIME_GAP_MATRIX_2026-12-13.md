@@ -205,6 +205,20 @@ Proposed responsibility split:
 
 This is a proposed decomposition for review, not a claim that these modules already exist. Exact internal function calls must be selected only after the remaining M1 call-site audit is complete.
 
+
+## 6.1 Resource ownership and cleanup trace — partial M1 source audit
+
+The v0.6.192 source shows several subsystem-specific cleanup owners, but not one complete feature-owned transaction:
+
+- **One World registry:** removeWorldEntity (lines 673–701) clears registry identity and selected collider/support/body/gravity/boundary records. It does not detach the render object, dispose its geometry/material, or remove arbitrary feature listeners/timers.
+- **Haven Frontier package:** the package owns an entity list, root, disposable geometry collection and material collection. Its dispose() removes its registered entities, detaches the root and disposes collected/render-tree resources; its construction catch path invokes dispose() for partial-build rollback (lines 15158–15190). This is a useful local pattern, not yet a generic WorldFeature transaction.
+- **Modular models:** disposeModularModelObject detaches an instance, disposes geometry/material resources and removes the instance from its owner set (lines 6739–6748). Runtime destruction also drains remaining instances and clears the loader registry (approximately lines 19200–19217).
+- **Runtime listeners:** listener cleanup closures are accumulated in the runtime cleanup collection, including keyboard/blur handlers (around line 6588), renderer pointer handlers (around line 15328), resize (around line 15435), and Surveyor pointer-lock/panel handlers (around line 17663). destroy() invokes the cleanup collection (around line 19166).
+- **Timers and transient resources:** local owners clear their own timeouts (for example stop() around line 1360, UI hint/status timers around lines 5096 and 5612, and dig hold timer around lines 5945–5954). Voxel chunk replacement and clearing dispose chunk geometry (around lines 3288 and 3457); temporary equipment beams dispose their attached geometry/material when expired (around lines 6478–6497).
+- **Runtime-wide destroy:** cancels camera navigation and the animation frame, invokes listener cleanup, disposes the Frontier package and renderer, removes UI elements, drains modular models, traverses the scene to dispose geometry/material resources, removes the root and deletes window.KeplerReach (lines 19160–19229).
+
+**Remaining uncertainty:** this is a targeted ownership trace, not an exhaustive allocation-to-owner ledger. Shared geometry/material ownership, all timers and asynchronous loads, cross-subsystem registry cleanup, navigation/interaction references and every construction failure path still need a complete inventory and deterministic failure-injection tests. M1 remains IN PROGRESS.
+
 ## 7. M1 remaining work
 
 | Task | Status | Evidence needed |
@@ -214,7 +228,7 @@ This is a proposed decomposition for review, not a claim that these modules alre
 | Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
 | Map physical registration split | PASS — static source | collider rebuild and support registration source references |
 | Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
-| Map lifecycle/resource cleanup | PARTIAL | trace per-subsystem cleanup owners and identify all resource types |
+| Map lifecycle/resource cleanup | PARTIAL — targeted trace | Frontier and modular-model ownership, runtime listener cleanup, local timers and runtime-wide disposal mapped; exhaustive allocation ledger and failure-path verification remain open |
 | Map Surveyor/evidence API | PARTIAL | verify current export fields and live current-release capture |
 | Reconcile inventory counts | NOT RUN for v0.6.191 | new current-release capture and field-by-field accounting |
 | Review CI on the audit commit | NOT RUN | current GitHub Actions results |
