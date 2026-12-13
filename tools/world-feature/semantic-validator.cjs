@@ -47,6 +47,8 @@ function validateFeature(feature, index = 0) {
   const transform = feature.transform;
   if (!isRecord(transform)) errors.push(issue(at("transform"), "TRANSFORM_OBJECT", "transform must be an object."));
   else {
+    for (const key of ["frame","positionM","rotationQuaternion","scale"]) if (!Object.prototype.hasOwnProperty.call(transform,key)) errors.push(issue(at("transform." + key), "REQUIRED_FIELD", "Required transform field is missing."));
+    for (const key of Object.keys(transform)) if (!["frame","positionM","rotationQuaternion","scale"].includes(key)) errors.push(issue(at("transform." + key), "UNKNOWN_FIELD", "Unknown transform field."));
     if (!FRAMES.has(transform.frame)) errors.push(issue(at("transform.frame"), "TRANSFORM_FRAME", "Unsupported transform frame."));
     if (feature.coordinateFrame !== undefined && transform.frame !== feature.coordinateFrame) errors.push(issue(at("transform.frame"), "FRAME_MISMATCH", "coordinateFrame and transform.frame must match."));
     if (!finiteVector(transform.positionM, 3)) errors.push(issue(at("transform.positionM"), "FINITE_POSITION", "positionM must contain exactly three finite numbers."));
@@ -57,6 +59,8 @@ function validateFeature(feature, index = 0) {
   const bounds = feature.bounds;
   if (!isRecord(bounds)) errors.push(issue(at("bounds"), "BOUNDS_OBJECT", "bounds must be an object."));
   else {
+    for (const key of ["frame","aabb"]) if (!Object.prototype.hasOwnProperty.call(bounds,key)) errors.push(issue(at("bounds." + key), "REQUIRED_FIELD", "Required bounds field is missing."));
+    for (const key of Object.keys(bounds)) if (!["frame","aabb","obb"].includes(key)) errors.push(issue(at("bounds." + key), "UNKNOWN_FIELD", "Unknown bounds field."));
     if (!FRAMES.has(bounds.frame)) errors.push(issue(at("bounds.frame"), "BOUNDS_FRAME", "Unsupported bounds frame."));
     if (transform && bounds.frame !== transform.frame) errors.push(issue(at("bounds.frame"), "BOUNDS_FRAME_MISMATCH", "bounds.frame must match transform.frame."));
     const aabb = bounds.aabb;
@@ -90,6 +94,8 @@ function validateFeature(feature, index = 0) {
 
   if (!isRecord(feature.lifecycle)) errors.push(issue(at("lifecycle"), "LIFECYCLE_OBJECT", "lifecycle must be an object."));
   else {
+    for (const key of ["state","removalPolicy"]) if (!Object.prototype.hasOwnProperty.call(feature.lifecycle,key)) errors.push(issue(at("lifecycle." + key), "REQUIRED_FIELD", "Required lifecycle field is missing."));
+    for (const key of Object.keys(feature.lifecycle)) if (!["state","removalPolicy","transactionId"].includes(key)) errors.push(issue(at("lifecycle." + key), "UNKNOWN_FIELD", "Unknown lifecycle field."));
     if (!STATES.has(feature.lifecycle.state)) errors.push(issue(at("lifecycle.state"), "LIFECYCLE_STATE", "Unsupported lifecycle state."));
     if (!REMOVAL_POLICIES.has(feature.lifecycle.removalPolicy)) errors.push(issue(at("lifecycle.removalPolicy"), "REMOVAL_POLICY", "Unsupported removal policy."));
     if (feature.lifecycle.transactionId !== undefined && (typeof feature.lifecycle.transactionId !== "string" || !feature.lifecycle.transactionId.trim())) errors.push(issue(at("lifecycle.transactionId"), "TRANSACTION_ID", "transactionId must be a non-empty string."));
