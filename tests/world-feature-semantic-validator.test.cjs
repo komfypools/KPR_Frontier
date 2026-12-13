@@ -152,3 +152,33 @@ test("catalog validation is stable under feature ordering", () => {
   assert.equal(forward.valid, reversed.valid);
   assert.deepEqual(forward.errors.map((entry) => entry.ruleId).sort(), reversed.errors.map((entry) => entry.ruleId).sort());
 });
+
+test("local-ENU features require an immutable versioned survey-origin reference", () => {
+  const local = feature({
+    coordinateFrame:"local-enu",
+    transform:{ frame:"local-enu", positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[1,1,1] },
+    bounds:{ frame:"local-enu", aabb:{ min:[-1,-1,-1], max:[1,1,1] } }
+  });
+  assert.ok(validateFeature(local).some(error=>error.ruleId==="SURVEY_ORIGIN_REQUIRED"));
+  const valid = feature({
+    coordinateFrame:"local-enu",
+    transform:{ frame:"local-enu", positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[1,1,1] },
+    bounds:{ frame:"local-enu", aabb:{ min:[-1,-1,-1], max:[1,1,1] } },
+    surveyOrigin:{ originId:"haven-survey-origin-001", version:1 }
+  });
+  assert.deepEqual(validateFeature(valid),[]);
+});
+test("survey-origin references are rejected outside local-ENU and validate stable identity", () => {
+  const wrongFrame = feature({ surveyOrigin:{ originId:"haven-origin", version:1 } });
+  assert.ok(validateFeature(wrongFrame).some(error=>error.ruleId==="SURVEY_ORIGIN_FRAME"));
+  const badOrigin = feature({
+    coordinateFrame:"local-enu",
+    transform:{ frame:"local-enu", positionM:[0,0,0], rotationQuaternion:[0,0,0,1], scale:[1,1,1] },
+    bounds:{ frame:"local-enu", aabb:{ min:[-1,-1,-1], max:[1,1,1] } },
+    surveyOrigin:{ originId:"BAD ID", version:0, extra:true }
+  });
+  const rules=validateFeature(badOrigin).map(error=>error.ruleId);
+  assert.ok(rules.includes("SURVEY_ORIGIN_ID"));
+  assert.ok(rules.includes("SURVEY_ORIGIN_VERSION"));
+  assert.ok(rules.includes("UNKNOWN_FIELD"));
+});
