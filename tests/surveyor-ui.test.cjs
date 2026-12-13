@@ -1,0 +1,57 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.181.js");
+const source = fs.readFileSync(sourcePath, "utf8");
+
+test("Surveyor release parses without executing browser runtime", () => {
+  assert.doesNotThrow(() => new vm.Script(source, { filename: path.basename(sourcePath) }));
+});
+
+test("coordinate entry uses the canonical geographic coordinate model in degrees", () => {
+  for (const marker of [
+    "directionFromLatLon(latitude,longitude)",
+    "latitude < -90||latitude>90",
+    "longitude < -180||longitude>180",
+    "terrainDirectionSample(info.id,direction)",
+    "info.radius+sample.elevation+altitude"
+  ]) assert.ok(source.includes(marker), "Missing coordinate conversion marker: " + marker);
+});
+
+test("Go To moves only the inspection camera and aims at the exact target", () => {
+  assert.ok(source.includes("CameraNavigationService.navigate({positionM:cameraPosition.toArray(),targetM:target.target.toArray(),upM:target.up.toArray()"));
+  assert.ok(source.includes("GO TO moves the inspection camera to the requested surface coordinate; it does not move your character."));
+  assert.ok(!source.includes("goToButton.addEventListener(\"click\",()=>{placePlayerOnSurface"));
+});
+
+test("Identify mode raycasts the clicked scene point and resolves registered ancestry", () => {
+  for (const marker of [
+    "surveyRaycaster.setFromCamera(surveyPointer,camera)",
+    "surveyRaycaster.intersectObject(scene,true)",
+    "worldObjectIds.get(node)",
+    'identityStatus:logicalId?"registered-world-entity":"unresolved-scene-object"',
+    "instanceId:Number.isInteger(hit.instanceId)?hit.instanceId:null"
+  ]) assert.ok(source.includes(marker), "Missing selection marker: " + marker);
+});
+
+test("Survey export combines location, object selection, notes and coverage limits", () => {
+  for (const marker of [
+    'schema:"kepler-haven-survey-record/1"',
+    "playerLocation:currentSurveySnapshot()",
+    "selectedObject:surveySelected",
+    "notes:noteInput.value.trim()",
+    "triangleCollisionValidation:false",
+    "createObjectURL(blob)"
+  ]) assert.ok(source.includes(marker), "Missing export marker: " + marker);
+});
+
+test("live coordinate readout includes body-local, world and 100 metre grid-cell references", () => {
+  for (const marker of ["BODY-LOCAL XYZ", "WORLD XYZ", "100 m BODY-LOCAL CELL", "REGION "]) {
+    assert.ok(source.includes(marker), "Missing coordinate display marker: " + marker);
+  }
+});
