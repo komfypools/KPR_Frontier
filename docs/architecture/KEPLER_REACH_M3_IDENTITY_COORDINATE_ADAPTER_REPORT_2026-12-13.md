@@ -118,3 +118,15 @@ M3 remains **IN PROGRESS** until the adapter is integrated into the browser runt
 ## 9. Identity precondition hardening
 
 The registration boundary now computes and compares the deterministic ID before creating a reservation, and verifies that a logical parent is already registered in One World before reserving the child. This prevents failed preconditions from leaving persistent orphan reservation records. Regression tests cover both cases. Static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824) passed 270/270 tests.
+
+
+## 10. Browser verification readiness audit
+
+A follow-up audit of the existing GitHub Actions browser workflows found that none is currently a valid M3 live-integration gate for runtime v0.6.193:
+
+- `.github/workflows/surveyor-browser-acceptance.yml` dispatch input and path filters still identify v0.6.192. Its runner is Surveyor acceptance, not identity-adapter integration. It must not be counted as v0.6.193 M3 evidence without updating and extending the harness.
+- `.github/workflows/spacetool-live-capture.yml` explicitly targets v0.6.179 and runs a spatial-camera capture campaign, not identity/coordinate adapter registration tests.
+- The existing Playwright adapter unit tests use mocked browser/page objects. They validate the SpaceTool orchestration boundary, not a real Three.js runtime.
+- The current v0.6.193 browser API exposes One World `register`, `get`, `setTransform`, `remove` and snapshot operations. The CommonJS M3 identity/coordinate adapters are not bundled or exposed as a browser runtime service. Therefore, a genuine integration test requires a deliberate runtime adapter integration seam and a dedicated browser harness; simply dispatching either existing workflow would produce misleading evidence.
+
+**Disposition:** browser integration remains NOT RUN, not failed. No stale workflow was dispatched. The next safe implementation step is a dedicated M3 browser integration harness using disposable test features, asserting identity reservation/registration/readback, explicit logical versus render parentage, body-local and versioned ENU conversion, parent-transform composition, and guaranteed cleanup. The harness must not mutate authored production structures. Generic instanced transform writing remains unsupported and should be separately scoped rather than simulated as a pass.
