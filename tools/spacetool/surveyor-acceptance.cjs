@@ -64,7 +64,13 @@ async function main() {
       if (await page.locator(selector).count() !== 1) throw new Error("Surveyor control missing or duplicated: " + selector);
     }
     report.checks.panelAndControls = { pass: true, expanded: await page.locator("#kr-world-info").isVisible() };
-    report.checks.liveLocation = { pass: true, text: await page.locator("#kr-surveyor-location").innerText() };
+    await page.waitForFunction(() => {
+      const readout = document.querySelector("#kr-surveyor-location");
+      const value = readout && readout.textContent || "";
+      return /^(HAVEN|LUNA)\\s/.test(value) && value.includes("BODY-LOCAL XYZ") && value.includes("100 m BODY-LOCAL CELL");
+    }, undefined, { timeout: 15000 });
+    const liveLocationText = await page.locator("#kr-surveyor-location").innerText();
+    report.checks.liveLocation = { pass: true, text: liveLocationText };
     await page.locator("#kr-surveyor-body").selectOption("haven");
     await page.locator("#kr-surveyor-latitude").fill("0");
     await page.locator("#kr-surveyor-longitude").fill("0");
