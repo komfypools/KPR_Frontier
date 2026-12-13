@@ -1,8 +1,8 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.182",
-  "description": "Verification tooling for the KEPLER REACH CyTube game client, including browser-native guided viewpoint evidence capture, calibration validation, SpaceTool spatial inspection and resumable live campaigns.",
+  "version": "0.6.183",
+  "description": "Verification tooling for the KEPLER REACH CyTube game client, including in-game Surveyor coordinate navigation, object identification, field measurements and evidence export.",
   "scripts": {
     "test": "node --test",
     "test:syntax": "node --test tests/release-integrity.test.cjs",
