@@ -104,13 +104,14 @@ async function main() {
     report.checks.pointerLockReleased = { pass: true };
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     const measureX = canvasBox.x + canvasBox.width / 2, measureY = canvasBox.y + canvasBox.height / 2;
-    await page.mouse.click(measureX, measureY);
+    const clickMeasurementPoint = async (x,y) => { await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.up(); };
+    await clickMeasurementPoint(measureX, measureY);
     let measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
     // Search a small neighbourhood around the central visible surface. A failed
     // raycast leaves the first anchor intact; the next visible hit completes it.
     for (const offset of [5, -5, 10, -10, 15, -15, 20, -20, 30, -30]) {
       if (measurementStatusText.includes("MEASURED DISTANCE")) break;
-      await page.mouse.click(measureX + offset, measureY);
+      await clickMeasurementPoint(measureX + offset, measureY);
       measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
     }
     if (!measurementStatusText.includes("MEASURED DISTANCE")) throw new Error("Could not acquire two distinct visible measurement points: " + measurementStatusText);
