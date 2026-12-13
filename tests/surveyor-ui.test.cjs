@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.182.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.183.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -47,7 +47,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/2"',
+    'schema:"kepler-haven-survey-record/3"',
     "playerLocation:currentSurveySnapshot()",
     "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",
@@ -79,4 +79,23 @@ test("Surveyor labels identity confidence and refuses to invent stable IDs", () 
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
   assert.ok(source.includes("blank fields are not treated as zero"));
   assert.ok(source.includes("All coordinate fields must contain finite numbers."));
+});
+
+test("Surveyor provides two-point world measurement and exports measurement records", () => {
+  for (const marker of [
+    'id="kr-surveyor-measure"',
+    'id="kr-surveyor-measure-status"',
+    "surveyMeasurePoints.push",
+    "Math.hypot(dx,dy,dz)",
+    "horizontalWorldPlaneDistanceM:horizontalM",
+    "verticalDeltaM:dy",
+    "measurements:surveyMeasurements.slice()",
+    'method:"two-point Euclidean world-space distance"'
+  ]) assert.ok(source.includes(marker), "Missing measurement marker: " + marker);
+});
+
+test("field notes persist locally and the legacy guided capture UI is not auto-mounted", () => {
+  assert.ok(source.includes('localStorage.getItem("kr-surveyor-field-notes-v1")'));
+  assert.ok(source.includes('localStorage.setItem("kr-surveyor-field-notes-v1",noteInput.value)'));
+  assert.ok(!source.includes("GuidedCaptureService.ensureInstalled();"));
 });
