@@ -93,7 +93,10 @@ function createEnuOrigin(input) {
   const altitudeM = finite(input.altitudeM, "altitudeM");
   const bodyLocalOriginM = vector3(input.bodyLocalOriginM, "bodyLocalOriginM");
   const radial = normalize(bodyLocalOriginM, "bodyLocalOriginM");
+  const expectedRadial = directionFromLatLon(latitudeDegrees, longitudeDegrees);
+  if (dot(radial, expectedRadial) < 1 - 1e-6) throw new RangeError("bodyLocalOriginM must agree with the persisted latitude/longitude direction.");
   const up = normalize(input.terrainNormalM ? vector3(input.terrainNormalM, "terrainNormalM") : radial, "terrainNormalM");
+  if (dot(up, radial) <= 0) throw new RangeError("terrainNormalM must point outward relative to the body centre.");
   const longitude = longitudeDegrees * Math.PI / 180;
   let east = [-Math.sin(longitude), 0, Math.cos(longitude)];
   east = normalize(subtract(east, scale(up, dot(east, up))), "east tangent");
@@ -129,6 +132,62 @@ function bodyLocalToEnu(origin, bodyLocalM) {
   if (!basis || !origin.bodyLocalOriginM) throw new TypeError("A versioned survey origin is required.");
   const delta = subtract(point, origin.bodyLocalOriginM);
   return [dot(delta, basis.east), dot(delta, basis.north), dot(delta, basis.up)];
+}
+function createSurveyOriginStore(options) {
+  const config = options || {};
+  const storage = config.storage;
+  const storageKey = config.storageKey || "kepler-reach-survey-origins-v1";
+  if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("A synchronous durable storage adapter with getItem/setItem is required.");
+  const schema = "kepler-survey-origin-store/1";
+  let records = [];
+  let loaded = false;
+  function persist(next) {
+    storage.setItem(storageKey, JSON.stringify({ schema, records: next }));
+    records = next;
+  }
+  function load() {
+    const raw = storage.getItem(storageKey);
+    if (!raw) { records = []; loaded = true; return { ok: true, count: 0 }; }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (error) { throw new Error("Survey-origin storage contains malformed JSON: " + error.message); }
+    if (!parsed || parsed.schema !== schema || !Array.isArray(parsed.records)) throw new Error("Survey-origin storage has an unsupported schema or shape.");
+    const seen = new Set();
+    const validated = parsed.records.map(record => {
+      const origin = createEnuOrigin(record);
+      const key = origin.originId + "#" + origin.version;
+      if (seen.has(key)) throw new Error("Survey-origin storage contains a duplicate origin/version.");
+      seen.add(key);
+      return origin;
+    });
+    records = validated;
+    loaded = true;
+    return { ok: true, count: records.length };
+  }
+  function ensureLoaded() { if (!loaded) load(); }
+  function create(input) {
+    ensureLoaded();
+    const origin = createEnuOrigin(input);
+    const key = origin.originId + "#" + origin.version;
+    const existing = records.find(record => record.originId + "#" + record.version === key);
+    if (existing) {
+      if (JSON.stringify(existing) !== JSON.stringify(origin)) throw new Error("Survey origins are immutable; use a new version for changed origin data.");
+      return existing;
+    }
+    const versions = records.filter(record => record.originId === origin.originId).map(record => record.version);
+    const expected = versions.length ? Math.max(...versions) + 1 : 1;
+    if (origin.version !== expected) throw new Error("Survey-origin versions must be appended sequentially; expected version " + expected + ".");
+    persist(records.concat(origin));
+    return origin;
+  }
+  function get(originId, version) {
+    ensureLoaded();
+    const matches = records.filter(record => record.originId === String(originId));
+    const result = version === undefined ? matches.sort((a,b)=>b.version-a.version)[0] : matches.find(record => record.version === Number(version));
+    return result || null;
+  }
+  function list() { ensureLoaded(); return records.slice().sort((a,b)=>a.originId.localeCompare(b.originId)||a.version-b.version); }
+  load();
+  return Object.freeze({ schema, create, get, list, load, get persistent() { return true; } });
 }
 function quaternionToMatrix3(value) {
   const q = vector4(value, "rotationQuaternion");
@@ -207,6 +266,6 @@ function composeFeatureTransformChain(featureId, featureById) {
 module.exports = {
   normalizeBodyId, wrapLongitude, directionFromLatLon, latLonFromDirection,
   geographicToBodyLocal, bodyLocalToGeographic, createEnuOrigin,
-  enuToBodyLocal, bodyLocalToEnu, matrix4, composeMatrix4, transformPoint,
+  enuToBodyLocal, bodyLocalToEnu, createSurveyOriginStore, matrix4, composeMatrix4, transformPoint,
   invertMatrix4, composeFeatureTransformChain
 };
