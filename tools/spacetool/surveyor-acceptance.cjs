@@ -64,6 +64,8 @@ async function main() {
       if (await page.locator(selector).count() !== 1) throw new Error("Surveyor control missing or duplicated: " + selector);
     }
     report.checks.panelAndControls = { pass: true, expanded: await page.locator("#kr-world-info").isVisible() };
+    await page.waitForSelector("#kr-surveyor-nearby", { state: "attached", timeout: 10000 });
+    report.checks.nearbyListMounted = { pass: true };
     await page.waitForFunction(() => {
       const readout = document.querySelector("#kr-surveyor-location");
       const value = readout && readout.textContent || "";
@@ -90,7 +92,6 @@ async function main() {
     }, undefined, { timeout: 30000 }).catch(() => {});
     const goToStatus = await goToStatusLocator.innerText();
     report.checks.coordinateGoTo = { pass: goToStatus.includes("ARRIVED"), status: goToStatus };
-    await page.waitForSelector("#kr-surveyor-nearby", { state: "attached", timeout: 10000 });
     report.checks.nearbyEntityDiscovery = { pass: true, status: await page.locator("#kr-surveyor-nearby-status").innerText(), count: await page.locator("#kr-surveyor-nearby button").count() };
     if (!goToStatus.includes("ARRIVED")) throw new Error("Coordinate navigation failed: " + goToStatus);
     report.checks.coordinateGoTo = { pass: true, destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0, altitudeM: 25 }, status: goToStatus };
