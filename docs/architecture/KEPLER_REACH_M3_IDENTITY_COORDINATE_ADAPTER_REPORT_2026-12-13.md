@@ -98,9 +98,14 @@ This is a pure deterministic math layer. It does not mutate live Three.js object
 
 Coverage includes deterministic identity independent of mutable properties, alias normalization, persistence/reload, parent reservation ordering, body-root uniqueness, cross-body rejection, tombstones, One World registration postconditions, logical/render parent divergence, feature-definition validation, geographic round trips, terrain-relative altitude, immutable origin versions, polar ENU stability, basis orthogonality/handedness, nested rotated transforms, affine inverse round trips, insertion-order independence, and source-contract regression guards.
 
-The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified a matrix-wrapper defect and three incorrect test assumptions plus a cycle fixture polluted by a duplicate ID. These have been corrected in follow-up commits. A new clean verification run is required; the failed run remains recorded as FAIL and must not be treated as acceptance evidence.
+The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified a matrix-wrapper defect and three incorrect test assumptions plus a cycle fixture polluted by a duplicate ID. These have been corrected in follow-up commits. Corrected follow-up verification passed: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) PASS and SpaceTool/repository workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089) PASS. Both independently report 255 passed, 0 failed, 0 cancelled, 0 skipped. The failed run remains recorded as FAIL and is not acceptance evidence.
 
-## 7. M3 limitations and remaining exit work
+## 7. Follow-up verification
+
+- Static release verification: [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) — PASS, 255 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
+- SpaceTool and repository validation: [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089) — PASS, 255 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
+
+## 8. M3 limitations and remaining exit work
 
 - No live Three.js integration test has run.
 - No runtime-level repair to logical parent synchronization has been made.
