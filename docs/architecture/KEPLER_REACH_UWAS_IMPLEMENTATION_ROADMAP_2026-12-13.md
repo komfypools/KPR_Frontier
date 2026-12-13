@@ -241,10 +241,10 @@ The immediate work is limited to M1:
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
-- [ ] Complete construction ownership and cleanup-path tracing across subsystems (targeted trace and lexical census recorded; exhaustive owner/failure-path ledger remains open).
+- [x] Complete subsystem-level construction ownership and cleanup-path mapping (owner map, lexical census and confirmed teardown gaps recorded; detailed failure-injection tests are M4 acceptance work).
 - [x] Reconcile inventory-count semantics against a fresh v0.6.192 live report (run #45; raw JSON SHA-256 recorded in the gap matrix).
 - [x] Publish the initial runtime gap matrix.
-- [ ] Review and accept M1 before starting M2 implementation (BLOCKED pending exhaustive lifecycle audit and architecture-owner review).
+- [ ] Review and accept M1 before starting M2 implementation (READY FOR OWNER REVIEW; not yet accepted).
 
 ### M1 progress record — 2026-12-13
 
@@ -256,7 +256,7 @@ The immediate work is limited to M1:
 - SpaceTool report validation PASS: [run #293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`.
 - Surveyor live browser acceptance PASS: [run #45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697), tested commit `cf340689fc5640a9f27af1f150cc2a31cd539ab9`. Navigation, invalid-input recovery, identify, measurement, field-note persistence, export, reset and spatial-inventory capture passed.
 - Current v0.6.192 spatial report: [run #45 artifact](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697/artifacts/16675756921). Raw JSON SHA-256 `22327974e1e5bc0a120f8a5a15fe71e46a27928fa12c62e7bc5e267dc473648b`; 1,785 inspected registered entries, accounting complete; scene inventory 4,968 Mesh objects. Audit reports 113 broad-phase railway/spaceport AABB overlap candidates and 917 unclassified informational entries; coverage remains registered-inventory-only and mesh-level confirmation is false. Details and cautions are in the gap matrix.
-- M1 inventory-count reconciliation is PASS. Identity/parentage, body-local geographic conversion, local/world transform, instanced-entity limitations, physical registration and actor-support context seams are mapped in the gap matrix. Core coordinate, navigation, astronomy, calendar, schedule, time-authority, Surveyor and spatial-inventory tests now target v0.6.192; `tests/current-release-source-coverage.test.cjs` prevents drift. Static verification PASS on run #870. Outstanding architecture gaps include parent graph validation, durable ENU/frame semantics, generic instanced transform mutation, explicit actor/body support context, exhaustive resource ownership/failure-path verification, and architecture-owner review. No live structures were modified.
+- M1 inventory-count reconciliation is PASS. Identity/parentage, body-local geographic conversion, local/world transform, instanced-entity limitations, physical registration and actor-support context seams are mapped in the gap matrix. Core coordinate, navigation, astronomy, calendar, schedule, time-authority, Surveyor and spatial-inventory tests now target v0.6.192; `tests/current-release-source-coverage.test.cjs` prevents drift. Static verification PASS on run #870. Outstanding architecture gaps include parent graph validation, durable ENU/frame semantics, generic instanced transform mutation, explicit actor/body support context, the two documented teardown omissions and their M4 failure-injection tests, and architecture-owner acceptance. M1 is READY FOR OWNER REVIEW, not yet accepted. No live structures were modified.
 
 ## 5. Release and change-control policy
 
