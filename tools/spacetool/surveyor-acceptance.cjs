@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.191 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.192 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.191.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.192.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.191" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.192" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -218,7 +218,16 @@ async function main() {
     }, undefined, { timeout: 10000 });
     const resetStorage = await page.evaluate(() => localStorage.getItem("kr-surveyor-field-notes-v1"));
     if (resetStorage !== null) throw new Error("Reset did not clear the browser-persisted field notes.");
-    report.checks.resetInspection = { pass: true, notesCleared: true, localStorageCleared: true, selectionAndNearbyCleared: true, measurementStateCleared: true, exportedJsonPreserved: fs.existsSync(jsonPath) };
+    const resetDownloadPromise = page.waitForEvent("download", { timeout: 15000 });
+    await page.locator("#kr-surveyor-export").click();
+    const resetDownload = await resetDownloadPromise;
+    const resetJsonPath = path.join(OUT, "survey-export-after-reset.json");
+    await resetDownload.saveAs(resetJsonPath);
+    const resetExport = JSON.parse(fs.readFileSync(resetJsonPath, "utf8"));
+    if (resetExport.selectedObject !== null || resetExport.measurements.length !== 0 || resetExport.nearbyEntities.length !== 0 || resetExport.notes !== "") {
+      throw new Error("Reset export still contains working inspection data: " + JSON.stringify({ selectedObject: resetExport.selectedObject, measurements: resetExport.measurements.length, nearbyEntities: resetExport.nearbyEntities.length, notes: resetExport.notes }));
+    }
+    report.checks.resetInspection = { pass: true, notesCleared: true, localStorageCleared: true, selectionAndNearbyCleared: true, measurementsCleared: true, resetExportVerified: true, previousExportPreserved: fs.existsSync(jsonPath) };
     try {
       await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
       report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
