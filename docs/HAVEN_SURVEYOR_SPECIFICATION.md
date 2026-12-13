@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** DRAFT v0.1 — proposed read-only survey tool; implementation pending audit and approval  
+**Status:** v0.6.181 — initial in-game Surveyor implemented in the SpaceTool panel; runtime acceptance and user-session validation pending  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -318,3 +318,26 @@ Measure overhead with Surveyor off/on on both desktop GPU and software-rendered 
 - [Geography and navigation API](https://github.com/komfypools/KPR_Frontier/blob/main/v-0-6-XXX/KEPLER-REACH_v0.6.177.js#L18902-L18925)
 - [Haven spatial reference system](HAVEN_SPATIAL_REFERENCE_SYSTEM.md)
 - [Full source audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
+
+
+## 14. v0.6.181 implementation status
+
+The first in-game Surveyor is integrated into the existing collapsible 🔭SpaceTool📐 panel in v-0-6-XXX/KEPLER-REACH_v0.6.181.js.
+
+Implemented:
+- Live player readout: canonical body, latitude/longitude, terrain-relative altitude, body-local XYZ, world XYZ, geographic region and a clearly labelled 100 m body-local Cartesian cell index.
+- Coordinate entry for Haven and Luna, with a current-location fill action.
+- SEND / GO TO resolves the entered geographic coordinate through the existing HavenCoordinateModel, deterministic terrain profile and rotating body transform, then moves the inspection camera to a stand-off position aimed at the exact target. It does not teleport the player or change gameplay movement state.
+- Identify mode raycasts a clicked visible scene object, resolves registered One World ancestry where available, and records stable ID or explicitly unresolved/session-only identity, parent chain, instance ID, hit position, geographic location, world AABB, dimensions and direct collider/walkable membership indicators.
+- Field notes and browser-local JSON download combining runtime/release/session, current player coordinates, selected object, notes, coordinate semantics and explicit coverage limitations.
+- Identify pointer listener is removed during panel teardown.
+
+Known limits:
+- The 100 m cell is a body-local Cartesian index, not a tangent ENU construction parcel grid. The geographic 30° region ID is shown separately.
+- Camera Go To is a visual inspection navigation action, not player teleportation.
+- Object selection is a single visible raycast hit. InstancedMesh identity is reported only when Three.js supplies instanceId; it does not mint permanent instance feature IDs.
+- AABB is broad-phase bounds only. Collider/walkable indicators show direct membership for the resolved root or hit object; they are not proof of solver-level collision correctness.
+- The export is downloaded locally by the browser. It is not automatically uploaded to GitHub.
+- This implementation has source/CI contract coverage; live CyTube UI interaction, touch behavior, and real-world coordinate arrival still require a browser session acceptance test.
+
+Automated contract tests: tests/surveyor-ui.test.cjs plus the full npm test suite. Evidence classes must remain separate: syntax/static source checks do not prove successful live interaction.
