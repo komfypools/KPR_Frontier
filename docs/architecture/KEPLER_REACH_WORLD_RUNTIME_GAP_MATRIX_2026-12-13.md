@@ -1,0 +1,218 @@
+# KEPLER REACH World Runtime Gap Matrix — 2026-12-13
+
+**Project:** KEPLER REACH / Haven Equatorial Frontier  
+**Repository:** `komfypools/KPR_Frontier`  
+**Branch:** `main`  
+**Audit status:** INITIAL STATIC-SOURCE PASS — M1 remains IN PROGRESS  
+**Runtime baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.191.js`  
+**Runtime source blob:** `03a8331346a77ed7ee2d7cc687c1b9a5b7ad6d22`  
+**Package version:** `0.6.191`  
+**Current main commit after roadmap creation:** `55865e640678f473978a1ec79fbe34a864db4f25`
+
+## 1. Executive assessment
+
+The current release has a useful One World registry and a stable internal `WorldService` facade. It also has shared gravity, actor-physics, collision, support, navigation, Surveyor and spatial-inspection systems.
+
+The current release does **not yet demonstrate the complete WorldFeature architecture** described in the approved contract. In particular, the current source does not expose one transactional feature-construction boundary that validates a canonical definition, reserves immutable identity, validates logical parentage, creates render and physical roles, verifies all runtime registrations, and rolls everything back on failure.
+
+The principal architecture risks to resolve before runtime implementation are:
+
+1. Identity and parent relationships are stored but not enforced as a whole-world graph.
+2. Generic transforms are primarily Three.js world/local transforms, not a durable body-local/ENU feature-placement contract.
+3. Semantic physical tags and actual collision/support registration are separate mechanisms.
+4. Terrain support selection uses a global active-surface context rather than an explicit actor body context.
+5. World-entity removal performs selected registry cleanup but is not a complete owned-resource teardown transaction.
+6. Existing architecture/schema tests establish document and schema shape, not semantic catalog validity or runtime integration.
+
+This is a source inspection, not a live gameplay acceptance report. No runtime code or world structures were changed for this audit.
+
+## 2. Baseline alignment
+
+The repository's architecture and evidence documents were written against different runtime releases:
+
+| Artifact | Declared baseline | Interpretation |
+|---|---|---|
+| Unified World Architecture contract | v0.6.177 | Architecture direction and earlier source/API baseline |
+| Haven Surveyor specification | v0.6.177 | Surveyor design and early implementation baseline |
+| Built-environment register | v0.6.179 | Existing environment source inventory |
+| Built-environment redesign brief | v0.6.179 | Six-view survey/design baseline |
+| Current package and release file | v0.6.191 | Current source target for M1 |
+
+Current source file: [KEPLER-REACH v0.6.191](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js).
+
+The six-view spatial campaign is valuable preserved evidence, but its reports target earlier runtime releases. A fresh live capture on v0.6.191 is required before describing the current runtime's counts or live behavior as accepted.
+
+## 3. Runtime responsibility matrix
+
+| Responsibility | Current implementation evidence | Gap / risk | M1 disposition |
+|---|---|---|---|
+| Sole world registry | `worldEntities` Map and `worldObjectIds` WeakMap; internal `WorldService` facade | Good foundation; no separate registry should be added | KEEP / MAP |
+| Stable identity | `registerWorldEntity` accepts `profile.id`, but falls back to `object.name` or `object.uuid` | Runtime fallback may be mutable or session-specific; no catalog-wide immutable-ID validation | GAP |
+| Parent graph | `parentId` is stored; `syncWorldEntity` may infer a parent from the immediate Object3D parent | No verified parent-existence, cycle, root-kind or reparent transaction validation | GAP |
+| Transform model | `syncWorldEntity` stores world transforms for ordinary Object3D entities and parent-local positions for instances | Not a durable canonical body-local/ENU feature transform contract | GAP |
+| Coordinate services | Public geography API exposes Haven coordinate model and geographic lookup | Geography exists separately; generic feature persistence/transform adapter is not evidenced | PARTIAL |
+| Gravity | Gravity fields are queried by world position and transformed field roots | Actor body identity is not an explicit parameter to the gravity-field query contract | PARTIAL / VERIFY |
+| Terrain support | Shared support query samples terrain and registered walkable surfaces | Terrain root/profile are selected using global `activeSurfaceBody`; actor-specific body context is not passed into this selection | HIGH-PRIORITY GAP |
+| Collision registration | Scene traversal builds the shared solid-collider set from `krSolidCollider` and `krSolidRoot` metadata | Not atomic with One World entity creation; semantic registration alone does not put an object into the collider set | GAP |
+| Support registration | `registerWalkableSurface` adds to `walkableSurfaces` and registers a One World entity | Separate direct registration path; no unified feature-role transaction | GAP |
+| Physical-role parity | Runtime diagnostics compare tagged entities with collider/support arrays | Diagnostics are useful, but parity does not prove per-instance physical correctness or complete mesh behavior | PARTIAL |
+| Spatial query | World-space entity queries and physical interaction categories share the world registry | Parent-local instance query behavior and body/frame semantics need explicit contract tests | PARTIAL |
+| Lifecycle removal | `removeWorldEntity` removes selected registry, collider, support, body, gravity and boundary records | It does not itself own full scene detachment, resource disposal, listener/timer cleanup or logical-child policy | GAP |
+| Construction transaction | Service-specific construction and cleanup exist in multiple subsystems | No single WorldFeature adapter or general rollback ledger was found in the current release source | GAP |
+| Definition validation | JSON schema exists in `docs/schemas/kepler-world-feature-v1.schema.json` | No executable whole-catalog semantic validator is evidenced by the current tools/tests layout | GAP |
+| Survey/evidence | Surveyor and spatial-inspection APIs export coordinates, selection, measurements and coverage-limited reports | Needs canonical feature contract alignment and current-release acceptance | PARTIAL |
+| Performance acceptance | Spatial inspector records mesh/triangle counts and registration counts | No architecture-wide feature performance budget or baseline/after vertical-slice report is evidenced | GAP |
+
+## 4. Source-grounded findings
+
+### 4.1 One World registry is the correct authority
+
+The current source creates:
+- `worldEntities` as the authoritative entity Map;
+- `worldObjectIds` as an Object3D-to-ID WeakMap;
+- `WorldService` as a frozen facade delegating to the existing registry, transform, spatial, gravity and lifecycle functions.
+
+The facade is already the right integration seam in principle. The architecture should extend this seam rather than create a parallel world registry.
+
+**Source:** [Registry and identity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L390-L446), [WorldService facade](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L1714-L1740).
+
+### 4.2 Identity and parentage are not yet a validated graph
+
+`registerWorldEntity` derives an ID from `profile.id || object.name || object.uuid`. It rejects an ID already owned by a different object and prevents one Object3D from being registered under two live IDs. Those are useful local protections.
+
+However:
+- object names can change and UUIDs are runtime-generated;
+- the registry accepts `parentId` without checking that the parent exists;
+- parent inference occurs only when the immediate render parent has a registered world ID;
+- no graph-wide cycle, root, ownership or reparent validation is present in this registration path.
+
+The canonical feature validator must enforce graph semantics before the adapter commits anything.
+
+**Source:** [registerWorldEntity and syncWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L400-L468).
+
+### 4.3 The generic transform API is not the durable feature-placement API
+
+`syncWorldEntity` snapshots ordinary Object3D world position/quaternion/scale and labels the transform as world space. Instanced records with a local position are labelled parent-local. `setWorldEntityTransform` accepts world or local Object3D transforms and normalizes a supplied quaternion.
+
+This is not yet equivalent to the feature contract:
+- durable body-local placement is not the generic registry transform;
+- immutable survey-origin references for ENU placement are not part of this setter;
+- generic transform updates do not validate positive scale;
+- the transform API is unavailable for instanced logical records.
+
+The existing geography API should be reused as a conversion dependency, not duplicated.
+
+**Source:** [Entity transform snapshots and setter](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L447-L468), [setWorldEntityTransform](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L632-L657), [public geography API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L19048-L19055).
+
+### 4.4 Semantic physical registration and solver registration are distinct
+
+`registerPhysicalWorldEntity` derives semantic tags such as `solid`, `collision`, `support` and `walkable`, then delegates to `registerWorldEntity`. It does not itself add an object to the shared `solidColliders` or `walkableSurfaces` collections.
+
+Actual collision discovery is performed by `rebuildSolidColliderCache`, which traverses the scene for `krSolidCollider` and `krSolidRoot` metadata. It then publishes the discovered objects to One World. Support registration has a separate `registerWalkableSurface` function that pushes to the support array and registers an entity.
+
+The current source therefore has multiple related but separate physical-registration paths. The WorldFeature adapter must call the real consumers through one explicit, testable boundary and verify both sides.
+
+**Source:** [Physical entity tagging](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L614-L625), [collider/support discovery and publication](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L4071-L4122), [walkable surface registration](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L11856-L11867).
+
+### 4.5 Actor support still depends on global active-surface state
+
+`ActorPhysicsService.observe` delegates to the shared world actor-physics evaluator. The evaluator derives actor position and orientation, queries gravity at that world position, then calls `sampleFootSupport`.
+
+The terrain support query chooses `planetWorld` or `moonWorld`, the radius and terrain profile from the global `activeSurfaceBody`. That means the generic actor support path does not yet select the terrain body from an explicit actor body-context value. Existing tests temporarily switch the global context when probing one body, which is evidence of the current coupling rather than a completed multi-body actor contract.
+
+This is a core world-system concern. It should be solved at the actor/body-context boundary, not by modifying legacy railway or structure code.
+
+**Source:** [Actor physics evaluation](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L547-L612), [ActorSupportQueryService](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L4445-L4587), [temporary Haven surface-context setup in acceptance probe](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L2893-L2919).
+
+### 4.6 Entity removal is not a complete feature teardown
+
+`removeWorldEntity` clears the entity identity mappings, removes matching collider/support entries, removes the physical-body record and handles gravity-field/world-boundary bookkeeping. This is useful registry cleanup.
+
+It does not, by itself, implement the architecture contract's full lifecycle transaction:
+- it does not detach the render Object3D from its scene parent;
+- it does not dispose owned geometry/material/GPU resources;
+- it does not remove feature-owned event listeners or timers;
+- it does not apply an explicit logical-child policy such as cascade/reject/reparent;
+- it does not prove cleanup of every feature-owned navigation or interaction reference.
+
+Those responsibilities may be handled by individual subsystem owners today. M4 must inventory them and define one reverse-dependency cleanup ledger without bypassing existing owners.
+
+**Source:** [removeWorldEntity](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L673-L701).
+
+### 4.7 Existing validation tests are a contract smoke test, not a semantic validator
+
+The current `tests/unified-world-architecture.test.cjs` verifies that the architecture document contains key decisions and that the schema requires selected fields. It does not load a catalog of feature definitions or validate:
+- globally duplicate IDs;
+- missing parents or parent cycles;
+- normalized quaternion values;
+- finite transforms and positive scales;
+- ordered bounds;
+- owner references and component-ID uniqueness;
+- deterministic IDs or whole-catalog consistency.
+
+The repository's `tools/` folder currently contains SpaceTool tooling, and `package.json` exposes the Node test runner and SpaceTool scripts. A dedicated world-feature semantic validator is therefore a planned M2 deliverable, not an existing capability established by this test.
+
+**Source:** [Architecture contract test](../../tests/unified-world-architecture.test.cjs), [feature schema](../schemas/kepler-world-feature-v1.schema.json), [package scripts](../../package.json).
+
+### 4.8 Surveyor and spatial inspection are useful but must keep their evidence limits
+
+The current release exposes public geography, navigation and spatial-inspection APIs. Surveyor supports coordinate navigation, object selection, two-point measurement, field notes and JSON export. Spatial inspection distinguishes active registered entities, supplemental collider/support objects and a separate scene-mesh inventory.
+
+The report itself states that unregistered scene objects are outside its registered-object inspection scope, that AABB intersections are broad-phase findings, and that mesh inventory does not perform triangle-level intersection testing. These safeguards must remain intact.
+
+The six-view campaign reports are earlier-release evidence. A fresh capture on v0.6.191 is still required to establish the current live inventory and runtime behavior.
+
+**Source:** [Surveyor and spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L17370-L17420), [spatial report construction and coverage limitations](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L17140-L17179), [public spatial-inspection API](../../v-0-6-XXX/KEPLER-REACH_v0.6.191.js#L19068-L19070).
+
+## 5. Inventory-count reconciliation status
+
+**Status: NOT COMPLETE for the current v0.6.191 live runtime.**
+
+The earlier six-view campaign and audit contain separate measures for:
+- active One World entity records;
+- inspected registered-object records;
+- registered collider and walkable-surface entries;
+- instanced physical records;
+- scene Mesh objects and their geometry totals.
+
+Those measures must not be treated as interchangeable. The earlier report's `activeWorldEntities` and `inspected` fields were captured on an earlier runtime baseline. The v0.6.191 inspector source now includes explicit inventory-reconciliation counters and separately reports scene-mesh inventory, but no v0.6.191 live capture has been accepted in this audit.
+
+**Required M1 action:** capture the current release, preserve the raw JSON, and reconcile each count from the report's own inclusion/exclusion and duplicate/invalid-instance accounting fields. Do not infer a count by subtracting two fields unless their definitions and populations are proven identical.
+
+Reference: [2026-12-12 live spatial audit](../audits/HAVEN_LIVE_SPATIAL_AUDIT_2026-12-12.md).
+
+## 6. Recommended adapter boundary
+
+The intended boundary remains one internal `WorldFeature` service that composes existing owners rather than replacing them.
+
+Proposed responsibility split:
+- **Definition validator:** schema and whole-catalog semantics; no Three.js allocation.
+- **Identity/graph coordinator:** reserves a stable ID and validates parent/body/frame references before construction.
+- **Placement adapter:** converts durable body-local or survey-origin ENU definitions into current runtime transforms.
+- **Render owner:** creates and disposes render resources.
+- **Physical-role owner:** registers/removes collision, support, navigation and interaction roles in their actual consumers.
+- **One World publisher:** creates/updates/removes the logical entity through the existing WorldService facade.
+- **Transaction coordinator:** records completed stages and rolls them back in reverse order if any required postcondition fails.
+
+This is a proposed decomposition for review, not a claim that these modules already exist. Exact internal function calls must be selected only after the remaining M1 call-site audit is complete.
+
+## 7. M1 remaining work
+
+| Task | Status | Evidence needed |
+|---|---|---|
+| Confirm current release and source blob | PASS | package v0.6.191 and source blob recorded above |
+| Map One World identity and facade | PASS — static source | registry and facade line references above |
+| Map generic transforms and coordinate seam | PARTIAL | complete body-local/ENU conversion and instance transform audit |
+| Map physical registration split | PASS — static source | collider rebuild and support registration source references |
+| Map actor/body gravity and support | PARTIAL | complete actor-context audit; support query currently uses global active-surface state |
+| Map lifecycle/resource cleanup | PARTIAL | trace per-subsystem cleanup owners and identify all resource types |
+| Map Surveyor/evidence API | PARTIAL | verify current export fields and live current-release capture |
+| Reconcile inventory counts | NOT RUN for v0.6.191 | new current-release capture and field-by-field accounting |
+| Review CI on the audit commit | NOT RUN | current GitHub Actions results |
+| Accept M1 | BLOCKED | remaining source map, live capture decision and reviewed gap matrix |
+
+## 8. Change-control statement
+
+This matrix authorizes no runtime edits, no physical-world modifications, no structure relocation and no demolition. It is the initial source-grounded input to M1.
+
+M1 is complete only after the remaining call-site/ownership audit is documented, the current-release inventory semantics are reconciled or explicitly marked NOT RUN/BLOCKED, and the architecture owner accepts the gap matrix. M2 semantic-validator implementation must not be represented as complete before its fixtures and automated tests pass.
