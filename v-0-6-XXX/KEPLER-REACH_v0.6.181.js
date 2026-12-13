@@ -17405,16 +17405,20 @@ function createWorldInfoPanel() {
       const local=new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(info.radius+sample.elevation+altitude);
       info.root.updateWorldMatrix(true,false);
       const target=info.root.localToWorld(local);
-      const up=new THREE.Vector3(direction[0],direction[1],direction[2]).applyQuaternion(info.root.getWorldQuaternion(new THREE.Quaternion())).normalize();
-      return {target,up,terrainElevationM:sample.elevation,body:info.id==="moon"?"luna":"haven"};
+      const bodyRotation=info.root.getWorldQuaternion(new THREE.Quaternion());
+      const radialUp=new THREE.Vector3(direction[0],direction[1],direction[2]).applyQuaternion(bodyRotation).normalize();
+      const latitudeRadians=latitude*Math.PI/180,longitudeRadians=longitude*Math.PI/180;
+      const localNorth=new THREE.Vector3(-Math.sin(latitudeRadians)*Math.cos(longitudeRadians),Math.cos(latitudeRadians),-Math.sin(latitudeRadians)*Math.sin(longitudeRadians));
+      const viewUp=localNorth.applyQuaternion(bodyRotation).normalize();
+      return {target,radialUp,viewUp,terrainElevationM:sample.elevation,body:info.id==="moon"?"luna":"haven"};
     }
     goToButton.addEventListener("click",async()=>{
       try{
         const latitude=Number(latitudeInput.value),longitude=Number(longitudeInput.value),altitude=Number(altitudeInput.value);
         const target=coordinateWorldTarget(bodyInput.value,latitude,longitude,altitude);
-        const cameraPosition=target.target.clone().addScaledVector(target.up,Math.max(25,Math.min(100,Math.abs(altitude)+25)));
+        const cameraPosition=target.target.clone().addScaledVector(target.radialUp,Math.max(25,Math.min(100,Math.abs(altitude)+25)));
         goToStatus.textContent="Navigating inspection camera to "+target.body+" "+latitude.toFixed(6)+"°, "+longitude.toFixed(6)+"°, altitude "+altitude.toFixed(2)+" m…";
-        const result=await CameraNavigationService.navigate({positionM:cameraPosition.toArray(),targetM:target.target.toArray(),upM:target.up.toArray(),durationMs:1400,easing:"smooth"});
+        const result=await CameraNavigationService.navigate({positionM:cameraPosition.toArray(),targetM:target.target.toArray(),upM:target.viewUp.toArray(),durationMs:1400,easing:"smooth"});
         if(!result||result.ok!==true||result.status!=="COMPLETE")throw new Error(result&&result.reason||"Camera navigation did not complete.");
         goToStatus.textContent="ARRIVED · "+target.body.toUpperCase()+" "+latitude.toFixed(6)+"°, "+longitude.toFixed(6)+"° · altitude "+altitude.toFixed(2)+" m. Camera is aimed at the exact requested coordinate.";
       }catch(error){goToStatus.textContent="GO TO FAILED: "+String(error&&error.message||error);}
