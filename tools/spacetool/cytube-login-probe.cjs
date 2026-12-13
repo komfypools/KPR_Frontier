@@ -17,17 +17,20 @@ function visible(locator) {
   return locator.first().isVisible().catch(() => false);
 }
 
-async function findLoginTrigger(page) {
+async function clickExactText(page, text) {
   const candidates = [
-    page.getByRole("button", { name: /^log ?in$/i }),
-    page.getByRole("link", { name: /^log ?in$/i }),
-    page.locator('[data-toggle="modal"][href*="login"], [data-target*="login"]'),
-    page.locator("#login-button, #login_btn, .login-button")
+    page.getByRole("link", { name: text, exact: true }),
+    page.getByRole("button", { name: text, exact: true }),
+    page.getByText(text, { exact: true })
   ];
   for (const candidate of candidates) {
-    if (await visible(candidate)) return candidate.first();
+    if (await visible(candidate)) {
+      await candidate.first().click();
+      await page.waitForTimeout(700);
+      return true;
+    }
   }
-  return null;
+  return false;
 }
 
 async function findCredentialInputs(page) {
@@ -81,12 +84,9 @@ async function main() {
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status() + ".");
     await page.waitForTimeout(2500);
 
-    const loginTrigger = await findLoginTrigger(page);
-    if (loginTrigger) {
-      await loginTrigger.click();
-      await page.waitForTimeout(500);
-    }
-
+    // Follow CyTube's actual UI path: Account -> Login.
+    const accountOpened = await clickExactText(page, "Account");
+    const loginOpened = accountOpened && await clickExactText(page, "Login");
     const fields = await findCredentialInputs(page);
     if (fields.user && fields.pass) {
       report.authentication.attempted = true;
@@ -113,7 +113,13 @@ async function main() {
       await page.waitForTimeout(7000);
     }
 
-    const state = await page.evaluate(({ expectedUsername, expectedPath }) => {
+    // Follow the room-owner settings path without changing any settings:
+    // Channel Settings -> Admin Settings -> External Javascript.
+    const channelSettingsOpened = await clickExactText(page, "Channel Settings");
+    const adminSettingsOpened = channelSettingsOpened && await clickExactText(page, "Admin Settings");
+    const externalJavascriptOpened = adminSettingsOpened && await clickExactText(page, "External Javascript");
+
+    const state = await page.evaluate(({ expectedUsername, expectedPath, accountOpened, loginOpened, channelSettingsOpened, adminSettingsOpened, externalJavascriptOpened }) => {
       const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
       const text = document.body?.innerText || "";
       const inputs = Array.from(document.querySelectorAll("input")).filter(visible).map(el => ({
@@ -147,23 +153,52 @@ async function main() {
         logoutControlVisible: logoutVisible,
         usernameVisible: text.toLowerCase().includes(expectedUsername.toLowerCase()),
         adminSettingsTextVisible: admin,
-        externalJavascriptTextVisible: external
+        externalJavascriptTextVisible: external,
+        accountMenuOpened: accountOpened,
+        loginMenuOpened: loginOpened,
+        channelSettingsMenuOpened: channelSettingsOpened,
+        adminSettingsOpened,
+        externalJavascriptOpened,
+        externalJavascriptInputs: Array.from(document.querySelectorAll("input,textarea")).filter(visible).map(el => ({
+          type: el.type || el.tagName.toLowerCase(),
+          id: el.id || null,
+          name: el.name || null,
+          valuePresent: !!el.value
+        }))
       };
-    }, { expectedUsername: username, expectedPath: new URL(targetUrl).pathname });
+    }, {
+      expectedUsername: username,
+      expectedPath: new URL(targetUrl).pathname,
+      accountOpened,
+      loginOpened,
+      channelSettingsOpened,
+      adminSettingsOpened,
+      externalJavascriptOpened
+    });
 
     report.diagnostics = state;
     report.authentication.authenticated = state.logoutControlVisible || state.usernameVisible;
     report.roomAccess.loaded = state.roomLoaded;
     report.roomAccess.adminSettingsVisible = state.adminSettingsTextVisible;
-    report.roomAccess.externalJavascriptVisible = state.externalJavascriptTextVisible;
-    await page.screenshot({ path: path.join(OUT, "room-after-login.png"), fullPage: false, animations: "disabled" });
+    report.roomAccess.externalJavascriptVisible = state.externalJavascriptTextVisible && state.externalJavascriptOpened;
+    report.roomAccess.settingsPath = {
+      accountMenuOpened: state.accountMenuOpened,
+      loginMenuOpened: state.loginMenuOpened,
+      channelSettingsMenuOpened: state.channelSettingsMenuOpened,
+      adminSettingsOpened: state.adminSettingsOpened,
+      externalJavascriptOpened: state.externalJavascriptOpened,
+      externalJavascriptInputs: state.externalJavascriptInputs
+    };
+    await page.screenshot({ path: path.join(OUT, "external-javascript-settings.png"), fullPage: false, animations: "disabled" });
     report.finishedAt = new Date().toISOString();
-    report.status = report.authentication.authenticated ? "PASS" : "FAIL";
+    report.status = report.authentication.authenticated && report.roomAccess.loaded ? "PASS" : "FAIL";
+    report.permissionsStatus = report.roomAccess.adminSettingsVisible && report.roomAccess.externalJavascriptVisible ? "PASS" : "NOT VERIFIED";
     fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
     process.stdout.write(JSON.stringify({
       status: report.status,
       authentication: report.authentication,
       roomAccess: report.roomAccess,
+      permissionsStatus: report.permissionsStatus,
       diagnostics: {
         title: state.title,
         currentPath: state.currentPath,
@@ -174,7 +209,13 @@ async function main() {
         controls: state.controls,
         loginFormStillVisible: state.loginFormStillVisible,
         logoutControlVisible: state.logoutControlVisible,
-        usernameVisible: state.usernameVisible
+        usernameVisible: state.usernameVisible,
+        accountMenuOpened: state.accountMenuOpened,
+        loginMenuOpened: state.loginMenuOpened,
+        channelSettingsMenuOpened: state.channelSettingsMenuOpened,
+        adminSettingsOpened: state.adminSettingsOpened,
+        externalJavascriptOpened: state.externalJavascriptOpened,
+        externalJavascriptInputs: state.externalJavascriptInputs
       },
       pageErrors: report.pageErrors
     }, null, 2) + "\n");
