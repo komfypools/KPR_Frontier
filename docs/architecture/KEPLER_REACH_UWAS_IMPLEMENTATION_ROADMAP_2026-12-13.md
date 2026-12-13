@@ -275,6 +275,18 @@ M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work 
 - Follow-up documentation verification PASS: [run #905](https://github.com/komfypools/KPR_Frontier/actions/runs/49171663631), 218 tests passed, 0 failed.
 - M2 status: ACCEPTED by architecture owner on 2026-12-13. Deterministic ID reservation/generation and persistence are now authorized as M3 work; no live-world content was changed.
 
+### M3 progress record — 2026-12-13
+
+- M3 authorized after explicit M2 acceptance by the architecture owner.
+- Current source baseline v0.6.192, blob 4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d.
+- Added deterministic identity reservation adapter: tools/world-feature/identity-adapter.cjs.
+- Added body-local geographic, immutable survey-origin/ENU position and affine transform adapter: tools/world-feature/coordinate-adapter.cjs.
+- Added identity, coordinate and runtime-source tests: tests/world-feature-identity-adapter.test.cjs, tests/world-feature-coordinate-adapter.test.cjs and tests/world-feature-runtime-contract.test.cjs.
+- Added M3 progress report: docs/architecture/KEPLER_REACH_M3_IDENTITY_COORDINATE_ADAPTER_REPORT_2026-12-13.md.
+- First M3 full-suite run #916 FAIL: 241 passed, 5 failed. Root causes were analyzed and corrections committed; see M3 report. This run remains a recorded failure, not acceptance evidence.
+- Clean follow-up verification is running: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) and SpaceTool/repository test workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089). Do not mark M3 tests PASS until both relevant results are complete.
+- Runtime-level logical parent synchronization, live Three.js integration, generic instanced transform mutation and quaternion orientation across the left-handed ENU basis remain open. No live runtime release or world structures were changed.
+
 ## 5. Release and change-control policy
 
 - Keep the current repository branch and release-folder conventions.
