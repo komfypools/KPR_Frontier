@@ -238,7 +238,7 @@ Existing evidence and decisions:
 ## 4. Active work queue
 
 The immediate work is limited to M1:
-- [x] Verify the current `main` release and source blob (package/runtime v0.6.191; source blob recorded in the gap matrix).
+- [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
 - [ ] Complete construction ownership and cleanup-path tracing across subsystems.
@@ -251,6 +251,7 @@ The immediate work is limited to M1:
 - Initial source-grounded gap matrix: `KEPLER_REACH_WORLD_RUNTIME_GAP_MATRIX_2026-12-13.md`.
 - Roadmap and milestone tracker issue: [#4](https://github.com/komfypools/KPR_Frontier/issues/4).
 - Documentation-only commits; no runtime JavaScript or live-world structures changed.
+- Current-release revalidation — v0.6.192 source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`: the audited One World registry/transform, actor-physics, collider discovery, support registration and entity-removal source ranges match v0.6.191 byte-for-byte. Spatial-inspection and Surveyor code changed and require refreshed source review. Static release verification and SpaceTool report validation PASS on commit `b706ccba7462dbe661f50ec79a5a8dbb7bd87aa4`; live browser acceptance is running separately. M1 remains IN PROGRESS; this does not close the outstanding resource-ownership audit or current-release live inventory capture.
 - M1 remains IN PROGRESS. A fresh v0.6.191 live capture and the full resource-ownership audit are still outstanding.
 
 ## 5. Release and change-control policy
@@ -264,7 +265,7 @@ The immediate work is limited to M1:
 
 ## 6. Current baseline cautions
 
-The repository contains architecture and design artifacts written against different historical runtime baselines. For example, the architecture contract cites v0.6.177, the built-environment register cites v0.6.179 and the current package/release is v0.6.191. M1 must reconcile these before any runtime adapter is designed.
+The repository contains architecture and design artifacts written against different historical runtime baselines. For example, the architecture contract cites v0.6.177, the built-environment register cites v0.6.179 and the current package/release is v0.6.192. M1 must reconcile these before any runtime adapter is designed.
 
 The existing feature schema and architecture contract tests are valuable starting points, but their presence alone does not establish that a semantic catalog validator or runtime registration adapter exists.
 
