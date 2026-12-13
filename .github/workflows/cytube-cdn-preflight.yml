@@ -1,0 +1,52 @@
+name: CyTube release CDN preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_url:
+        description: "Exact External Javascript URL to verify"
+        required: true
+        default: "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.191.js"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-cdn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify canonical release URL and payload
+        env:
+          RELEASE_URL: ${{ inputs.release_url }}
+        run: |
+          set -euo pipefail
+          case "$RELEASE_URL" in
+            https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.191.js) ;;
+            *) echo "Refusing unexpected release URL: $RELEASE_URL"; exit 1 ;;
+          esac
+          curl --fail --location --silent --show-error \
+            --retry 3 --retry-delay 2 \
+            --dump-header response-headers.txt \
+            --output release.js \
+            "$RELEASE_URL"
+          test -s release.js
+          grep -Fq "KEPLER REACH 0.6.191" release.js
+          echo "CDN_STATUS=PASS"
+          echo "RELEASE_URL=$RELEASE_URL"
+          echo "RELEASE_BYTES=$(wc -c < release.js)"
+          echo "RELEASE_SHA256=$(sha256sum release.js | cut -d' ' -f1)"
+          echo "RELEASE_HEADER=$(head -n 3 release.js | tr '\n' ' ')"
+          cat response-headers.txt
+
+      - name: Upload CDN verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cytube-cdn-preflight-${{ github.run_id }}
+          path: |
+            release.js
+            response-headers.txt
+          if-no-files-found: ignore
+          retention-days: 14
