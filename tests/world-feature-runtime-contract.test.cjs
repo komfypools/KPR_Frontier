@@ -19,7 +19,7 @@ test("current release exposes the existing One World registry as the identity au
 test("current release keeps logical identity metadata but currently infers parentId from render parent", () => {
   assert.match(source, /e\.parentId = profile\.parentId !== undefined \? profile\.parentId : \(e\.parentId \|\| null\)/);
   assert.match(source, /const parent=o\.parent && worldObjectIds\.get\(o\.parent\); if\(parent\)e\.parentId=parent;/);
-  assert.match(source, /metadata:\s*\{\.\.\.\(e\.metadata\s*\|\|\s*\{\}\)\}/);
+  assert.match(source, /e\.metadata = \{ \.\.\.\(e\.metadata \|\| \{\}\), \.\.\.profile\.metadata \}/);
 });
 test("current release exposes canonical geographic axes and coordinate model", () => {
   assert.match(source, /\+Y north pole/);
