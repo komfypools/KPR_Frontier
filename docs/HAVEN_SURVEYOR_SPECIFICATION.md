@@ -338,6 +338,31 @@ Known limits:
 - Object selection is a single visible raycast hit. InstancedMesh identity is reported only when Three.js supplies instanceId; it does not mint permanent instance feature IDs.
 - AABB is broad-phase bounds only. Collider/walkable indicators show direct membership for the resolved root or hit object; they are not proof of solver-level collision correctness.
 - The export is downloaded locally by the browser. It is not automatically uploaded to GitHub.
-- This implementation has source/CI contract coverage; live CyTube UI interaction, touch behavior, and real-world coordinate arrival still require a browser session acceptance test.
+- Automated headless Chromium acceptance has passed in the live CyTube room. This validates the desktop browser path; mobile touch layout and actual user-session use remain separate checks.
 
 Automated contract tests: tests/surveyor-ui.test.cjs plus the full npm test suite. Evidence classes must remain separate: syntax/static source checks do not prove successful live interaction.
+
+
+## 15. Live browser acceptance — passed
+
+GitHub Actions run #10:
+https://github.com/komfypools/KPR_Frontier/actions/runs/49054506787
+
+The Playwright runner opened the actual CyTube room at https://cytu.be/r/Kepler-Frontier. The room initially loaded v0.6.180; the runner cleanly destroyed that runtime and injected the checked-out v0.6.181 release file into the same live page. Therefore this validates the v0.6.181 game code and UI in the real CyTube page, but does not claim that the channel's persistent script URL has already been changed to v0.6.181.
+
+Acceptance checks all passed:
+- Runtime reports v0.6.181 and exposes camera navigation and spatial inspection.
+- SpaceTool top-bar toggle is visible; panel expands and all Surveyor controls are present.
+- Live location readout displays Haven latitude/longitude, altitude, body-local XYZ, world XYZ, 100 m body-local cell and region ID.
+- Coordinate Go To navigates the inspection camera to Haven 0°, 0°, altitude 25 m and reports ARRIVED, aimed at the requested coordinate.
+- Identify mode responds to a world click and resolves a registered object ID, name, type, hit position, dimensions and geographic position. The automated center-screen probe selected the registered Haven planet entity; it did not yet validate a specific building selection.
+- JSON export downloads successfully, contains the live player location, selected-object record and notes, and parses as kepler-haven-survey-record/1.
+- Screenshot evidence of the expanded panel was captured.
+- No uncaught browser page errors were recorded.
+
+The live test exposed and fixed a real UI defect: contextual HUD filtering set the SpaceTool toggle to display:none on every update because it was not treated as a persistent control. The runtime now explicitly preserves worldInfoToggle in every movement mode, and tests/surveyor-ui.test.cjs protects that behavior.
+
+Browser evidence artifact:
+surveyor-browser-acceptance-49054506787 (GitHub Actions run #10, retained 30 days).
+
+The final successful report is artifacts/surveyor-acceptance/report.json inside that artifact. The acceptance runner treats the final screenshot as supplemental evidence so renderer screenshot timeouts cannot invalidate successful functional checks.
