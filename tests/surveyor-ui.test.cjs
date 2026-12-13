@@ -51,7 +51,8 @@ test("Survey export combines location, object selection, notes and coverage limi
     "playerLocation:currentSurveySnapshot()",
     "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",
-    "triangleCollisionValidation:false","bodyAssignment:"nearest sampled body surface within 50 km",
+    "triangleCollisionValidation:false",
+    'bodyAssignment:"nearest sampled body surface within 50 km; otherwise geographic location is unresolved"',
     "createObjectURL(blob)"
   ]) assert.ok(source.includes(marker), "Missing export marker: " + marker);
 });
