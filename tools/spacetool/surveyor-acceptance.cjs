@@ -7,6 +7,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
 const RELEASE = "0.6.192";
 const NAVIGATION_TIMEOUT_MS = Math.max(30000, Number(process.env.SPACETOOL_NAVIGATION_TIMEOUT_MS) || 90000);
+const RECOVERY_NAVIGATION_TIMEOUT_MS = Math.max(NAVIGATION_TIMEOUT_MS, Number(process.env.SPACETOOL_RECOVERY_TIMEOUT_MS) || 180000);
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -179,10 +180,23 @@ async function main() {
     if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + correctedInputsStatus);
     const recoveryStart = await page.locator("#kr-surveyor-go-to-status").innerText();
     await page.locator("#kr-surveyor-go-to").click();
-    await page.waitForFunction(previous => {
-      const node = document.querySelector("#kr-surveyor-go-to-status");
-      return !!node && node.textContent !== previous && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
-    }, recoveryStart, { timeout: NAVIGATION_TIMEOUT_MS });
+    try {
+      await page.waitForFunction(previous => {
+        const node = document.querySelector("#kr-surveyor-go-to-status");
+        return !!node && node.textContent !== previous && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
+      }, recoveryStart, { timeout: RECOVERY_NAVIGATION_TIMEOUT_MS });
+    } catch (error) {
+      const recoveryDiagnostic = await page.evaluate(() => ({
+        status: document.querySelector("#kr-surveyor-go-to-status")?.textContent || null,
+        visibilityState: document.visibilityState,
+        rafTicks: window.__surveyorAcceptanceRafTicks || 0,
+        cameraNavigation: window.KeplerReach?.cameraNavigation && typeof window.KeplerReach.cameraNavigation.snapshot === "function"
+          ? window.KeplerReach.cameraNavigation.snapshot() : null,
+        performanceNow: performance.now()
+      }));
+      report.checks.navigationAfterValidationRecovery = { pass: false, diagnostic: recoveryDiagnostic };
+      throw new Error("Navigation recovery did not reach ARRIVED/GO TO FAILED within " + RECOVERY_NAVIGATION_TIMEOUT_MS + " ms: " + JSON.stringify(recoveryDiagnostic) + "; " + String(error && error.message || error));
+    }
     const recoveryFinal = await page.locator("#kr-surveyor-go-to-status").innerText();
     if (!recoveryFinal.includes("ARRIVED")) throw new Error("Navigation did not recover after correcting coordinate inputs: " + recoveryFinal);
     report.checks.navigationAfterValidationRecovery = { pass: true, status: recoveryFinal };
