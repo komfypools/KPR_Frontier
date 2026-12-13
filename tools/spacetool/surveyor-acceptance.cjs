@@ -170,12 +170,21 @@ async function main() {
     }
     if (!measurementStatusText.includes("MEASURED DISTANCE")) throw new Error("Could not acquire two distinct visible measurement points: " + measurementStatusText);
     report.checks.twoPointMeasurement = { pass: true, status: measurementStatusText };
-    await page.locator("#kr-surveyor-latitude").fill("0");
-    await page.locator("#kr-surveyor-longitude").fill("0");
-    await page.locator("#kr-surveyor-altitude").fill("25");
-    const recoveredGoToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
-    report.checks.validationRecovery = { pass: recoveredGoToStatus.startsWith("Coordinates updated."), status: recoveredGoToStatus };
-    if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + recoveredGoToStatus);
+    await page.locator("#kr-surveyor-latitude").fill(String(destination.latitudeDegrees));
+    await page.locator("#kr-surveyor-longitude").fill(String(destination.longitudeDegrees));
+    await page.locator("#kr-surveyor-altitude").fill(String(destination.altitudeM));
+    const correctedInputsStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    report.checks.validationRecovery = { pass: !correctedInputsStatus.includes("GO TO FAILED"), status: correctedInputsStatus };
+    if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + correctedInputsStatus);
+    const recoveryStart = await page.locator("#kr-surveyor-go-to-status").innerText();
+    await page.locator("#kr-surveyor-go-to").click();
+    await page.waitForFunction(previous => {
+      const node = document.querySelector("#kr-surveyor-go-to-status");
+      return !!node && node.textContent !== previous && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
+    }, recoveryStart, { timeout: 30000 });
+    const recoveryFinal = await page.locator("#kr-surveyor-go-to-status").innerText();
+    if (!recoveryFinal.includes("ARRIVED")) throw new Error("Navigation did not recover after correcting coordinate inputs: " + recoveryFinal);
+    report.checks.navigationAfterValidationRecovery = { pass: true, status: recoveryFinal };
     const acceptanceNote = "Automated browser acceptance: three coordinate navigation passes, identification and non-zero two-point measurement checked.";
     await page.locator("#kr-surveyor-notes").fill(acceptanceNote);
     await toggle.click();
@@ -191,7 +200,7 @@ async function main() {
     await download.saveAs(jsonPath);
     const exported = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
     if (exported.schema !== "kepler-haven-survey-record/3") throw new Error("Unexpected survey export schema.");
-    if (exported.notes !== "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.") throw new Error("Survey notes did not survive export.");
+    if (exported.notes !== acceptanceNote) throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     if (!exported.coverage || !exported.coverage.bodyAssignment || !exported.coverage.identityConfidence) throw new Error("Survey export is missing accuracy/coverage declarations.");
     if (!Array.isArray(exported.nearbyEntities) || exported.nearbyEntities.length < 1) throw new Error("Survey export is missing nearby registered-object evidence.");
