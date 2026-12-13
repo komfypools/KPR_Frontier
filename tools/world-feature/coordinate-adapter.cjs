@@ -122,7 +122,7 @@ function deepFreeze(value) {
 }
 function resolveFeatureSurveyOrigin(feature, originStore) {
   if (!feature || feature.coordinateFrame !== "local-enu" || !feature.surveyOrigin) throw new TypeError("Feature must declare a local-enu frame and surveyOrigin reference.");
-  if (!originStore || typeof originStore.get !== "function") throw new TypeError("A persistent survey-origin store is required.");
+  if (!originStore || originStore.persistent !== true || typeof originStore.get !== "function") throw new TypeError("A persistent survey-origin store is required.");
   const origin = originStore.get(feature.surveyOrigin.originId, feature.surveyOrigin.version);
   if (!origin) throw new Error("Referenced survey origin does not exist: " + feature.surveyOrigin.originId + "#" + feature.surveyOrigin.version + ".");
   if (origin.bodyId !== normalizeBodyId(feature.bodyId)) throw new Error("Survey origin and feature must belong to the same canonical body.");
