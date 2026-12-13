@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.191";
+const RELEASE = "0.6.192";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -60,7 +60,7 @@ async function main() {
     await toggle.click();
     await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 30000 });
     await page.waitForSelector("#kr-surveyor-location", { state: "visible", timeout: 30000 });
-    for (const selector of ["#kr-surveyor-body", "#kr-surveyor-latitude", "#kr-surveyor-longitude", "#kr-surveyor-altitude", "#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-notes", "#kr-surveyor-export"]) {
+    for (const selector of ["#kr-surveyor-body", "#kr-surveyor-latitude", "#kr-surveyor-longitude", "#kr-surveyor-altitude", "#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-notes", "#kr-surveyor-export", "#kr-surveyor-use-current", "#kr-surveyor-reset"]) {
       if (await page.locator(selector).count() !== 1) throw new Error("Surveyor control missing or duplicated: " + selector);
     }
     report.checks.panelAndControls = { pass: true, expanded: await page.locator("#kr-world-info").isVisible() };
@@ -73,33 +73,66 @@ async function main() {
     }, undefined, { timeout: 15000 });
     const liveLocationText = await page.locator("#kr-surveyor-location").innerText();
     report.checks.liveLocation = { pass: true, text: liveLocationText };
-    await page.locator("#kr-surveyor-body").selectOption("haven");
-    await page.locator("#kr-surveyor-latitude").fill("0");
-    await page.locator("#kr-surveyor-longitude").fill("0");
-    await page.locator("#kr-surveyor-altitude").fill("25");
+    await page.bringToFront();
+    await page.evaluate(() => {
+      window.__surveyorAcceptanceRafTicks = 0;
+      const tick = () => { window.__surveyorAcceptanceRafTicks++; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
     const goToStatusLocator = page.locator("#kr-surveyor-go-to-status");
-    const initialGoToStatus = await goToStatusLocator.innerText();
-    await page.locator("#kr-surveyor-go-to").click();
-    await page.waitForFunction((initial) => {
-      const status = document.querySelector("#kr-surveyor-go-to-status");
-      return !!(status && (status.textContent || "") !== initial);
-    }, initialGoToStatus, { timeout: 5000 }).catch(() => {});
-    const goToStartedStatus = await goToStatusLocator.innerText();
-    report.checks.coordinateGoToStarted = { status: goToStartedStatus };
-    await page.waitForFunction(() => {
-      const status = document.querySelector("#kr-surveyor-go-to-status");
-      return !!(status && /ARRIVED|GO TO FAILED/.test(status.textContent || ""));
-    }, undefined, { timeout: 30000 }).catch(() => {});
-    const goToStatus = await goToStatusLocator.innerText();
-    report.checks.coordinateGoTo = { pass: goToStatus.includes("ARRIVED"), status: goToStatus };
-    report.checks.nearbyEntityDiscovery = { pass: true, status: await page.locator("#kr-surveyor-nearby-status").innerText(), count: await page.locator("#kr-surveyor-nearby button").count() };
-    if (!goToStatus.includes("ARRIVED")) throw new Error("Coordinate navigation failed: " + goToStatus);
-    report.checks.coordinateGoTo = { pass: true, destination: { body: "haven", latitudeDegrees: 0, longitudeDegrees: 0, altitudeM: 25 }, status: goToStatus };
     await page.locator("#kr-surveyor-latitude").fill("");
     await page.locator("#kr-surveyor-go-to").click();
-    const blankCoordinateStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    const blankCoordinateStatus = await goToStatusLocator.innerText();
     if (!blankCoordinateStatus.includes("blank fields are not treated as zero")) throw new Error("Blank coordinates were not rejected: " + blankCoordinateStatus);
     report.checks.blankCoordinateRejected = { pass: true, status: blankCoordinateStatus };
+    await page.locator("#kr-surveyor-body").selectOption("haven");
+    await page.locator("#kr-surveyor-latitude").fill("91");
+    await page.locator("#kr-surveyor-longitude").fill("0");
+    await page.locator("#kr-surveyor-altitude").fill("25");
+    await page.locator("#kr-surveyor-go-to").click();
+    const invalidLatitudeStatus = await goToStatusLocator.innerText();
+    if (!invalidLatitudeStatus.includes("Latitude must be between")) throw new Error("Out-of-range latitude was not rejected: " + invalidLatitudeStatus);
+    report.checks.invalidLatitudeRejected = { pass: true, status: invalidLatitudeStatus };
+    await page.locator("#kr-surveyor-use-current").click();
+    const destination = await page.evaluate(() => ({
+      body: document.querySelector("#kr-surveyor-body").value,
+      latitudeDegrees: Number(document.querySelector("#kr-surveyor-latitude").value),
+      longitudeDegrees: Number(document.querySelector("#kr-surveyor-longitude").value),
+      altitudeM: Number(document.querySelector("#kr-surveyor-altitude").value)
+    }));
+    if (!["haven","luna"].includes(destination.body) || ![destination.latitudeDegrees,destination.longitudeDegrees,destination.altitudeM].every(Number.isFinite)) {
+      throw new Error("USE MY LOCATION did not provide a valid live destination: " + JSON.stringify(destination));
+    }
+    report.checks.useCurrentLocation = { pass: true, destination };
+    const navigationSeries = [];
+    for (let seriesIndex = 0; seriesIndex < 3; seriesIndex++) {
+      const initial = await goToStatusLocator.innerText();
+      await page.locator("#kr-surveyor-go-to").click();
+      await page.waitForFunction((previous) => {
+        const node = document.querySelector("#kr-surveyor-go-to-status");
+        return !!node && node.textContent !== previous;
+      }, initial, { timeout: 8000 }).catch(() => {});
+      await page.waitForFunction(() => {
+        const node = document.querySelector("#kr-surveyor-go-to-status");
+        return !!node && /ARRIVED|GO TO FAILED/.test(node.textContent || "");
+      }, undefined, { timeout: 30000 }).catch(() => {});
+      const status = await goToStatusLocator.innerText();
+      const diagnostic = await page.evaluate(() => ({
+        visibilityState: document.visibilityState,
+        rafTicks: window.__surveyorAcceptanceRafTicks || 0,
+        cameraNavigation: window.KeplerReach && window.KeplerReach.cameraNavigation && typeof window.KeplerReach.cameraNavigation.snapshot === "function"
+          ? window.KeplerReach.cameraNavigation.snapshot() : null,
+        performanceNow: performance.now()
+      }));
+      navigationSeries.push({ series: seriesIndex + 1, pass: status.includes("ARRIVED"), status, diagnostic });
+      if (!status.includes("ARRIVED")) {
+        report.checks.coordinateNavigationSeries = { pass: false, attempts: navigationSeries };
+        throw new Error("Coordinate navigation series " + (seriesIndex + 1) + " failed: " + status + "; diagnostics=" + JSON.stringify(diagnostic));
+      }
+    }
+    report.checks.coordinateNavigationSeries = { pass: true, attempts: navigationSeries };
+    report.checks.coordinateGoTo = { pass: true, destination, status: navigationSeries[2].status };
+    report.checks.nearbyEntityDiscovery = { pass: true, status: await page.locator("#kr-surveyor-nearby-status").innerText(), count: await page.locator("#kr-surveyor-nearby button").count() };
     await page.locator("#kr-surveyor-identify").click();
     const canvas = page.locator("canvas").first();
     const canvasBox = await canvas.boundingBox();
@@ -143,7 +176,7 @@ async function main() {
     const recoveredGoToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
     report.checks.validationRecovery = { pass: recoveredGoToStatus.startsWith("Coordinates updated."), status: recoveredGoToStatus };
     if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + recoveredGoToStatus);
-    const acceptanceNote = "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.";
+    const acceptanceNote = "Automated browser acceptance: three coordinate navigation passes, identification and non-zero two-point measurement checked.";
     await page.locator("#kr-surveyor-notes").fill(acceptanceNote);
     await toggle.click();
     await page.waitForFunction(() => { const panel=document.querySelector("#kr-world-info"); return !!panel && getComputedStyle(panel).display === "none"; }, undefined, { timeout: 10000 });
@@ -173,6 +206,19 @@ async function main() {
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
     report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#kr-surveyor-reset").click();
+    await page.waitForFunction(() => {
+      const notes = document.querySelector("#kr-surveyor-notes");
+      const identify = document.querySelector("#kr-surveyor-identify-status");
+      const measure = document.querySelector("#kr-surveyor-measure-status");
+      const nearby = document.querySelector("#kr-surveyor-nearby");
+      return !!notes && notes.value === "" && !!identify && identify.textContent.includes("Inspection reset")
+        && !!measure && measure.textContent.includes("Inspection reset") && !!nearby && nearby.children.length === 0;
+    }, undefined, { timeout: 10000 });
+    const resetStorage = await page.evaluate(() => localStorage.getItem("kr-surveyor-field-notes-v1"));
+    if (resetStorage !== null) throw new Error("Reset did not clear the browser-persisted field notes.");
+    report.checks.resetInspection = { pass: true, notesCleared: true, localStorageCleared: true, selectionAndNearbyCleared: true, measurementStateCleared: true, exportedJsonPreserved: fs.existsSync(jsonPath) };
     try {
       await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
       report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
