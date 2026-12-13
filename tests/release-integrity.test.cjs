@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.182";
+const expectedVersion = "0.6.183";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.182 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.183 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -37,7 +37,8 @@ test("v0.6.182 preserves guided capture and instanced inventory while improving 
   assert.ok(source.includes("sharedWorldSync: false"));
   assert.ok(source.includes("guidedCapture: GuidedCaptureService"));
   assert.ok(source.includes("spacetool-live-capture-bundle/1"));
-  assert.ok(source.includes("APPROVE FRAMING & CAPTURE"));
+  assert.ok(source.includes("APPROVE FRAMING & CAPTURE"), "legacy calibration implementation remains available by explicit API");
+  assert.ok(!source.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture UI must not auto-mount in the game display");
   assert.ok(source.includes("createSpatialInventoryReconciliationCounter"));
   assert.ok(source.includes("createSpatialInventoryIdentityTracker"));
   assert.ok(source.includes("getSpatialInventoryInstanceBounds"));
@@ -48,7 +49,7 @@ test("v0.6.182 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.182 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.183 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -56,7 +57,11 @@ test("v0.6.182 SpaceTool includes improved coordinate navigation, confidence-awa
     "USE MY LOCATION",
     "IDENTIFY OBJECT: OFF",
     "EXPORT SURVEY JSON",
-    "kepler-haven-survey-record/2",
+    "kepler-haven-survey-record/3",
+    "MEASURE DISTANCE: OFF",
+    "two-point Euclidean world-space distance",
+    "measurements:surveyMeasurements.slice()",
+    "localStorage.setItem(\"kr-surveyor-field-notes-v1\"",
     "HavenCoordinateModel.directionFromLatLon(latitude,longitude)",
     "CameraNavigationService.navigate",
     "surveyRaycaster.intersectObject(scene,true)",
