@@ -30,6 +30,16 @@ function fakeWorld() {
 function reserveRoot(adapter, bodyId) {
   return adapter.reserve({ bodyId, kind: "body", authoredKey: "canonical-body-root", template: "world-root", parentId: null });
 }
+function definition(id, bodyId, kind, name, parentId) {
+  return {
+    schema: "kepler-world-feature/1", id, bodyId, kind, name, version: 1,
+    parentId, coordinateFrame: "body-local", units: "m",
+    transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+    bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+    physical: { collision: [], support: [], navigation: [], interactions: [] },
+    lifecycle: { state: "defined", removalPolicy: "cascade" }
+  };
+}
 
 test("body aliases normalize to canonical persisted IDs", () => {
   assert.equal(normalizeBodyId("planet"), "haven");
@@ -79,14 +89,11 @@ test("registerFeature registers through One World and confirms identity metadata
   const adapter = createWorldFeatureIdentityAdapter({ storage, world });
   const root = reserveRoot(adapter, "haven");
   const rootObject = { uuid: "root-object" };
-  const rootDefinition = { id: root.id, bodyId: "haven", kind: "body", name: "Haven", parentId: null, version: 1 };
+  const rootDefinition = definition(root.id, "haven", "body", "Haven", null);
   const registeredRoot = adapter.registerFeature({ definition: rootDefinition, object: rootObject, authoredKey: "canonical-body-root", template: "world-root" });
   assert.equal(registeredRoot.entity.id, root.id);
   assert.equal(registeredRoot.reservation.status, "registered");
-  const childDefinition = {
-    id: deterministicFeatureId({ bodyId: "haven", kind: "district", authoredKey: "central", template: "district-v1" }),
-    bodyId: "haven", kind: "district", name: "Central", parentId: root.id, version: 1
-  };
+  const childDefinition = definition(deterministicFeatureId({ bodyId: "haven", kind: "district", authoredKey: "central", template: "district-v1" }), "haven", "district", "Central", root.id);
   const child = adapter.registerFeature({ definition: childDefinition, object: { uuid: "district-object" }, authoredKey: "central", template: "district-v1" });
   assert.equal(child.entity.parentId, root.id);
   assert.equal(world.get(childDefinition.id).metadata.worldFeatureIdentityKey.length > 0, true);
@@ -97,7 +104,7 @@ test("registerFeature refuses a pre-existing One World ID with another identity"
   const root = reserveRoot(adapter, "haven");
   world.entities.set(root.id, { id: root.id, metadata: { worldFeatureIdentityKey: "different" } });
   assert.throws(() => adapter.registerFeature({
-    definition: { id: root.id, bodyId: "haven", kind: "body", name: "Haven", parentId: null, version: 1 },
+    definition: definition(root.id, "haven", "body", "Haven", null),
     object: { uuid: "root" }, authoredKey: "canonical-body-root", template: "world-root"
   }), /different identity key/);
 });
@@ -132,4 +139,29 @@ test("storage write failure does not publish an in-memory reservation", () => {
   const adapter = createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() });
   assert.throws(() => reserveRoot(adapter, "haven"), /disk full/);
   assert.equal(adapter.list().length, 0);
+});
+
+test("logical parent identity is preserved separately from render-parent synchronization", () => {
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world });
+  const root = reserveRoot(adapter, "haven");
+  const rootDef = definition(root.id, "haven", "body", "Haven", null);
+  adapter.registerFeature({ definition: rootDef, object: { uuid: "root" }, authoredKey: "canonical-body-root", template: "world-root" });
+  const childDef = definition(deterministicFeatureId({ bodyId:"haven", kind:"district", authoredKey:"central" }), "haven", "district", "Central", root.id);
+  adapter.registerFeature({ definition: childDef, object: { uuid:"child" }, authoredKey:"central" });
+  const entity = world.get(childDef.id);
+  entity.parentId = "render-parent-not-logical";
+  const normalized = adapter.lookup(childDef.id);
+  assert.equal(normalized.parentId, root.id);
+  assert.equal(normalized.renderParentId, "render-parent-not-logical");
+  assert.equal(normalized.parentageConsistent, false);
+});
+test("invalid World Feature definitions are rejected before One World registration", () => {
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage: memoryStorage(), world });
+  const root = reserveRoot(adapter, "haven");
+  const invalid = definition(root.id, "haven", "body", "Haven", null);
+  invalid.transform.positionM = [NaN,0,0];
+  assert.throws(() => adapter.registerFeature({ definition: invalid, object: { uuid:"invalid" }, authoredKey:"canonical-body-root", template:"world-root" }), /FINITE_POSITION/);
+  assert.equal(world.get(root.id), null);
 });
