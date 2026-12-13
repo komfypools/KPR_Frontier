@@ -115,7 +115,9 @@ async function main() {
     if (nearbyCountAfterIdentify < 1) throw new Error("No registered nearby objects were available to select at the inspection coordinate.");
     await nearbyButtonsAfterIdentify.first().click();
     await page.waitForFunction(() => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("NEARBY REGISTERED ENTITY"), undefined, { timeout: 5000 });
-    report.checks.nearbyObjectSelection = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
+    const nearbySelectionStatus = await page.locator("#kr-surveyor-identify-status").innerText();
+    if (!nearbySelectionStatus.includes("\nIDENTITY:") || nearbySelectionStatus.includes("\\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
+    report.checks.nearbyObjectSelection = { pass: true, status: nearbySelectionStatus };
     await page.locator("#kr-surveyor-measure").click();
     await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
     report.checks.pointerLockReleased = { pass: true };
@@ -137,6 +139,9 @@ async function main() {
     await page.locator("#kr-surveyor-latitude").fill("0");
     await page.locator("#kr-surveyor-longitude").fill("0");
     await page.locator("#kr-surveyor-altitude").fill("25");
+    const recoveredGoToStatus = await page.locator("#kr-surveyor-go-to-status").innerText();
+    report.checks.validationRecovery = { pass: recoveredGoToStatus.startsWith("Coordinates updated."), status: recoveredGoToStatus };
+    if (!report.checks.validationRecovery.pass) throw new Error("Coordinate validation error did not clear after correcting the inputs: " + recoveredGoToStatus);
     const acceptanceNote = "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.";
     await page.locator("#kr-surveyor-notes").fill(acceptanceNote);
     await toggle.click();
