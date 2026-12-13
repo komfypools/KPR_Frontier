@@ -3,15 +3,16 @@
 **Date:** 2026-12-13  
 **Repository:** komfypools/KPR_Frontier  
 **Branch:** main  
-**Runtime baseline:** v0.6.192  
-**Source blob:** 4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d  
+**Runtime baseline:** v0.6.193  
+**Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
+**Preceding M1 audit baseline:** v0.6.192 (preserved)  
 **Milestone status:** IN PROGRESS — first isolated implementation slice; full M3 exit criteria not yet met.
 
 ## 1. M3 objective
 
 Implement deterministic feature identity reservations, explicit logical parentage, canonical body identity, durable survey origins, and coordinate/transform conversion while retaining the existing One World runtime as the only live registry and transform authority.
 
-No production-world structures, terrain, live runtime JavaScript, or historical release files were changed by this implementation slice.
+No production-world structures or terrain were changed. A new versioned runtime release v0.6.193 was created; historical v0.6.192 and earlier releases remain preserved.
 
 ## 2. Source-grounded runtime contract
 
@@ -32,7 +33,7 @@ syncWorldEntity currently infers parentId from the registered Three.js render pa
 - renderParentId: parent reported by the runtime snapshot;
 - parentageConsistent: whether those values agree.
 
-This protects callers using the adapter boundary but does not yet repair every existing One World consumer. A runtime-level parentage change requires dedicated regression analysis before it can be accepted.
+The runtime-level synchronization was narrowly corrected in v0.6.193: explicit logical parent IDs remain authoritative, renderParentId is tracked separately, and entities without explicit logical parentage retain the legacy render-parent fallback. The adapter reports both logical and render parent relationships.
 
 ## 3. Deterministic identity adapter
 
@@ -72,15 +73,15 @@ geographicToBodyLocal requires body radius, terrain elevation and terrain-relati
 
 createSurveyOriginStore persists versioned, immutable survey origins. Versions must be appended sequentially; existing versions cannot be edited or overwritten. Each origin records body ID, stable origin ID, version, latitude/longitude/altitude, body-local origin and explicit basis vectors.
 
-**Important handedness finding:** with the existing body axes, at the prime meridian the physical basis vectors are East = +Z, North = +Y, Up = +X. The ordered [East, North, Up] basis has determinant -1. It is therefore left-handed relative to the existing body-local axes and cannot itself be represented by a unit quaternion. The adapter records this handedness and uses explicit basis-vector mapping for ENU positions; it does not fabricate a quaternion for the basis. A future schema/runtime orientation bridge must preserve this distinction.
+**Important handedness finding:** with the existing body axes, at the prime meridian the physical basis vectors are East = +Z, North = +Y, Up = +X. The ordered [East, North, Up] basis has determinant -1. It is therefore left-handed relative to the existing body-local axes and cannot itself be represented by a unit quaternion. The adapter records this handedness and uses explicit basis-vector mapping for ENU positions. For feature rotations, it maps proper rotations by conjugation through the orthogonal reflection basis (B × R × Bᵀ), which produces a proper body-local rotation matrix; the inverse mapping is also implemented. It never attempts to represent the reflected ENU basis itself as a quaternion.
 
-The adapter also verifies that the persisted body-local origin agrees with its latitude/longitude direction, that terrain Up points outward, and that the tangent basis is orthonormal.
+The adapter also verifies that the persisted body-local origin agrees with its latitude/longitude direction, that terrain Up points outward, and that the tangent basis is orthonormal. The accepted v1 feature schema has an additive M3 extension: local-enu features must carry a surveyOrigin object containing immutable originId and version; non-local-enu features must omit it. The identity adapter requires a persistent origin store and confirms the referenced origin exists on the same body before registration.
 
 ### 4.3 Transform composition
 
 The adapter composes transforms as 4×4 affine matrices, supports nested rotated/scaled parents, computes inverse matrices, and resolves logical parent chains independent of map insertion order. Matrix representation is retained through composition so non-uniform scale combined with child rotation can preserve affine shear rather than being silently forced into an inaccurate TRS decomposition.
 
-This is a pure deterministic math layer. It does not mutate live Three.js objects or claim to replace One World's transform authority.
+This is a pure deterministic math layer. It converts body-local/world positions through the body-root affine matrix and its inverse. Transform-chain composition follows logical parent IDs, rejects cross-body chains, and requires an explicit resolver whenever a feature's declared frame is not the expected root body-local or child object-local frame. The resolver can resolve the feature's versioned surveyOrigin and convert its transform into parent-local coordinates. It does not mutate live Three.js objects or replace One World's transform authority.
 
 ## 5. Source findings requiring continued M3 work
 
@@ -98,21 +99,22 @@ This is a pure deterministic math layer. It does not mutate live Three.js object
 
 Coverage includes deterministic identity independent of mutable properties, alias normalization, persistence/reload, parent reservation ordering, body-root uniqueness, cross-body rejection, tombstones, One World registration postconditions, logical/render parent divergence, feature-definition validation, geographic round trips, terrain-relative altitude, immutable origin versions, polar ENU stability, basis orthogonality/handedness, nested rotated transforms, affine inverse round trips, insertion-order independence, and source-contract regression guards.
 
-The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified a matrix-wrapper defect and three incorrect test assumptions plus a cycle fixture polluted by a duplicate ID. These have been corrected in follow-up commits. Corrected follow-up verification passed: static release verification [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) PASS and SpaceTool/repository workflow [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089) PASS. Both independently report 255 passed, 0 failed, 0 cancelled, 0 skipped. The failed run remains recorded as FAIL and is not acceptance evidence.
+The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified a matrix-wrapper defect and incorrect test assumptions/fixtures; these were corrected. A later source-contract assertion was over-escaped and caused runs #930 and #298 to fail; it was rewritten as exact source assertions and run #931 passed. Follow-up runs #926/#297 passed 255/255, #933 passed 258/258, #937 passed 262/262, and final combined runs #949/#950/#299 passed 266/266. The failed runs remain recorded as FAIL and are not acceptance evidence.
 
 ## 7. Follow-up verification
 
-- Static release verification: [run #926](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931123) — PASS, 255 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
-- SpaceTool and repository validation: [run #297](https://github.com/komfypools/KPR_Frontier/actions/runs/49176931089) — PASS, 255 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
+- Static release verification: [run #950](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900205) — PASS, 266 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
+- SpaceTool and repository validation: [run #299](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900169) — PASS, 266 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
+- Intermediate clean verification: [run #949](https://github.com/komfypools/KPR_Frontier/actions/runs/49177840092) — PASS, 266/266 tests.
+- Runtime release v0.6.193 static verification: [run #931](https://github.com/komfypools/KPR_Frontier/actions/runs/49177408657) — PASS, 255/255 tests; [run #933](https://github.com/komfypools/KPR_Frontier/actions/runs/49177495006) — PASS, 258/258 tests.
 
 ## 8. M3 limitations and remaining exit work
 
-- No live Three.js integration test has run.
-- No runtime-level repair to logical parent synchronization has been made.
-- No production runtime release has been modified.
-- No generic instanced-entity transform writer is available.
-- Quaternion/orientation conversion across the left-handed ENU/body-local basis is deliberately unresolved.
+- No live Three.js/CyTube browser integration test has run; source-contract tests are static.
+- The deterministic identity/coordinate adapter modules are currently CommonJS tooling modules with injected storage and One World API interfaces; they are not yet bundled or wired as a browser runtime service.
+- v0.6.193 separates logical and render parentage, but end-to-end consumer parity in a live game session remains unverified.
+- No generic instanced-entity transform writer is available; the current One World setter rejects instance IDs.
 - The identity adapter has deterministic reservations and One World registration hooks, but it does not yet implement a transaction spanning all physical/render resource allocations; that belongs to M4.
 - No live-world content or structures were created, removed or modified.
 
-M3 remains **IN PROGRESS** until its identity, frame-conversion, parentage and rotating/nested transform exit criteria pass the required deterministic and runtime integration tests.
+M3 remains **IN PROGRESS** until the adapter is integrated into the browser runtime, live One World registration/lookup and transform tests pass, and multi-body, rotating-parent and ENU-origin integration evidence is recorded.
