@@ -69,17 +69,23 @@ function validateFeature(feature, index = 0) {
   }
 
   if (!isRecord(feature.physical)) errors.push(issue(at("physical"), "PHYSICAL_OBJECT", "physical must be an object."));
-  else {\n    for (const key of PHYSICAL_ROLES) if (!Object.prototype.hasOwnProperty.call(feature.physical,key)) errors.push(issue(at("physical." + key), "REQUIRED_FIELD", "Required physical role list is missing."));\n    for (const key of Object.keys(feature.physical)) if (!PHYSICAL_ROLES.includes(key)) errors.push(issue(at("physical." + key), "UNKNOWN_FIELD", "Unknown physical role list."));\n    for (const roleName of PHYSICAL_ROLES) {
-    const list = feature.physical[roleName];
-    if (!Array.isArray(list)) { errors.push(issue(at("physical." + roleName), "ROLE_LIST", "Physical role must be an array.")); continue; }
-    list.forEach((component, componentIndex) => {
-      const p = at("physical." + roleName + "[" + componentIndex + "]");
-      if (!isRecord(component)) { errors.push(issue(p, "COMPONENT_OBJECT", "Physical component must be an object.")); return; }
-      if (typeof component.id !== "string" || !ID_PATTERN.test(component.id)) errors.push(issue(p + ".id", "COMPONENT_ID_FORMAT", "Component ID must be a valid stable ID."));
-      if (typeof component.role !== "string" || !component.role.trim()) errors.push(issue(p + ".role", "COMPONENT_ROLE", "Component role must be a non-empty string."));
-      if (typeof component.ownerId !== "string" || !ID_PATTERN.test(component.ownerId)) errors.push(issue(p + ".ownerId", "COMPONENT_OWNER_ID", "ownerId must be a valid feature ID."));
-      if (component.required !== undefined && typeof component.required !== "boolean") errors.push(issue(p + ".required", "COMPONENT_REQUIRED_BOOLEAN", "required must be boolean when supplied."));
-    });
+  else {
+    for (const key of PHYSICAL_ROLES) if (!Object.prototype.hasOwnProperty.call(feature.physical,key)) errors.push(issue(at("physical." + key), "REQUIRED_FIELD", "Required physical role list is missing."));
+    for (const key of Object.keys(feature.physical)) if (!PHYSICAL_ROLES.includes(key)) errors.push(issue(at("physical." + key), "UNKNOWN_FIELD", "Unknown physical role list."));
+    for (const roleName of PHYSICAL_ROLES) {
+      const list = feature.physical[roleName];
+      if (!Array.isArray(list)) { errors.push(issue(at("physical." + roleName), "ROLE_LIST", "Physical role must be an array.")); continue; }
+      list.forEach((component, componentIndex) => {
+        const p = at("physical." + roleName + "[" + componentIndex + "]");
+        if (!isRecord(component)) { errors.push(issue(p, "COMPONENT_OBJECT", "Physical component must be an object.")); return; }
+        for (const key of ["id","role","ownerId"]) if (!Object.prototype.hasOwnProperty.call(component,key)) errors.push(issue(p + "." + key, "REQUIRED_FIELD", "Required component field is missing."));
+        for (const key of Object.keys(component)) if (!["id","role","ownerId","required"].includes(key)) errors.push(issue(p + "." + key, "UNKNOWN_FIELD", "Unknown component field."));
+        if (typeof component.id !== "string" || !ID_PATTERN.test(component.id)) errors.push(issue(p + ".id", "COMPONENT_ID_FORMAT", "Component ID must be a valid stable ID."));
+        if (typeof component.role !== "string" || !component.role.trim()) errors.push(issue(p + ".role", "COMPONENT_ROLE", "Component role must be a non-empty string."));
+        if (typeof component.ownerId !== "string" || !ID_PATTERN.test(component.ownerId)) errors.push(issue(p + ".ownerId", "COMPONENT_OWNER_ID", "ownerId must be a valid feature ID."));
+        if (component.required !== undefined && typeof component.required !== "boolean") errors.push(issue(p + ".required", "COMPONENT_REQUIRED_BOOLEAN", "required must be boolean when supplied."));
+      });
+    }
   }
 
   if (!isRecord(feature.lifecycle)) errors.push(issue(at("lifecycle"), "LIFECYCLE_OBJECT", "lifecycle must be an object."));
