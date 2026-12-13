@@ -69,6 +69,7 @@ The CLI tests verify valid JSON output, actionable invalid-catalog findings, and
 ## Verification evidence
 
 - Full repository static verification: [run #903](https://github.com/komfypools/KPR_Frontier/actions/runs/49171583780) — **PASS**, 218 tests passed, 0 failed.
+- Follow-up documentation verification: [run #905](https://github.com/komfypools/KPR_Frontier/actions/runs/49171663631) — **PASS**, 218 tests passed, 0 failed; release integrity and syntax checks completed successfully.
 - Earlier full-suite baseline: [run #898](https://github.com/komfypools/KPR_Frontier/actions/runs/49171489271) — **PASS**, 214 tests passed, 0 failed.
 
 ## Important scope limitations
