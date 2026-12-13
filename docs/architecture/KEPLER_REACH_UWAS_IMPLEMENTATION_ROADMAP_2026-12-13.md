@@ -29,7 +29,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 |---|---|---|---|
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
-| M2 | Canonical feature contract and semantic validator | IN PROGRESS | Schema plus executable single-record and whole-catalog validation |
+| M2 | Canonical feature contract and semantic validator | READY FOR OWNER REVIEW | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | PLANNED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
 | M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
@@ -87,7 +87,7 @@ Existing evidence and decisions:
 2. Keep JSON Schema validation for local shape and types; add semantic validation for rules JSON Schema cannot safely enforce.
 3. Validate finite numeric values, normalized quaternions, ordered bounds, frame/unit compatibility and allowed root kinds.
 4. Validate whole-catalog unique IDs, parent existence, acyclic parent graphs, owner references, stable component IDs and reference integrity.
-5. Validate deterministic identity inputs; reject IDs derived from array position or mutable coordinates.
+5. Define immutable stable-ID syntax and uniqueness in M2; deterministic ID reservation/generation and persistence are M3 identity-adapter responsibilities. Never derive persistent IDs from array position or mutable coordinates.
 6. Add positive and negative fixtures, including malformed, duplicate, cyclic, dangling-reference and valid nested examples.
 7. Ensure validation is read-only and cannot mutate runtime state.
 
@@ -97,8 +97,10 @@ Existing evidence and decisions:
 - Validation report format with path, rule ID, severity and actionable message.
 
 **Exit criteria**
-- All fixtures produce expected outcomes.
-- Duplicate IDs, cycles, missing parents, non-finite transforms, invalid quaternions and inverted bounds are rejected.
+- All valid/invalid fixture catalogs produce expected outcomes.
+- Duplicate IDs, missing/duplicate body roots, cycles, self-parenting, cross-body parentage, dangling owners, non-finite transforms, invalid quaternions and inverted bounds are rejected.
+- CLI exit codes 0/1/2 and deterministic actionable JSON reports are tested.
+- Stable IDs are immutable caller-supplied values in M2; deterministic reservation/generation is explicitly assigned to M3.
 - Existing spatial-report validation remains separate from content-definition validation.
 
 ### M3 — Identity graph and coordinate/transform adapter
@@ -237,7 +239,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-The active work is M2: canonical feature contract and semantic validation. M1 is accepted. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1 is accepted. M2 implementation and CI verification are complete and READY FOR OWNER REVIEW; M3 must wait for M2 acceptance. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -267,7 +269,10 @@ The active work is M2: canonical feature contract and semantic validation. M1 is
 - Existing built structures are designated legacy content for eventual clean-slate retirement, not permanent production content.
 - Existing surveys, runtime captures, screenshots and reports remain immutable reference evidence.
 - The reset is not immediate: M7/M8, a complete reset manifest, verified restore point and rollback procedure remain mandatory.
-- M2 initial implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, and package scripts `world-feature:validate` / `test:world-feature`. Full-suite run #893 passed 211/211 tests. Follow-up edge-case checks now cover represented-body roots, self-parenting and oriented bounds; latest CI run #896 is pending.
+- M2 implementation: `tools/world-feature/semantic-validator.cjs`, `tests/world-feature-semantic-validator.test.cjs`, fixtures under `tests/fixtures/world-feature/`, and package scripts `world-feature:validate` / `test:world-feature`.
+- M2 validation report: `KEPLER_REACH_WORLD_FEATURE_VALIDATION_REPORT_2026-12-13.md`.
+- Full repository static verification PASS: [run #903](https://github.com/komfypools/KPR_Frontier/actions/runs/49171583780), 218 tests passed, 0 failed.
+- M2 status: READY FOR OWNER REVIEW. Deterministic ID reservation/generation and persistence remain M3 responsibilities; no runtime adapter or world content was changed.
 
 ## 5. Release and change-control policy
 
