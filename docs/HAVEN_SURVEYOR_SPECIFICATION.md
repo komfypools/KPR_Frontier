@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.183 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; live browser acceptance pending  
+**Status:** v0.6.184 — coordinate navigation, object identification, two-point measurements, persistent field notes and JSON evidence export implemented; live browser acceptance passed  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -406,3 +406,12 @@ The Surveyor is the primary in-game interface for collaborative inspection of sp
 - Notes are stored in browser localStorage under a Surveyor-specific key. They are local to that browser profile/origin and are not a shared collaboration channel. Export before clearing browser data or changing browsers.
 - JSON export schema is `kepler-haven-survey-record/3`; it includes entered target coordinates, camera pose and an array of measurement records. The export remains a local browser download and is not automatically uploaded to GitHub.
 - The browser acceptance test now exercises coordinate navigation, blank-coordinate rejection, object identification, two-point measurement, note retention in the export and JSON schema. Mobile touch usability and an operator-run inspection of a specific building remain separate acceptance items.
+
+
+## 18. Measurement and export acceptance hardening — v0.6.184
+
+The v0.6.183 live browser acceptance passed against the actual CyTube page. Its initial two-point probe clicked the same pixel twice and therefore recorded a valid but zero-length measurement. v0.6.184 strengthens the acceptance probe to click distinct screen positions and rejects a result of 0.01 m or less. It also verifies that field notes survive collapsing and reopening the Surveyor panel.
+
+Exported inspection targets now preserve blank coordinate fields as `null` rather than converting an empty string to numeric zero. This prevents an incomplete target from being misrepresented as a deliberate coordinate. The acceptance runner restores and verifies the test target before export.
+
+The live acceptance still selects a registered scene object (the automated centre-screen probe resolves the Haven body/planet). A specific user-created building has not yet been selected by the automated test; building-level selection and a real operator measurement of a building remain manual acceptance tasks.

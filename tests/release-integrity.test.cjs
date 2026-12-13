@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.183";
+const expectedVersion = "0.6.184";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.183 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.184 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +49,7 @@ test("v0.6.183 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.183 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.184 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -61,6 +61,7 @@ test("v0.6.183 SpaceTool includes improved coordinate navigation, confidence-awa
     "MEASURE DISTANCE: OFF",
     "two-point Euclidean world-space distance",
     "measurements:surveyMeasurements.slice()",
+    "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     "localStorage.setItem(\"kr-surveyor-field-notes-v1\"",
     "HavenCoordinateModel.directionFromLatLon(latitude,longitude)",
     "CameraNavigationService.navigate",

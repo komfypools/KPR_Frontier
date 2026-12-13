@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.183";
+const RELEASE = "0.6.184";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.183 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.184 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.183.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.184.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.183" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.184" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -102,9 +102,20 @@ async function main() {
     await page.locator("#kr-surveyor-measure").click();
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
     await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+    await page.mouse.click(canvasBox.x + canvasBox.width / 2 + 40, canvasBox.y + canvasBox.height / 2);
     await page.waitForFunction(() => (document.querySelector("#kr-surveyor-measure-status")?.textContent || "").includes("MEASURED DISTANCE"), undefined, { timeout: 10000 });
     report.checks.twoPointMeasurement = { pass: true, status: await page.locator("#kr-surveyor-measure-status").innerText() };
-    await page.locator("#kr-surveyor-notes").fill("Automated browser acceptance: coordinate Go To, identification and two-point measurement checked.");
+    await page.locator("#kr-surveyor-latitude").fill("0");
+    await page.locator("#kr-surveyor-longitude").fill("0");
+    await page.locator("#kr-surveyor-altitude").fill("25");
+    const acceptanceNote = "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.";
+    await page.locator("#kr-surveyor-notes").fill(acceptanceNote);
+    await toggle.click();
+    await page.waitForFunction(() => { const panel=document.querySelector("#kr-world-info"); return !!panel && getComputedStyle(panel).display === "none"; }, undefined, { timeout: 10000 });
+    await toggle.click();
+    await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 10000 });
+    if (await page.locator("#kr-surveyor-notes").inputValue() !== acceptanceNote) throw new Error("Field notes did not persist after closing and reopening Surveyor.");
+    report.checks.notesPersistedAfterPanelToggle = { pass: true };
     const downloadPromise = page.waitForEvent("download", { timeout: 15000 });
     await page.locator("#kr-surveyor-export").click();
     const download = await downloadPromise;
@@ -112,10 +123,12 @@ async function main() {
     await download.saveAs(jsonPath);
     const exported = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
     if (exported.schema !== "kepler-haven-survey-record/3") throw new Error("Unexpected survey export schema.");
-    if (exported.notes !== "Automated browser acceptance: coordinate Go To, identification and two-point measurement checked.") throw new Error("Survey notes did not survive export.");
+    if (exported.notes !== "Automated browser acceptance: coordinate Go To, identification and non-zero two-point measurement checked.") throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     if (!exported.coverage || !exported.coverage.bodyAssignment || !exported.coverage.identityConfidence) throw new Error("Survey export is missing accuracy/coverage declarations.");
     if (!Array.isArray(exported.measurements) || exported.measurements.length !== 1 || !Number.isFinite(exported.measurements[0].distanceM)) throw new Error("Survey export is missing the measured two-point distance.");
+    if (exported.measurements[0].distanceM <= 0.01) throw new Error("Two-point measurement did not produce a meaningful non-zero distance.");
+    if (exported.inspectionTarget.latitudeDegrees !== 0 || exported.inspectionTarget.longitudeDegrees !== 0 || exported.inspectionTarget.altitudeM !== 25) throw new Error("Inspection target coordinates were not preserved accurately.");
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
     report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, bytes: fs.statSync(jsonPath).size };

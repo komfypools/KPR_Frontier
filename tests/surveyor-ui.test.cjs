@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.183.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.184.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -90,6 +90,7 @@ test("Surveyor provides two-point world measurement and exports measurement reco
     "horizontalWorldPlaneDistanceM:horizontalM",
     "verticalDeltaM:dy",
     "measurements:surveyMeasurements.slice()",
+    "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     'method:"two-point Euclidean world-space distance"'
   ]) assert.ok(source.includes(marker), "Missing measurement marker: " + marker);
 });
