@@ -98,6 +98,7 @@ The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified 
 ## 7. Follow-up verification
 
 - Static release verification: [run #959](https://github.com/komfypools/KPR_Frontier/actions/runs/49178205975) — PASS, 268 tests passed, 0 failed, 0 cancelled, 0 skipped; release integrity and syntax checks completed.
+- Identity precondition hardening: [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824) — PASS, 270 tests passed, 0 failed, 0 cancelled, 0 skipped; validates that mismatched deterministic IDs and unregistered parents do not create reservations.
 - SpaceTool and repository validation: [run #300](https://github.com/komfypools/KPR_Frontier/actions/runs/49178206030) — PASS, 268 tests passed, 0 failed, 0 cancelled, 0 skipped. Official MCP Inspector interoperability smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage checks also passed. Manual report validation was skipped because no manually selected report was supplied; it was not required for this automated run.
 - Previous verification baseline: [run #950](https://github.com/komfypools/KPR_Frontier/actions/runs/49177900205) — PASS, 266/266 tests; [run #949](https://github.com/komfypools/KPR_Frontier/actions/runs/49177840092) — PASS, 266/266 tests.
 - Runtime release v0.6.193 static verification: [run #931](https://github.com/komfypools/KPR_Frontier/actions/runs/49177408657) — PASS, 255/255 tests; [run #933](https://github.com/komfypools/KPR_Frontier/actions/runs/49177495006) — PASS, 258/258 tests.
@@ -112,3 +113,8 @@ The first M3 CI run (#916) failed: 241 passed and 5 failed. Analysis identified 
 - No live-world content or structures were created, removed or modified.
 
 M3 remains **IN PROGRESS** until the adapter is integrated into the browser runtime, live One World registration/lookup and transform tests pass, and multi-body, rotating-parent and ENU-origin integration evidence is recorded.
+
+
+## 9. Identity precondition hardening
+
+The registration boundary now computes and compares the deterministic ID before creating a reservation, and verifies that a logical parent is already registered in One World before reserving the child. This prevents failed preconditions from leaving persistent orphan reservation records. Regression tests cover both cases. Static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824) passed 270/270 tests.
