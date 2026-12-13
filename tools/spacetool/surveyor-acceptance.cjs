@@ -46,17 +46,18 @@ async function main() {
     // The top-bar button is created early, but remains hidden until the renderer
     // and world initialization finish and createWorldInfoPanel() attaches the panel.
     await page.waitForSelector("#kr-world-info", { state: "attached", timeout: 180000 });
-    await page.waitForSelector(toggleSelector, { state: "visible", timeout: 30000 });
-    report.toggleDiagnostic = await page.locator(toggleSelector).evaluate(button => {
+    const toggle = page.locator(toggleSelector);
+    report.toggleDiagnostic = await toggle.evaluate(button => {
       const chain = [];
-      for (let node = button; node && chain.length < 8; node = node.parentElement) {
+      for (let node = button; node && chain.length < 12; node = node.parentElement) {
         const style = getComputedStyle(node), rect = node.getBoundingClientRect();
-        chain.push({ tag: node.tagName, id: node.id || null, className: String(node.className || "").slice(0, 120), display: style.display, visibility: style.visibility, opacity: style.opacity, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } });
+        chain.push({ tag: node.tagName, id: node.id || null, className: String(node.className || "").slice(0, 120), display: style.display, visibility: style.visibility, opacity: style.opacity, overflowX: style.overflowX, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height } });
       }
-      return { button: button.outerHTML, chain, rootExists: !!document.querySelector("#kr-root"), canvasCount: document.querySelectorAll("canvas").length, worldPanelExists: !!document.querySelector("#kr-world-info") };
+      return { button: button.outerHTML, chain, buttonStyle: button.getAttribute("style"), rootExists: !!document.querySelector("#kr-root"), canvasCount: document.querySelectorAll("canvas").length, worldPanelExists: !!document.querySelector("#kr-world-info"), panelStyle: document.querySelector("#kr-world-info") && document.querySelector("#kr-world-info").getAttribute("style") };
     });
     await page.screenshot({ path: path.join(OUT, "before-panel-open.png"), fullPage: false, animations: "disabled" });
-    await page.locator(toggleSelector).click();
+    if (!(await toggle.isVisible())) throw new Error("SpaceTool button is still hidden after the diagnostic panel was created: " + JSON.stringify(report.toggleDiagnostic));
+    await toggle.click();
     await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 30000 });
     await page.waitForSelector("#kr-surveyor-location", { state: "visible", timeout: 30000 });
     for (const selector of ["#kr-surveyor-body", "#kr-surveyor-latitude", "#kr-surveyor-longitude", "#kr-surveyor-altitude", "#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-notes", "#kr-surveyor-export"]) {
