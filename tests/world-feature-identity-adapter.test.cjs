@@ -187,3 +187,24 @@ test("registration retry reconciles a world entity after reservation status pers
   assert.equal(retried.reservation.status,"registered");
   assert.equal(retried.reused,true);
 });
+
+test("local-ENU registration requires a persisted matching survey origin", () => {
+  const world = fakeWorld();
+  const rootAdapter = createWorldFeatureIdentityAdapter({ storage:memoryStorage(), world });
+  const root = reserveRoot(rootAdapter,"haven");
+  rootAdapter.registerFeature({ definition:definition(root.id,"haven","body","Haven",null), object:{uuid:"enu-root"}, authoredKey:"canonical-body-root", template:"world-root" });
+  const id = deterministicFeatureId({ bodyId:"haven", kind:"district", authoredKey:"enu-district" });
+  const enuDefinition = definition(id,"haven","district","ENU District",root.id);
+  enuDefinition.coordinateFrame="local-enu";
+  enuDefinition.transform.frame="local-enu";
+  enuDefinition.bounds.frame="local-enu";
+  enuDefinition.surveyOrigin={originId:"haven-origin-enu",version:1};
+  assert.throws(() => rootAdapter.registerFeature({definition:enuDefinition,object:{uuid:"enu-object"},authoredKey:"enu-district"}), /persistent surveyOriginStore/);
+  const surveyOriginStore = { get(originId,version) { return originId==="haven-origin-enu" && version===1 ? {originId,version,bodyId:"haven"} : null; } };
+  const adapter = createWorldFeatureIdentityAdapter({ storage:memoryStorage(), world, surveyOriginStore });
+  const result = adapter.registerFeature({definition:enuDefinition,object:{uuid:"enu-object"},authoredKey:"enu-district"});
+  assert.equal(result.reservation.status,"registered");
+  const wrongBody = { get() { return {bodyId:"luna"}; } };
+  const wrongAdapter = createWorldFeatureIdentityAdapter({ storage:memoryStorage(), world:fakeWorld(), surveyOriginStore:wrongBody });
+  assert.throws(() => wrongAdapter.registerFeature({definition:enuDefinition,object:{uuid:"wrong-body"},authoredKey:"enu-district"}), /same canonical body/);
+});
