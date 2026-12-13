@@ -5,7 +5,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.190";
+const RELEASE = "0.6.191";
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.SPACETOOL_STORAGE_STATE_B64;
@@ -31,11 +31,11 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.190 release file injected into the live CyTube page by Playwright" };
+      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.191 release file injected into the live CyTube page by Playwright" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.190.js") });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.191.js") });
     } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.190" };
+      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.191" };
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;

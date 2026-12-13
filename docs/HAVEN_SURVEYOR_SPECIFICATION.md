@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Design baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.177.js`  
-**Status:** v0.6.190 — coordinate navigation, object identification, selectable nearby registered structures/vehicles, two-point measurements, persistent field notes and JSON evidence export implemented  
+**Status:** v0.6.191 — coordinate navigation, object identification, selectable nearby registered structures/vehicles, two-point measurements, persistent field notes and JSON evidence export implemented; status rendering and coordinate-error recovery polished  
 **Related documents:** [Haven Spatial Reference System](HAVEN_SPATIAL_REFERENCE_SYSTEM.md), [Physical Environment Redesign Masterplan](HAVEN_PHYSICAL_ENVIRONMENT_REDESIGN_MASTERPLAN.md), [Full Code Audit](audits/KEPLER_REACH_FULL_CODE_AUDIT_v0.6.177.md)
 
 ---
@@ -447,3 +447,8 @@ The JSON record also carries the nearby registered-entity shortlist and the sear
 ## 24. Nearby object shortlist quality and stable selection acceptance — v0.6.190
 
 The v0.6.189 live browser probe discovered nearby stable entities at the target coordinate, including a railway station, bridge and train tender, alongside support-surface helper entities. v0.6.190 removes support-surface and solid-collider helpers from the default nearby shortlist so the operator sees meaningful structures, vehicles and objects first. The live acceptance now selects the first nearby registered entity and requires the exported record to preserve its stable ID and `nearby-registered-entity` identity resolution. This directly exercises the intended workflow of navigating to coordinates, choosing the actual building/vehicle, measuring and exporting actionable evidence.
+
+
+## 25. Inspection status and coordinate-error recovery — v0.6.191
+
+The nearby-entity selection status now renders as actual multiline text rather than escaped newline characters. Coordinate validation errors clear as soon as the operator edits a field, returning the status to “Coordinates updated. Ready to navigate.” This prevents an old validation error from remaining visible after the inputs have been corrected.
