@@ -6,7 +6,7 @@
 **Runtime baseline:** v0.6.193  
 **Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
 **Preceding M1 audit baseline:** v0.6.192 (preserved)  
-**Milestone status:** IN PROGRESS — first isolated implementation slice; full M3 exit criteria not yet met.
+**Milestone status:** IN PROGRESS — isolated identity/coordinate foundation verified; browser-runtime integration and live acceptance remain.
 
 ## 1. M3 objective
 
@@ -16,7 +16,7 @@ No production-world structures or terrain were changed. A new versioned runtime 
 
 ## 2. Source-grounded runtime contract
 
-The current v0.6.192 source exposes these One World operations:
+The M1 audit baseline v0.6.192 exposed these One World operations; v0.6.193 retains them and adds explicit logical/render parentage fields:
 
 - world.register → registerWorldEntity (source lines 400–443; public API around 18754–18760).
 - world.get → getWorldEntity (public API around 18756).
@@ -25,15 +25,9 @@ The current v0.6.192 source exposes these One World operations:
 
 The registry rejects an ID already owned by a different object and stores parentId, metadata, lifecycle and transform snapshots. The generic transform setter rejects instanced entities (instanceId !== null); M3 must not claim generic instance transform mutation is supported.
 
-### Logical/render parentage hazard
+### Logical/render parentage separation
 
-syncWorldEntity currently infers parentId from the registered Three.js render parent (source around line 466). This can overwrite the logical parent ID supplied at registration. The isolated identity adapter therefore persists logicalParentId in One World metadata and normalizes the adapter's returned lookup snapshot to distinguish:
-
-- parentId: canonical logical parent;
-- renderParentId: parent reported by the runtime snapshot;
-- parentageConsistent: whether those values agree.
-
-The runtime-level synchronization was narrowly corrected in v0.6.193: explicit logical parent IDs remain authoritative, renderParentId is tracked separately, and entities without explicit logical parentage retain the legacy render-parent fallback. The adapter reports both logical and render parent relationships.
+Before v0.6.193, syncWorldEntity inferred parentId from the registered Three.js render parent and could overwrite a logical parent supplied at registration. Release v0.6.193 now preserves an explicitly supplied logical parentId, stores it as logicalParentId, and tracks the render hierarchy separately as renderParentId. Entities without explicit logical parentage retain the legacy inferred-render-parent fallback. The adapter exposes parentageConsistent for the logical ID postcondition and renderParentMatchesLogical as a separate comparison; a render parent is allowed to differ from the logical parent.
 
 ## 3. Deterministic identity adapter
 
@@ -58,7 +52,7 @@ Implementation: tools/world-feature/coordinate-adapter.cjs.
 
 ### 4.1 Canonical body-local geographic conversion
 
-The adapter preserves the v0.6.192 body-local convention:
+The adapter preserves the body-local convention audited in v0.6.192 and retained in v0.6.193:
 
 - +Y is the north pole;
 - +X is 0° latitude / 0° longitude;
