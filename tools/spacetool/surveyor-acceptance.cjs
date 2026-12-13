@@ -231,8 +231,8 @@ async function main() {
     if (!measurement.pointA.normalizedScreenPoint || !measurement.pointB.normalizedScreenPoint || measurement.pointA.normalizedScreenPoint.every((value,index)=>Math.abs(value-measurement.pointB.normalizedScreenPoint[index])<1e-6)) throw new Error("The two measurement anchors did not use distinct canvas pointer coordinates.");
     if (!measurement.pointA.rayDirection || !measurement.pointB.rayDirection || measurement.pointA.rayDirection.every((value,index)=>Math.abs(value-measurement.pointB.rayDirection[index])<1e-6)) throw new Error("The two measurement rays were identical.");
     if (measurement.pointA.pointerLocked || measurement.pointB.pointerLocked) throw new Error("Pointer lock was active during Surveyor measurement.");
-    if (exported.inspectionTarget.latitudeDegrees !== 0 || exported.inspectionTarget.longitudeDegrees !== 0 || exported.inspectionTarget.altitudeM !== 25) throw new Error("Inspection target coordinates were not preserved accurately.");
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
+    if (exported.inspectionTarget.body !== destination.body || exported.inspectionTarget.latitudeDegrees !== destination.latitudeDegrees || exported.inspectionTarget.longitudeDegrees !== destination.longitudeDegrees || exported.inspectionTarget.altitudeM !== destination.altitudeM) throw new Error("Inspection target coordinates do not match the live USE MY LOCATION inputs: " + JSON.stringify({ expected: destination, actual: exported.inspectionTarget }));
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
     report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
     page.once("dialog", dialog => dialog.accept());
@@ -257,6 +257,29 @@ async function main() {
       throw new Error("Reset export still contains working inspection data: " + JSON.stringify({ selectedObject: resetExport.selectedObject, measurements: resetExport.measurements.length, nearbyEntities: resetExport.nearbyEntities.length, notes: resetExport.notes }));
     }
     report.checks.resetInspection = { pass: true, notesCleared: true, localStorageCleared: true, selectionAndNearbyCleared: true, measurementsCleared: true, resetExportVerified: true, previousExportPreserved: fs.existsSync(jsonPath) };
+    const spatialInventoryJson = await page.evaluate(() => {
+      const api = window.KeplerReach && window.KeplerReach.spatialInspection;
+      if (!api || typeof api.exportJSON !== "function") throw new Error("Current runtime spatialInspection.exportJSON() is unavailable.");
+      return api.exportJSON();
+    });
+    const spatialInventoryPath = path.join(OUT, "haven-spatial-inspection.json");
+    fs.writeFileSync(spatialInventoryPath, spatialInventoryJson + "\\n");
+    const spatialInventory = JSON.parse(fs.readFileSync(spatialInventoryPath, "utf8"));
+    if (spatialInventory.schema !== "kepler-spatial-inspection/2") throw new Error("Unexpected live spatial inventory schema: " + spatialInventory.schema);
+    if (!spatialInventory.counts || !spatialInventory.inventoryReconciliation || !spatialInventory.meshInventory) throw new Error("Live spatial inventory is missing count reconciliation or scene-mesh inventory.");
+    if (spatialInventory.inventoryReconciliation.accountingComplete !== true) throw new Error("Live spatial inventory candidate accounting is incomplete: " + JSON.stringify(spatialInventory.inventoryReconciliation));
+    if (spatialInventory.inventoryReconciliation.totalInspectedEntries !== spatialInventory.counts.inspected || spatialInventory.objects.length !== spatialInventory.counts.inspected) throw new Error("Live spatial inventory count totals do not reconcile.");
+    report.checks.liveSpatialInventory = {
+      pass: true,
+      schema: spatialInventory.schema,
+      generatedAt: spatialInventory.generatedAt || null,
+      counts: spatialInventory.counts,
+      inventoryReconciliation: spatialInventory.inventoryReconciliation,
+      meshTotals: spatialInventory.meshInventory.totals,
+      meshInventoryTruncated: spatialInventory.meshInventory.truncated,
+      file: "haven-spatial-inspection.json",
+      bytes: fs.statSync(spatialInventoryPath).size
+    };
     try {
       await page.screenshot({ path: path.join(OUT, "surveyor-panel.png"), fullPage: false, animations: "allow", timeout: 120000 });
       report.screenshotEvidence = { captured: true, path: "surveyor-panel.png" };
