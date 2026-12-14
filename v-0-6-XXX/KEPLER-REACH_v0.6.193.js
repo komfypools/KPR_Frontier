@@ -398,6 +398,198 @@
     if ([v.x,v.y,v.z].every(Number.isFinite)) return [v.x,v.y,v.z];
     return null;
   }
+  // Browser-native copy of the canonical M3 semantic feature contract.
+const BROWSER_FEATURE_ID_PATTERN = /^[a-z0-9][a-z0-9._:-]{2,159}$/;
+const BROWSER_FEATURE_ROOT_KINDS = new Set(["body"]);
+const BROWSER_FEATURE_KINDS = new Set(["body","region","district","parcel","building","room","road","railway","station","bridge","port","dock","platform","vehicle","facility","terrain-feature","resource","flora","fauna","prop","interactable","other"]);
+const BROWSER_FEATURE_FRAMES = new Set(["body-local","local-enu","object-local","world"]);
+const BROWSER_FEATURE_STATES = new Set(["defined","building","active","failed","retiring","retired"]);
+const BROWSER_FEATURE_REMOVAL_POLICIES = new Set(["cascade","reject-if-children","reparent"]);
+const BROWSER_FEATURE_PHYSICAL_ROLES = ["collision","support","navigation","interactions"];
+
+function browserFeatureIssue(pathname, ruleId, message) {
+  return { path: pathname, ruleId, severity: "error", message };
+}
+function browserFeatureIsRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function browserFeatureFiniteVector(value, length) {
+  return Array.isArray(value) && value.length === length && value.every(Number.isFinite);
+}
+function browserFeatureQuaternionIsNormalized(value, tolerance = 1e-6) {
+  return browserFeatureFiniteVector(value, 4) && Math.abs(Math.hypot(...value) - 1) <= tolerance;
+}
+function validateBrowserWorldFeature(feature, index = 0) {
+  const errors = [];
+  const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
+  if (!browserFeatureIsRecord(feature)) return [browserFeatureIssue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
+  const required = ["schema","id","name","kind","version","parentId","bodyId","coordinateFrame","units","transform","bounds","physical","lifecycle"];
+  const allowed = new Set([...required,"template","seed","metadata","surveyOrigin"]);
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(browserFeatureIssue(at(key), "REQUIRED_FIELD", "Required field is missing."));
+  for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(browserFeatureIssue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
+  if (feature.schema !== "kepler-world-feature/1") errors.push(browserFeatureIssue(at("schema"), "SCHEMA_VERSION", "Expected kepler-world-feature/1."));
+  if (feature.template !== undefined && (typeof feature.template !== "string" || !feature.template.trim())) errors.push(browserFeatureIssue(at("template"), "TEMPLATE_STRING", "template must be a non-empty string."));
+  if (feature.seed !== undefined && !Number.isInteger(feature.seed)) errors.push(browserFeatureIssue(at("seed"), "SEED_INTEGER", "seed must be an integer."));
+  if (feature.metadata !== undefined && !browserFeatureIsRecord(feature.metadata)) errors.push(browserFeatureIssue(at("metadata"), "METADATA_OBJECT", "metadata must be an object."));
+  if (typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) errors.push(browserFeatureIssue(at("id"), "STABLE_ID_FORMAT", "ID must be 3–160 lowercase letters, digits, dots, underscores, colons or hyphens."));
+  if (typeof feature.name !== "string" || !feature.name.trim() || feature.name.length > 160) errors.push(browserFeatureIssue(at("name"), "NAME_REQUIRED", "Name must be a non-empty string of at most 160 characters."));
+  if (!BROWSER_FEATURE_KINDS.has(feature.kind)) errors.push(browserFeatureIssue(at("kind"), "KIND_ALLOWED", "Feature kind is not in the canonical kind set."));
+  if (!Number.isInteger(feature.version) || feature.version < 1) errors.push(browserFeatureIssue(at("version"), "VERSION_POSITIVE_INTEGER", "Version must be a positive integer."));
+  if (feature.parentId !== null && (typeof feature.parentId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.parentId))) errors.push(browserFeatureIssue(at("parentId"), "PARENT_ID_FORMAT", "parentId must be null or a valid stable ID."));
+  if (!["haven","luna"].includes(feature.bodyId)) errors.push(browserFeatureIssue(at("bodyId"), "BODY_ID_ALLOWED", "bodyId must be haven or luna."));
+  if (feature.coordinateFrame !== undefined && !BROWSER_FEATURE_FRAMES.has(feature.coordinateFrame)) errors.push(browserFeatureIssue(at("coordinateFrame"), "FRAME_ALLOWED", "Unsupported coordinateFrame."));
+  if (feature.units !== undefined && feature.units !== "m") errors.push(browserFeatureIssue(at("units"), "UNITS_METERS", "Feature units must be meters (m)."));
+  if (feature.coordinateFrame === "local-enu") {
+    if (!browserFeatureIsRecord(feature.surveyOrigin)) errors.push(browserFeatureIssue(at("surveyOrigin"), "SURVEY_ORIGIN_REQUIRED", "local-enu features require an immutable surveyOrigin reference."));
+    else {
+      for (const key of ["originId","version"]) if (!Object.prototype.hasOwnProperty.call(feature.surveyOrigin,key)) errors.push(browserFeatureIssue(at("surveyOrigin." + key), "REQUIRED_FIELD", "Required survey-origin field is missing."));
+      for (const key of Object.keys(feature.surveyOrigin)) if (!["originId","version"].includes(key)) errors.push(browserFeatureIssue(at("surveyOrigin." + key), "UNKNOWN_FIELD", "Unknown survey-origin field."));
+      if (typeof feature.surveyOrigin.originId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.surveyOrigin.originId)) errors.push(browserFeatureIssue(at("surveyOrigin.originId"), "SURVEY_ORIGIN_ID", "surveyOrigin.originId must be a valid stable ID."));
+      if (!Number.isInteger(feature.surveyOrigin.version) || feature.surveyOrigin.version < 1) errors.push(browserFeatureIssue(at("surveyOrigin.version"), "SURVEY_ORIGIN_VERSION", "surveyOrigin.version must be a positive integer."));
+    }
+  } else if (feature.surveyOrigin !== undefined) errors.push(browserFeatureIssue(at("surveyOrigin"), "SURVEY_ORIGIN_FRAME", "surveyOrigin is only valid when coordinateFrame is local-enu."));
+
+  const transform = feature.transform;
+  if (!browserFeatureIsRecord(transform)) errors.push(browserFeatureIssue(at("transform"), "TRANSFORM_OBJECT", "transform must be an object."));
+  else {
+    for (const key of ["frame","positionM","rotationQuaternion","scale"]) if (!Object.prototype.hasOwnProperty.call(transform,key)) errors.push(browserFeatureIssue(at("transform." + key), "REQUIRED_FIELD", "Required transform field is missing."));
+    for (const key of Object.keys(transform)) if (!["frame","positionM","rotationQuaternion","scale"].includes(key)) errors.push(browserFeatureIssue(at("transform." + key), "UNKNOWN_FIELD", "Unknown transform field."));
+    if (!BROWSER_FEATURE_FRAMES.has(transform.frame)) errors.push(browserFeatureIssue(at("transform.frame"), "TRANSFORM_FRAME", "Unsupported transform frame."));
+    if (feature.coordinateFrame !== undefined && transform.frame !== feature.coordinateFrame) errors.push(browserFeatureIssue(at("transform.frame"), "FRAME_MISMATCH", "coordinateFrame and transform.frame must match."));
+    if (!browserFeatureFiniteVector(transform.positionM, 3)) errors.push(browserFeatureIssue(at("transform.positionM"), "FINITE_POSITION", "positionM must contain exactly three finite numbers."));
+    if (!browserFeatureQuaternionIsNormalized(transform.rotationQuaternion)) errors.push(browserFeatureIssue(at("transform.rotationQuaternion"), "NORMALIZED_QUATERNION", "rotationQuaternion must contain four finite values with unit length (tolerance 1e-6)."));
+    if (!browserFeatureFiniteVector(transform.scale, 3) || transform.scale.some((n) => n <= 0)) errors.push(browserFeatureIssue(at("transform.scale"), "POSITIVE_SCALE", "scale must contain exactly three finite positive numbers."));
+  }
+
+  const bounds = feature.bounds;
+  if (!browserFeatureIsRecord(bounds)) errors.push(browserFeatureIssue(at("bounds"), "BOUNDS_OBJECT", "bounds must be an object."));
+  else {
+    for (const key of ["frame","aabb"]) if (!Object.prototype.hasOwnProperty.call(bounds,key)) errors.push(browserFeatureIssue(at("bounds." + key), "REQUIRED_FIELD", "Required bounds field is missing."));
+    for (const key of Object.keys(bounds)) if (!["frame","aabb","obb"].includes(key)) errors.push(browserFeatureIssue(at("bounds." + key), "UNKNOWN_FIELD", "Unknown bounds field."));
+    if (!BROWSER_FEATURE_FRAMES.has(bounds.frame)) errors.push(browserFeatureIssue(at("bounds.frame"), "BOUNDS_FRAME", "Unsupported bounds frame."));
+    if (transform && bounds.frame !== transform.frame) errors.push(browserFeatureIssue(at("bounds.frame"), "BOUNDS_FRAME_MISMATCH", "bounds.frame must match transform.frame."));
+    const aabb = bounds.aabb;
+    if (!browserFeatureIsRecord(aabb) || !Object.prototype.hasOwnProperty.call(aabb,"min") || !Object.prototype.hasOwnProperty.call(aabb,"max") || Object.keys(aabb).some((key) => !["min","max"].includes(key)) || !browserFeatureFiniteVector(aabb.min, 3) || !browserFeatureFiniteVector(aabb.max, 3)) errors.push(browserFeatureIssue(at("bounds.aabb"), "FINITE_AABB", "AABB must contain only min and max, each with exactly three finite numbers."));
+    else if (aabb.min.some((n, i) => n > aabb.max[i])) errors.push(browserFeatureIssue(at("bounds.aabb"), "ORDERED_AABB", "Every AABB minimum must be less than or equal to its maximum."));
+    if (bounds.obb !== undefined && bounds.obb !== null) {
+      const obb = bounds.obb;
+      if (!browserFeatureIsRecord(obb) || Object.keys(obb).some((key) => !["centerM","halfExtentsM","rotationQuaternion"].includes(key)) || !["centerM","halfExtentsM","rotationQuaternion"].every((key) => Object.prototype.hasOwnProperty.call(obb,key)) || !browserFeatureFiniteVector(obb.centerM, 3) || !browserFeatureFiniteVector(obb.halfExtentsM, 3) || obb.halfExtentsM.some((n) => n <= 0) || !browserFeatureQuaternionIsNormalized(obb.rotationQuaternion)) errors.push(browserFeatureIssue(at("bounds.obb"), "VALID_OBB", "OBB requires finite center, positive finite half-extents and a normalized quaternion."));
+    }
+  }
+
+  if (!browserFeatureIsRecord(feature.physical)) errors.push(browserFeatureIssue(at("physical"), "PHYSICAL_OBJECT", "physical must be an object."));
+  else {
+    for (const key of BROWSER_FEATURE_PHYSICAL_ROLES) if (!Object.prototype.hasOwnProperty.call(feature.physical,key)) errors.push(browserFeatureIssue(at("physical." + key), "REQUIRED_FIELD", "Required physical role list is missing."));
+    for (const key of Object.keys(feature.physical)) if (!BROWSER_FEATURE_PHYSICAL_ROLES.includes(key)) errors.push(browserFeatureIssue(at("physical." + key), "UNKNOWN_FIELD", "Unknown physical role list."));
+    for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      const list = feature.physical[roleName];
+      if (!Array.isArray(list)) { errors.push(browserFeatureIssue(at("physical." + roleName), "ROLE_LIST", "Physical role must be an array.")); continue; }
+      list.forEach((component, componentIndex) => {
+        const p = at("physical." + roleName + "[" + componentIndex + "]");
+        if (!browserFeatureIsRecord(component)) { errors.push(browserFeatureIssue(p, "COMPONENT_OBJECT", "Physical component must be an object.")); return; }
+        for (const key of ["id","role","ownerId"]) if (!Object.prototype.hasOwnProperty.call(component,key)) errors.push(browserFeatureIssue(p + "." + key, "REQUIRED_FIELD", "Required component field is missing."));
+        for (const key of Object.keys(component)) if (!["id","role","ownerId","required"].includes(key)) errors.push(browserFeatureIssue(p + "." + key, "UNKNOWN_FIELD", "Unknown component field."));
+        if (typeof component.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.id)) errors.push(browserFeatureIssue(p + ".id", "COMPONENT_ID_FORMAT", "Component ID must be a valid stable ID."));
+        if (typeof component.role !== "string" || !component.role.trim()) errors.push(browserFeatureIssue(p + ".role", "COMPONENT_ROLE", "Component role must be a non-empty string."));
+        if (typeof component.ownerId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.ownerId)) errors.push(browserFeatureIssue(p + ".ownerId", "COMPONENT_OWNER_ID", "ownerId must be a valid feature ID."));
+        if (component.required !== undefined && typeof component.required !== "boolean") errors.push(browserFeatureIssue(p + ".required", "COMPONENT_REQUIRED_BOOLEAN", "required must be boolean when supplied."));
+      });
+    }
+  }
+
+  if (!browserFeatureIsRecord(feature.lifecycle)) errors.push(browserFeatureIssue(at("lifecycle"), "LIFECYCLE_OBJECT", "lifecycle must be an object."));
+  else {
+    for (const key of ["state","removalPolicy"]) if (!Object.prototype.hasOwnProperty.call(feature.lifecycle,key)) errors.push(browserFeatureIssue(at("lifecycle." + key), "REQUIRED_FIELD", "Required lifecycle field is missing."));
+    for (const key of Object.keys(feature.lifecycle)) if (!["state","removalPolicy","transactionId"].includes(key)) errors.push(browserFeatureIssue(at("lifecycle." + key), "UNKNOWN_FIELD", "Unknown lifecycle field."));
+    if (!BROWSER_FEATURE_STATES.has(feature.lifecycle.state)) errors.push(browserFeatureIssue(at("lifecycle.state"), "LIFECYCLE_STATE", "Unsupported lifecycle state."));
+    if (!BROWSER_FEATURE_REMOVAL_POLICIES.has(feature.lifecycle.removalPolicy)) errors.push(browserFeatureIssue(at("lifecycle.removalPolicy"), "REMOVAL_POLICY", "Unsupported removal policy."));
+    if (feature.lifecycle.transactionId !== undefined && (typeof feature.lifecycle.transactionId !== "string" || !feature.lifecycle.transactionId.trim())) errors.push(browserFeatureIssue(at("lifecycle.transactionId"), "TRANSACTION_ID", "transactionId must be a non-empty string."));
+  }
+  return errors;
+}
+
+function validateBrowserWorldFeatureCatalog(features) {
+  const errors = [];
+  if (!Array.isArray(features)) return { valid: false, errors: [browserFeatureIssue("features", "CATALOG_ARRAY", "Catalog must be an array of feature definitions.")], featureCount: 0 };
+  const byId = new Map();
+  const componentIds = new Map();
+  features.forEach((feature, index) => {
+    errors.push(...validateBrowserWorldFeature(feature, index));
+    if (!browserFeatureIsRecord(feature) || typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) return;
+    if (byId.has(feature.id)) errors.push(browserFeatureIssue("features[" + index + "].id", "DUPLICATE_FEATURE_ID", "Feature ID duplicates features[" + byId.get(feature.id) + "]."));
+    else byId.set(feature.id, index);
+    if (browserFeatureIsRecord(feature.physical)) for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      if (!Array.isArray(feature.physical[roleName])) continue;
+      feature.physical[roleName].forEach((component, componentIndex) => {
+        if (!browserFeatureIsRecord(component) || typeof component.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.id)) return;
+        const prior = componentIds.get(component.id);
+        if (prior) errors.push(browserFeatureIssue("features[" + index + "].physical." + roleName + "[" + componentIndex + "].id", "DUPLICATE_COMPONENT_ID", "Component ID is already used at " + prior + "."));
+        else componentIds.set(component.id, "features[" + index + "].physical." + roleName + "[" + componentIndex + "]");
+      });
+    }
+  });
+
+  const parentEdges = new Map();
+  const rootsByBody = new Map();
+  const representedBodies = new Set(features.filter((feature) => browserFeatureIsRecord(feature) && ["haven","luna"].includes(feature.bodyId)).map((feature) => feature.bodyId));
+  features.forEach((feature, index) => {
+    if (!browserFeatureIsRecord(feature) || typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) return;
+    const p = "features[" + index + "]";
+    if (feature.parentId === null) {
+      if (!BROWSER_FEATURE_ROOT_KINDS.has(feature.kind)) errors.push(browserFeatureIssue(p + ".parentId", "ROOT_KIND", "Only an approved body root may have a null parentId."));
+      if (["haven","luna"].includes(feature.bodyId)) {
+        if (rootsByBody.has(feature.bodyId)) errors.push(browserFeatureIssue(p + ".parentId", "DUPLICATE_BODY_ROOT", "Body has more than one root feature."));
+        else rootsByBody.set(feature.bodyId, feature.id);
+      }
+    } else {
+      if (feature.kind === "body") errors.push(browserFeatureIssue(p + ".parentId", "BODY_PARENT", "A body root cannot have a parent."));
+      if (feature.parentId === feature.id) errors.push(browserFeatureIssue(p + ".parentId", "SELF_PARENT", "A feature cannot be its own parent."));
+      const parentIndex = byId.get(feature.parentId);
+      if (parentIndex === undefined) errors.push(browserFeatureIssue(p + ".parentId", "MISSING_PARENT", "Parent feature does not exist in this catalog."));
+      else {
+        const parent = features[parentIndex];
+        if (browserFeatureIsRecord(parent) && parent.bodyId !== feature.bodyId) errors.push(browserFeatureIssue(p + ".parentId", "CROSS_BODY_PARENT", "Parent and child must belong to the same body."));
+      }
+      parentEdges.set(feature.id, feature.parentId);
+    }
+    if (browserFeatureIsRecord(feature.physical)) for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      const list = feature.physical[roleName];
+      if (!Array.isArray(list)) continue;
+      list.forEach((component, componentIndex) => {
+        if (!browserFeatureIsRecord(component) || typeof component.ownerId !== "string") return;
+        if (!byId.has(component.ownerId)) errors.push(browserFeatureIssue(p + ".physical." + roleName + "[" + componentIndex + "].ownerId", "MISSING_COMPONENT_OWNER", "Component owner feature does not exist in this catalog."));
+      });
+    }
+  });
+
+  for (const bodyId of representedBodies) if (!rootsByBody.has(bodyId)) errors.push(browserFeatureIssue("features", "MISSING_BODY_ROOT", "Catalog contains " + bodyId + " features but no body root."));
+
+  const visited = new Set();
+  const reportedCycles = new Set();
+  for (const start of parentEdges.keys()) {
+    let current = start;
+    const trail = [];
+    const positions = new Map();
+    while (parentEdges.has(current)) {
+      if (positions.has(current)) {
+        const cycle = trail.slice(positions.get(current)).sort().join("|");
+        if (!reportedCycles.has(cycle)) {
+          reportedCycles.add(cycle);
+          errors.push(browserFeatureIssue("features", "PARENT_CYCLE", "Logical parent graph contains a cycle involving: " + cycle + "."));
+        }
+        break;
+      }
+      if (visited.has(current)) break;
+      positions.set(current, trail.length);
+      trail.push(current);
+      current = parentEdges.get(current);
+    }
+    trail.forEach((id) => visited.add(id));
+  }
+  return { valid: errors.length === 0, errors, featureCount: features.length };
+}
+
+
   // Browser-native identity reservation adapter. It persists reservations in the
   // origin's durable storage while delegating all live entities to One World.
   function createBrowserWorldFeatureIdentityAdapter(options = {}) {
@@ -544,6 +736,8 @@
     return Object.freeze({
       schema,
       deterministicId,
+      validateFeature: validateBrowserWorldFeature,
+      validateCatalog: validateBrowserWorldFeatureCatalog,
       reserve,
       register,
       lookup(id) { return getWorldEntity(String(id)); },
