@@ -39,14 +39,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run M3 browser runtime acceptance
         env:
-          M3_TARGET_URL: \${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
-          M3_STORAGE_STATE_B64: \${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+          M3_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
+          M3_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
         run: node tools/world-feature/browser-acceptance.cjs
       - name: Upload M3 browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m3-browser-runtime-acceptance-\${{ github.run_id }}
+          name: m3-browser-runtime-acceptance-${{ github.run_id }}
           path: artifacts/m3-browser-acceptance/
           if-no-files-found: warn
           retention-days: 30
