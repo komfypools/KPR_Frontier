@@ -4662,7 +4662,7 @@ const ActorSupportQueryService = (() => {
     return null;
   }
 
-  return Object.freeze({sampleSurface, sampleFootSupport});
+  return Object.freeze({sampleSurface, sampleFootSupport, tangentFrame: bodyLocalTangentFrame});
 })();
 // Composes the shared physics primitives into one stable world-space
 // movement contract for built-in and external physical actors. Collision,
@@ -19156,7 +19156,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
-      tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return { east:frame.east.toArray(), north:frame.north.toArray(), up:frame.up.toArray() }; },
+      tangentFrame(direction) { const frame=ActorSupportQueryService.tangentFrame(direction); return { east:frame.east.toArray(), north:frame.north.toArray(), up:frame.up.toArray() }; },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
