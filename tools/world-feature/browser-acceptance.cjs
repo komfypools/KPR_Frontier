@@ -118,9 +118,8 @@ async function main() {
     const expectedRootId = deterministicFeatureId(rootSpec), expectedChildId = deterministicFeatureId(childSpec);
     report.checks.browserIdentityReload = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
       const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
-      const rootObject = new window.THREE.Group(), childObject = new window.THREE.Group();
-      rootObject.name = "M3 identity persistence root"; childObject.name = "M3 identity persistence child";
-      rootObject.add(childObject);
+      const rootObject = { name: "M3 identity persistence root", uuid: storageKey + "-root" };
+      const childObject = { name: "M3 identity persistence child", uuid: storageKey + "-child" };
       const root = await adapter.register({ spec: rootSpec, object: rootObject });
       const child = await adapter.register({ spec: childSpec, object: childObject });
       const catalog = JSON.parse(localStorage.getItem(storageKey));
@@ -146,9 +145,8 @@ async function main() {
     const reloadedIdentity = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
       const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
       const before = adapter.list();
-      const rootObject = new window.THREE.Group(), childObject = new window.THREE.Group();
-      rootObject.name = "M3 identity persistence root after reload"; childObject.name = "M3 identity persistence child after reload";
-      rootObject.add(childObject);
+      const rootObject = { name: "M3 identity persistence root after reload", uuid: storageKey + "-root-reloaded" };
+      const childObject = { name: "M3 identity persistence child after reload", uuid: storageKey + "-child-reloaded" };
       const root = await adapter.register({ spec: rootSpec, object: rootObject });
       const child = await adapter.register({ spec: childSpec, object: childObject });
       const rootFound = adapter.lookup(expectedRootId), childFound = adapter.lookup(expectedChildId);
