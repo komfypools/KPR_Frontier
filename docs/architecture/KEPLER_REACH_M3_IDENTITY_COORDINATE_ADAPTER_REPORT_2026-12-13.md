@@ -140,3 +140,17 @@ A file-backed identity reservation regression test was added to `tests/world-fea
 - Browser runtime acceptance: [run #49191326293](https://github.com/komfypools/KPR_Frontier/actions/runs/49191326293) — PASS. The browser-origin localStorage reload smoke test, disposable Three.js hierarchy, geographic checks, registry cleanup and zero-page-error assertions passed.
 - These results verify file-backed adapter persistence across a Node process restart and separately verify browser-origin localStorage reload behavior. They do **not** prove that the CommonJS identity adapter is bundled into or invoked by the browser runtime, nor that identity reservations are stored in browser localStorage. Browser-runtime adapter integration remains NOT COMPLETE.
 
+
+
+## 12. Browser-native identity adapter integration — implementation under verification
+
+The canonical v0.6.193 browser runtime now exposes `KeplerReach.world.identity.create({ storageKey })`. This browser-native adapter:
+- derives the same deterministic identity format using WebCrypto SHA-256;
+- persists reservation catalogs in origin storage (localStorage by default; a dedicated key can be injected for isolated acceptance);
+- validates catalog shape, duplicate IDs/keys, body-root constraints and same-body parent references;
+- reserves a parent before a child and requires the parent to be registered in One World before child registration;
+- delegates registration, lookup and removal to the existing One World API; it does not create a parallel entity registry.
+
+The Playwright acceptance harness now compares browser-generated IDs against the existing Node adapter's deterministic IDs, registers a disposable Three.js root/child pair, reloads the browser page, reconstructs the adapter from the same isolated storage key, re-registers fresh Three.js objects with the same IDs and parent relationship, and removes both objects and the temporary storage catalog.
+
+A static source-contract test checks the browser adapter's WebCrypto, storage and One World delegation seams. This is an implementation milestone, **not yet a passed integration milestone**: the new browser and static workflows must complete on the resulting PR head, and their logs must be inspected before any pass claim. The adapter currently implements the reservation/registration slice of the feature identity contract; the richer CommonJS semantic feature-definition validator and full coordinate/ENU adapter are not yet ported into this browser boundary.
