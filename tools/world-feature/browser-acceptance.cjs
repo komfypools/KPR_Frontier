@@ -52,6 +52,9 @@ async function main() {
     }));
     if (!report.checks.runtimeReady.pass) throw new Error("Runtime API exists but the live game session is not ready.");
 
+    report.checks.threeObjectTransformHierarchy = await page.evaluate(() => window.KeplerReach.world.acceptanceCheck());
+    if (!report.checks.threeObjectTransformHierarchy.pass) throw new Error("Disposable Three.js nested transform acceptance failed.");
+
     report.checks.geographicAxes = await page.evaluate(() => {
       const model = window.KeplerReach.geography.model;
       const east = model.directionFromLatLon(0, 90);
