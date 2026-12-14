@@ -249,6 +249,30 @@ async function main() {
       report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length && report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
     } else report.cleanup.pass = fixtureIds.length === 0;
     if (page) {
+      try {
+        report.checks.browserIdentityCatalogIntegrity = await page.evaluate(() => {
+          const api = window.KeplerReach;
+          const makeStorage = raw => ({ getItem() { return raw; }, setItem() { throw new Error("unexpected write"); } });
+          const rejects = (raw, key) => {
+            try { api.world.identity.create({ storageKey: key, storage: makeStorage(raw) }).list(); return false; }
+            catch (_) { return true; }
+          };
+          const cycle = JSON.stringify({ schema: "kepler-world-identity-reservations/1", records: [
+            { id: "haven.body.root", key: "root", bodyId: "haven", kind: "body", authoredKey: "root", template: "world-root", parentId: null, status: "reserved" },
+            { id: "haven.district.child", key: "child", bodyId: "haven", kind: "district", authoredKey: "child", template: "district-v1", parentId: "haven.district.child", status: "reserved" }
+          ] });
+          const crossBody = JSON.stringify({ schema: "kepler-world-identity-reservations/1", records: [
+            { id: "haven.body.root", key: "root", bodyId: "haven", kind: "body", authoredKey: "root", template: "world-root", parentId: null, status: "reserved" },
+            { id: "luna.district.child", key: "child", bodyId: "luna", kind: "district", authoredKey: "child", template: "district-v1", parentId: "haven.body.root", status: "reserved" }
+          ] });
+          const malformedRejected = rejects("{", "m3-invalid-json");
+          const cycleRejected = rejects(cycle, "m3-parent-cycle");
+          const crossBodyRejected = rejects(crossBody, "m3-cross-body");
+          return { pass: malformedRejected && cycleRejected && crossBodyRejected, malformedRejected, cycleRejected, crossBodyRejected };
+        });
+      } catch (error) {
+        report.checks.browserIdentityCatalogIntegrity = { pass: false, error: String(error && error.message || error) };
+      }
       try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {}
       try {
         const key = "__m3_browser_storage_probe_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
