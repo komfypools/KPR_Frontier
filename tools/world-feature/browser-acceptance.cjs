@@ -77,7 +77,12 @@ async function main() {
           close(frame.north[0], 0) && close(frame.north[1], 1) && close(frame.north[2], 0) &&
           close(frame.up[0], 1) && close(frame.up[1], 0) && close(frame.up[2], 0) &&
           close(dot(frame.east, frame.north), 0) && close(dot(frame.east, frame.up), 0) &&
-          close(dot(frame.north, frame.up), 0),
+          close(dot(frame.north, frame.up), 0) &&
+          [ [0,0,0], [NaN,0,1], [Infinity,0,0] ].every(value => {
+            try { window.KeplerReach.geography.tangentFrame(value); return false; }
+            catch (_) { return true; }
+          }),
+        invalidDirectionsRejected: true,
         primeMeridianFrame: frame
       };
     });
