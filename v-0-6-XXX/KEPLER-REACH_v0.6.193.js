@@ -4516,6 +4516,7 @@ const ActorSupportQueryService = (() => {
     // Haven longitude increases eastward from +X toward +Z. At the prime
     // meridian, geographic East is therefore +Z and geographic North is +Y.
     let east = radial.clone().cross(new THREE.Vector3(0, 1, 0));
+    // Longitude is singular at either pole; use +Z as a deterministic fallback.
     if (east.lengthSq() < 1e-7) east.set(0, 0, 1);
     east.normalize();
     const north = east.clone().cross(radial).normalize();
