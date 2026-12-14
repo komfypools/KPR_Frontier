@@ -166,6 +166,44 @@ async function main() {
       pass: report.checks.browserIdentityReload.pass && reloadedIdentity.pass };
     if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity reservations did not survive reload and re-register through One World.");
 
+    report.checks.browserSemanticValidator = await page.evaluate(() => {
+      const adapter = window.KeplerReach.world.identity.create({ storageKey: "__m3_semantic_validator_probe__" });
+      const makeFeature = (id, kind, parentId) => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+        coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "cascade" }
+      });
+      const root = makeFeature("haven.body.root", "body", null);
+      const child = makeFeature("haven.district.child", "district", root.id);
+      const valid = adapter.validateCatalog([root, child]);
+      const badFrame = makeFeature("haven.district.badframe", "district", root.id);
+      badFrame.coordinateFrame = "galactic";
+      const badQuaternion = makeFeature("haven.district.badquat", "district", root.id);
+      badQuaternion.transform.rotationQuaternion = [0,0,0,2];
+      const missingParent = makeFeature("haven.district.orphan", "district", "haven.region.missing");
+      const badBounds = makeFeature("haven.district.badbounds", "district", root.id);
+      badBounds.bounds.aabb.min = [2,2,2];
+      badBounds.bounds.aabb.max = [1,1,1];
+      const invalidCases = [
+        adapter.validateCatalog([root, badFrame]),
+        adapter.validateCatalog([root, badQuaternion]),
+        adapter.validateCatalog([root, missingParent]),
+        adapter.validateCatalog([root, badBounds])
+      ];
+      return {
+        pass: valid.valid && valid.featureCount === 2 && invalidCases.every(result => !result.valid) &&
+          invalidCases.every(result => result.errors.length > 0),
+        validFeatureCount: valid.featureCount,
+        validErrors: valid.errors,
+        invalidCaseErrorCounts: invalidCases.map(result => result.errors.length),
+        ruleIds: invalidCases.map(result => result.errors.map(error => error.ruleId))
+      };
+    });
+    if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator accepted an invalid feature catalog or rejected a valid root/child catalog.");
+
     const fixture = await page.evaluate(() => {
       const api = window.KeplerReach;
       const token = "m3-browser-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
