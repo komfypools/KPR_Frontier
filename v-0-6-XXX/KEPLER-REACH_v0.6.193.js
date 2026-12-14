@@ -398,6 +398,129 @@
     if ([v.x,v.y,v.z].every(Number.isFinite)) return [v.x,v.y,v.z];
     return null;
   }
+  // Browser-native identity reservation adapter. It persists reservations in the
+  // origin's durable storage while delegating all live entities to One World.
+  function createBrowserWorldFeatureIdentityAdapter(options = {}) {
+    const storage = options.storage || window.localStorage;
+    const storageKey = options.storageKey || "kepler-reach-world-feature-identities-v1";
+    const schema = "kepler-world-identity-reservations/1";
+    if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+      throw new TypeError("Browser identity storage requires getItem/setItem.");
+    }
+    const normalizeBody = value => {
+      const key = String(value || "").trim().toLowerCase();
+      const aliases = { haven: "haven", planet: "haven", luna: "luna", moon: "luna" };
+      if (!aliases[key]) throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const identityKey = spec => {
+      const bodyId = normalizeBody(spec.bodyId);
+      const kind = String(spec.kind || "").trim().toLowerCase();
+      const authoredKey = String(spec.authoredKey || "").trim();
+      const template = String(spec.template || "default").trim();
+      if (!/^[a-z][a-z0-9-]*$/.test(kind)) throw new TypeError("kind must be a lowercase stable token.");
+      if (!authoredKey || authoredKey.length > 240 || !template || template.length > 120) throw new TypeError("Stable authored identity is invalid.");
+      return { bodyId, kind, authoredKey, template, key: JSON.stringify([bodyId, kind, template, authoredKey]) };
+    };
+    const deterministicId = async spec => {
+      const normalized = identityKey(spec);
+      if (!window.crypto || !window.crypto.subtle || typeof TextEncoder !== "function") throw new Error("WebCrypto SHA-256 is unavailable in this browser context.");
+      const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized.key));
+      const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+      return normalized.bodyId + "." + normalized.kind + "." + hex;
+    };
+    const load = () => {
+      const raw = storage.getItem(storageKey);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.schema !== schema || !Array.isArray(parsed.records)) throw new Error("Browser identity catalog has an unsupported schema or shape.");
+      const ids = new Set(), keys = new Set();
+      for (const record of parsed.records) {
+        if (!record || typeof record.id !== "string" || typeof record.key !== "string" ||
+            ids.has(record.id) || keys.has(record.key) ||
+            !["reserved", "registered", "retired"].includes(record.status)) {
+          throw new Error("Browser identity catalog failed integrity checks.");
+        }
+        ids.add(record.id); keys.add(record.key);
+      }
+      for (const record of parsed.records) {
+        if (record.parentId !== null) {
+          const parent = parsed.records.find(item => item.id === record.parentId);
+          if (!parent || parent.bodyId !== record.bodyId) throw new Error("Browser identity catalog contains an invalid parent relationship.");
+        }
+      }
+      return parsed.records.map(record => ({ ...record }));
+    };
+    const save = records => {
+      storage.setItem(storageKey, JSON.stringify({ schema, records }));
+      return records;
+    };
+    const reserve = async spec => {
+      const normalized = identityKey(spec), id = await deterministicId(spec);
+      const records = load(), parentId = spec.parentId === undefined ? null : spec.parentId;
+      const existing = records.find(record => record.key === normalized.key);
+      if (existing) {
+        if (existing.id !== id || existing.parentId !== parentId) throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");
+        if (existing.status === "retired") throw new Error("Retired feature IDs are tombstoned and may never be reused.");
+        return { ...existing, reused: true };
+      }
+      if (records.some(record => record.id === id)) throw new Error("Deterministic feature ID collision detected.");
+      if (parentId === null) {
+        if (normalized.kind !== "body") throw new Error("Only body features may be reserved as roots.");
+        if (records.some(record => record.bodyId === normalized.bodyId && record.kind === "body" && record.parentId === null)) throw new Error("A body root is already reserved.");
+      } else {
+        const parent = records.find(record => record.id === parentId);
+        if (!parent) throw new Error("Parent identity must be reserved before a child identity.");
+        if (parent.bodyId !== normalized.bodyId) throw new Error("Parent and child must use the same canonical body ID.");
+        if (parent.status === "retired") throw new Error("Cannot reserve a child under a retired parent.");
+      }
+      const record = { id, key: normalized.key, bodyId: normalized.bodyId, kind: normalized.kind,
+        template: normalized.template, authoredKey: normalized.authoredKey, parentId,
+        status: "reserved", createdAt: Date.now() };
+      save(records.concat(record));
+      return { ...record, reused: false };
+    };
+    const register = async input => {
+      if (!input || !input.spec || !input.object) throw new TypeError("Browser identity register requires spec and object.");
+      const spec = input.spec, reservation = await reserve(spec);
+      if (spec.parentId !== null && spec.parentId !== undefined && !getWorldEntity(spec.parentId)) {
+        throw new Error("Parent must be registered in One World before its child.");
+      }
+      const existing = getWorldEntity(reservation.id);
+      if (existing) {
+        if (!existing.metadata || existing.metadata.worldFeatureIdentityKey !== reservation.key) {
+          throw new Error("One World already contains this ID with a different identity key.");
+        }
+        return { entity: existing, reservation, reused: true };
+      }
+      const entity = registerWorldEntity(input.object, {
+        id: reservation.id, name: String(input.name || input.object.name || reservation.id),
+        kind: reservation.kind, parentId: reservation.parentId, persistence: "persistent",
+        metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId,
+          logicalParentId: reservation.parentId, m3IdentityAdapter: true }
+      });
+      const confirmed = getWorldEntity(reservation.id);
+      if (!confirmed || confirmed.id !== reservation.id) {
+        removeWorldEntity(reservation.id);
+        throw new Error("One World registration did not satisfy the identity postcondition.");
+      }
+      const records = load().map(record => record.id === reservation.id ? { ...record, status: "registered" } : record);
+      save(records);
+      return { entity: confirmed, reservation: { ...reservation, status: "registered" }, reused: false };
+    };
+    return Object.freeze({
+      schema,
+      deterministicId,
+      reserve,
+      register,
+      lookup(id) { return getWorldEntity(String(id)); },
+      getReservation(id) { return load().find(record => record.id === String(id)) || null; },
+      list() { return load(); },
+      remove(id) { return removeWorldEntity(String(id)); },
+      get storageKey() { return storageKey; }
+    });
+  }
+
   function registerWorldEntity(object, profile = {}) {
     if (!object || typeof object !== "object") throw new TypeError("World entities require an object reference.");
     const id = String(profile.id || object.name || object.uuid || "");
@@ -18834,6 +18957,7 @@ const GuidedCaptureService = (() => {
       get revision() { return worldRevision; },
       get size() { return worldEntities.size; },
       register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, remove: removeWorldEntity, list: listWorldEntities,
+      identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
       query: queryWorldEntities,
       colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
       supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
