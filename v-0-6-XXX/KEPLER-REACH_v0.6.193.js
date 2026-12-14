@@ -720,6 +720,7 @@
       const z = object.getWorldScale(new THREE.Vector3());
       return { position:[p.x,p.y,p.z], quaternion:[q.x,q.y,q.z,q.w], scale:[z.x,z.y,z.z] };
     };
+    let result;
     try {
       registerWorldEntity(root, { id:ids.root, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
       registered.push(ids.root);
@@ -749,18 +750,18 @@
         closeArray(moved.transform.quaternion, expectedMoved.quaternion) &&
         closeArray(moved.transform.scale, expectedMoved.scale) &&
         !closeArray(beforeMove, moved.transform.position);
-      return {
-        schema:"kepler-m3-world-transform-acceptance/1",
-        pass:Object.values(checks).every(Boolean) && worldEntities.size === baseline,
-        checks, ids, initial, movedTransform:moved && moved.transform,
-        expectedMoved, worldSizeBefore:baseline, worldSizeAfterCleanup:worldEntities.size
-      };
+      result = { schema:"kepler-m3-world-transform-acceptance/1", checks, ids, initial,
+        movedTransform:moved && moved.transform, expectedMoved, worldSizeBefore:baseline };
     } catch (error) {
-      return { schema:"kepler-m3-world-transform-acceptance/1", pass:false, checks, ids, error:String(error && error.stack || error), worldSizeBefore:baseline };
+      result = { schema:"kepler-m3-world-transform-acceptance/1", checks, ids,
+        error:String(error && error.stack || error), worldSizeBefore:baseline };
     } finally {
       for (const id of registered.reverse()) removeWorldEntity(id);
       root.remove(parent); parent.remove(child);
     }
+    result.worldSizeAfterCleanup = worldEntities.size;
+    result.pass = Object.values(checks).every(Boolean) && worldEntities.size === baseline;
+    return result;
   }
   function worldSnapshot(options={}) {
     const limit=Math.max(1,Math.min(5000,Number(options.limit)||500)),kind=options.kind?String(options.kind):null,tag=options.tag?String(options.tag):null,lifecycle=options.lifecycle===undefined?"active":String(options.lifecycle),entities=[];
