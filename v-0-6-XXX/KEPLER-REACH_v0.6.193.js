@@ -429,29 +429,62 @@
       const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
       return normalized.bodyId + "." + normalized.kind + "." + hex;
     };
+    const validateCatalog = records => {
+      if (!Array.isArray(records)) throw new Error("Browser identity catalog records must be an array.");
+      const ids = new Set(), keys = new Set(), roots = new Set();
+      const kinds = new Set(["body","region","district","parcel","building","room","road","railway","station","bridge","port","dock","platform","vehicle","facility","terrain-feature","resource","flora","fauna","prop","interactable","other"]);
+      for (const record of records) {
+        if (!record || typeof record !== "object" || Array.isArray(record) ||
+            typeof record.id !== "string" || !/^[a-z0-9][a-z0-9._:-]{1,159}$/.test(record.id) ||
+            typeof record.key !== "string" || !record.key ||
+            !["haven","luna"].includes(record.bodyId) || !kinds.has(record.kind) ||
+            !["reserved","registered","retired"].includes(record.status) ||
+            typeof record.authoredKey !== "string" || !record.authoredKey ||
+            typeof record.template !== "string" || !record.template ||
+            ids.has(record.id) || keys.has(record.key)) {
+          throw new Error("Browser identity catalog failed record integrity checks.");
+        }
+        ids.add(record.id); keys.add(record.key);
+        if (record.parentId === null) {
+          if (record.kind !== "body" || roots.has(record.bodyId)) throw new Error("Browser identity catalog has an invalid or duplicate body root.");
+          roots.add(record.bodyId);
+        } else if (typeof record.parentId !== "string" || !record.parentId) {
+          throw new Error("Browser identity catalog contains an invalid parent ID.");
+        }
+      }
+      const edges = new Map();
+      for (const record of records) {
+        if (record.parentId === null) continue;
+        const parent = records.find(item => item.id === record.parentId);
+        if (!parent || parent.bodyId !== record.bodyId) throw new Error("Browser identity catalog contains an invalid parent relationship.");
+        if (parent.status === "retired" && record.status !== "retired") throw new Error("Browser identity catalog has an active descendant of a retired parent.");
+        edges.set(record.id, record.parentId);
+      }
+      const complete = new Set();
+      for (const start of edges.keys()) {
+        const path = [], positions = new Map();
+        let current = start;
+        while (edges.has(current)) {
+          if (positions.has(current)) throw new Error("Browser identity catalog contains a parent cycle.");
+          if (complete.has(current)) break;
+          positions.set(current, path.length); path.push(current); current = edges.get(current);
+        }
+        path.forEach(id => complete.add(id));
+      }
+      return true;
+    };
     const load = () => {
       const raw = storage.getItem(storageKey);
       if (!raw) return [];
-      const parsed = JSON.parse(raw);
+      let parsed;
+      try { parsed = JSON.parse(raw); }
+      catch (error) { throw new Error("Browser identity catalog contains malformed JSON: " + error.message); }
       if (!parsed || parsed.schema !== schema || !Array.isArray(parsed.records)) throw new Error("Browser identity catalog has an unsupported schema or shape.");
-      const ids = new Set(), keys = new Set();
-      for (const record of parsed.records) {
-        if (!record || typeof record.id !== "string" || typeof record.key !== "string" ||
-            ids.has(record.id) || keys.has(record.key) ||
-            !["reserved", "registered", "retired"].includes(record.status)) {
-          throw new Error("Browser identity catalog failed integrity checks.");
-        }
-        ids.add(record.id); keys.add(record.key);
-      }
-      for (const record of parsed.records) {
-        if (record.parentId !== null) {
-          const parent = parsed.records.find(item => item.id === record.parentId);
-          if (!parent || parent.bodyId !== record.bodyId) throw new Error("Browser identity catalog contains an invalid parent relationship.");
-        }
-      }
+      validateCatalog(parsed.records);
       return parsed.records.map(record => ({ ...record }));
     };
     const save = records => {
+      validateCatalog(records);
       storage.setItem(storageKey, JSON.stringify({ schema, records }));
       return records;
     };
