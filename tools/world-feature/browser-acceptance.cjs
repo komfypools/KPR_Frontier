@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
+const RELEASE = "0.6.193";
+const TARGET = validateTargetUrl(process.env.M3_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
+function storageState() {
+  const encoded = process.env.M3_STORAGE_STATE_B64;
+  if (!encoded) return undefined;
+  const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
+  return state;
+}
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = require("playwright");
+  const report = { schema: "kepler-m3-browser-runtime-acceptance/1", startedAt: new Date().toISOString(), expectedRelease: RELEASE, targetOrigin: new URL(TARGET).origin, checks: {}, pageErrors: [], cleanup: { attempted: false, removed: [], remaining: [] } };
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
+  let page;
+  let fixtureIds = [];
+  try {
+    const context = await browser.newContext({ ...(storageState() ? { storageState: storageState() } : {}), viewport: { width: 1440, height: 1000 } });
+    page = await context.newPage();
+    page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
+    const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    if (loadedVersion !== RELEASE) {
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.world &&
+        typeof api.world.register === "function" && typeof api.world.get === "function" &&
+        typeof api.world.remove === "function" && api.geography && api.geography.model &&
+        typeof api.geography.model.directionFromLatLon === "function");
+    }, RELEASE, { timeout: 180000 });
+
+    report.checks.runtimeReady = await page.evaluate(() => ({
+      pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
+      version: window.KeplerReach.version,
+      worldSizeBefore: window.KeplerReach.world.size,
+      publicRemove: typeof window.KeplerReach.world.remove
+    }));
+    if (!report.checks.runtimeReady.pass) throw new Error("Runtime API exists but the live game session is not ready.");
+
+    report.checks.geographicAxes = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const east = model.directionFromLatLon(0, 90);
+      const origin = model.directionFromLatLon(0, 0);
+      const roundTrip = model.latLonFromDirection(model.directionFromLatLon(37.25, -122.5));
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return { pass: close(east[0], 0) && close(east[1], 0) && close(east[2], 1) &&
+        close(origin[0], 1) && close(origin[1], 0) && close(origin[2], 0) &&
+        close(roundTrip.latitudeDegrees, 37.25) && close(roundTrip.longitudeDegrees, -122.5),
+        eastAtPrimeMeridian: east, primeMeridian: origin, roundTrip };
+    });
+    if (!report.checks.geographicAxes.pass) throw new Error("Live geographic model failed axis or round-trip assertions.");
+
+    const fixture = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      const token = "m3-browser-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const parentId = token + "-parent";
+      const childId = token + "-child";
+      api.world.register({ name: parentId, uuid: token + "-parent-object" }, {
+        id: parentId, kind: "m3-acceptance-fixture", persistence: "session",
+        metadata: { m3AcceptanceFixture: true, role: "parent" }
+      });
+      api.world.register({ name: childId, uuid: token + "-child-object" }, {
+        id: childId, kind: "m3-acceptance-fixture", parentId, persistence: "session",
+        metadata: { m3AcceptanceFixture: true, role: "child", logicalParentId: parentId }
+      });
+      return { parentId, childId, parent: api.world.get(parentId), child: api.world.get(childId), worldSizeAfter: api.world.size };
+    });
+    fixtureIds = [fixture.childId, fixture.parentId];
+    report.checks.oneWorldRegistration = {
+      pass: fixture.parent && fixture.parent.id === fixture.parentId && fixture.child &&
+        fixture.child.id === fixture.childId && fixture.child.parentId === fixture.parentId &&
+        fixture.child.logicalParentId === fixture.parentId,
+      parent: fixture.parent, child: fixture.child
+    };
+    if (!report.checks.oneWorldRegistration.pass) throw new Error("Disposable fixtures did not round-trip through One World.");
+
+    report.checks.duplicateIdentityRejected = await page.evaluate(parentId => {
+      try {
+        window.KeplerReach.world.register({ name: parentId, uuid: "different-object" }, { id: parentId, kind: "m3-acceptance-fixture", persistence: "session" });
+        return { pass: false, error: "duplicate ID was accepted" };
+      } catch (error) {
+        return { pass: String(error && error.message || error).includes("already owned by a different object"), message: String(error && error.message || error) };
+      }
+    }, fixture.parentId);
+    if (!report.checks.duplicateIdentityRejected.pass) throw new Error("One World accepted a duplicate ID bound to a different object.");
+
+    report.checks.logicalParentSurvivesReadback = await page.evaluate(childId => {
+      const child = window.KeplerReach.world.get(childId);
+      return { pass: child.parentId === child.logicalParentId && child.parentId !== child.renderParentId,
+        parentId: child.parentId, logicalParentId: child.logicalParentId, renderParentId: child.renderParentId };
+    }, fixture.childId);
+    if (!report.checks.logicalParentSurvivesReadback.pass) throw new Error("Logical parentage did not remain distinct from render parentage.");
+  } catch (error) {
+    report.error = String(error && error.stack || error);
+  } finally {
+    if (page && fixtureIds.length) {
+      report.cleanup.attempted = true;
+      for (const id of fixtureIds) {
+        try {
+          const removed = await page.evaluate(value => window.KeplerReach && window.KeplerReach.world.remove(value) === true, id);
+          if (removed) report.cleanup.removed.push(id);
+        } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
+      }
+      try { report.cleanup.remaining = await page.evaluate(ids => ids.filter(id => !!window.KeplerReach.world.get(id)), fixtureIds); }
+      catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
+      report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length;
+    } else report.cleanup.pass = fixtureIds.length === 0;
+    report.finishedAt = new Date().toISOString();
+    report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
+      report.cleanup.pass && report.pageErrors.length === 0;
+    if (page) { try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {} }
+    fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+    await browser.close();
+  }
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  if (!report.pass) process.exitCode = 1;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
