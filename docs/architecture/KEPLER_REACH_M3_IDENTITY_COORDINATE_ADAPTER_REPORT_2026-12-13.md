@@ -130,3 +130,13 @@ A follow-up audit of the existing GitHub Actions browser workflows found that no
 - The current v0.6.193 browser API exposes One World `register`, `get`, `setTransform`, `remove` and snapshot operations. The CommonJS M3 identity/coordinate adapters are not bundled or exposed as a browser runtime service. Therefore, a genuine integration test requires a deliberate runtime adapter integration seam and a dedicated browser harness; simply dispatching either existing workflow would produce misleading evidence.
 
 **Disposition:** browser integration remains NOT RUN, not failed. No stale workflow was dispatched. The next safe implementation step is a dedicated M3 browser integration harness using disposable test features, asserting identity reservation/registration/readback, explicit logical versus render parentage, body-local and versioned ENU conversion, parent-transform composition, and guaranteed cleanup. The harness must not mutate authored production structures. Generic instanced transform writing remains unsupported and should be separately scoped rather than simulated as a pass.
+
+
+## 11. Follow-up persistence verification — 2026-12-14
+
+A file-backed identity reservation regression test was added to `tests/world-feature-identity-adapter.test.cjs`. It writes a Haven body root and child reservation to a temporary on-disk catalog, starts a separate Node.js process, reconstructs the adapter against the same file, and verifies that both records, the immutable parent relationship, the child ID, and idempotent reservation reuse survive the process boundary. The temporary catalog is removed in a `finally` block.
+
+- Static release verification: [run #49191326366](https://github.com/komfypools/KPR_Frontier/actions/runs/49191326366) — PASS, 271 tests passed, 0 failed.
+- Browser runtime acceptance: [run #49191326293](https://github.com/komfypools/KPR_Frontier/actions/runs/49191326293) — PASS. The browser-origin localStorage reload smoke test, disposable Three.js hierarchy, geographic checks, registry cleanup and zero-page-error assertions passed.
+- These results verify file-backed adapter persistence across a Node process restart and separately verify browser-origin localStorage reload behavior. They do **not** prove that the CommonJS identity adapter is bundled into or invoked by the browser runtime, nor that identity reservations are stored in browser localStorage. Browser-runtime adapter integration remains NOT COMPLETE.
+
