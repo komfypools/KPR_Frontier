@@ -37,10 +37,10 @@ test("current terrain API accepts Luna aliases but internal terrain body ID rema
   assert.match(source, /model: HavenCoordinateModel/);
 });
 test("terrain sampling uses the declared east-positive body-local tangent frame", () => {
-  assert.match(source, /function bodyLocalTangentFrame\\(direction\\)/);
-  assert.match(source, /radial\\.clone\\(\\)\\.cross\\(new THREE\\.Vector3\\(0, 1, 0\\)\\)/);
-  assert.match(source, /const north = east\\.clone\\(\\)\\.cross\\(radial\\)\\.normalize\\(\\)/);
-  assert.match(source, /tangentFrame\\(direction\\) \\{/);
+  assert.ok(source.includes("function bodyLocalTangentFrame(direction)"));
+  assert.ok(source.includes("radial.clone().cross(new THREE.Vector3(0, 1, 0))"));
+  assert.ok(source.includes("const north = east.clone().cross(radial).normalize()"));
+  assert.ok(source.includes("tangentFrame(direction) {"));
   const radial = [1,0,0];
   const up = [0,1,0];
   const cross = (a,b) => [
