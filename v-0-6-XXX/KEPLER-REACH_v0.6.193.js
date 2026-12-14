@@ -18756,7 +18756,7 @@ const GuidedCaptureService = (() => {
       schema: WORLD_SCHEMA_VERSION,
       get revision() { return worldRevision; },
       get size() { return worldEntities.size; },
-      register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, list: listWorldEntities,
+      register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, remove: removeWorldEntity, list: listWorldEntities,
       query: queryWorldEntities,
       colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
       supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
