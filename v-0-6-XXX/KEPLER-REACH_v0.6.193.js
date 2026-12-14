@@ -701,6 +701,67 @@
     }
     worldEntities.delete(k);worldRevision++;return true;
   }
+  function runWorldTransformAcceptance() {
+    const prefix = "m3-transform-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    const ids = { root: prefix + "-root", parent: prefix + "-parent", child: prefix + "-child" };
+    const root = new THREE.Group(), parent = new THREE.Group(), child = new THREE.Group();
+    root.name = ids.root; parent.name = ids.parent; child.name = ids.child;
+    root.position.set(10, 2, -3); root.rotation.set(0.2, Math.PI / 2, -0.1); root.scale.set(2, 3, 4);
+    parent.position.set(1, 0.5, -2); parent.rotation.set(0, 0, Math.PI / 2); parent.scale.set(1.5, 2, 0.5);
+    child.position.set(0, 2, 1); child.rotation.set(Math.PI / 4, 0.1, 0); child.scale.set(0.5, 1.25, 2);
+    root.add(parent); parent.add(child);
+    const baseline = worldEntities.size, registered = [], checks = {};
+    const closeArray = (a, b, tolerance = 1e-7) => Array.isArray(a) && Array.isArray(b) &&
+      a.length === b.length && a.every((value, index) => Number.isFinite(value) && Math.abs(value - b[index]) <= tolerance);
+    const transformOf = object => {
+      object.updateWorldMatrix(true, false);
+      const p = object.getWorldPosition(new THREE.Vector3());
+      const q = object.getWorldQuaternion(new THREE.Quaternion());
+      const z = object.getWorldScale(new THREE.Vector3());
+      return { position:[p.x,p.y,p.z], quaternion:[q.x,q.y,q.z,q.w], scale:[z.x,z.y,z.z] };
+    };
+    try {
+      registerWorldEntity(root, { id:ids.root, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.root);
+      registerWorldEntity(parent, { id:ids.parent, parentId:ids.root, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.parent);
+      registerWorldEntity(child, { id:ids.child, parentId:ids.parent, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.child);
+      const initial = {};
+      for (const [key, object] of Object.entries({ root, parent, child })) {
+        const snapshot = getWorldEntity(ids[key]), expected = transformOf(object);
+        initial[key] = snapshot && snapshot.transform;
+        checks[key + "InitialTransform"] = !!snapshot &&
+          closeArray(snapshot.transform.position, expected.position) &&
+          closeArray(snapshot.transform.quaternion, expected.quaternion) &&
+          closeArray(snapshot.transform.scale, expected.scale);
+      }
+      checks.renderHierarchy = getWorldEntity(ids.parent).renderParentId === ids.root &&
+        getWorldEntity(ids.child).renderParentId === ids.parent;
+      checks.logicalHierarchy = getWorldEntity(ids.parent).logicalParentId === ids.root &&
+        getWorldEntity(ids.child).logicalParentId === ids.parent;
+      const beforeMove = getWorldEntity(ids.child).transform.position.slice();
+      root.position.x += 7.25; root.rotation.y -= 0.35;
+      root.updateMatrixWorld(true);
+      refreshWorldEntities({ tag:"m3-transform-acceptance" });
+      const moved = getWorldEntity(ids.child), expectedMoved = transformOf(child);
+      checks.nestedTransformPropagation = closeArray(moved.transform.position, expectedMoved.position) &&
+        closeArray(moved.transform.quaternion, expectedMoved.quaternion) &&
+        closeArray(moved.transform.scale, expectedMoved.scale) &&
+        !closeArray(beforeMove, moved.transform.position);
+      return {
+        schema:"kepler-m3-world-transform-acceptance/1",
+        pass:Object.values(checks).every(Boolean) && worldEntities.size === baseline,
+        checks, ids, initial, movedTransform:moved && moved.transform,
+        expectedMoved, worldSizeBefore:baseline, worldSizeAfterCleanup:worldEntities.size
+      };
+    } catch (error) {
+      return { schema:"kepler-m3-world-transform-acceptance/1", pass:false, checks, ids, error:String(error && error.stack || error), worldSizeBefore:baseline };
+    } finally {
+      for (const id of registered.reverse()) removeWorldEntity(id);
+      root.remove(parent); parent.remove(child);
+    }
+  }
   function worldSnapshot(options={}) {
     const limit=Math.max(1,Math.min(5000,Number(options.limit)||500)),kind=options.kind?String(options.kind):null,tag=options.tag?String(options.tag):null,lifecycle=options.lifecycle===undefined?"active":String(options.lifecycle),entities=[];
     let matched=0;
@@ -18888,6 +18949,7 @@ const GuidedCaptureService = (() => {
         refreshSupportFrame: refreshSupportFrame,
         describe() { return {mode:"shared actor movement, physical observation and moving-support attachment",inputs:["actor or position","from","to","up","forward","radius","height","lookAhead","includeSupport","support","exclude","support Object3D","captured support frame","orientation up/forward"],outputs:["gravity vector","terrain/support contact","solid collision and sliding","world-boundary crossing","nearby physical entities","moving-platform position and rotation carry"],note:"Built-in and external controllers share swept-capsule collision and can attach arbitrary actors to moving supports; support deltas preserve world transforms through nested parent hierarchies."}; }
       },
+      acceptanceCheck: runWorldTransformAcceptance,
       setState: setWorldEntityState, setTransform: setWorldEntityTransform,
       refresh: refreshWorldEntities, remove: removeWorldEntity, snapshot: worldSnapshot
     },
