@@ -68,6 +68,21 @@ async function main() {
     });
     if (!report.checks.geographicAxes.pass) throw new Error("Live geographic model failed axis or round-trip assertions.");
 
+    report.checks.geographicTangentFrame = await page.evaluate(() => {
+      const frame = window.KeplerReach.geography.tangentFrame([1, 0, 0]);
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
+      return {
+        pass: close(frame.east[0], 0) && close(frame.east[1], 0) && close(frame.east[2], 1) &&
+          close(frame.north[0], 0) && close(frame.north[1], 1) && close(frame.north[2], 0) &&
+          close(frame.up[0], 1) && close(frame.up[1], 0) && close(frame.up[2], 0) &&
+          close(dot(frame.east, frame.north), 0) && close(dot(frame.east, frame.up), 0) &&
+          close(dot(frame.north, frame.up), 0),
+        primeMeridianFrame: frame
+      };
+    });
+    if (!report.checks.geographicTangentFrame.pass) throw new Error("Body-local tangent frame does not agree with east-positive geographic coordinates.");
+
     report.checks.geographicBoundaries = await page.evaluate(() => {
       const model = window.KeplerReach.geography.model;
       const northPole = model.directionFromLatLon(90, 123);
