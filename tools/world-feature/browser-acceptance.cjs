@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
+const { deterministicFeatureId } = require("./identity-adapter.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
 const RELEASE = "0.6.193";
@@ -32,7 +33,8 @@ async function main() {
     const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     const acceptanceApiReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
       typeof window.KeplerReach.world.acceptanceCheck === "function" && window.KeplerReach.geography &&
-      typeof window.KeplerReach.geography.tangentFrame === "function"));
+      typeof window.KeplerReach.geography.tangentFrame === "function" && window.KeplerReach.world.identity &&
+      typeof window.KeplerReach.world.identity.create === "function"));
     if (loadedVersion !== RELEASE || !acceptanceApiReady) {
       report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
@@ -44,7 +46,8 @@ async function main() {
       return !!(api && api.version === expected && api.world &&
         typeof api.world.register === "function" && typeof api.world.get === "function" &&
         typeof api.world.remove === "function" && api.geography && api.geography.model &&
-        typeof api.geography.model.directionFromLatLon === "function");
+        typeof api.geography.model.directionFromLatLon === "function" && api.world.identity &&
+        typeof api.world.identity.create === "function");
     }, RELEASE, { timeout: 180000 });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
@@ -107,6 +110,63 @@ async function main() {
       };
     });
     if (!report.checks.geographicBoundaries.pass) throw new Error("Geographic pole, longitude-wrap, or latitude-range assertion failed.");
+
+    const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
+    const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
+    const childSpec = { bodyId: "haven", kind: "district", authoredKey: identityToken + "-child", template: "district-v1", parentId: deterministicFeatureId(rootSpec) };
+    const expectedRootId = deterministicFeatureId(rootSpec), expectedChildId = deterministicFeatureId(childSpec);
+    report.checks.browserIdentityReload = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
+      const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
+      const rootObject = new window.THREE.Group(), childObject = new window.THREE.Group();
+      rootObject.name = "M3 identity persistence root"; childObject.name = "M3 identity persistence child";
+      rootObject.add(childObject);
+      const root = await adapter.register({ spec: rootSpec, object: rootObject });
+      const child = await adapter.register({ spec: childSpec, object: childObject });
+      const catalog = JSON.parse(localStorage.getItem(storageKey));
+      return { pass: root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
+        child.entity.parentId === expectedRootId && child.entity.logicalParentId === expectedRootId &&
+        root.reservation.status === "registered" && child.reservation.status === "registered" &&
+        catalog.records.length === 2 && catalog.records.every(record => record.status === "registered"),
+        rootId: root.entity.id, childId: child.entity.id, logicalParentId: child.entity.parentId,
+        renderParentId: child.entity.renderParentId, catalogCount: catalog.records.length };
+    }, { rootSpec, childSpec, storageKey: identityStorageKey, expectedRootId, expectedChildId });
+    if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity adapter failed initial One World registration or durable reservation.");
+
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const reloadedIdentityReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function"));
+    if (!reloadedIdentityReady) {
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    }
+    await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function"), undefined, { timeout: 180000 });
+    const reloadedIdentity = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
+      const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
+      const before = adapter.list();
+      const rootObject = new window.THREE.Group(), childObject = new window.THREE.Group();
+      rootObject.name = "M3 identity persistence root after reload"; childObject.name = "M3 identity persistence child after reload";
+      rootObject.add(childObject);
+      const root = await adapter.register({ spec: rootSpec, object: rootObject });
+      const child = await adapter.register({ spec: childSpec, object: childObject });
+      const rootFound = adapter.lookup(expectedRootId), childFound = adapter.lookup(expectedChildId);
+      const removedChild = adapter.remove(expectedChildId), removedRoot = adapter.remove(expectedRootId);
+      localStorage.removeItem(storageKey);
+      return { pass: before.length === 2 && root.reservation.reused && child.reservation.reused &&
+        root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
+        rootFound && childFound && childFound.parentId === expectedRootId &&
+        removedChild && removedRoot && adapter.lookup(expectedRootId) === null &&
+        localStorage.getItem(storageKey) === null,
+        reservationsRecovered: before.length, rootReused: root.reservation.reused,
+        childReused: child.reservation.reused, parentId: childFound && childFound.parentId,
+        removedChild, removedRoot, storageClean: localStorage.getItem(storageKey) === null,
+        worldSizeAfterCleanup: api.world.size };
+    }, { rootSpec, childSpec, storageKey: identityStorageKey, expectedRootId, expectedChildId });
+    report.checks.browserIdentityReload = { ...report.checks.browserIdentityReload, ...reloadedIdentity,
+      pass: report.checks.browserIdentityReload.pass && reloadedIdentity.pass };
+    if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity reservations did not survive reload and re-register through One World.");
 
     const fixture = await page.evaluate(() => {
       const api = window.KeplerReach;
