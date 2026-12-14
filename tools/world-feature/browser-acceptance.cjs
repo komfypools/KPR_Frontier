@@ -65,6 +65,23 @@ async function main() {
     });
     if (!report.checks.geographicAxes.pass) throw new Error("Live geographic model failed axis or round-trip assertions.");
 
+    report.checks.geographicBoundaries = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const northPole = model.directionFromLatLon(90, 123);
+      const southPole = model.directionFromLatLon(-90, -45);
+      const wrapped = model.directionFromLatLon(0, 540);
+      let rejectedLatitude = false;
+      try { model.directionFromLatLon(90.001, 0); } catch (_) { rejectedLatitude = true; }
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return {
+        pass: close(northPole[0], 0) && close(northPole[1], 1) && close(northPole[2], 0) &&
+          close(southPole[0], 0) && close(southPole[1], -1) && close(southPole[2], 0) &&
+          close(wrapped[0], -1) && close(wrapped[1], 0) && close(wrapped[2], 0) && rejectedLatitude,
+        northPole, southPole, longitude540: wrapped, rejectedLatitude
+      };
+    });
+    if (!report.checks.geographicBoundaries.pass) throw new Error("Geographic pole, longitude-wrap, or latitude-range assertion failed.");
+
     const fixture = await page.evaluate(() => {
       const api = window.KeplerReach;
       const token = "m3-browser-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -105,6 +122,31 @@ async function main() {
         parentId: child.parentId, logicalParentId: child.logicalParentId, renderParentId: child.renderParentId };
     }, fixture.childId);
     if (!report.checks.logicalParentSurvivesReadback.pass) throw new Error("Logical parentage did not remain distinct from render parentage.");
+
+    report.checks.repeatedRegistrationCleanup = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      const initialSize = api.world.size;
+      const cycles = [];
+      for (let index = 0; index < 3; index++) {
+        const token = "m3-repeat-" + Date.now().toString(36) + "-" + index + "-" + Math.random().toString(36).slice(2, 7);
+        const id = token + "-entity";
+        const object = { name: id, uuid: token + "-uuid" };
+        api.world.register(object, { id, kind: "m3-acceptance-repeat", persistence: "session", metadata: { m3AcceptanceFixture: true } });
+        const found = api.world.get(id);
+        const duplicateSameObject = api.world.register(object, { id, kind: "m3-acceptance-repeat", persistence: "session" });
+        const duplicateRejected = (() => {
+          try {
+            api.world.register({ name: id, uuid: token + "-other" }, { id, kind: "m3-acceptance-repeat", persistence: "session" });
+            return false;
+          } catch (_) { return true; }
+        })();
+        const removed = api.world.remove(id);
+        const absent = api.world.get(id) === null;
+        cycles.push({ pass: !!found && !!duplicateSameObject && duplicateRejected && removed && absent, id, duplicateRejected, removed, absent });
+      }
+      return { pass: cycles.every(cycle => cycle.pass) && api.world.size === initialSize, initialSize, finalSize: api.world.size, cycles };
+    });
+    if (!report.checks.repeatedRegistrationCleanup.pass) throw new Error("Repeated registration/duplicate rejection/cleanup did not restore the original One World entity count.");
   } catch (error) {
     report.error = String(error && error.stack || error);
   } finally {
@@ -116,9 +158,11 @@ async function main() {
           if (removed) report.cleanup.removed.push(id);
         } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
       }
-      try { report.cleanup.remaining = await page.evaluate(ids => ids.filter(id => !!window.KeplerReach.world.get(id)), fixtureIds); }
-      catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
-      report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length;
+      try {
+        report.cleanup.remaining = await page.evaluate(ids => ids.filter(id => !!window.KeplerReach.world.get(id)), fixtureIds);
+        report.cleanup.worldSizeAfter = await page.evaluate(() => window.KeplerReach.world.size);
+      } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
+      report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length && report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
     } else report.cleanup.pass = fixtureIds.length === 0;
     report.finishedAt = new Date().toISOString();
     report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
