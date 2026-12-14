@@ -190,10 +190,32 @@ async function main() {
       } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
       report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length && report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
     } else report.cleanup.pass = fixtureIds.length === 0;
+    if (page) {
+      try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {}
+      try {
+        const key = "__m3_browser_storage_probe_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+        const value = JSON.stringify({ schema: "kepler-m3-browser-storage-probe/1", token: key });
+        await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key, value });
+        await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+        const observed = await page.evaluate(key => {
+          const value = localStorage.getItem(key);
+          localStorage.removeItem(key);
+          return value;
+        }, key);
+        report.checks.browserStorageReload = {
+          pass: observed === value,
+          storage: "origin localStorage",
+          survivedReload: observed === value,
+          cleanup: await page.evaluate(key => localStorage.getItem(key) === null, key)
+        };
+        report.checks.browserStorageReload.pass = report.checks.browserStorageReload.pass && report.checks.browserStorageReload.cleanup;
+      } catch (error) {
+        report.checks.browserStorageReload = { pass: false, error: String(error && error.message || error) };
+      }
+    } else report.checks.browserStorageReload = { pass: false, error: "Browser page unavailable." };
     report.finishedAt = new Date().toISOString();
     report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
       report.cleanup.pass && report.pageErrors.length === 0;
-    if (page) { try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {} }
     fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
     await browser.close();
   }
