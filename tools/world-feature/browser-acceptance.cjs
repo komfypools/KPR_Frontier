@@ -30,7 +30,10 @@ async function main() {
     report.permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
-    if (loadedVersion !== RELEASE) {
+    const acceptanceApiReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      typeof window.KeplerReach.world.acceptanceCheck === "function" && window.KeplerReach.geography &&
+      typeof window.KeplerReach.geography.tangentFrame === "function"));
+    if (loadedVersion !== RELEASE || !acceptanceApiReady) {
       report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
       await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
