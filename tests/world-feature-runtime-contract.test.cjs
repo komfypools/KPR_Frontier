@@ -58,3 +58,12 @@ test("current generic transform setter explicitly excludes instanced entities", 
   assert.match(source, /e\.instanceId!==null/);
   assert.match(source, /function setWorldEntityTransform\(id,patch=\{\}\)/);
 });
+
+test("browser identity adapter delegates durable reservations to the authoritative One World registry", () => {
+  assert.ok(source.includes("function createBrowserWorldFeatureIdentityAdapter(options = {})"));
+  assert.ok(source.includes("window.crypto.subtle.digest(\"SHA-256\""));
+  assert.ok(source.includes("storage.setItem(storageKey, JSON.stringify({ schema, records }))"));
+  assert.ok(source.includes("registerWorldEntity(input.object"));
+  assert.ok(source.includes("getWorldEntity(reservation.id)"));
+  assert.ok(source.includes("identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter })"));
+});
