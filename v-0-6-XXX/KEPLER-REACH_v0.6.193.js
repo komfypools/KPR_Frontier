@@ -4507,6 +4507,21 @@ const FaunaWorldPublicationService = (() => {
 // Shared analytical terrain and registered walkable-support queries.
 // This adapter owns no registry, gravity, collision, or movement state.
 const ActorSupportQueryService = (() => {
+  function bodyLocalTangentFrame(direction) {
+    const radial = new THREE.Vector3(Number(direction[0]), Number(direction[1]), Number(direction[2]));
+    if (!Number.isFinite(radial.x) || !Number.isFinite(radial.y) || !Number.isFinite(radial.z) || radial.lengthSq() < 1e-12) {
+      throw new TypeError("A finite non-zero body-local direction is required.");
+    }
+    radial.normalize();
+    // Haven longitude increases eastward from +X toward +Z. At the prime
+    // meridian, geographic East is therefore +Z and geographic North is +Y.
+    let east = radial.clone().cross(new THREE.Vector3(0, 1, 0));
+    if (east.lengthSq() < 1e-7) east.set(0, 0, 1);
+    east.normalize();
+    const north = east.clone().cross(radial).normalize();
+    return { east, north, up: radial };
+  }
+
   function sampleSurface(worldPosition) {
     const surfaceRoot=activeSurfaceBody==="moon"&&moonWorld?moonWorld:planetWorld;
     const surfaceRadius=activeSurfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius;
@@ -4514,12 +4529,11 @@ const ActorSupportQueryService = (() => {
     const local = surfaceRoot.worldToLocal(worldPosition.clone());
     const radial = local.clone().normalize();
     const terrain = profile(radial.x, radial.y, radial.z);
-    // Estimate the terrain gradient along two tangent directions so the
+    // Estimate the terrain gradient along geographic East and North so the
     // explorer follows the actual slope rather than the planet radius.
-    let east = new THREE.Vector3(0, 1, 0).cross(radial);
-    if (east.lengthSq() < 1e-7) east.set(1, 0, 0);
-    east.normalize();
-    const north = radial.clone().cross(east).normalize();
+    const tangentFrame = bodyLocalTangentFrame(radial.toArray());
+    const east = tangentFrame.east;
+    const north = tangentFrame.north;
     const sampleAngle = activeSurfaceBody==="moon" ? (1.0/CONFIG.moonRadius) : 0.006;
     const sampleAt = direction => {
       const n = radial.clone().addScaledVector(direction, sampleAngle).normalize();
@@ -19141,6 +19155,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
+      tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return { east:frame.east.toArray(), north:frame.north.toArray(), up:frame.up.toArray() }; },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
