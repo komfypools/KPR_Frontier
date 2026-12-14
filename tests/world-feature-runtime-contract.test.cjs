@@ -36,16 +36,23 @@ test("current terrain API accepts Luna aliases but internal terrain body ID rema
   assert.match(source, /geography: \{/);
   assert.match(source, /model: HavenCoordinateModel/);
 });
-test("terrain sample east tangent uses a cross-product order opposite the declared east axis", () => {
-  assert.match(source, /let east=new THREE\.Vector3\(0,1,0\)\.cross\(radial\)/);
-  const yCrossRadialAtPrimeMeridian = [0,1,0].map((value,index) => value);
+test("terrain sampling uses the declared east-positive body-local tangent frame", () => {
+  assert.match(source, /function bodyLocalTangentFrame\\(direction\\)/);
+  assert.match(source, /radial\\.clone\\(\\)\\.cross\\(new THREE\\.Vector3\\(0, 1, 0\\)\\)/);
+  assert.match(source, /const north = east\\.clone\\(\\)\\.cross\\(radial\\)\\.normalize\\(\\)/);
+  assert.match(source, /tangentFrame\\(direction\\) \\{/);
   const radial = [1,0,0];
-  const cross = [
-    yCrossRadialAtPrimeMeridian[1]*radial[2]-yCrossRadialAtPrimeMeridian[2]*radial[1],
-    yCrossRadialAtPrimeMeridian[2]*radial[0]-yCrossRadialAtPrimeMeridian[0]*radial[2],
-    yCrossRadialAtPrimeMeridian[0]*radial[1]-yCrossRadialAtPrimeMeridian[1]*radial[0]
+  const up = [0,1,0];
+  const cross = (a,b) => [
+    a[1]*b[2]-a[2]*b[1],
+    a[2]*b[0]-a[0]*b[2],
+    a[0]*b[1]-a[1]*b[0]
   ];
-  assert.deepEqual(cross, [0,0,-1], "at the prime meridian this expression points toward -Z (west), not declared +Z east");
+  const east = cross(radial, up);
+  const north = cross(east, radial);
+  assert.deepEqual(east, [0,0,1], "prime-meridian East must point toward +Z");
+  assert.deepEqual(north, [0,1,0], "prime-meridian North must point toward +Y");
+  assert.deepEqual(cross(east, north), [-1,0,0], "the local frame retains the body's coordinate handedness");
 });
 test("current generic transform setter explicitly excludes instanced entities", () => {
   assert.match(source, /e\.instanceId!==null/);
