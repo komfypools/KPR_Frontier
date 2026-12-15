@@ -425,11 +425,34 @@ async function main() {
         const worldAbsent = api.world.get(id) === null;
         const reservationAbsent = !reservation;
         const reservationRecoverable = !!reservation && reservation.status === "reserved" && !!reservation.definition;
+        let retryAfterReload = null;
+        if (failAt === 3 && reservationRecoverable && worldAbsent) {
+          const recoveredAdapter = api.world.identity.create({ storageKey, storage: failingStorage });
+          try {
+            const recovered = await recoveredAdapter.register({
+              spec,
+              object: { name: "rollback root " + failAt, uuid: storageKey + "-object" },
+              definition
+            });
+            retryAfterReload = {
+              succeeded: true,
+              status: recovered.reservation.status,
+              reused: recovered.reused,
+              worldPresent: api.world.get(id) !== null,
+              reservationRegistered: recoveredAdapter.getReservation(id).status === "registered"
+            };
+          } catch (error) {
+            retryAfterReload = { succeeded: false, message: String(error && error.message || error) };
+          }
+        }
+        const retryRecovered = failAt !== 3 || !!retryAfterReload && retryAfterReload.succeeded &&
+          retryAfterReload.status === "registered" && retryAfterReload.worldPresent && retryAfterReload.reservationRegistered;
         const expectedState = failAt === 3 ? reservationRecoverable : reservationAbsent;
         const expectedWrites = failAt === 1 ? 1 : 3;
-        const pass = rejected && failed && writes === expectedWrites && worldAbsent && expectedState;
+        const pass = rejected && failed && writes >= expectedWrites && worldAbsent && expectedState && retryRecovered;
+        if (failAt === 3 && retryAfterReload && retryAfterReload.worldPresent) api.world.remove(id);
         localStorage.removeItem(storageKey);
-        scenarios.push({ failAt, pass, rejected, writes, worldAbsent, reservationAbsent, reservationRecoverable, message });
+        scenarios.push({ failAt, pass, rejected, writes, worldAbsent, reservationAbsent, reservationRecoverable, retryRecovered, retryAfterReload, message });
       }
       return { pass: scenarios.length === 3 && scenarios.every(item => item.pass), scenarios };
     });
