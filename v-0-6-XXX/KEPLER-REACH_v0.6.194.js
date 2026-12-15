@@ -19551,6 +19551,8 @@ const GuidedCaptureService = (() => {
       removeWorldEntity,
       registerWalkableSurface,
       invalidateCollision,
+      evaluateActorPhysics(options = {}) { return WorldService.evaluateActorPhysics(options); },
+      sampleFootSupport(position, up, options = {}) { return ActorSupportQueryService.sampleFootSupport(position, up, options); },
       diagnostics() {
         return {
           sceneReady: !!scene,
