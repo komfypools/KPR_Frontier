@@ -86,8 +86,8 @@ async function main() {
       "\n;window.__M4CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
       "(function(){var module={exports:{}};\n" + resourceAdapterSource +
       "\n;window.__M4CreateWorldFeatureRuntimeResources=module.exports.createWorldFeatureRuntimeResources;window.__M4CreateAtomicWorldFeatureSwap=module.exports.createAtomicWorldFeatureSwap;})();" +
-      "(function(){var module={exports:{}};\\n" + runtimeBridgeSource +
-      "\\n;window.__M5CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
+      "(function(){var module={exports:{}};\n" + runtimeBridgeSource +
+      "\n;window.__M5CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
     await page.addScriptTag({ content: browserBundle });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
