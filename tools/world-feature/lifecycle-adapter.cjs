@@ -146,7 +146,7 @@ function createWorldFeatureLifecycle(options) {
     return { id, state: "retired", reservation: retired };
   }
 
-  async function retryCleanup(id) {
+  async function retryCleanupInternal(id) {
     const key = String(id);
     const record = active.get(key);
     if (record && record.replacementCleanup) {
@@ -168,6 +168,18 @@ function createWorldFeatureLifecycle(options) {
     return { id: key, state: "reserved" };
   }
 
+
+
+  function retryCleanup(id) {
+    const key = String(id);
+    if (!key) return Promise.reject(new TypeError("id is required."));
+    if (inFlight.has(key)) return Promise.reject(new Error("Another lifecycle operation is already in progress: " + key));
+    const operation = retryCleanupInternal(key);
+    inFlight.set(key, operation);
+    return operation.finally(() => {
+      if (inFlight.get(key) === operation) inFlight.delete(key);
+    });
+  }
 
   async function replaceInternal(id, input) {
     const key = String(id);
@@ -228,11 +240,14 @@ function createWorldFeatureLifecycle(options) {
   function retire(id, options) {
     const key = String(id);
     if (!key) return Promise.reject(new TypeError("id is required."));
-    if (inFlight.has(key)) return Promise.reject(new Error("Another lifecycle operation is already in progress: " + key));
+    let order;
+    try { order = retirementOrder(key, options && options.removalPolicy || "reject-if-children"); }
+    catch (error) { return Promise.reject(error); }
+    if (order.some(current => inFlight.has(current))) return Promise.reject(new Error("Another lifecycle operation is already in progress for this retirement tree."));
     const operation = retireInternal(key, options);
-    inFlight.set(key, operation);
+    for (const current of order) inFlight.set(current, operation);
     return operation.finally(() => {
-      if (inFlight.get(key) === operation) inFlight.delete(key);
+      for (const current of order) if (inFlight.get(current) === operation) inFlight.delete(current);
     });
   }
 
