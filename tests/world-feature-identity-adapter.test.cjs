@@ -289,3 +289,36 @@ test("file-backed identity reservations survive an independent Node process rest
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test("retirement is leaf-only, durable-before-publication, and idempotent", () => {
+  const values = new Map();
+  let failWrites = false;
+  const storage = {
+    persistent: true,
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { if (failWrites) throw new Error("simulated retirement storage failure"); values.set(key, value); }
+  };
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(adapter, "haven");
+  const child = adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "retirement-child", parentId: root.id });
+  assert.throws(() => adapter.markRetired(root.id), /non-retired logical children/);
+  assert.equal(adapter.getReservation(root.id).status, "reserved");
+  assert.equal(adapter.getReservation(child.id).status, "reserved");
+
+  failWrites = true;
+  assert.throws(() => adapter.markRetired(child.id), /simulated retirement storage failure/);
+  assert.equal(adapter.getReservation(child.id).status, "reserved");
+  assert.equal(adapter.list().length, 2);
+
+  failWrites = false;
+  const retiredChild = adapter.markRetired(child.id);
+  assert.equal(retiredChild.status, "retired");
+  assert.equal(adapter.markRetired(child.id).reused, true);
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "retirement-child", parentId: root.id }), /never be reused/);
+  assert.equal(adapter.markRetired(root.id).status, "retired");
+  const reloaded = createWorldFeatureIdentityAdapter({ storage, world });
+  assert.equal(reloaded.getReservation(root.id).status, "retired");
+  assert.equal(reloaded.getReservation(child.id).status, "retired");
+});
