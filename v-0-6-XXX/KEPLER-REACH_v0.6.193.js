@@ -795,6 +795,10 @@ function validateBrowserWorldFeatureCatalog(features) {
         const record = records.find(item => item.id === key);
         if (!record) throw new Error("Cannot retire an unknown feature identity.");
         if (record.status !== "retired") {
+          const removalPolicy = record.definition && record.definition.lifecycle && record.definition.lifecycle.removalPolicy;
+          if (removalPolicy && removalPolicy !== "reject-if-children") {
+            throw new Error("Browser retirement currently supports only the reject-if-children removal policy.");
+          }
           if (records.some(item => item.parentId === key && item.status !== "retired")) {
             throw new Error("Cannot retire an identity with non-retired logical children.");
           }
