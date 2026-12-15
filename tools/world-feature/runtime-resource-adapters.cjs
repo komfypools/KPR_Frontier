@@ -50,14 +50,15 @@ function createWorldFeatureRuntimeResources(options) {
   const interactionUnregister = requireMethod(config.interactions, "unregister", "interactions");
   const createCollider = requireMethod(config, "createCollider", "config");
   const createSupportSurface = requireMethod(config, "createSupportSurface", "config");
-  const createRenderObject = typeof config.createRenderObject === "function" ? config.createRenderObject : null;
+  const createRenderObject = requireMethod(config, "createRenderObject", "config");
 
   const render = {
     name: "render",
     create(context) {
-      const object = assertObject3D(createRenderObject ? createRenderObject(context) : context.object, "render object");
-      const owned = object !== context.object;
-      const parent = owned ? context.object : (object.parent || scene);
+      if (!context.object || typeof context.object.add !== "function" || typeof context.object.remove !== "function") throw new TypeError("Feature root must support add/remove.");
+      const object = assertObject3D(createRenderObject(context), "createRenderObject");
+      const owned = true;
+      const parent = context.object;
       if (!parent || typeof parent.add !== "function" || typeof parent.remove !== "function") throw new TypeError("Render resource parent must support add/remove.");
       attach(parent, object);
       if (context.replacement) object.visible = false;
@@ -82,9 +83,10 @@ function createWorldFeatureRuntimeResources(options) {
       const object = assertObject3D(createCollider(context), "createCollider");
       object.userData = object.userData || {};
       object.userData.krSolidCollider = true;
-      attach(scene, object);
+      if (!context.object || typeof context.object.add !== "function" || typeof context.object.remove !== "function") throw new TypeError("Feature root must support add/remove.");
+      attach(context.object, object);
       const id = resourceId(context, "collision");
-      const handle = { id, object, registration: null, active: false, disposed: false };
+      const handle = { id, object, parent: context.object, registration: null, active: false, disposed: false };
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed collider.");
         if (handle.active) return;
@@ -100,7 +102,7 @@ function createWorldFeatureRuntimeResources(options) {
       handle.dispose = () => {
         if (handle.disposed) return;
         handle.deactivate();
-        disposeObject3D(object, scene, true);
+        disposeObject3D(object, context.object, true);
         handle.disposed = true;
       };
       try { if (!context.replacement) handle.activate(); }
@@ -116,9 +118,10 @@ function createWorldFeatureRuntimeResources(options) {
     create(context) {
       const object = assertObject3D(createSupportSurface(context), "createSupportSurface");
       object.userData = object.userData || {};
-      attach(scene, object);
+      if (!context.object || typeof context.object.add !== "function" || typeof context.object.remove !== "function") throw new TypeError("Feature root must support add/remove.");
+      attach(context.object, object);
       const id = resourceId(context, "support");
-      const handle = { id, object, supportId: null, worldId: null, active: false, disposed: false };
+      const handle = { id, object, parent: context.object, supportId: null, worldId: null, active: false, disposed: false };
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed support surface.");
         if (handle.active) return;
@@ -137,7 +140,7 @@ function createWorldFeatureRuntimeResources(options) {
       handle.dispose = () => {
         if (handle.disposed) return;
         handle.deactivate();
-        disposeObject3D(object, scene, true);
+        disposeObject3D(object, handle.parent, true);
         handle.disposed = true;
       };
       try { if (!context.replacement) handle.activate(); }
