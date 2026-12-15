@@ -163,10 +163,23 @@ async function main() {
       const ports = api.world.features.runtimePorts();
       const THREE = ports.THREE;
       const playerEntity = api.world.get("player");
-      const playerObject = playerEntity && (playerEntity.object || playerEntity.spatialRoot);
-      if (!playerObject || playerObject.isObject3D !== true) throw new Error("Could not resolve the live player Object3D for the disposable M7 Surveyor fixture.");
-      playerObject.updateWorldMatrix(true, false);
-      const anchor = playerObject.getWorldPosition(new THREE.Vector3());
+      // One World intentionally returns an immutable entity snapshot, not its
+      // private Object3D. Resolve the scene object by the snapshot UUID when
+      // available; otherwise use the snapshot's authoritative world transform.
+      const playerObject = playerEntity && playerEntity.objectUuid
+        ? ports.scene.getObjectByProperty("uuid", playerEntity.objectUuid)
+        : null;
+      let anchor = null;
+      if (playerObject && playerObject.isObject3D === true) {
+        playerObject.updateWorldMatrix(true, false);
+        anchor = playerObject.getWorldPosition(new THREE.Vector3());
+      } else {
+        const position = playerEntity && playerEntity.transform && playerEntity.transform.position;
+        if (Array.isArray(position) && position.length === 3 && position.every(Number.isFinite)) {
+          anchor = new THREE.Vector3(position[0], position[1], position[2]);
+        }
+      }
+      if (!anchor) throw new Error("Could not resolve the live player world position from the One World entity snapshot.");
       const token = "m7-surveyor-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
       const identityStorageKey = token + ":identities";
       const journalStorageKey = token + ":journal";
