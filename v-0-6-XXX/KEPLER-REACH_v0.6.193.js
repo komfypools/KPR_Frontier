@@ -960,6 +960,7 @@ function validateBrowserWorldFeatureCatalog(features) {
       if(definition.parentId!==null&&!identity.lookup(definition.parentId))throw new Error("Logical parent must already be registered in One World.");
       if(active.has(expectedId))throw new Error("WorldFeature is already active in this lifecycle adapter: "+expectedId+".");
       const reservation=await identity.reserve(spec),ledger=[],rollback=[];
+      let logicalRollbackAdded=false;
       try {
         const render=await stages.allocateRender({definition,id:expectedId,track(dispose,metadata){
           return addResource(ledger,rollback,dispose,metadata,"render");
@@ -970,6 +971,7 @@ function validateBrowserWorldFeatureCatalog(features) {
         if(render&&Array.isArray(render.resources))for(const resource of render.resources)
           addResource(ledger,rollback,resource.dispose,{kind:resource.kind||"render",label:resource.label||expectedId},"render");
         rollback.push({kind:"logical-entity",label:expectedId,disposed:false,dispose:()=>identity.rollbackRegistration(expectedId)});
+        logicalRollbackAdded=true;
         const registration=await identity.register({spec,object,definition});
         const entity=registration.entity;
         await runStage("registerPhysical",definition,expectedId,entity,ledger,rollback);
@@ -985,10 +987,13 @@ function validateBrowserWorldFeatureCatalog(features) {
         return {id:expectedId,status:"active",entity:entry.entity,reservation:entry.reservation,
           resources:ledger.map(item=>({kind:item.kind,phase:item.phase,label:item.label})),reused:!!registration.reused};
       }catch(error){
+        const rollbackErrors=[];
         try{await disposeStack(rollback);}catch(rollbackError){
-          if(rollbackError instanceof AggregateError)throw new AggregateError([error,...rollbackError.errors],"WorldFeature construction failed and rollback was incomplete.");
-          throw new AggregateError([error,rollbackError],"WorldFeature construction failed and rollback was incomplete.");
+          if(rollbackError instanceof AggregateError)rollbackErrors.push(...rollbackError.errors);
+          else rollbackErrors.push(rollbackError);
         }
+        if(!logicalRollbackAdded)try{await identity.rollbackRegistration(expectedId);}catch(rollbackError){rollbackErrors.push(rollbackError);}
+        if(rollbackErrors.length)throw new AggregateError([error,...rollbackErrors],"WorldFeature construction failed and rollback was incomplete.");
         throw error;
       }
     }
