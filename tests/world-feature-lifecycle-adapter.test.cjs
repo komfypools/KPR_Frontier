@@ -335,3 +335,71 @@ test("retirement records its durable tombstone only after One World removal", as
   assert.equal(f.identity.lookup(id), null);
   assert.equal(journal.get(id).state, "retired");
 });
+
+
+test("restore serializes duplicate in-flight resource reconstruction", async () => {
+  const storage = journalStorage();
+  const journal = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-restore-concurrency" });
+  const f = fixture({ journal });
+  const id = "haven.building.restore-concurrent";
+  await f.lifecycle.construct({ definition: definition(id), object: { id } });
+  let finish;
+  const resources = [{
+    name: "rebuild-gate",
+    create() { return new Promise(resolve => { finish = () => resolve({ restored: true }); }); },
+    dispose() {}
+  }];
+  const restored = createWorldFeatureLifecycle({ identity: f.identity, resources, journal });
+  const first = restored.restore({ id, object: { id, restored: true } });
+  await Promise.resolve();
+  await assert.rejects(restored.restore({ id, object: { id, duplicate: true } }), /already in progress/);
+  finish();
+  const result = await first;
+  assert.equal(result.state, "active");
+  assert.equal(restored.get(id).resourceNames[0], "rebuild-gate");
+});
+
+test("reconcile repairs a stale retiring journal entry when identity is already tombstoned", async () => {
+  const storage = journalStorage();
+  const journal = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-tombstone-reconcile" });
+  const f = fixture({ journal });
+  const id = "haven.building.tombstone-reconcile";
+  const feature = definition(id);
+  await f.lifecycle.construct({ definition: feature, object: { id } });
+  f.entities.delete(id);
+  f.reservations.get(id).status = "retired";
+  journal.write({
+    id, state: "retiring", revision: 1, definition: feature, metadata: {},
+    resourceNames: ["render", "collision", "support"]
+  });
+  const restored = createWorldFeatureLifecycle({ identity: f.identity, resources: [], journal });
+  const result = await restored.reconcile({ resolveObject() { throw new Error("must not resolve tombstoned feature"); } });
+  assert.equal(result.pass, true);
+  assert.equal(result.results[0].state, "retired");
+  assert.equal(journal.get(id).state, "retired");
+});
+
+test("retryCleanup can finish journal removal after reservation rollback already succeeded", async () => {
+  const storage = journalStorage();
+  const durable = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-retry-journal-remove" });
+  let failRemove = true;
+  const journal = {
+    write: durable.write,
+    get: durable.get,
+    list: durable.list,
+    remove(id) {
+      if (failRemove) { failRemove = false; throw new Error("injected journal removal failure"); }
+      return durable.remove(id);
+    }
+  };
+  const f = fixture({ journal, failAt: "collision", failDispose: "render" });
+  const id = "haven.building.journal-remove-retry";
+  await assert.rejects(f.lifecycle.construct({ definition: definition(id), object: {} }));
+  f.config.failDispose = null;
+  await assert.rejects(f.lifecycle.retryCleanup(id), /journal removal failure/);
+  assert.equal(f.identity.lookup(id), null);
+  assert.equal(f.reservations.get(id).status, "reserved");
+  const result = await f.lifecycle.retryCleanup(id);
+  assert.equal(result.state, "reserved");
+  assert.equal(durable.get(id), null);
+});
