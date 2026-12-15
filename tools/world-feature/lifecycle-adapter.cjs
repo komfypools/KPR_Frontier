@@ -34,8 +34,8 @@ function createWorldFeatureLifecycleAdapter(options) {
   }
   function addResource(stack,ledger,dispose,metadata) {
     if(typeof dispose!=="function")throw new TypeError("Every allocated resource must provide an explicit disposer.");
-    const item={kind:String(metadata&&metadata.kind||"resource"),label:String(metadata&&metadata.label||"unnamed"),
-      dispose,disposed:false};
+    const item={kind:String(metadata&&metadata.kind||"resource"),phase:String(metadata&&metadata.phase||"runtime"),
+      label:String(metadata&&metadata.label||"unnamed"),dispose,disposed:false};
     ledger.push(item);stack.push(item);return item;
   }
   async function disposeStack(stack) {
@@ -48,13 +48,13 @@ function createWorldFeatureLifecycleAdapter(options) {
     }
     aggregateOrThrow("One or more World Feature resources could not be disposed.",errors);
   }
-  function stageContext(definition,id,entity,ledger,rollbackStack) {
-    return {definition,id,entity,track(dispose,metadata){return addResource(rollbackStack,ledger,dispose,metadata);}};
+  function stageContext(definition,id,entity,ledger,rollbackStack,phase) {
+    return {definition,id,entity,track(dispose,metadata){return addResource(rollbackStack,ledger,dispose,{...(metadata||{}),phase:(metadata&&metadata.phase)||phase});}};
   }
   async function runStage(name,definition,id,entity,ledger,rollbackStack) {
     const fn=stages[name];
     if(typeof fn!=="function")return null;
-    const context=stageContext(definition,id,entity,ledger,rollbackStack);
+    const context=stageContext(definition,id,entity,ledger,rollbackStack,name.replace(/^register/,"").toLowerCase());
     const result=await fn(context);
     if(result&&typeof result.dispose==="function")context.track(result.dispose,{kind:result.kind||name,label:result.label||name});
     if(result&&Array.isArray(result.resources)){
@@ -90,12 +90,12 @@ function createWorldFeatureLifecycleAdapter(options) {
     let logicalRegistered=false,renderObject=null,entity=null;
     const track=(dispose,metadata)=>addResource(rollbackStack,ledger,dispose,metadata);
     try {
-      const render=await stages.allocateRender({definition,id:expectedId,track});
+      const render=await stages.allocateRender({definition,id:expectedId,track(dispose,metadata){return track(dispose,{...(metadata||{}),phase:"render"});}});
       renderObject=render&& (render.object||render.root||render.renderObject);
       if(!renderObject||typeof renderObject!=="object")throw new Error("allocateRender must return an object/root render representation.");
-      if(render&&typeof render.dispose==="function")track(render.dispose,{kind:"render",label:render.label||expectedId});
+      if(render&&typeof render.dispose==="function")track(render.dispose,{kind:"render",phase:"render",label:render.label||expectedId});
       if(render&&Array.isArray(render.resources)){
-        for(const resource of render.resources)track(resource.dispose,{kind:resource.kind||"render",label:resource.label||expectedId});
+        for(const resource of render.resources)track(resource.dispose,{kind:resource.kind||"render",phase:"render",label:resource.label||expectedId});
       }
       // This cleanup is registered before One World registration because registration
       // may throw after the authoritative registry has accepted the object.
@@ -142,8 +142,8 @@ function createWorldFeatureLifecycleAdapter(options) {
       if(reservation.parentId===null)throw new Error("Cannot reparent children above a canonical body root.");
       for(const child of children)identity.reparentFeature(child.id,reservation.parentId);
     }
-    const renderResources=entry.resources.filter(resource=>resource.kind==="render");
-    const registeredResources=entry.resources.filter(resource=>resource.kind!=="render");
+    const renderResources=entry.resources.filter(resource=>resource.phase==="render");
+    const registeredResources=entry.resources.filter(resource=>resource.phase!=="render");
     await disposeStack(registeredResources);
     const existing=world.get(key);
     if(existing&&world.remove(key)===false)throw new Error("One World refused to remove feature "+key+".");
@@ -155,7 +155,7 @@ function createWorldFeatureLifecycleAdapter(options) {
 
   return Object.freeze({
     build,remove,
-    get(id){const item=active.get(String(id));return item?{id:item.id,status:item.status,resources:item.resources.map(resource=>({kind:resource.kind,label:resource.label,disposed:resource.disposed}))}:null;},
+    get(id){const item=active.get(String(id));return item?{id:item.id,status:item.status,resources:item.resources.map(resource=>({kind:resource.kind,phase:resource.phase,label:resource.label,disposed:resource.disposed}))}:null;},
     list(){return Array.from(active.values(),item=>({id:item.id,status:item.status,resourceCount:item.resources.length}));},
     get size(){return active.size;}
   });
