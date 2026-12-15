@@ -1245,6 +1245,9 @@ function validateBrowserWorldFeatureCatalog(features) {
         if(!record)throw new Error("Cannot roll back an unknown feature identity.");
         if(record.status==="retired")throw new Error("A retired identity cannot be rolled back to reserved.");
         if(getWorldEntity(key))removeWorldEntity(key);
+        // A reservation that never reached semantic registration has no durable
+        // definition and is discarded so the next build can start cleanly.
+        if(!record.definition){save(records.filter(item=>item.id!==key));return null;}
         save(records.map(item=>item.id===key?{...item,status:"reserved",rolledBackAt:Date.now()}:item));
         return load().find(item=>item.id===key);
       },
