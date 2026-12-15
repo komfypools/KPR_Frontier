@@ -252,7 +252,6 @@ function createWorldFeatureLifecycle(options) {
     retire,
     retryCleanup,
     replace,
-    retire,
     get(id) {
       const record = active.get(String(id));
       return record ? { id: record.id, state: record.state, revision: record.revision || 1, cleanupPending: !!record.replacementCleanup, resourceNames: record.resources.map(item => item.resource.name) } : null;
