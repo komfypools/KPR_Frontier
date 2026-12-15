@@ -281,6 +281,23 @@ async function main() {
         const determinant=enuMatrix.elements[0]*(enuMatrix.elements[5]*enuMatrix.elements[10]-enuMatrix.elements[6]*enuMatrix.elements[9])-
           enuMatrix.elements[4]*(enuMatrix.elements[1]*enuMatrix.elements[10]-enuMatrix.elements[2]*enuMatrix.elements[9])+
           enuMatrix.elements[8]*(enuMatrix.elements[1]*enuMatrix.elements[6]-enuMatrix.elements[2]*enuMatrix.elements[5]);
+        const lunaOrigin=origins.create({originId:token+"-luna-origin",bodyId:"luna",version:1,latitudeDegrees:0,longitudeDegrees:0,
+          altitudeM:0,bodyLocalOriginM:[500,0,0]});
+        const lunaRootSpec={bodyId:"luna",kind:"body",authoredKey:token+"-luna-root",template:"world-root",parentId:null};
+        const lunaRootId=await identity.deterministicId(lunaRootSpec);
+        const lunaChildSpec={bodyId:"luna",kind:"district",authoredKey:token+"-luna-child",template:"district-v1",parentId:lunaRootId};
+        const lunaChildId=await identity.deterministicId(lunaChildSpec);
+        const lunaRoot=makeObject(token+"-luna-root-object",[-500,80,300],[0,Math.sin(0.2),0,Math.cos(0.2)],[0.75,0.75,0.75]);
+        const lunaChild=makeObject(token+"-luna-child-object",[0,0,0]);
+        await identity.register({spec:lunaRootSpec,object:lunaRoot,definition:make(lunaRootId,"body",null,"body-local",identityTransform("body-local"))});registered.push(lunaRootId);
+        await identity.register({spec:lunaChildSpec,object:lunaChild,definition:make(lunaChildId,"district",lunaRootId,"local-enu",identityTransform("local-enu",[4,5,6]),{surveyOrigin:{originId:lunaOrigin.originId,version:1}})});registered.push(lunaChildId);
+        const lunaMatrix=coordinates.composeRegisteredFeatureTransformChain(lunaChildId,identity);
+        const lunaRootWorld=identity.lookup(lunaRootId).transform;
+        const lunaBodyPoint=origins.toBodyLocal(lunaOrigin,[4,5,6]);
+        const lunaExpected=coordinates.bodyLocalToWorld({position:lunaRootWorld.position,rotationQuaternion:lunaRootWorld.quaternion,scale:lunaRootWorld.scale},lunaBodyPoint);
+        const lunaActual=coordinates.transformPoint(lunaMatrix,[0,0,0]);
+        const multiBodyRootContext=lunaActual.every((value,index)=>close(value,lunaExpected[index]))&&
+          lunaActual.some((value,index)=>!close(value,actualEnu[index]))&&identity.lookup(lunaRootId).metadata.bodyId==="luna";
         let parentMismatchRejected=false;
         const tamperedCatalog=JSON.parse(localStorage.getItem(identityKey));
         tamperedCatalog.records.find(record=>record.id===localId).parentId=rootId;
@@ -289,9 +306,10 @@ async function main() {
         try { coordinates.composeRegisteredFeatureTransformChain(localId,tamperedIdentity); } catch(error) {
           parentMismatchRejected=/logical parent differs/.test(error.message);
         }
-        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&parentMismatchRejected,
+        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&multiBodyRootContext&&parentMismatchRejected,
           enuStableRelativeToCanonicalBody:enuStable,expectedEnu,actualEnu,actualEnuAfter,
           parentTransformReadFromOneWorld:parentAuthoritative,localBefore,localAfter,determinant,
+          multiBodyRootContext,lunaExpected,lunaActual,lunaBodyRootWorldTransform:lunaRootWorld,
           parentMismatchRejected,bodyRootWorldTransform:rootWorld};
       } finally {
         for(const id of registered.reverse())identity.remove(id);
