@@ -148,6 +148,13 @@ async function main() {
         lifecycle:{state:"active",removalPolicy:"reject-if-children"},...extra
       });
       const root=await adapter.register({spec:rootSpec,object:{name:token+" root"},definition:makeFeature(rootId,"body",null,"body-local")});
+      const wrongSpec={bodyId:"haven",kind:"district",authoredKey:token+"-wrong-origin",template:"district-v1",parentId:rootId};
+      const wrongId=await adapter.deterministicId(wrongSpec);
+      let crossBodyOriginRejected=false;
+      try {
+        await adapter.register({spec:wrongSpec,object:{name:token+" wrong-origin"},
+          definition:makeFeature(wrongId,"district",rootId,"local-enu",{surveyOrigin:{originId:token+"-luna",version:1}})});
+      } catch(error) { crossBodyOriginRejected=/same canonical body/.test(error.message); }
       const childDefinition=makeFeature(childId,"district",rootId,"local-enu",{surveyOrigin:{originId:token,version:1}});
       const child=await adapter.register({spec:childSpec,object:{name:token+" child"},definition:childDefinition});
       const childOrigin=store.get(token,1);
@@ -157,9 +164,9 @@ async function main() {
       localStorage.removeItem(identityKey);
       const close=(a,b)=>Math.abs(a-b)<1e-8;
       const pass=bodyLocal.every(Number.isFinite)&&roundTrip.every((value,index)=>close(value,enu[index]))&&
-        immutableRejected&&wrongBodyRejected&&skippedVersionRejected&&persisted.records.length===2&&registered;
+        immutableRejected&&wrongBodyRejected&&crossBodyOriginRejected&&skippedVersionRejected&&persisted.records.length===2&&registered;
       return {pass,originId:origin.originId,bodyId:origin.bodyId,roundTrip,expectedEnu:enu,
-        immutableRejected,wrongBodyRejected,skippedVersionRejected,persistedCount:persisted.records.length,
+        immutableRejected,wrongBodyRejected,crossBodyOriginRejected,skippedVersionRejected,persistedCount:persisted.records.length,
         localEnuRegistration:registered,originStorageKey:originKey,identityStorageKey:identityKey};
     });
     if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
@@ -252,6 +259,21 @@ async function main() {
     }
     await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
       window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function"), undefined, { timeout: 180000 });
+    report.checks.browserSurveyOriginReload = await page.evaluate(({storageKey,originId,lunaOriginId,enu}) => {
+      const api=window.KeplerReach;
+      if(!api.world.coordinates||typeof api.world.coordinates.createSurveyOriginStore!=="function")return {pass:false,reason:"Survey-origin API missing after reload."};
+      const store=api.world.coordinates.createSurveyOriginStore({storageKey});
+      const origin=store.get(originId,1);
+      const restored=origin?store.toEnu(origin,store.toBodyLocal(origin,enu)):null;
+      const pass=!!origin&&origin.bodyId==="haven"&&Array.isArray(restored)&&restored.every((value,index)=>Math.abs(value-enu[index])<1e-8);
+      const luna=store.get(lunaOriginId,1);
+      localStorage.removeItem(storageKey);
+      return {pass,originRecovered:!!origin,lunaOriginRecovered:!!luna,roundTrip:restored,storageClean:localStorage.getItem(storageKey)===null};
+    }, {storageKey:report.checks.browserSurveyOriginPersistence.originStorageKey,
+      originId:report.checks.browserSurveyOriginPersistence.originId,
+      lunaOriginId:report.checks.browserSurveyOriginPersistence.originId+"-luna",enu:[12.5,-7.25,3.5]});
+    if(!report.checks.browserSurveyOriginReload.pass)throw new Error("Persisted Haven/Luna survey origins did not survive a full browser page reload.");
+
     report.checks.browserIdentityRetirementReload = await page.evaluate(async ({ storageKey, rootSpec, childSpec, rootId, childId }) => {
       const adapter = window.KeplerReach.world.identity.create({ storageKey });
       const root = adapter.getReservation(rootId), child = adapter.getReservation(childId);
