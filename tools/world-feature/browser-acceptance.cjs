@@ -162,7 +162,7 @@ async function main() {
         transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
         bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
         physical:{collision:[],support:[],navigation:[],interactions:[]},
-        lifecycle:{state:"active",removalPolicy:"cascade"}
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"}
       });
       await adapter.register({spec:rootSpec,object:{name:"retirement root"},definition:makeFeature(rootId,"body",null)});
       await adapter.register({spec:childSpec,object:{name:"retirement child"},definition:makeFeature(childId,"district",rootId)});
