@@ -706,8 +706,34 @@ function validateBrowserWorldFeatureCatalog(features) {
       return { ...record, reused: false };
     };
     const register = async input => {
-      if (!input || !input.spec || !input.object) throw new TypeError("Browser identity register requires spec and object.");
-      const spec = input.spec, reservation = await reserve(spec);
+      if (!input || !input.spec || !input.object || !input.definition) {
+        throw new TypeError("Browser identity register requires spec, object, and a semantic feature definition.");
+      }
+      const spec = input.spec, normalized = identityKey(spec), id = await deterministicId(spec);
+      const definition = input.definition;
+      if (!definition || typeof definition !== "object" || definition.id !== id ||
+          definition.kind !== normalized.kind || definition.bodyId !== normalized.bodyId ||
+          definition.parentId !== (spec.parentId === undefined ? null : spec.parentId)) {
+        throw new Error("Semantic feature definition must match the deterministic identity, kind, body, and parent.");
+      }
+      const before = load();
+      const prior = before.find(record => record.id === id);
+      if (prior && prior.definition && JSON.stringify(prior.definition) !== JSON.stringify(definition)) {
+        throw new Error("A reserved feature's semantic definition is immutable once recorded.");
+      }
+      const semanticCatalog = before.map(record => record.definition).filter(Boolean).concat(definition);
+      if (before.some(record => !record.definition)) {
+        throw new Error("Existing identity reservation has no semantic definition; migrate or retire it before semantic registration.");
+      }
+      const semanticResult = validateBrowserWorldFeatureCatalog(semanticCatalog);
+      if (!semanticResult.valid) {
+        const summary = semanticResult.errors.map(error => error.path + " [" + error.ruleId + "]").join(", ");
+        throw new Error("Semantic feature validation failed: " + summary);
+      }
+      const reservation = await reserve(spec);
+      const recordsWithDefinition = load().map(record => record.id === reservation.id
+        ? { ...record, definition } : record);
+      save(recordsWithDefinition);
       if (spec.parentId !== null && spec.parentId !== undefined && !getWorldEntity(spec.parentId)) {
         throw new Error("Parent must be registered in One World before its child.");
       }
@@ -716,13 +742,14 @@ function validateBrowserWorldFeatureCatalog(features) {
         if (!existing.metadata || existing.metadata.worldFeatureIdentityKey !== reservation.key) {
           throw new Error("One World already contains this ID with a different identity key.");
         }
-        return { entity: existing, reservation, reused: true };
+        return { entity: existing, reservation: { ...reservation, definition }, reused: true };
       }
       const entity = registerWorldEntity(input.object, {
-        id: reservation.id, name: String(input.name || input.object.name || reservation.id),
+        id: reservation.id, name: String(input.name || input.object.name || definition.name || reservation.id),
         kind: reservation.kind, parentId: reservation.parentId, persistence: "persistent",
         metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId,
-          logicalParentId: reservation.parentId, m3IdentityAdapter: true }
+          logicalParentId: reservation.parentId, m3IdentityAdapter: true,
+          semanticFeatureSchema: definition.schema, semanticFeatureVersion: definition.version }
       });
       const confirmed = getWorldEntity(reservation.id);
       if (!confirmed || confirmed.id !== reservation.id) {
@@ -731,7 +758,7 @@ function validateBrowserWorldFeatureCatalog(features) {
       }
       const records = load().map(record => record.id === reservation.id ? { ...record, status: "registered" } : record);
       save(records);
-      return { entity: confirmed, reservation: { ...reservation, status: "registered" }, reused: false };
+      return { entity: confirmed, reservation: { ...reservation, definition, status: "registered" }, reused: false };
     };
     return Object.freeze({
       schema,
