@@ -130,7 +130,7 @@ async function main() {
 });
       const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
       const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
-      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
+      const root = await adapter.register({ spec: guardRootSpec, object: rootObject, definition: rootDefinition });
       const child = await adapter.register({ spec: childSpec, object: childObject, definition: childDefinition });
       const catalog = JSON.parse(localStorage.getItem(storageKey));
       return { pass: root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
@@ -222,13 +222,15 @@ async function main() {
     });
     if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator accepted an invalid feature catalog or rejected a valid root/child catalog.");
 
-    report.checks.browserSemanticRegistrationGuard = await page.evaluate(async () => {
+    const guardRootSpec = { bodyId: "haven", kind: "body", authoredKey: "guard-root", template: "world-root", parentId: null };
+    const guardRootId = deterministicFeatureId(guardRootSpec);
+    const guardChildSpec = { bodyId: "haven", kind: "district", authoredKey: "guard-child", template: "district-v1", parentId: guardRootId };
+    const guardChildId = deterministicFeatureId(guardChildSpec);
+    report.checks.browserSemanticRegistrationGuard = await page.evaluate(async ({ guardRootSpec, guardRootId, guardChildSpec, guardChildId }) => {
       const api = window.KeplerReach;
       const storageKey = "__m3_semantic_registration_guard__";
       localStorage.removeItem(storageKey);
       const adapter = api.world.identity.create({ storageKey });
-      const rootSpec = { bodyId: "haven", kind: "body", authoredKey: "guard-root", template: "world-root", parentId: null };
-      const rootId = "haven.body.guard-root";
       const makeFeature = (id, kind, parentId) => ({
         schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
         coordinateFrame: "body-local", units: "m",
@@ -237,24 +239,22 @@ async function main() {
         physical: { collision: [], support: [], navigation: [], interactions: [] },
         lifecycle: { state: "active", removalPolicy: "cascade" }
       });
-      const rootDefinition = makeFeature(rootId, "body", null);
+      const rootDefinition = makeFeature(guardRootId, "body", null);
       const rootObject = { name: "semantic guard root", uuid: storageKey + "-root" };
       const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
-      const childSpec = { bodyId: "haven", kind: "district", authoredKey: "guard-child", template: "district-v1", parentId: rootId };
-      const childId = "haven.district.guard-child";
-      const badDefinition = makeFeature(childId, "district", rootId);
+      const badDefinition = makeFeature(guardChildId, "district", guardRootId);
       badDefinition.transform.rotationQuaternion = [0, 0, 0, 2];
       const beforeCatalog = JSON.stringify(adapter.list());
       const beforeWorldSize = api.world.size;
       let invalidRejected = false, mismatchRejected = false;
       try {
-        await adapter.register({ spec: childSpec, object: { name: "invalid child", uuid: storageKey + "-invalid" }, definition: badDefinition });
+        await adapter.register({ spec: guardChildSpec, object: { name: "invalid child", uuid: storageKey + "-invalid" }, definition: badDefinition });
       } catch (_) { invalidRejected = true; }
       const afterInvalidCatalog = JSON.stringify(adapter.list());
       const afterInvalidWorldSize = api.world.size;
-      const mismatchDefinition = makeFeature("haven.district.wrong-id", "district", rootId);
+      const mismatchDefinition = makeFeature("haven.district.wrong-id", "district", guardRootId);
       try {
-        await adapter.register({ spec: childSpec, object: { name: "mismatched child", uuid: storageKey + "-mismatch" }, definition: mismatchDefinition });
+        await adapter.register({ spec: guardChildSpec, object: { name: "mismatched child", uuid: storageKey + "-mismatch" }, definition: mismatchDefinition });
       } catch (_) { mismatchRejected = true; }
       const afterMismatchCatalog = JSON.stringify(adapter.list());
       const afterMismatchWorldSize = api.world.size;
@@ -264,16 +264,16 @@ async function main() {
         pass: root.reservation.status === "registered" && invalidRejected && mismatchRejected &&
           beforeCatalog === afterInvalidCatalog && afterInvalidCatalog === afterMismatchCatalog &&
           beforeWorldSize === afterInvalidWorldSize && afterInvalidWorldSize === afterMismatchWorldSize &&
-          adapter.lookup(childId) === null && rootRemoved && localStorage.getItem(storageKey) === null,
+          adapter.lookup(guardChildId) === null && rootRemoved && localStorage.getItem(storageKey) === null,
         invalidRejected, mismatchRejected,
         invalidCatalogUnchanged: beforeCatalog === afterInvalidCatalog,
         mismatchCatalogUnchanged: afterInvalidCatalog === afterMismatchCatalog,
         invalidWorldUnchanged: beforeWorldSize === afterInvalidWorldSize,
         mismatchWorldUnchanged: afterInvalidWorldSize === afterMismatchWorldSize,
-        childAbsent: adapter.lookup(childId) === null, rootRemoved,
+        childAbsent: adapter.lookup(guardChildId) === null, rootRemoved,
         storageClean: localStorage.getItem(storageKey) === null
       };
-    });
+    }, { guardRootSpec, guardRootId, guardChildSpec, guardChildId });
     if (!report.checks.browserSemanticRegistrationGuard.pass) throw new Error("Invalid semantic registration mutated persistent identity state or One World.");
     
     const fixture = await page.evaluate(() => {
