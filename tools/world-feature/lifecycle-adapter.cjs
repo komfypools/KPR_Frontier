@@ -170,8 +170,8 @@ function createWorldFeatureLifecycle(options) {
       if (lookup(id)) throw new Error("One World entity remains after retirement removal: " + id);
     }
     const retired = await markRetired(id);
-    writeJournal(id, "retired", record && record.definition || reservation.definition || {}, record && record.context.metadata || {}, record && record.revision || 1, []);
     active.delete(id);
+    writeJournal(id, "retired", record && record.definition || reservation.definition || {}, record && record.context.metadata || {}, record && record.revision || 1, []);
     return { id, state: "retired", reservation: retired };
   }
 
@@ -193,7 +193,9 @@ function createWorldFeatureLifecycle(options) {
       await removeEntity(key);
       if (lookup(key)) throw lifecycleError("One World entity remains after cleanup removal attempt: " + key, null, [{ resource: "one-world-entity", error: new Error("entity remains") }]);
     }
-    if (getReservation(key)) await rollbackRegistration(key);
+    const reservation = getReservation(key);
+    if (reservation && reservation.status === "registered") await rollbackRegistration(key);
+    if (reservation && reservation.status === "retired") throw new Error("Cannot roll back a retired identity during cleanup: " + key);
     if (journal) journal.remove(key);
     active.delete(key);
     return { id: key, state: "reserved" };
@@ -325,50 +327,73 @@ function createWorldFeatureLifecycle(options) {
     return { id: String(id), state: "retired", removalPolicy: policy, retired: results };
   }
 
+  async function restoreInternal(input) {
+    if (!journal) throw new Error("restore requires a durable lifecycle journal.");
+    if (!input || !input.id || !input.object) throw new TypeError("restore requires id and a reconstructed object.");
+    const id = String(input.id), entry = journal.get(id);
+    if (!entry || entry.state !== "active") throw new Error("Only active journal entries can be restored: " + id);
+    if (active.has(id)) throw new Error("World feature is already restored: " + id);
+    const entity = lookup(id);
+    if (!entity) {
+      writeJournal(id, "orphaned", entry.definition, entry.metadata, entry.revision, entry.resourceNames);
+      throw new Error("Cannot restore feature without its registered One World entity: " + id);
+    }
+    const definition = input.definition || entry.definition;
+    const context = { id, definition, object: input.object, entity, metadata: { ...(entry.metadata || {}), ...(input.metadata || {}) }, revision: entry.revision, restored: true };
+    const created = [];
+    try {
+      for (const resource of resources) {
+        const handle = typeof resource.restore === "function"
+          ? await resource.restore(context)
+          : await resource.create(context);
+        created.push({ resource, handle, disposed: false });
+      }
+      active.set(id, { id, definition, object: input.object, entity, resources: created, context, revision: entry.revision, replacementCleanup: null, state: "active" });
+      return { id, state: "active", revision: entry.revision, restored: true, resourceNames: created.map(item => item.resource.name) };
+    } catch (cause) {
+      const errors = await disposeCreated(created, context);
+      if (errors.length) {
+        active.set(id, { id, definition, object: input.object, entity, resources: created, context, revision: entry.revision, replacementCleanup: null, state: "cleanup-required" });
+        try { writeJournal(id, "cleanup-required", definition, { ...context.metadata, cleanupMode: "restore" }, entry.revision, entry.resourceNames); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      } else {
+        try { writeJournal(id, "active", definition, context.metadata, entry.revision, entry.resourceNames); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      }
+      throw lifecycleError("World feature restore failed for " + id + ".", cause, errors);
+    }
+  }
+
+  function restore(input) {
+    const id = String(input && input.id || "");
+    if (!id) return Promise.reject(new TypeError("restore requires id."));
+    if (inFlight.has(id)) return Promise.reject(new Error("Another lifecycle operation is already in progress: " + id));
+    const operation = restoreInternal(input);
+    inFlight.set(id, operation);
+    return operation.finally(() => {
+      if (inFlight.get(id) === operation) inFlight.delete(id);
+    });
+  }
+
   return Object.freeze({
     schema: "kepler-world-feature-lifecycle/1",
     construct,
     retire,
     retryCleanup,
     replace,
-    restore(input) {
-      if (!journal) throw new Error("restore requires a durable lifecycle journal.");
-      if (!input || !input.id || !input.object) throw new TypeError("restore requires id and a reconstructed object.");
-      const id = String(input.id), entry = journal.get(id);
-      if (!entry || entry.state !== "active") throw new Error("Only active journal entries can be restored: " + id);
-      if (active.has(id)) throw new Error("World feature is already restored: " + id);
-      const entity = lookup(id);
-      if (!entity) {
-        writeJournal(id, "orphaned", entry.definition, entry.metadata, entry.revision, entry.resourceNames);
-        throw new Error("Cannot restore feature without its registered One World entity: " + id);
-      }
-      const definition = input.definition || entry.definition;
-      const context = { id, definition, object: input.object, entity, metadata: { ...(entry.metadata || {}), ...(input.metadata || {}) }, revision: entry.revision, restored: true };
-      return (async () => {
-        const created = [];
-        try {
-          for (const resource of resources) {
-            const handle = typeof resource.restore === "function"
-              ? await resource.restore(context)
-              : await resource.create(context);
-            created.push({ resource, handle, disposed: false });
-          }
-          active.set(id, { id, definition, object: input.object, entity, resources: created, context, revision: entry.revision, replacementCleanup: null, state: "active" });
-          return { id, state: "active", revision: entry.revision, restored: true, resourceNames: created.map(item => item.resource.name) };
-        } catch (cause) {
-          const errors = await disposeCreated(created, context);
-          try { writeJournal(id, "cleanup-required", definition, { ...context.metadata, cleanupMode: "restore" }, entry.revision, entry.resourceNames); }
-          catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
-          throw lifecycleError("World feature restore failed for " + id + ".", cause, errors);
-        }
-      })();
-    },
+    restore,
     async reconcile(options) {
       if (!journal) throw new Error("reconcile requires a durable lifecycle journal.");
       const config = options || {};
       if (typeof config.resolveObject !== "function") throw new TypeError("reconcile requires resolveObject(entry, entity).");
       const results = [];
       for (const entry of journal.list()) {
+        const reservation = getReservation(entry.id);
+        if (reservation && reservation.status === "retired") {
+          if (entry.state !== "retired") writeJournal(entry.id, "retired", entry.definition, entry.metadata, entry.revision, []);
+          results.push({ id: entry.id, state: "retired", skipped: true, tombstoneReconciled: true });
+          continue;
+        }
         if (entry.state === "retired") { results.push({ id: entry.id, state: "retired", skipped: true }); continue; }
         if (entry.state !== "active") { results.push({ id: entry.id, state: entry.state, unresolved: true }); continue; }
         const entity = lookup(entry.id);
@@ -378,7 +403,7 @@ function createWorldFeatureLifecycle(options) {
           continue;
         }
         const object = await config.resolveObject(entry, entity);
-        const restored = await this.restore({ id: entry.id, object, definition: entry.definition, metadata: entry.metadata });
+        const restored = await restore({ id: entry.id, object, definition: entry.definition, metadata: entry.metadata });
         results.push(restored);
       }
       return { pass: results.every(item => item.state === "active" || item.state === "retired"), results };
