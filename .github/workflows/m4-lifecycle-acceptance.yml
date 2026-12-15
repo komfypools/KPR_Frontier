@@ -1,0 +1,43 @@
+name: M4 transactional lifecycle acceptance
+
+on:
+  pull_request:
+    branches: [m3-browser-runtime-acceptance]
+    paths:
+      - "tools/world-feature/**"
+      - "tests/world-feature-lifecycle-adapter.test.cjs"
+      - "tests/world-feature-identity-adapter.test.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.193.js"
+      - ".github/workflows/m4-lifecycle-acceptance.yml"
+  push:
+    branches: [m4-transactional-lifecycle]
+    paths:
+      - "tools/world-feature/**"
+      - "tests/world-feature-lifecycle-adapter.test.cjs"
+      - "tests/world-feature-identity-adapter.test.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.193.js"
+      - ".github/workflows/m4-lifecycle-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m4-transactional-lifecycle
+  cancel-in-progress: true
+
+jobs:
+  lifecycle-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out M4 commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run M4 lifecycle and full regression suite
+        run: |
+          npm run test:world-feature
+          npm test
