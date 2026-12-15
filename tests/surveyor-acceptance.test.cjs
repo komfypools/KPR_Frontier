@@ -58,6 +58,8 @@ test("GitHub Actions live acceptance workflow installs Chromium and preserves ev
   const workflow = fs.readFileSync(workflowPath, "utf8");
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("push:"));
+  assert.ok(workflow.includes("pull_request:"), "Surveyor browser acceptance must run on pull requests targeting main");
+  assert.ok(workflow.includes('v-0-6-XXX/KEPLER-REACH_v0.6.194.js'), "Browser acceptance must track the current candidate release");
   assert.ok(workflow.includes("npx playwright install --with-deps chromium"));
   assert.ok(workflow.includes("SPACETOOL_STORAGE_STATE_B64"));
   assert.ok(workflow.includes("actions/upload-artifact@v4"));
