@@ -4,11 +4,11 @@
 **Candidate:** `v-0-6-XXX/KEPLER-REACH_v0.6.194.js` (unpublished)  
 **Branch:** `m4-transactional-world-feature-lifecycle`  
 **Pull request:** [#7](https://github.com/komfypools/KPR_Frontier/pull/7) — draft, open, unmerged  
-**Acceptance status:** IN PROGRESS — production-browser lifecycle gates passed; cross-feature Surveyor evidence and representative performance profiling remain open.
+**Acceptance status:** IN PROGRESS — disposable vertical-slice functional and exact-fixture Surveyor/browser gates PASS; representative performance profiling remains open. Live user-session verification is separately NOT RUN.
 
 ## Executive result
 
-The disposable vertical-slice foundation and production-runtime lifecycle browser checks now pass on candidate commit `141a4a4f067cca3e197902a14cd9ff225e6bdea0`. This is substantial progress, but it is not a complete M7 acceptance: the Surveyor acceptance run is a separate UI workflow and has not yet demonstrated an exported inspection record tied to this exact disposable feature; representative performance profiling is also outstanding. No live-session Admin Settings state is claimed.
+The disposable vertical-slice foundation, production-runtime lifecycle checks, and exact-fixture Surveyor export now pass on the updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4` (browser workflow checked out merge commit `de142d55ac55d714f7635d4959669d90ef2e8dff`). The exact M7 fixture was created, selected by stable ID, exported with high-confidence identity, then retired with all runtime counts restored. M7 remains IN PROGRESS because representative performance profiling is outstanding. No live-session Admin Settings state is claimed.
 
 ## Verified evidence
 
@@ -20,7 +20,7 @@ The disposable vertical-slice foundation and production-runtime lifecycle browse
 | Surveyor functional browser | PASS — separate workflow | [Run #49665134107](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134107) |
 | Release integrity | PASS | [Run #49665134001](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134001) |
 | Spatial viewpoint coverage safeguards | PASS | [SpaceTool report validation #49665134100](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134100) |
-| Surveyor export of this exact M7 fixture | NOT RUN | Separate Surveyor UI acceptance does not establish a linked export record for the M7 disposable fixture |
+| Surveyor export of this exact M7 fixture | PASS | [Surveyor browser run #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175); exact feature ID `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54`, identity resolution `nearby-registered-entity`, confidence `high` |
 | Representative performance/regression profile | NOT RUN | Existing low-rate headless requestAnimationFrame proxy is not representative hardware profiling |
 | Live user-session/Admin Settings verification | NOT RUN | No live setting change or account login is claimed |
 
@@ -48,9 +48,9 @@ These deterministic tests use an in-memory One World registry and resource handl
 
 ## Surveyor and spatial evidence limits
 
-The separate Surveyor browser workflow passed navigation, object identification, two-point measurement, JSON export/reset, schema/identity/frame metadata assertions, and reported zero page errors. SpaceTool validation passed, including six required viewpoints represented by six distinct measured poses with no duplicates, unassigned captures or coverage warnings.
+The Surveyor browser workflow now passes the exact M7 cross-feature integration: it created disposable feature `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54` (`M7 Surveyor Probe`), selected that registered platform with `nearby-registered-entity` / `high` confidence, exported a JSON record tied to that exact feature ID, and then retired both feature and parent. The post-retirement baselines were restored to One World 1,790, colliders 192, support surfaces 706. Export/reset preservation checks passed and `pageErrors` was empty. Evidence: [run #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175).
 
-However, the current evidence does not show a Surveyor JSON record that references the exact disposable M7 feature created and retired by the vertical-slice lifecycle test. This is an explicit remaining M7 integration gate, not an inferred pass.
+The independent SpaceTool report-validation workflow also passed on the same PR head: [run #49677262903](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262903). Its six required viewpoints are represented by six distinct measured poses with no duplicates, unassigned captures or coverage warnings.
 
 The broader Haven spatial inventory remains incomplete: the M6 report records 637 findings across 1,479 inspected objects. Viewpoint-coverage validation does not imply full scene or inventory coverage.
 
@@ -60,10 +60,10 @@ The M6 frame-pacing comparison is a headless/public-room `requestAnimationFrame`
 
 ## Remaining M7 exit work
 
-1. Create and export a Surveyor/SpaceTool inspection record for the exact disposable M7 feature; validate its stable identity, body/frame, measurements and evidence references, and ensure the fixture is retired afterward.
-2. Add representative performance/regression measurements with explicit environment metadata and repeatable baseline controls.
+1. COMPLETE: exact-fixture Surveyor export, stable identity, high-confidence selection, export/reset preservation, retirement and baseline restoration are verified by run #49677262895.
+2. Add representative performance/regression measurements with explicit environment metadata and repeatable baseline controls. This is the remaining technical M7 acceptance gate.
 3. Record live-session verification separately as PASS, FAIL, NOT RUN or BLOCKED; do not conflate a CI browser injected into a public room with confirmation of live Admin Settings.
-4. Rerun repository, release, report-validation and browser workflows after the final M7 evidence/report changes.
+4. Rerun repository, release, report-validation and browser workflows after performance instrumentation/profile changes and final report updates.
 
 ## Release and world-safety boundary
 
