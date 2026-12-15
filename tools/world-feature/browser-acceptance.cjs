@@ -219,6 +219,82 @@ async function main() {
     });
     if(!report.checks.browserCoordinateTransformAdapter.pass)throw new Error("Integrated browser coordinate/transform adapter failed affine, geographic, or body-scope assertions.");
 
+    report.checks.durableCatalogAuthoritativeTransformReconstruction = await page.evaluate(async () => {
+      const api=window.KeplerReach,token="m3-authoritative-chain-"+Date.now().toString(36);
+      const originKey="__"+token+"-origins",identityKey="__"+token+"-identities";
+      const origins=api.world.coordinates.createSurveyOriginStore({storageKey:originKey});
+      const origin=origins.create({originId:token,bodyId:"haven",version:1,latitudeDegrees:0,longitudeDegrees:0,
+        altitudeM:0,bodyLocalOriginM:[1000,0,0]});
+      const identity=api.world.identity.create({storageKey:identityKey});
+      const coordinates=api.world.coordinates.createAdapter({surveyOriginStore:origins});
+      const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      const rootId=await identity.deterministicId(rootSpec);
+      const parentSpec={bodyId:"haven",kind:"district",authoredKey:token+"-parent",template:"district-v1",parentId:rootId};
+      const parentId=await identity.deterministicId(parentSpec);
+      const enuSpec={bodyId:"haven",kind:"building",authoredKey:token+"-enu",template:"building-v1",parentId:parentId};
+      const enuId=await identity.deterministicId(enuSpec);
+      const localSpec={bodyId:"haven",kind:"room",authoredKey:token+"-local",template:"room-v1",parentId:parentId};
+      const localId=await identity.deterministicId(localSpec);
+      const root=new THREE.Group(),parent=new THREE.Group(),enuObject=new THREE.Group(),localObject=new THREE.Group();
+      root.position.set(100,40,-10);root.rotation.set(0.1,0.3,-0.2);root.scale.setScalar(1.5);
+      parent.position.set(4,2,-3);parent.rotation.set(0.2,-0.1,0.15);
+      localObject.position.set(2,3,4);localObject.rotation.set(0.1,0.2,0.3);
+      root.add(parent);parent.add(enuObject);parent.add(localObject);
+      const make=(id,kind,parentId,coordinateFrame,transform,extra={})=>({
+        schema:"kepler-world-feature/1",id,name:id,kind,version:1,parentId,bodyId:"haven",coordinateFrame,units:"m",
+        transform,bounds:{frame:coordinateFrame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"},...extra
+      });
+      const identityTransform=(frame,position=[0,0,0],rotation=[0,0,0,1])=>({frame,positionM:position,rotationQuaternion:rotation,scale:[1,1,1]});
+      let registered=[];
+      try {
+        await identity.register({spec:rootSpec,object:root,definition:make(rootId,"body",null,"body-local",identityTransform("body-local"))});registered.push(rootId);
+        await identity.register({spec:parentSpec,object:parent,definition:make(parentId,"district",rootId,"object-local",identityTransform("object-local",[4,2,-3]))});registered.push(parentId);
+        const enuRotation=[0,0,Math.sin(Math.PI/8),Math.cos(Math.PI/8)];
+        await identity.register({spec:enuSpec,object:enuObject,definition:make(enuId,"building",parentId,"local-enu",identityTransform("local-enu",[12,-7,5],enuRotation),{surveyOrigin:{originId:token,version:1}})});registered.push(enuId);
+        await identity.register({spec:localSpec,object:localObject,definition:make(localId,"room",parentId,"object-local",identityTransform("object-local",[2,3,4],[0.0497088,0.0994177,0.1491265,0.982551]))});registered.push(localId);
+        const enuMatrix=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
+        const localMatrixBefore=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
+        const parentBefore=identity.lookup(parentId).transform.position.slice();
+        parent.position.x+=6;parent.updateMatrixWorld(true);api.world.refresh();
+        const localMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
+        const enuMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
+        const originBody=origins.toBodyLocal(origin,[12,-7,5]);
+        const rootWorld=identity.lookup(rootId).transform;
+        const expectedEnu=coordinates.bodyLocalToWorld(rootWorld,originBody);
+        const actualEnu=coordinates.transformPoint(enuMatrix,[0,0,0]);
+        const actualEnuAfter=coordinates.transformPoint(enuMatrixAfter,[0,0,0]);
+        const localBefore=coordinates.transformPoint(localMatrixBefore,[0,0,0]);
+        const localAfter=coordinates.transformPoint(localMatrixAfter,[0,0,0]);
+        const close=(a,b,t=1e-6)=>Math.abs(a-b)<t;
+        const enuStable=actualEnu.every((v,i)=>close(v,expectedEnu[i]))&&actualEnuAfter.every((v,i)=>close(v,expectedEnu[i]));
+        const parentAuthoritative=localAfter.some((v,i)=>!close(v,localBefore[i]))&&
+          parentBefore.some((v,i)=>!close(v,identity.lookup(parentId).transform.position[i]));
+        const determinant=enuMatrix.elements[0]*(enuMatrix.elements[5]*enuMatrix.elements[10]-enuMatrix.elements[6]*enuMatrix.elements[9])-
+          enuMatrix.elements[4]*(enuMatrix.elements[1]*enuMatrix.elements[10]-enuMatrix.elements[2]*enuMatrix.elements[9])+
+          enuMatrix.elements[8]*(enuMatrix.elements[1]*enuMatrix.elements[6]-enuMatrix.elements[2]*enuMatrix.elements[5]);
+        let parentMismatchRejected=false;
+        const parentRecord=identity.getReservation(localId);
+        const originalParent=parentRecord.parentId;
+        parentRecord.parentId=rootId;
+        try { coordinates.composeRegisteredFeatureTransformChain(localId,identity); } catch(error) {
+          parentMismatchRejected=/logical parent differs/.test(error.message)||/durable identity/.test(error.message);
+        }
+        parentRecord.parentId=originalParent;
+        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&parentMismatchRejected,
+          enuStableRelativeToCanonicalBody:enuStable,expectedEnu,actualEnu,actualEnuAfter,
+          parentTransformReadFromOneWorld:parentAuthoritative,localBefore,localAfter,determinant,
+          parentMismatchRejected,bodyRootWorldTransform:rootWorld};
+      } finally {
+        for(const id of registered.reverse())identity.remove(id);
+        root.remove(parent);parent.remove(enuObject);parent.remove(localObject);
+        localStorage.removeItem(originKey);localStorage.removeItem(identityKey);
+      }
+    });
+    if(!report.checks.durableCatalogAuthoritativeTransformReconstruction.pass)
+      throw new Error("Durable identity catalog to authoritative One World transform reconstruction failed.");
+
     const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
     const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
