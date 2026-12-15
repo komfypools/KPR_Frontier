@@ -410,3 +410,12 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Added regression tests for retryable collider teardown and partial support publication. An intermediate test run failed because its fixture omitted the new required `physics.unregisterSupportSurface` port; the fixture was corrected.
 - Latest static verification [run #49514134895](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134895): 309/309. Latest browser lifecycle/journal acceptance [run #49514134793](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134793): PASS; 1,790 → 1,790 One World entities, no page errors. SpaceTool/repository validation [run #49514134890](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134890): PASS.
 - Production runtime bridge remains open: v0.6.193 keeps Three.js and scene references private and lacks public collider/navigation/interaction registration methods. Real resource swap and production reload restoration remain unverified.
+
+
+### M4 core foundation milestone closure — 2026-12-15
+
+- M4 core acceptance passed: [static/repository suite #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857), 320/320; [release verification #49516414936](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414936), PASS; [M4 browser acceptance #49516414819](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414819), PASS.
+- Browser proof includes actual One World registry operations, atomic staged resource activation/deactivation, compensation retries, journal-backed adapter recreation, child-first retirement, no page errors and entity baseline restoration 1,790 → 1,790.
+- M4 delivers generic transactional lifecycle, durable journal/reconcile, resource adapter contracts, runtime bridge ports, and regression coverage. It does not alter runtime release or live world.
+- M5 now owns runtime-specific wiring of the bridge to the private v0.6.193 Three.js scene and physics registries, plus true production-resource reload and rendered/physical replacement verification. This split preserves M4 as a reusable lifecycle foundation without claiming the production runtime bridge is already deployed.
+- PR #7 remains draft and unmerged; no merge or release publication was performed.
