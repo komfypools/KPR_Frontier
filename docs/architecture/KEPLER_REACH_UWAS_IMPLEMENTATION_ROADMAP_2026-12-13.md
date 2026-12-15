@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement and concurrency regression tests are implemented; production integration and reload recovery remain open. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement and concurrency regression tests pass; disposable browser integration against the actual One World registry passes. Production adapters and reload recovery remain open. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -31,7 +31,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
-| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES AND CONCURRENCY TESTS PASS (294/294); PRODUCTION/RELOAD INTEGRATION REMAINS | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES, CONCURRENCY TESTS (294/294) AND DISPOSABLE ONE WORLD BROWSER INTEGRATION PASS; PRODUCTION/RELOAD INTEGRATION REMAINS | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -375,3 +375,12 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Latest static release verification PASS: [run #49509433713](https://github.com/komfypools/KPR_Frontier/actions/runs/49509433713), 294 passed / 0 failed.
 - The first new concurrency test run exposed a test-fixture helper mismatch; fixed and rerun successfully. No runtime release, production feature or live CyTube setting was changed.
 - M4 remains IN PROGRESS. Remaining: production One World/Three.js/collision/support/navigation/interaction adapters, browser integration, durable resource manifest/journal and reload reconstruction, storage-write failure injection, broader partial-allocation/concurrency tests, and live-session verification.
+
+
+### M4 browser acceptance update — 2026-12-15
+
+- Initial browser harness failure was traced to an incomplete API readiness predicate: the room exposed version `0.6.193` but not the full canonical API. The harness now validates `world.acceptanceCheck`, `world.identity.create`, `geography.tangentFrame`, and One World registry methods before accepting the loaded runtime; otherwise it injects the checked-out canonical release.
+- Successful disposable browser integration: [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997). Parent/child registration, staged replacement, staging/swap rollback, One World removal retry, failed compensation retry, child-first retirement, and complete cleanup passed. Registry size remained 1,790 before and after; no page errors.
+- Static verification: [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294. Repository/SpaceTool validation: [run #49511683901](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683901), all required steps passed; manual report validation skipped because no manual report was supplied.
+- Browser resources were test doubles and identity registration used a test bridge. This is actual One World registry integration, not production Three.js/physics resource integration.
+- Remaining M4: durable resource journal/manifest and reload reconciliation, production resource adapters and real atomic swap, storage-write fault injection, partial-allocation tests, and final full regression/browser acceptance. M4 is not yet accepted.
