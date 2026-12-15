@@ -289,8 +289,8 @@ async function main() {
         const lunaChildId=await identity.deterministicId(lunaChildSpec);
         const lunaRoot=makeObject(token+"-luna-root-object",[-500,80,300],[0,Math.sin(0.2),0,Math.cos(0.2)],[0.75,0.75,0.75]);
         const lunaChild=makeObject(token+"-luna-child-object",[0,0,0]);
-        await identity.register({spec:lunaRootSpec,object:lunaRoot,definition:make(lunaRootId,"body",null,"body-local",identityTransform("body-local"))});registered.push(lunaRootId);
-        await identity.register({spec:lunaChildSpec,object:lunaChild,definition:make(lunaChildId,"district",lunaRootId,"local-enu",identityTransform("local-enu",[4,5,6]),{surveyOrigin:{originId:lunaOrigin.originId,version:1}})});registered.push(lunaChildId);
+        await identity.register({spec:lunaRootSpec,object:lunaRoot,definition:make(lunaRootId,"body",null,"body-local",identityTransform("body-local"),{bodyId:"luna"})});registered.push(lunaRootId);
+        await identity.register({spec:lunaChildSpec,object:lunaChild,definition:make(lunaChildId,"district",lunaRootId,"local-enu",identityTransform("local-enu",[4,5,6]),{bodyId:"luna",surveyOrigin:{originId:lunaOrigin.originId,version:1}})});registered.push(lunaChildId);
         const lunaMatrix=coordinates.composeRegisteredFeatureTransformChain(lunaChildId,identity);
         const lunaRootWorld=identity.lookup(lunaRootId).transform;
         const lunaBodyPoint=origins.toBodyLocal(lunaOrigin,[4,5,6]);
