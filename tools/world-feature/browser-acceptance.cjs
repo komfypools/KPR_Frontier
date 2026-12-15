@@ -130,9 +130,7 @@ async function main() {
 });
       const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
       const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
-            const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
-      const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
-      const root = await adapter.register({ spec: guardRootSpec, object: rootObject, definition: rootDefinition });
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
       const child = await adapter.register({ spec: childSpec, object: childObject, definition: childDefinition });
       const catalog = JSON.parse(localStorage.getItem(storageKey));
       return { pass: root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
