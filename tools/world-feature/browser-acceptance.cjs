@@ -339,6 +339,126 @@ async function main() {
     if(!report.checks.durableCatalogAuthoritativeTransformReconstruction.pass)
       throw new Error("Durable identity catalog to authoritative One World transform reconstruction failed.");
 
+    report.checks.browserWorldFeatureLifecycleTransactions = await page.evaluate(async () => {
+      const api=window.KeplerReach,token="m4-browser-lifecycle-"+Date.now().toString(36);
+      const storageKey="__"+token+"-identities",originKey="__"+token+"-origins";
+      const origins=api.world.coordinates.createSurveyOriginStore({storageKey:originKey});
+      const identity=api.world.coordinates.createIdentityAdapter({storageKey,surveyOriginStore:origins});
+      const events=[];
+      const makeObject=(id,position=[0,0,0])=>({
+        isObject3D:true,name:id,uuid:id,userData:{},position:{x:position[0],y:position[1],z:position[2]},
+        worldPosition:position.slice(),worldQuaternion:[0,0,0,1],worldScale:[1,1,1],
+        updateWorldMatrix(){},getWorldPosition(target){return target.set(...this.worldPosition);},
+        getWorldQuaternion(target){return target.set(...this.worldQuaternion);},
+        getWorldScale(target){return target.set(...this.worldScale);}
+      });
+      const makeSpec=(kind,key,parentId,bodyId="haven")=>({bodyId,kind,authoredKey:token+"-"+key,template:kind+"-v1",parentId});
+      const makeDefinition=(spec,id,policy="cascade")=>{
+        const frame=spec.kind==="body"?"body-local":"object-local";
+        return {schema:"kepler-world-feature/1",id,name:spec.authoredKey,kind:spec.kind,version:1,parentId:spec.parentId,
+          bodyId:spec.bodyId,coordinateFrame:frame,units:"m",
+          transform:{frame,positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+          bounds:{frame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+          physical:{collision:[],support:[],navigation:[],interactions:[]},
+          lifecycle:{state:"active",removalPolicy:policy}};
+      };
+      const baseSize=api.world.size;
+      let rootId=null;
+      const registerRoot=async()=>{
+        const spec=makeSpec("body","root",null),id=await identity.deterministicId(spec);
+        const definition=makeDefinition(spec,id);
+        await identity.register({spec,object:makeObject(token+"-root-object",[100,20,-50]),definition});
+        rootId=id;return id;
+      };
+      const makeStages=(failure=null,disposeFailure=false)=>{
+        const renderFailureState={pending:disposeFailure};
+        return {
+        allocateRender({id,track}){
+          events.push("render:allocate:"+id);
+          track(()=>{events.push("render:dispose:"+id);if(renderFailureState.pending&&failure==="render-dispose"){renderFailureState.pending=false;throw new Error("render disposal injection");}},{kind:"render",label:id});
+          if(failure==="allocateRender")throw new Error("injected allocateRender");
+          return {object:makeObject("render-"+id,[0,0,0])};
+        },
+        registerPhysical({id,track}){events.push("physical:register:"+id);track(()=>events.push("physical:dispose:"+id),{kind:"physical",label:id});if(failure==="registerPhysical")throw new Error("injected registerPhysical");},
+        registerNavigation({id,track}){events.push("navigation:register:"+id);track(()=>events.push("navigation:dispose:"+id),{kind:"navigation",label:id});if(failure==="registerNavigation")throw new Error("injected registerNavigation");},
+        registerInteractions({id,track}){events.push("interactions:register:"+id);track(()=>events.push("interactions:dispose:"+id),{kind:"interactions",label:id});if(failure==="registerInteractions")throw new Error("injected registerInteractions");},
+        verify(){return failure==="verify"?{valid:false,reason:"injected verify"}:true;}
+      };};
+      const makeLifecycle=(failure=null,disposeFailure=false)=>api.world.lifecycle.createAdapter({
+        identityAdapter:identity,stages:makeStages(failure,disposeFailure)
+      });
+      const build=async(lifecycle,spec,policy="cascade")=>{
+        const id=await identity.deterministicId(spec),definition=makeDefinition(spec,id,policy);
+        return lifecycle.build({definition,authoredKey:spec.authoredKey,template:spec.template});
+      };
+      const activeIds=[];
+      try {
+        await registerRoot();
+        const lifecycle=makeLifecycle();
+        const parentSpec=makeSpec("district","parent",rootId),parent=await build(lifecycle,parentSpec);
+        activeIds.push(parent.id);
+        const childSpec=makeSpec("building","child",parent.id),child=await build(lifecycle,childSpec);
+        activeIds.push(child.id);
+        let rejectIfChildren=false;
+        try{await lifecycle.remove(parent.id,{policy:"reject-if-children"});}catch(error){rejectIfChildren=/non-retired logical children/.test(error.message);}
+        let reparentCycleRejected=false;
+        try{identity.reparentFeature(parent.id,child.id);}catch(error){reparentCycleRejected=/cycle/.test(error.message);}
+        const reparentResult=await lifecycle.remove(parent.id,{policy:"reparent"});
+        const childParentAfter=identity.getReservation(child.id).parentId;
+        const childWorldParentAfter=api.world.get(child.id).logicalParentId;
+        await lifecycle.remove(child.id,{policy:"reject-if-children"});
+        const afterReparent=api.world.size===baseSize+1;
+        const cascadeParent=await build(lifecycle,makeSpec("district","cascade-parent",rootId));
+        activeIds.push(cascadeParent.id);
+        const cascadeChild=await build(lifecycle,makeSpec("building","cascade-child",cascadeParent.id));
+        activeIds.push(cascadeChild.id);
+        await lifecycle.remove(cascadeParent.id,{policy:"cascade"});
+        const cascadeStatuses=[identity.getReservation(cascadeParent.id).status,identity.getReservation(cascadeChild.id).status];
+        const idempotent=await lifecycle.remove(cascadeParent.id);
+        const failureStages=["allocateRender","registerPhysical","registerNavigation","registerInteractions","verify"];
+        const failures=[];
+        for(const failure of failureStages){
+          const failingLifecycle=makeLifecycle(failure),spec=makeSpec("facility","failure-"+failure,rootId);
+          const id=await identity.deterministicId(spec),before=api.world.size;
+          let rejected=false;try{await build(failingLifecycle,spec);}catch(error){rejected=true;}
+          const reservation=identity.getReservation(id);
+          failures.push({stage:failure,rejected,worldRestored:api.world.size===before,
+            reservationRestored:failure==="allocateRender"?!reservation:!!reservation&&reservation.status==="reserved",
+            noActive:failingLifecycle.size===0});
+        }
+        const retryLifecycle=makeLifecycle("render-dispose",true);
+        const retrySpec=makeSpec("building","retry-render-dispose",rootId),retryFeature=await build(retryLifecycle,retrySpec);
+        let renderFailure=false;try{await retryLifecycle.remove(retryFeature.id);}catch(error){renderFailure=/render disposal injection/.test(error.message);}
+        const retryReservationStatus=identity.getReservation(retryFeature.id).status;
+        const renderRetryAvailable=retryLifecycle.size===1&&retryReservationStatus==="retired"&&!api.world.get(retryFeature.id);
+        // The disposer is idempotently retried after the One World entity has
+        // been removed; the active ledger remains until render teardown succeeds.
+        await retryLifecycle.remove(retryFeature.id);
+        const renderRetryPass=retryLifecycle.size===0&&identity.getReservation(retryFeature.id).status==="retired";
+        return {pass:rejectIfChildren&&reparentCycleRejected&&reparentResult.status==="retired"&&childParentAfter===rootId&&
+            childWorldParentAfter===rootId&&afterReparent&&cascadeStatuses.every(status=>status==="retired")&&
+            idempotent.alreadyRetired&&failures.every(item=>item.rejected&&item.worldRestored&&item.reservationRestored&&item.noActive)&&
+            renderFailure&&renderRetryAvailable&&renderRetryPass&&api.world.size===baseSize+1,
+          rejectIfChildren,reparentCycleRejected,reparentResult,childParentAfter,childWorldParentAfter,afterReparent,
+          cascadeStatuses,idempotent,failures,renderFailure,retryReservationStatus,renderRetryAvailable,renderRetryPass,
+          eventTail:events.slice(-30),worldSizeAfterTests:api.world.size,worldSizeBefore:baseSize+1};
+      } finally {
+        for(const id of activeIds.reverse()){
+          const reservation=identity.getReservation(id);
+          if(reservation&&reservation.status!=="retired"){
+            try{if(api.world.get(id))api.world.remove(id);identity.retire(id);}catch(_){}
+          }
+        }
+        if(rootId){
+          const root=identity.getReservation(rootId);
+          if(root&&root.status!=="retired")try{identity.retire(rootId);}catch(_){}
+        }
+        localStorage.removeItem(storageKey);localStorage.removeItem(originKey);
+      }
+    });
+    if(!report.checks.browserWorldFeatureLifecycleTransactions.pass)
+      throw new Error("Browser WorldFeature transactional construction/lifecycle acceptance failed.");
+
     const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
     const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
