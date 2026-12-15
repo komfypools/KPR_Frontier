@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Work branch:** `m4-transactional-world-feature-lifecycle`  
 **Base:** `m3-browser-runtime-acceptance`  
-**Status:** IN PROGRESS — initial transaction boundary implemented; acceptance not yet met
+**Status:** IN PROGRESS — initial transaction boundary and recoverable failed-compensation path implemented; acceptance not yet met
 
 ## 1. Objective
 
@@ -31,7 +31,9 @@ No production structures, live room settings, or deployed release files were cha
 4. On failure, dispose successfully created resources in reverse order.
 5. Remove any partially registered One World entity.
 6. Reset its durable identity reservation to `reserved` only after One World confirms the entity is absent.
-7. Return a structured lifecycle error that preserves the original cause and any rollback errors.
+7. If resource disposal fails, preserve the entity, reservation and resource handles in a `cleanup-required` record; do not pretend rollback completed.
+8. Expose `retryCleanup(id)` to retry idempotent disposal, verify One World removal, then reset the reservation.
+9. Return a structured lifecycle error that preserves the original cause and any rollback errors.
 
 Resource adapter contract: each `create` operation must clean up its own partial allocation if it throws before returning a handle; `dispose` must be idempotent so failed teardown can be retried safely.
 
@@ -55,8 +57,9 @@ Resource adapter contract: each `create` operation must clean up its own partial
 - Parent retirement rejection and child-first cascade.
 - Child teardown failure preventing parent retirement.
 - Identity reservation rollback refusing to reset while the One World entity exists.
+- Failed construction compensation preserving handles and identity state until `retryCleanup(id)` completes.
 
-The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected and the complete rerun passed. CI evidence: static release verification [run #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534) PASS; 285 tests passed, 0 failed. SpaceTool/repository validation [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319) PASS, including the repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation and guided-viewpoint coverage. Manual report validation was skipped because no manual report was supplied.
+The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected. A subsequent correctness audit found that failed compensation could discard handles even though a resource remained allocated; the adapter now retains a cleanup-required record and exposes `retryCleanup(id)`. On head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`, static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS. SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538) is still completing its final evidence-upload step; its repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation and guided-viewpoint coverage steps all passed. Manual report validation was skipped because no manual report was supplied.
 
 ## 5. Known gaps — M4 is not accepted
 
@@ -71,8 +74,9 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| Reverse-order rollback of completed resource stages | AUTHORED / NOT CI VERIFIED | lifecycle unit tests |
-| One World entity removal and reservation reset | AUTHORED / NOT CI VERIFIED | lifecycle + identity tests |
+| Reverse-order rollback of completed resource stages | PASS | repository test suite on head `a916b90`; static run #49506920578 |
+| One World entity removal and reservation reset | PASS | repository test suite on head `a916b90`; static run #49506920578 |
+| Failed compensation preserves handles for retry | PASS | new regression test on head `a916b90`; static run #49506920578 |
 | Parent/child retirement behavior | PARTIAL | reject + cascade tests; reparent unsupported |
 | Idempotent cleanup | PARTIAL | repeated retirement test; adapters must honor idempotence |
 | Rebuild transaction | NOT IMPLEMENTED | — |
@@ -82,3 +86,21 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
 
 **M4 decision:** remain IN PROGRESS. Do not promote this increment to acceptance until rebuild, reload reconciliation, all failure-injection cases, real One World integration, and full static/browser regression pass.
+
+## 7. Recoverable compensation hardening — 2026-12-15
+
+A code audit found a failure mode in the initial construction catch path: if disposal of a successfully created resource failed, the adapter still attempted One World removal and identity reservation rollback. That could lose the only resource handle needed for cleanup and leave an untracked allocation.
+
+The adapter now:
+- Retains a `cleanup-required` lifecycle record with the resource handles and context when compensation fails.
+- Keeps the One World entity and registered reservation intact while resource cleanup remains incomplete.
+- Exposes `retryCleanup(id)`, which repeats idempotent disposal, verifies entity absence after removal, and only then rolls the identity reservation back to `reserved`.
+- Retains retry state if One World removal or reservation rollback fails.
+
+Regression test: `failed compensation preserves handles and identity until retryCleanup completes`. The test injects both a resource-construction failure and a disposal failure, verifies the entity/reservation are preserved, then clears the injected fault and proves retry reaches the clean reserved state.
+
+Verification on head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`: 
+- Static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS.
+- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite and all required validation steps passed; evidence upload was still running at report update time. Manual report validation skipped because no manual report was supplied.
+
+M4 remains IN PROGRESS. This increment closes one compensation-loss defect only; rebuild/replace, reload reconciliation, production resource adapters, browser integration, storage/removal failure injection and concurrency testing remain open.
