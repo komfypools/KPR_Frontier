@@ -10,7 +10,7 @@ function fixture(options) {
   const reservations = new Map();
   const events = [];
   const identity = {
-    world: { remove(id) { events.push("remove:" + id); entities.delete(id); return true; } },
+    world: { remove(id) { events.push("remove:" + id); if (config.failRemove) { config.failRemove = false; throw new Error("injected One World removal failure"); } entities.delete(id); return true; } },
     registerFeature({ definition, object }) {
       events.push("register:" + definition.id);
       const reservation = reservations.get(definition.id) || { id: definition.id, parentId: definition.parentId, status: "registered" };
@@ -128,4 +128,50 @@ test("failed compensation preserves handles and identity until retryCleanup comp
   assert.equal(f.identity.lookup("haven.building.cleanup-pending"), null);
   assert.equal(f.reservations.get("haven.building.cleanup-pending").status, "reserved");
   assert.equal(f.lifecycle.get("haven.building.cleanup-pending"), null);
+});
+
+
+test("failed One World removal during construction compensation retains retry state", async () => {
+  const f = fixture({ failAt: "render", failRemove: true });
+  await assert.rejects(
+    f.lifecycle.construct({ definition: definition("haven.building.remove-retry"), object: {} }),
+    error => error.name === "WorldFeatureLifecycleError" && error.rollbackErrors.length === 1
+  );
+  assert.ok(f.identity.lookup("haven.building.remove-retry"));
+  assert.equal(f.reservations.get("haven.building.remove-retry").status, "registered");
+  assert.equal(f.lifecycle.get("haven.building.remove-retry").state, "cleanup-required");
+  const result = await f.lifecycle.retryCleanup("haven.building.remove-retry");
+  assert.equal(result.state, "reserved");
+  assert.equal(f.identity.lookup("haven.building.remove-retry"), null);
+  assert.equal(f.reservations.get("haven.building.remove-retry").status, "reserved");
+});
+
+test("retirement can retry One World removal without disposing resources twice", async () => {
+  const f = fixture({ failRemove: true });
+  await f.lifecycle.construct({ definition: definition("haven.building.retire-remove-retry"), object: {} });
+  await assert.rejects(f.lifecycle.retire("haven.building.retire-remove-retry"), /injected One World removal failure/);
+  const disposalCount = f.events.filter(event => event.startsWith("dispose:")).length;
+  assert.equal(disposalCount, 3);
+  const result = await f.lifecycle.retire("haven.building.retire-remove-retry");
+  assert.equal(result.state, "retired");
+  assert.equal(f.events.filter(event => event.startsWith("dispose:")).length, disposalCount);
+  assert.equal(f.reservations.get("haven.building.retire-remove-retry").status, "retired");
+});
+
+test("concurrent duplicate construction is rejected before duplicate resources can be created", async () => {
+  let release;
+  const resources = [{
+    name: "gate",
+    create() { return new Promise(resolve => { release = () => resolve({ name: "gate" }); }); },
+    dispose() {}
+  }];
+  const f = fixture({ resources });
+  const input = { definition: definition("haven.building.concurrent"), object: {} };
+  const first = f.lifecycle.construct(input);
+  await Promise.resolve();
+  await assert.rejects(f.lifecycle.construct(input), /already in progress/);
+  release();
+  const result = await first;
+  assert.equal(result.state, "active");
+  assert.equal(f.events.filter(event => event === "register:haven.building.concurrent").length, 1);
 });
