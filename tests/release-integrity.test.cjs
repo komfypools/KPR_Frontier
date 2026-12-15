@@ -57,7 +57,7 @@ test("v0.6.194 SpaceTool includes improved coordinate navigation, confidence-awa
     "USE MY LOCATION",
     "IDENTIFY OBJECT: OFF",
     "EXPORT SURVEY JSON",
-    "kepler-haven-survey-record/3",
+    "kepler-haven-survey-record/4",
     "MEASURE DISTANCE: OFF",
     "two-point Euclidean world-space distance",
     "const pointerX=event.clientX-rect.left,pointerY=event.clientY-rect.top",
