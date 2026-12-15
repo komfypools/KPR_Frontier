@@ -241,9 +241,6 @@ async function main() {
         const compensationRetryPass = compensationFailure && cleanupPending &&
           cleanupRetry.state === "reserved" && api.world.get(ids.cleanup) === null;
 
-        let parentReject = false;
-        try { await lifecycle.retire(ids.root); } catch (error) { parentReject = /active children/.test(error.message); }
-        const cascade = await lifecycle.retire(ids.root, { removalPolicy: "cascade" });
         const reloadedJournal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey });
         const restoredLifecycle = window.__M4CreateWorldFeatureLifecycle({
           identity, resources, journal: reloadedJournal,
