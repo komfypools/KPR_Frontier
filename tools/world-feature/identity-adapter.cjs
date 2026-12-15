@@ -199,11 +199,24 @@ function createWorldFeatureIdentityAdapter(options) {
     return { entity: normalizeWorldSnapshot(confirmed), reservation: getReservation(reservation.id), reused: false };
   }
   function lookup(id) { ensureLoaded(); return normalizeWorldSnapshot(world.get(String(id))); }
+  function rollbackRegistration(id) {
+    ensureLoaded();
+    const record = records.find(item => item.id === String(id));
+    if (!record) throw new Error("Cannot roll back an unknown feature identity.");
+    if (record.status === "retired") throw new Error("A retired identity cannot be rolled back or reused.");
+    if (world.get(record.id)) throw new Error("Cannot reset an identity reservation while its One World entity still exists.");
+    if (records.some(item => item.parentId === record.id && item.status === "registered")) throw new Error("Cannot reset a parent reservation while a registered child exists.");
+    if (record.status === "reserved") return { ...record, reused: true };
+    const next = records.map(item => item.id === record.id ? { ...item, status: "reserved" } : item);
+    persist(next);
+    return getReservation(id);
+  }
   function markRetired(id) {
     ensureLoaded();
     const record = records.find(item => item.id === String(id));
     if (!record) throw new Error("Cannot retire an unknown feature identity.");
     if (record.status === "retired") return { ...record, reused: true };
+    if (world.get(record.id)) throw new Error("Cannot tombstone an identity while its One World entity still exists.");
     if (records.some(item => item.parentId === record.id && item.status !== "retired")) throw new Error("Cannot retire an identity with non-retired logical children.");
     const next = records.map(item => item.id === record.id ? { ...item, status: "retired", retiredAt: Date.now() } : item);
     persist(next);
@@ -213,7 +226,7 @@ function createWorldFeatureIdentityAdapter(options) {
   load();
   return Object.freeze({
     schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
-    reserve, registerFeature, lookup, getReservation, markRetired, list,
+    reserve, registerFeature, lookup, getReservation, rollbackRegistration, markRetired, list,
     get persistent() { return true; },
     get world() { return world; }
   });
