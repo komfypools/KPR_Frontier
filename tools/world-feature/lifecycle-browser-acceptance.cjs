@@ -200,7 +200,16 @@ async function main() {
         createCollider() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
         createSupportSurface() { return new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); }
       });
-      const context = { id: token + ":feature", object: root, definition: { kind: "building" } };
+      const context = {
+        id: token + ":feature", object: root, definition: { kind: "building" },
+        metadata: {
+          actionSpec: {
+            description: "Activate the disposable feature test console",
+            params: {},
+            run(params) { return { featureActivated: true, command: params.command || "activate" }; }
+          }
+        }
+      };
       const previous = resources.map(resource => ({ resource, handle: resource.create(context) }));
       const replacementContext = { ...context, revision: 2, replacement: true };
       const replacement = resources.map(resource => ({ resource, handle: resource.create(replacementContext) }));
@@ -208,16 +217,26 @@ async function main() {
       const atomicReplacement = swapResult.state === "swapped" &&
         replacement.every(entry => entry.handle.active) &&
         previous.every(entry => !entry.handle.active);
+      const interactionResource = resources.find(resource => resource.name === "interaction");
+      const actionNames = [previous, replacement].map(entries => {
+        const item = entries.find(entry => entry.resource.name === "interaction");
+        return item && item.handle.registration && item.handle.registration.actionName;
+      });
+      const actionDispatch = ports.actions.execute(actionNames[1], { command: "engage" });
+      const executableFeatureActionPass = actionNames.every(Boolean) &&
+        actionDispatch.ok === true && actionDispatch.result.featureActivated === true &&
+        actionDispatch.result.command === "engage";
       for (const entry of previous.slice().reverse()) entry.resource.dispose(entry.handle);
       for (const entry of replacement.slice().reverse()) entry.resource.dispose(entry.handle);
+      const actionCleanupPass = actionNames.every(name => ports.actions.execute(name, {}).error === "UNKNOWN_ACTION");
       api.world.remove(rootId);
       if (root.parent) root.parent.remove(root);
       const after = ports.diagnostics();
       return {
-        pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && executableInteractionPass && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
+        pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && executableInteractionPass && executableFeatureActionPass && actionCleanupPass && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, actorTraversal, markerPublished, executableInteractionPass, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
+        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, actorTraversal, markerPublished, executableInteractionPass, executableFeatureActionPass, actionCleanupPass, actionNames, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
