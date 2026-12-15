@@ -1,0 +1,113 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createWorldFeatureLifecycle } = require("../tools/world-feature/lifecycle-adapter.cjs");
+
+function fixture(options) {
+  const config = options || {};
+  const entities = new Map();
+  const reservations = new Map();
+  const events = [];
+  const identity = {
+    world: { remove(id) { events.push("remove:" + id); entities.delete(id); return true; } },
+    registerFeature({ definition, object }) {
+      events.push("register:" + definition.id);
+      const reservation = reservations.get(definition.id) || { id: definition.id, parentId: definition.parentId, status: "registered" };
+      reservations.set(definition.id, reservation);
+      const entity = { id: definition.id, object };
+      entities.set(definition.id, entity);
+      return { entity, reservation };
+    },
+    lookup(id) { return entities.get(id) || null; },
+    getReservation(id) { return reservations.get(id) || null; },
+    markRetired(id) { const item = reservations.get(id); item.status = "retired"; events.push("tombstone:" + id); return { ...item }; },
+    rollbackRegistration(id) { const item = reservations.get(id); if (entities.has(id)) throw new Error("entity still registered"); if (item) item.status = "reserved"; events.push("reset-reservation:" + id); },
+    list() { return Array.from(reservations.values()).map(item => ({ ...item })); }
+  };
+  const resources = (config.resources || ["render", "collision", "support"]).map(name => ({
+    name,
+    create(context) {
+      events.push("create:" + name + ":" + context.id);
+      if (config.failAt === name) throw new Error("injected " + name + " failure");
+      return { name, id: context.id };
+    },
+    dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
+  }));
+  return { lifecycle: createWorldFeatureLifecycle({ identity, resources }), identity, entities, reservations, events };
+}
+function definition(id, parentId) {
+  return { id, parentId: parentId === undefined ? null : parentId, bodyId: "haven", kind: "building", version: 1 };
+}
+
+test("construction registers One World first and then creates resources in declared order", async () => {
+  const f = fixture();
+  const result = await f.lifecycle.construct({ definition: definition("haven.building.test"), object: {} });
+  assert.equal(result.state, "active");
+  assert.deepEqual(result.resourceNames, ["render", "collision", "support"]);
+  assert.deepEqual(f.events.slice(0, 4), ["register:haven.building.test", "create:render:haven.building.test", "create:collision:haven.building.test", "create:support:haven.building.test"]);
+});
+
+for (const failingStage of ["render", "collision", "support"]) {
+  test("failure at " + failingStage + " rolls back all completed stages in reverse order", async () => {
+    const f = fixture({ failAt: failingStage });
+    await assert.rejects(
+      f.lifecycle.construct({ definition: definition("haven.building.fail"), object: {} }),
+      error => error.name === "WorldFeatureLifecycleError" && /injected/.test(error.message) && error.rollbackErrors.length === 0
+    );
+    assert.equal(f.entities.size, 0);
+    assert.equal(f.identity.lookup("haven.building.fail"), null);
+    assert.equal(f.reservations.get("haven.building.fail").status, "reserved");
+    const disposals = f.events.filter(event => event.startsWith("dispose:"));
+    const expected = failingStage === "render" ? [] : failingStage === "collision" ? ["dispose:render:haven.building.fail"] : ["dispose:collision:haven.building.fail", "dispose:render:haven.building.fail"];
+    assert.deepEqual(disposals, expected);
+    assert.equal(f.events.at(-1), "reset-reservation:haven.building.fail");
+  });
+}
+
+test("identity registration failure is compensated when One World inserted before throwing", async () => {
+  const f = fixture();
+  const original = f.identity.registerFeature;
+  f.identity.registerFeature = async input => { original(input); throw new Error("post-registration persistence failure"); };
+  await assert.rejects(f.lifecycle.construct({ definition: definition("haven.building.partial"), object: {} }), /construction failed/);
+  assert.equal(f.entities.size, 0);
+  assert.equal(f.reservations.get("haven.building.partial").status, "reserved");
+});
+
+test("resource teardown failure retains One World entity and reservation for safe retry", async () => {
+  const f = fixture({ failDispose: "collision" });
+  await f.lifecycle.construct({ definition: definition("haven.building.teardown"), object: {} });
+  await assert.rejects(f.lifecycle.retire("haven.building.teardown"), error => error.name === "WorldFeatureLifecycleError");
+  assert.ok(f.identity.lookup("haven.building.teardown"));
+  assert.equal(f.reservations.get("haven.building.teardown").status, "registered");
+});
+
+test("retirement is idempotent and tombstones identity only after complete teardown", async () => {
+  const f = fixture();
+  await f.lifecycle.construct({ definition: definition("haven.building.retire"), object: {} });
+  const first = await f.lifecycle.retire("haven.building.retire");
+  const second = await f.lifecycle.retire("haven.building.retire");
+  assert.equal(first.state, "retired");
+  assert.equal(second.retired[0].reused, true);
+  assert.equal(f.entities.size, 0);
+  assert.equal(f.reservations.get("haven.building.retire").status, "retired");
+});
+
+test("parent retirement rejects active children unless cascade is explicitly selected", async () => {
+  const f = fixture({ resources: [] });
+  await f.lifecycle.construct({ definition: definition("haven.building.parent"), object: {} });
+  await f.lifecycle.construct({ definition: definition("haven.room.child", "haven.building.parent"), object: {} });
+  await assert.rejects(f.lifecycle.retire("haven.building.parent"), /active children/);
+  const result = await f.lifecycle.retire("haven.building.parent", { removalPolicy: "cascade" });
+  assert.deepEqual(result.retired.map(item => item.id), ["haven.room.child", "haven.building.parent"]);
+  assert.equal(f.entities.size, 0);
+});
+
+test("retirement attempts child-first cascade and preserves parent when child teardown fails", async () => {
+  const f = fixture({ resources: [], failDispose: "collision" });
+  await f.lifecycle.construct({ definition: definition("haven.building.parent"), object: {} });
+  await f.lifecycle.construct({ definition: definition("haven.room.child", "haven.building.parent"), object: {} });
+  await assert.rejects(f.lifecycle.retire("haven.building.parent", { removalPolicy: "cascade" }), /Resource teardown failed/);
+  assert.ok(f.identity.lookup("haven.building.parent"));
+  assert.ok(f.identity.lookup("haven.room.child"));
+});
