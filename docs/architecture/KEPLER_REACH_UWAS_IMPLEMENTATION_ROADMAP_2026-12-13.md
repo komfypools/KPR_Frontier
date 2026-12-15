@@ -363,5 +363,5 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Added a `cleanup-required` record and `retryCleanup(id)`; One World entity and identity reservation remain intact until all owned resources are disposed and entity absence is verified.
 - Added regression test for simultaneous construction and disposal failure, followed by successful cleanup retry.
 - Static release verification PASS: [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578).
-- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite, MCP Inspector, accepted-condition, spatial-report and guided-viewpoint steps passed; manual report validation skipped because none was supplied. Evidence upload was in progress when recorded.
+- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite, MCP Inspector, accepted-condition, spatial-report and guided-viewpoint steps passed; manual report validation skipped because none was supplied; evidence upload completed successfully. Static suite passed 286/286.
 - M4 remains IN PROGRESS. Rebuild/replace, reload reconciliation, real resource adapters, browser integration, storage/removal failure injection and concurrency remain open.
