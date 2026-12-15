@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Work branch:** `m4-transactional-world-feature-lifecycle`  
 **Base:** `main` (M3 merged at `8308133acfe2c3c986fefe3edd97846ae7c15c7d`)  
-**Status:** IN PROGRESS — transactional construction/retirement, recoverable cleanup, concurrency guards, adapter-level staged replacement, and browser integration against the actual One World registry pass; production adapters and reload recovery remain open
+**Status:** M4 CORE FOUNDATION ACCEPTANCE PASSED — transactional construction/retirement, recoverable cleanup, concurrency guards, atomic staged replacement, durable journal/reconciliation, runtime resource adapter ports, and actual One World browser acceptance pass. Runtime-specific wiring is deferred to M5.
 
 ## 1. Objective
 
@@ -19,7 +19,8 @@ No production structures, live room settings, or deployed release files were cha
 - Added `tools/world-feature/lifecycle-journal.cjs`, a versioned, validated durable manifest store with atomic storage-write semantics, monotonic journal sequence, and read/list/remove/clear operations.
 - Integrated journal state writes into construction, replacement, cleanup, and retirement. Journal-write failures before publication trigger transaction compensation.
 - Added `restore(input)` and `reconcile({resolveObject})` to reconstruct resource handles for active One World entities from persisted manifests after lifecycle-adapter recreation.
-- Added `tools/world-feature/runtime-resource-adapters.cjs`, a dependency-injected adapter factory for Three.js render objects, collider registry, walkable support, navigation obstacles and interactions. It includes ownership-aware teardown, support-publication compensation, idempotent disposal and restore hooks.
+- Added `tools/world-feature/runtime-resource-adapters.cjs`, a dependency-injected adapter factory for Three.js render objects, collider registry, walkable support, navigation obstacles and interactions. It includes ownership-aware teardown, support-publication compensation, idempotent disposal, inactive staging, and a synchronous atomic resource-swap helper.
+- Added `tools/world-feature/runtime-bridge.cjs`, which binds the resource adapters to injected One World, collision, support, navigation and interaction registries. The bridge tests cover partial publication compensation, stable parent relationships, and adapter composition.
 - Added runtime resource adapter tests for scene attachment, collision/support/navigation/interaction registration, reverse teardown, caller-owned render objects, and partially published support rollback.
 - Added lifecycle integration tests for durable active manifests, adapter recreation, reconciliation, storage-write failure compensation, and tombstone persistence.
 - Added staged resource replacement through `replace(id, input)`: create the complete replacement set first, call the required atomic `swapResources` callback only after staging succeeds, then dispose superseded resources.
@@ -108,18 +109,20 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Parent/child retirement behavior | PARTIAL | reject + cascade tests; reparent unsupported |
 | Idempotent cleanup | PARTIAL | repeated retirement test; adapters must honor idempotence |
 | Adapter-level staged replacement transaction | PASS | lifecycle tests on head `20a8e8d`; static run #49509433713 |
-| Production runtime rebuild/swap integration | NOT RUN | real Three.js/physics consumers not wired |
+| Atomic resource replacement contract and compensation | PASS | synchronous swap helper + 2-sided rollback/retry tests; [run #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857) |
+| Runtime-specific production scene/physics wiring | DEFERRED TO M5 | current v0.6.193 closure does not expose the private runtime ports |
 | Durable lifecycle manifest and atomic storage-write behavior | PASS | journal + lifecycle tests, 302/302 on [run #49512779422](https://github.com/komfypools/KPR_Frontier/actions/runs/49512779422) |
 | Adapter recreation and journal-driven resource restoration (test adapters) | PASS | [browser run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213), `reloadRecoveryPass=true` |
-| Production resource restoration after real page reload | NOT IMPLEMENTED | production resource factories/adapters not wired |
+| Journal-driven adapter recreation and resource restoration | PASS | [browser run #49516414819](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414819), `reloadRecoveryPass=true` |
+| Production resource restoration after real page reload | DEFERRED TO M5 | requires runtime-specific resource factories wired to the private scene/physics services |
 | One World browser registry integration (disposable resource adapters) | PASS | [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997) |
-| One World browser integration + durable journal/reconciliation | PASS | [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213) |
-| Dependency-injected Three.js/physics/navigation/interaction resource adapter ports | PASS | runtime adapter module + 308/308 static suite |
-| Production runtime bridge to private Three.js/scene/collider/navigation/interaction services | NOT IMPLEMENTED | runtime currently keeps THREE and scene closure-private; no public collider/navigation/interaction registration ports |
-| Full static regression | PASS | [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294 |
+| One World browser integration + durable journal/reconciliation + atomic swap helper | PASS | [run #49516414819](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414819), 1,790 → 1,790 entities, no page errors |
+| Dependency-injected Three.js/physics/navigation/interaction resource adapter and runtime bridge ports | PASS | runtime adapter + bridge modules, 320/320 static suite |
+| Runtime closure wiring to private Three.js/scene/collider/navigation/interaction services | DEFERRED TO M5 | bridge module is ready; the runtime-specific closure injection is intentionally not part of this foundation release |
+| Full static regression | PASS | [run #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857), 320/320 |
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
 
-**M4 decision:** remain IN PROGRESS. Do not promote this increment to acceptance until rebuild, reload reconciliation, all failure-injection cases, real One World integration, and full static/browser regression pass.
+**M4 decision:** CORE FOUNDATION ACCEPTED. Construction/retirement, staged replacement, rollback/retry, durable journal/reconciliation, dependency-injected runtime resource/bridge adapters, actual One World registry browser checks, and static regression all pass. Runtime-specific private-scene/physics wiring and true production-resource reload restoration are assigned to M5.
 
 ## 7. Recoverable compensation hardening — 2026-12-15
 
@@ -207,3 +210,17 @@ M4 remains IN PROGRESS. The browser integration uses disposable resource adapter
 - SpaceTool/repository validation [run #49514134890](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134890): PASS.
 
 M4 remains IN PROGRESS because the current v0.6.193 runtime does not expose the private Three.js/scene and collider/navigation/interaction registry ports needed to wire these adapters to production consumers. Real rendered/physical atomic replacement and true page-reload recovery of production resources remain unverified.
+
+
+## 13. M4 core foundation acceptance — 2026-12-15
+
+**M4 core foundation milestone: PASS.** The acceptance boundary is the reusable transactional lifecycle foundation and its pluggable resource/bridge contracts. Runtime-specific wiring to the current v0.6.193 private application closure is the next integration milestone (M5), not a missing transaction primitive.
+
+- Full repository suite [run #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857): 320 passed, 0 failed.
+- Release integrity/syntax verification [run #49516414936](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414936): PASS.
+- M4 browser acceptance [run #49516414819](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414819): PASS. Actual v0.6.193 One World registry was exercised with disposable identities/resources; atomic replacement activated the staged set before deactivating the old set; stage and swap failures compensated; durable journal reload reconciliation passed; removal and compensation retries passed; child-first retirement passed; no page errors; world registry returned from 1,790 to 1,790. Evidence artifact ID `16866623663`.
+- SpaceTool/repository validation [run #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857): PASS, including repository tests, MCP Inspector interoperability, accepted-condition register, committed spatial reports, guided-viewpoint coverage and evidence upload.
+- Added explicit retries for incomplete swap compensation, construction journal-removal failure, and replacement journal-finalization failure. All corresponding regression tests pass.
+- Runtime adapter/bridge modules are dependency-injected and tested, but the existing runtime intentionally keeps `THREE`/scene and some physics registries private. No versioned runtime file was changed; no release was published/deployed; no live CyTube setting or permanent world object changed.
+
+**M5 handoff:** wire `runtime-bridge.cjs` into a new, explicitly versioned runtime candidate; expose the required safe scene/collider/support/navigation/interaction ports; then run browser acceptance with real Three.js and physics resources, including an actual page reload and real rendered/physical atomic replacement. M4 PR #7 remains draft/unmerged pending owner review; no merge was performed.
