@@ -139,16 +139,7 @@ function createWorldFeatureRuntimeBridge(options) {
         tags: ["world-feature", tag],
         metadata: { ...(p.metadata || {}), ownerId: p.ownerId || null }
       });
-      let actionName = null;
-      try {
-        if (kind === "interactable") actionName = registerInteractionAction(p, id);
-      } catch (error) {
-        const rollbackErrors = [];
-        try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-        try { if (marker.parent) marker.parent.remove(marker); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-        if (rollbackErrors.length) { error.rollbackErrors = rollbackErrors; }
-        throw error;
-      }
+      const actionName = kind === "interactable" ? registerInteractionAction(p, id) : null;
       const handle = Object.freeze({ id, object, marker, actionName });
       registry.set(id, handle);
       return handle;
