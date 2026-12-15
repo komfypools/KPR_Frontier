@@ -160,9 +160,9 @@ async function main() {
           run(params) { actionExecutions += 1; return { activated: true, command: params.command || "activate" }; }
         }
       });
-      const actionDispatch = bridge.interactions.executeAction(interactionActionName, { command: "engage" });
-      const executableInteractionPass = actionDispatch.ok === true &&
-        actionDispatch.result.activated === true && actionDispatch.result.command === "engage" &&
+      const markerActionDispatch = bridge.interactions.executeAction(interactionActionName, { command: "engage" });
+      const executableInteractionPass = markerActionDispatch.ok === true &&
+        markerActionDispatch.result.activated === true && markerActionDispatch.result.command === "engage" &&
         actionExecutions === 1;
       const markerPublished = !!api.world.get(navigation.id) && !!api.world.get(interaction.id) && interaction.actionName === interactionActionName;
       root.updateWorldMatrix(true, true);
@@ -217,7 +217,6 @@ async function main() {
       const atomicReplacement = swapResult.state === "swapped" &&
         replacement.every(entry => entry.handle.active) &&
         previous.every(entry => !entry.handle.active);
-      const interactionResource = resources.find(resource => resource.name === "interaction");
       const actionNames = [previous, replacement].map(entries => {
         const item = entries.find(entry => entry.resource.name === "interaction");
         return item && item.handle.registration && item.handle.registration.actionName;
@@ -236,7 +235,7 @@ async function main() {
         pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && executableInteractionPass && executableFeatureActionPass && actionCleanupPass && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, actorTraversal, markerPublished, executableInteractionPass, executableFeatureActionPass, actionCleanupPass, actionNames, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
+        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, actorTraversal, markerPublished, executableInteractionPass, executableFeatureActionPass, actionCleanupPass, actionNames, markerActionDispatch, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
