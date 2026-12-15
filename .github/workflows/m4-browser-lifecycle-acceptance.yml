@@ -7,7 +7,9 @@ on:
       - "tools/world-feature/lifecycle-adapter.cjs"
       - "tools/world-feature/lifecycle-browser-acceptance.cjs"
       - "tools/world-feature/runtime-resource-adapters.cjs"
+      - "tools/world-feature/runtime-bridge.cjs"
       - "tests/world-feature-runtime-resource-adapters.test.cjs"
+      - "tests/world-feature-runtime-bridge.test.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.193.js"
       - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
   workflow_dispatch:
@@ -42,6 +44,7 @@ jobs:
           node --check tools/world-feature/lifecycle-adapter.cjs
           node --check tools/world-feature/lifecycle-journal.cjs
           node --check tools/world-feature/runtime-resource-adapters.cjs
+          node --check tools/world-feature/runtime-bridge.cjs
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
