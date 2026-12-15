@@ -120,7 +120,7 @@ test("failed validation and missing physical registration stages allocate no res
   assert.equal(allocated,0);
   definition.transform.positionM[0]=0;
   definition.physical.collision.push({id:"collision-1",role:"solid",ownerId:definition.id});
-  await assert.rejects(()=>f.lifecycle.build({definition,authoredKey:childSpec.authoredKey,template:childSpec.template}),/no registerPhysical stage/);
+  await assert.rejects(()=>f.lifecycle.build({definition,authoredKey:childSpec.authoredKey,template:childSpec.template}),/no registerPhysical registration stage/);
   assert.equal(allocated,0);
 });
 
@@ -163,7 +163,7 @@ test("reparent policy refuses to move children above a canonical body root",asyn
   assert.equal(f.identities.getReservation(child.id).status,"registered");
 });
 
-test("resource disposal failure preserves the entity for safe retry",async()=>{
+test("resource disposal failure preserves a retryable lifecycle record",async()=>{
   const f=fixture();let fail=true;
   const stages={
     allocateRender({id,track}){track(()=>{if(fail)throw new Error("render dispose failure");},{kind:"render"});return {object:{uuid:"render-"+id}};},
@@ -172,8 +172,9 @@ test("resource disposal failure preserves the entity for safe retry",async()=>{
   const lifecycle=createWorldFeatureLifecycleAdapter({identityAdapter:f.identities,world:f.world,stages});
   const childSpec=spec("building","retry-dispose",f.rootId),result=await build(lifecycle,childSpec);
   await assert.rejects(()=>lifecycle.remove(result.id),/Failed to dispose render resource/);
-  assert.ok(f.world.get(result.id));
+  assert.equal(f.world.get(result.id),null,"One World removal follows successful physical/navigation/interaction cleanup");
   assert.equal(f.identities.getReservation(result.id).status,"registered");
+  assert.equal(lifecycle.size,1,"The active ledger remains available to retry the failed render disposal");
   fail=false;
   await lifecycle.remove(result.id);
   assert.equal(f.world.get(result.id),null);
