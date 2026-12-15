@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createWorldFeatureLifecycle } = require("../tools/world-feature/lifecycle-adapter.cjs");
+const { createWorldFeatureLifecycleJournal } = require("../tools/world-feature/lifecycle-journal.cjs");
 
 function fixture(options) {
   const config = options || {};
@@ -38,7 +39,7 @@ function fixture(options) {
       dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
     };
   });
-  return { lifecycle: createWorldFeatureLifecycle({ identity, resources, swapResources: config.swapResources }), identity, entities, reservations, events, config };
+  return { lifecycle: createWorldFeatureLifecycle({ identity, resources, swapResources: config.swapResources, journal: config.journal }), identity, entities, reservations, events, config, resources };
 }
 function definition(id, parentId) {
   return { id, parentId: parentId === undefined ? null : parentId, bodyId: "haven", kind: "building", version: 1 };
@@ -256,4 +257,81 @@ test("parent cascade retirement is blocked while a child replacement is in fligh
   await replacement;
   const retired = await f.lifecycle.retire("haven.building.concurrent-parent", { removalPolicy: "cascade" });
   assert.deepEqual(retired.retired.map(item => item.id), ["haven.room.concurrent-child", "haven.building.concurrent-parent"]);
+});
+
+
+function journalStorage() {
+  const values = new Map();
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); }
+  };
+}
+
+test("lifecycle writes durable active manifests and restores resources after adapter recreation", async () => {
+  const storage = journalStorage();
+  const journal = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-lifecycle-restore" });
+  const f = fixture({ journal });
+  const id = "haven.building.reload";
+  const feature = definition(id);
+  await f.lifecycle.construct({ definition: feature, object: { id } });
+  const manifest = journal.get(id);
+  assert.equal(manifest.state, "active");
+  assert.deepEqual(manifest.resourceNames, ["render", "collision", "support"]);
+  assert.equal(manifest.revision, 1);
+
+  const restored = createWorldFeatureLifecycle({ identity: f.identity, resources: f.resources, journal });
+  const result = await restored.restore({ id, object: { id, restored: true }, definition: feature });
+  assert.equal(result.state, "active");
+  assert.equal(result.restored, true);
+  assert.deepEqual(restored.get(id).resourceNames, ["render", "collision", "support"]);
+  assert.equal(journal.get(id).state, "active");
+});
+
+test("reconcile reconstructs all active journal entries through a caller-supplied object resolver", async () => {
+  const storage = journalStorage();
+  const journal = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-lifecycle-reconcile" });
+  const f = fixture({ journal });
+  const id = "haven.building.reconcile";
+  await f.lifecycle.construct({ definition: definition(id), object: { id } });
+  const restored = createWorldFeatureLifecycle({ identity: f.identity, resources: f.resources, journal });
+  const result = await restored.reconcile({ resolveObject(entry, entity) { return { id: entry.id, source: entity.object }; } });
+  assert.equal(result.pass, true);
+  assert.equal(result.results.length, 1);
+  assert.equal(result.results[0].restored, true);
+  assert.equal(restored.get(id).state, "active");
+});
+
+test("durable manifest write failure compensates construction and removes its journal entry", async () => {
+  const storage = journalStorage();
+  const durable = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-lifecycle-fault" });
+  const journal = {
+    write(entry) {
+      if (entry.state === "active") throw new Error("injected active-manifest storage failure");
+      return durable.write(entry);
+    },
+    get: durable.get,
+    list: durable.list,
+    remove: durable.remove
+  };
+  const f = fixture({ journal });
+  await assert.rejects(
+    f.lifecycle.construct({ definition: definition("haven.building.journal-fail"), object: {} }),
+    error => error.name === "WorldFeatureLifecycleError" && /storage failure/.test(error.message)
+  );
+  assert.equal(f.entities.size, 0);
+  assert.equal(f.reservations.get("haven.building.journal-fail").status, "reserved");
+  assert.equal(durable.get("haven.building.journal-fail"), null);
+});
+
+test("retirement records its durable tombstone only after One World removal", async () => {
+  const storage = journalStorage();
+  const journal = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-lifecycle-retire" });
+  const f = fixture({ journal });
+  const id = "haven.building.journal-retire";
+  await f.lifecycle.construct({ definition: definition(id), object: {} });
+  const result = await f.lifecycle.retire(id);
+  assert.equal(result.state, "retired");
+  assert.equal(f.identity.lookup(id), null);
+  assert.equal(journal.get(id).state, "retired");
 });
