@@ -394,3 +394,11 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Browser integration [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213): PASS; durable journal reload reconciliation, lifecycle replacement/failure paths and child-first retirement passed. No page errors; One World entity count restored 1,790 → 1,790.
 - The browser uses disposable resource test doubles and a test identity bridge. It does not yet prove production Three.js/physics resource restoration after an actual page reload.
 - Remaining M4: production render/collider/support/navigation/interaction adapters, real atomic physical/render replacement, production reload restoration and deeper partial-allocation/recovery tests.
+
+
+### M4 runtime resource adapter update — 2026-12-15
+
+- Added dependency-injected runtime resource adapter factory `tools/world-feature/runtime-resource-adapters.cjs` for render, collision, support, navigation and interaction resources, with ownership-aware cleanup and support-publication compensation.
+- Static regression [run #49513629293](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629293): 308/308. Browser lifecycle/journal regression [run #49513629337](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629337): PASS; reload reconciliation and One World cleanup preserved 1,790 → 1,790 entities.
+- Current v0.6.193 runtime keeps `THREE` and `scene` private and lacks public collider/navigation/interaction registration ports. The new adapters are dependency-injected contracts, not yet wired to live runtime services.
+- Remaining: expose a safe runtime resource bridge in a future versioned runtime integration, implement actual atomic render/physics swaps, and verify production-resource reload restoration. No release file was changed or deployed.
