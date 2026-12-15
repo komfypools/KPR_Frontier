@@ -119,7 +119,7 @@ test("failed validation and missing physical registration stages allocate no res
   await assert.rejects(()=>f.lifecycle.build({definition,authoredKey:childSpec.authoredKey,template:childSpec.template}),/validation failed/);
   assert.equal(allocated,0);
   definition.transform.positionM[0]=0;
-  definition.physical.collision.push({id:"solid"});
+  definition.physical.collision.push({id:"collision-1",role:"solid",ownerId:definition.id});
   await assert.rejects(()=>f.lifecycle.build({definition,authoredKey:childSpec.authoredKey,template:childSpec.template}),/no registerPhysical stage/);
   assert.equal(allocated,0);
 });
@@ -157,8 +157,9 @@ test("reparent policy moves direct children to the retiring feature's parent bef
 });
 
 test("reparent policy refuses to move children above a canonical body root",async()=>{
-  const f=fixture(),child=await build(f.lifecycle,spec("district","district",f.rootId));
-  await assert.rejects(()=>f.lifecycle.remove(f.rootId,{policy:"reparent"}),/canonical body root/);
+  const f=fixture(),lunaRoot=await build(f.lifecycle,spec("body","luna-root",null,"luna"));
+  const child=await build(f.lifecycle,spec("district","luna-child",lunaRoot.id,"luna"));
+  await assert.rejects(()=>f.lifecycle.remove(lunaRoot.id,{policy:"reparent"}),/canonical body root/);
   assert.equal(f.identities.getReservation(child.id).status,"registered");
 });
 
