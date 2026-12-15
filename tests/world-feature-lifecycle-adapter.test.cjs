@@ -25,15 +25,19 @@ function fixture(options) {
     rollbackRegistration(id) { const item = reservations.get(id); if (entities.has(id)) throw new Error("entity still registered"); if (item) item.status = "reserved"; events.push("reset-reservation:" + id); },
     list() { return Array.from(reservations.values()).map(item => ({ ...item })); }
   };
-  const resources = (config.resources || ["render", "collision", "support"]).map(name => ({
-    name,
-    create(context) {
-      events.push("create:" + name + ":" + context.id);
-      if (config.failAt === name) throw new Error("injected " + name + " failure");
-      return { name, id: context.id };
-    },
-    dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
-  }));
+  const resources = (config.resources || ["render", "collision", "support"]).map(resource => {
+    if (typeof resource !== "string") return resource;
+    const name = resource;
+    return {
+      name,
+      create(context) {
+        events.push("create:" + name + ":" + context.id);
+        if (config.failAt === name) throw new Error("injected " + name + " failure");
+        return { name, id: context.id };
+      },
+      dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
+    };
+  });
   return { lifecycle: createWorldFeatureLifecycle({ identity, resources }), identity, entities, reservations, events, config };
 }
 function definition(id, parentId) {
