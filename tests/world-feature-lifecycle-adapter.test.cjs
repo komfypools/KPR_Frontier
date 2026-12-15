@@ -458,3 +458,72 @@ test("incomplete atomic swap compensation retains old handles and retryCleanup r
   assert.equal(f.lifecycle.get(id).cleanupPending, false);
   assert.ok(previousHandles.every(handle => handle.active));
 });
+
+
+test("construction journal removal failure is retained as a retryable cleanup record", async () => {
+  const storage = journalStorage();
+  const durable = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-construction-journal-remove" });
+  let failRemove = true;
+  const journal = {
+    write: durable.write,
+    get: durable.get,
+    list: durable.list,
+    remove(id) {
+      if (failRemove) { failRemove = false; throw new Error("injected construction journal remove failure"); }
+      return durable.remove(id);
+    }
+  };
+  const f = fixture({ journal, failAt: "render" });
+  const id = "haven.building.construct-journal-remove";
+  await assert.rejects(f.lifecycle.construct({ definition: definition(id), object: {} }), /construction journal remove failure/);
+  assert.equal(f.entities.size, 0);
+  assert.equal(f.reservations.get(id).status, "reserved");
+  assert.equal(f.lifecycle.get(id).state, "cleanup-required");
+  const result = await f.lifecycle.retryCleanup(id);
+  assert.equal(result.state, "reserved");
+  assert.equal(f.lifecycle.get(id), null);
+  assert.equal(durable.get(id), null);
+});
+
+test("replacement journal finalization failure rolls back resources and is retried without rebuilding", async () => {
+  const storage = journalStorage();
+  const durable = createWorldFeatureLifecycleJournal({ storage, storageKey: "m4-replacement-journal-finalize" });
+  let failRevisionTwoActiveWrite = true;
+  const journal = {
+    write(entry) {
+      if (entry.state === "active" && entry.revision === 2 && failRevisionTwoActiveWrite) {
+        failRevisionTwoActiveWrite = false;
+        throw new Error("injected replacement journal finalization failure");
+      }
+      return durable.write(entry);
+    },
+    get: durable.get,
+    list: durable.list,
+    remove: durable.remove
+  };
+  const resources = ["render", "collision"].map(name => ({
+    name,
+    create(context) {
+      const handle = { name, revision: context.revision || 1, active: !context.replacement, disposed: false };
+      handle.activate = () => { handle.active = true; };
+      handle.deactivate = () => { handle.active = false; };
+      handle.dispose = () => { handle.deactivate(); handle.disposed = true; };
+      return handle;
+    },
+    dispose(handle) { handle.dispose(); }
+  }));
+  const f = fixture({ journal, resources, swapResources: createAtomicWorldFeatureSwap() });
+  const id = "haven.building.replacement-journal-finalize";
+  await f.lifecycle.construct({ definition: definition(id), object: {} });
+  await assert.rejects(f.lifecycle.replace(id), /durable journal update failed/);
+  const pending = f.lifecycle.get(id);
+  assert.equal(pending.state, "cleanup-required");
+  assert.equal(pending.cleanupPending, true);
+  assert.equal(pending.revision, 1);
+  assert.equal(durable.get(id).state, "replacing");
+  const result = await f.lifecycle.retryCleanup(id);
+  assert.equal(result.state, "active");
+  assert.equal(result.revision, 1);
+  assert.equal(durable.get(id).state, "active");
+  assert.equal(durable.get(id).revision, 1);
+});
