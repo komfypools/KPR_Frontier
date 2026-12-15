@@ -65,6 +65,10 @@ function createWorldFeatureLifecycle(options) {
       return { id, entity: context.entity, state: "active", resourceNames: created.map(item => item.resource.name) };
     } catch (cause) {
       const rollbackErrors = await disposeCreated(created, context);
+      if (rollbackErrors.length) {
+        active.set(id, { id, definition: input.definition, object: input.object, entity: lookup(id), resources: created.slice(), state: "cleanup-required", context });
+        throw lifecycleError("World feature construction failed at " + stage + "; resource cleanup remains pending for " + id + ".", cause, rollbackErrors);
+      }
       try {
         if (registered || lookup(id)) {
           if (lookup(id)) await removeEntity(id);
@@ -72,8 +76,11 @@ function createWorldFeatureLifecycle(options) {
         }
       } catch (error) { rollbackErrors.push({ resource: "one-world-entity", error }); }
       try {
-        if (getReservation(id)) await rollbackRegistration(id);
+        if (!lookup(id) && getReservation(id)) await rollbackRegistration(id);
       } catch (error) { rollbackErrors.push({ resource: "identity-reservation", error }); }
+      if (rollbackErrors.length && (lookup(id) || getReservation(id))) {
+        active.set(id, { id, definition: input.definition, object: input.object, entity: lookup(id), resources: created.slice(), state: "cleanup-required", context });
+      }
       throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
     }
   }
@@ -124,6 +131,21 @@ function createWorldFeatureLifecycle(options) {
     return { id, state: "retired", reservation: retired };
   }
 
+  async function retryCleanup(id) {
+    const key = String(id);
+    const record = active.get(key);
+    if (!record || record.state !== "cleanup-required") throw new Error("No pending construction cleanup exists for " + key);
+    const cleanupErrors = await disposeCreated(record.resources, record.context);
+    if (cleanupErrors.length) throw lifecycleError("Construction cleanup is still pending for " + key + ".", null, cleanupErrors);
+    if (lookup(key)) {
+      await removeEntity(key);
+      if (lookup(key)) throw lifecycleError("One World entity remains after cleanup removal attempt: " + key, null, [{ resource: "one-world-entity", error: new Error("entity remains") }]);
+    }
+    if (getReservation(key)) await rollbackRegistration(key);
+    active.delete(key);
+    return { id: key, state: "reserved" };
+  }
+
   async function retire(id, options) {
     const policy = options && options.removalPolicy || "reject-if-children";
     if (!["cascade", "reject-if-children", "reparent"].includes(policy)) throw new RangeError("Unsupported removalPolicy: " + policy);
@@ -138,6 +160,7 @@ function createWorldFeatureLifecycle(options) {
     schema: "kepler-world-feature-lifecycle/1",
     construct,
     retire,
+    retryCleanup,
     get(id) {
       const record = active.get(String(id));
       return record ? { id: record.id, state: record.state, resourceNames: record.resources.map(item => item.resource.name) } : null;
