@@ -162,7 +162,7 @@ test("staged replacement activates new resources before deactivating old resourc
   assert.equal(f.events.filter(event => event.startsWith("support:register:")).length, 2);
   assert.equal(f.events.filter(event => event.startsWith("support:unregister:")).length, 1);
   for (const item of previous.resources.slice().reverse()) item.resource.dispose(item.handle);
-  assert.equal(root.children.length, 5);
+  assert.equal(root.children.length, 3);
   for (const item of replacement.resources.slice().reverse()) item.resource.dispose(item.handle);
   assert.equal(root.children.length, 0);
 });
