@@ -475,7 +475,11 @@ test("construction journal removal failure is retained as a retryable cleanup re
   };
   const f = fixture({ journal, failAt: "render" });
   const id = "haven.building.construct-journal-remove";
-  await assert.rejects(f.lifecycle.construct({ definition: definition(id), object: {} }), /construction journal remove failure/);
+  await assert.rejects(
+    f.lifecycle.construct({ definition: definition(id), object: {} }),
+    error => error.name === "WorldFeatureLifecycleError" &&
+      error.rollbackErrors.some(item => /construction journal remove failure/.test(item.error.message))
+  );
   assert.equal(f.entities.size, 0);
   assert.equal(f.reservations.get(id).status, "reserved");
   assert.equal(f.lifecycle.get(id).state, "cleanup-required");
