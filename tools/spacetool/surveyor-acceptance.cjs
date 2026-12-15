@@ -257,6 +257,45 @@ async function main() {
       throw new Error("Reset export still contains working inspection data: " + JSON.stringify({ selectedObject: resetExport.selectedObject, measurements: resetExport.measurements.length, nearbyEntities: resetExport.nearbyEntities.length, notes: resetExport.notes }));
     }
     report.checks.resetInspection = { pass: true, notesCleared: true, localStorageCleared: true, selectionAndNearbyCleared: true, measurementsCleared: true, resetExportVerified: true, previousExportPreserved: fs.existsSync(jsonPath) };
+    // Reproducible frame-pacing comparison: same live page, viewport and scene;
+    // compare the Surveyor panel collapsed vs expanded in alternating rounds.
+    const performanceSamples = { durationMs: 2500, rounds: 3, panelCollapsedFps: [], panelExpandedFps: [] };
+    const measureFramePacing = async () => page.evaluate(async durationMs => {
+      let frames = 0, start = performance.now(), end = start;
+      await new Promise(resolve => {
+        const tick = now => {
+          frames++;
+          end = now;
+          if (now - start >= durationMs) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      return { durationMs: end - start, frames, fps: frames / ((end - start) / 1000) };
+    }, performanceSamples.durationMs);
+    const toggleSurveyorPanel = page.locator(toggleSelector);
+    for (let round = 0; round < performanceSamples.rounds; round++) {
+      await toggleSurveyorPanel.click(); // collapsed = Surveyor UI off
+      performanceSamples.panelCollapsedFps.push(await measureFramePacing());
+      await toggleSurveyorPanel.click(); // expanded = Surveyor UI on
+      performanceSamples.panelExpandedFps.push(await measureFramePacing());
+    }
+    const median = values => {
+      const sorted = values.slice().sort((a,b) => a-b);
+      return sorted[Math.floor(sorted.length / 2)];
+    };
+    const collapsedMedianFps = median(performanceSamples.panelCollapsedFps.map(sample => sample.fps));
+    const expandedMedianFps = median(performanceSamples.panelExpandedFps.map(sample => sample.fps));
+    performanceSamples.summary = {
+      collapsedMedianFps,
+      expandedMedianFps,
+      frameRateDeltaPercent: collapsedMedianFps > 0 ? Number(((expandedMedianFps - collapsedMedianFps) / collapsedMedianFps * 100).toFixed(2)) : null,
+      interpretation: "same-session requestAnimationFrame pacing proxy; not a direct CPU, GPU, memory or input-latency measurement"
+    };
+    if (![collapsedMedianFps, expandedMedianFps].every(Number.isFinite) || collapsedMedianFps <= 0 || expandedMedianFps <= 0) {
+      throw new Error("Surveyor performance comparison did not produce valid frame-pacing samples: " + JSON.stringify(performanceSamples));
+    }
+    report.checks.performanceComparison = { pass: true, ...performanceSamples };
     const spatialInventoryJson = await page.evaluate(() => {
       const api = window.KeplerReach && window.KeplerReach.spatialInspection;
       if (!api || typeof api.exportJSON !== "function") throw new Error("Current runtime spatialInspection.exportJSON() is unavailable.");
