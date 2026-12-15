@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement and concurrency regression tests pass; disposable browser integration against the actual One World registry passes. Production adapters and reload recovery remain open. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement, durable journal/reconciliation and concurrency regression tests pass; disposable browser integration against the actual One World registry and browser-localStorage journal passes. Production resource adapters remain open. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -31,7 +31,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
-| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES, CONCURRENCY TESTS (294/294) AND DISPOSABLE ONE WORLD BROWSER INTEGRATION PASS; PRODUCTION/RELOAD INTEGRATION REMAINS | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES, CONCURRENCY TESTS (294/294) AND DISPOSABLE ONE WORLD BROWSER INTEGRATION PASS; PRODUCTION RESOURCE ADAPTERS AND REAL RESOURCE RELOAD REMAIN | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -384,3 +384,13 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Static verification: [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294. Repository/SpaceTool validation: [run #49511683901](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683901), all required steps passed; manual report validation skipped because no manual report was supplied.
 - Browser resources were test doubles and identity registration used a test bridge. This is actual One World registry integration, not production Three.js/physics resource integration.
 - Remaining M4: durable resource journal/manifest and reload reconciliation, production resource adapters and real atomic swap, storage-write fault injection, partial-allocation tests, and final full regression/browser acceptance. M4 is not yet accepted.
+
+
+### M4 durable journal and reload-reconciliation update — 2026-12-15
+
+- Added `tools/world-feature/lifecycle-journal.cjs` with versioned/validated manifests, monotonic sequence numbers, atomic storage-write behavior and lifecycle-state records.
+- Lifecycle adapter journals construction, registration, active state, replacement, cleanup and retirement. Added `restore(input)` and `reconcile({resolveObject})` to reconstruct resources for active One World identities from durable manifests.
+- Added storage failure compensation, journal persistence, adapter recreation and reconciliation tests. Static regression [run #49512779422](https://github.com/komfypools/KPR_Frontier/actions/runs/49512779422): 302/302.
+- Browser integration [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213): PASS; durable journal reload reconciliation, lifecycle replacement/failure paths and child-first retirement passed. No page errors; One World entity count restored 1,790 → 1,790.
+- The browser uses disposable resource test doubles and a test identity bridge. It does not yet prove production Three.js/physics resource restoration after an actual page reload.
+- Remaining M4: production render/collider/support/navigation/interaction adapters, real atomic physical/render replacement, production reload restoration and deeper partial-allocation/recovery tests.
