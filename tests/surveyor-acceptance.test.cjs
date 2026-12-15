@@ -26,7 +26,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("accuracyMetadata: true"));
   assert.ok(source.includes("NO PICKABLE OBJECT"));
   assert.ok(source.includes("twoPointMeasurement"));
-  assert.ok(source.includes("kepler-haven-survey-record/3"));
+  assert.ok(source.includes("kepler-haven-survey-record/4"));
   assert.ok(source.includes("exported.measurements.length !== 1"));
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
   assert.ok(source.includes("pointA.normalizedScreenPoint"));
