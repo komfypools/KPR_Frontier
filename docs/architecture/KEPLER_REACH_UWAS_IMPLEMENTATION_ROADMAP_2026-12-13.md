@@ -356,3 +356,12 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Initial M4 CI rerun PASS: [static verification #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285 passed / 0 failed.
 - Repository and SpaceTool validation PASS: [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319); repository tests, MCP Inspector smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage passed. Manual report validation was skipped because no manual report was supplied.
 - M4 remains IN PROGRESS: rebuild/replace, reload resource reconciliation, reparent contract, actual runtime resource adapters and browser integration remain unimplemented.
+
+### M4 recoverable-compensation hardening — 2026-12-15
+
+- Audited the construction rollback path and found that a failed resource disposal could be followed by entity removal and reservation reset, losing the handle needed for cleanup.
+- Added a `cleanup-required` record and `retryCleanup(id)`; One World entity and identity reservation remain intact until all owned resources are disposed and entity absence is verified.
+- Added regression test for simultaneous construction and disposal failure, followed by successful cleanup retry.
+- Static release verification PASS: [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578).
+- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite, MCP Inspector, accepted-condition, spatial-report and guided-viewpoint steps passed; manual report validation skipped because none was supplied. Evidence upload was in progress when recorded.
+- M4 remains IN PROGRESS. Rebuild/replace, reload reconciliation, real resource adapters, browser integration, storage/removal failure injection and concurrency remain open.
