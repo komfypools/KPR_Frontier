@@ -62,7 +62,7 @@ function createWorldFeatureLifecycle(options) {
         const handle = await resource.create(context);
         created.push({ resource, handle, disposed: false });
       }
-      const record = { id, definition: input.definition, object: input.object, entity: context.entity, resources: created.slice(), state: "active" };
+      const record = { id, definition: input.definition, object: input.object, entity: context.entity, resources: created.slice(), context, revision: 1, replacementCleanup: null, state: "active" };
       active.set(id, record);
       return { id, entity: context.entity, state: "active", resourceNames: created.map(item => item.resource.name) };
     } catch (cause) {
@@ -127,6 +127,8 @@ function createWorldFeatureLifecycle(options) {
   }
 
   async function retireOne(id) {
+    const currentRecord = active.get(id);
+    if (currentRecord && currentRecord.replacementCleanup) throw new Error("Cannot retire feature while replacement cleanup is pending: " + id);
     const reservation = getReservation(id);
     if (!reservation) throw new Error("Cannot retire an unknown feature: " + id);
     if (reservation.status === "retired") return { id, state: "retired", reused: true };
@@ -147,6 +149,13 @@ function createWorldFeatureLifecycle(options) {
   async function retryCleanup(id) {
     const key = String(id);
     const record = active.get(key);
+    if (record && record.replacementCleanup) {
+      const pending = record.replacementCleanup;
+      const errors = await disposeCreated(pending.resources, pending.context);
+      if (errors.length) throw lifecycleError("Replacement resource cleanup is still pending for " + key + ".", null, errors);
+      record.replacementCleanup = null;
+      return { id: key, state: "active", revision: record.revision };
+    }
     if (!record || record.state !== "cleanup-required") throw new Error("No pending construction cleanup exists for " + key);
     const cleanupErrors = await disposeCreated(record.resources, record.context);
     if (cleanupErrors.length) throw lifecycleError("Construction cleanup is still pending for " + key + ".", null, cleanupErrors);
@@ -159,7 +168,75 @@ function createWorldFeatureLifecycle(options) {
     return { id: key, state: "reserved" };
   }
 
-  async function retire(id, options) {
+
+  async function replaceInternal(id, input) {
+    const key = String(id);
+    const record = active.get(key);
+    if (!record || record.state !== "active") throw new Error("Only an active feature can be replaced: " + key);
+    if (record.replacementCleanup) throw new Error("A previous replacement cleanup must finish before another replacement: " + key);
+    if (typeof config.swapResources !== "function") throw new TypeError("replace requires an atomic swapResources callback.");
+    const context = {
+      ...record.context,
+      metadata: { ...(record.context.metadata || {}), ...((input && input.metadata) || {}) },
+      revision: (record.revision || 1) + 1,
+      replacement: true
+    };
+    const staged = [];
+    let stage = "replacement-staging";
+    try {
+      for (const resource of resources) {
+        stage = "replacement-resource:" + resource.name;
+        const handle = await resource.create(context);
+        staged.push({ resource, handle, disposed: false });
+      }
+    } catch (cause) {
+      const errors = await disposeCreated(staged, context);
+      if (errors.length) record.replacementCleanup = { resources: staged, context, mode: "staged" };
+      throw lifecycleError("World feature replacement staging failed at " + stage + "; the previous active feature was preserved.", cause, errors);
+    }
+    const previous = { context: record.context, resources: record.resources };
+    const replacement = { context, resources: staged };
+    try {
+      await config.swapResources({ id: key, previous, replacement, entity: record.entity });
+    } catch (cause) {
+      const errors = await disposeCreated(staged, context);
+      if (errors.length) record.replacementCleanup = { resources: staged, context, mode: "staged" };
+      throw lifecycleError("World feature replacement swap failed; the previous active feature remains authoritative.", cause, errors);
+    }
+    record.resources = staged;
+    record.context = context;
+    record.revision = context.revision;
+    const cleanupErrors = await disposeCreated(previous.resources, previous.context);
+    if (cleanupErrors.length) {
+      record.replacementCleanup = { resources: previous.resources, context: previous.context, mode: "previous" };
+      throw lifecycleError("Replacement committed for " + key + "; cleanup of superseded resources remains pending.", null, cleanupErrors);
+    }
+    return { id: key, state: "active", revision: record.revision, resourceNames: staged.map(item => item.resource.name) };
+  }
+
+  function replace(id, input) {
+    const key = String(id);
+    if (!key) return Promise.reject(new TypeError("id is required."));
+    if (inFlight.has(key)) return Promise.reject(new Error("Another lifecycle operation is already in progress: " + key));
+    const operation = replaceInternal(key, input || {});
+    inFlight.set(key, operation);
+    return operation.finally(() => {
+      if (inFlight.get(key) === operation) inFlight.delete(key);
+    });
+  }
+
+  function retire(id, options) {
+    const key = String(id);
+    if (!key) return Promise.reject(new TypeError("id is required."));
+    if (inFlight.has(key)) return Promise.reject(new Error("Another lifecycle operation is already in progress: " + key));
+    const operation = retireInternal(key, options);
+    inFlight.set(key, operation);
+    return operation.finally(() => {
+      if (inFlight.get(key) === operation) inFlight.delete(key);
+    });
+  }
+
+  async function retireInternal(id, options) {
     const policy = options && options.removalPolicy || "reject-if-children";
     if (!["cascade", "reject-if-children", "reparent"].includes(policy)) throw new RangeError("Unsupported removalPolicy: " + policy);
     const order = retirementOrder(String(id), policy);
@@ -174,9 +251,11 @@ function createWorldFeatureLifecycle(options) {
     construct,
     retire,
     retryCleanup,
+    replace,
+    retire,
     get(id) {
       const record = active.get(String(id));
-      return record ? { id: record.id, state: record.state, resourceNames: record.resources.map(item => item.resource.name) } : null;
+      return record ? { id: record.id, state: record.state, revision: record.revision || 1, cleanupPending: !!record.replacementCleanup, resourceNames: record.resources.map(item => item.resource.name) } : null;
     },
     list() { return Array.from(active.keys()); }
   });
