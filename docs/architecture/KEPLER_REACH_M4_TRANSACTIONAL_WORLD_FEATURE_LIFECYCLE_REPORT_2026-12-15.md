@@ -15,7 +15,11 @@ No production structures, live room settings, or deployed release files were cha
 ## 2. Implemented in this increment
 
 - Added `tools/world-feature/lifecycle-adapter.cjs`.
-- Added `tests/world-feature-lifecycle-adapter.test.cjs`.
+- Added `tests/world-feature-lifecycle-adapter.test.cjs` and `tests/world-feature-lifecycle-journal.test.cjs`.
+- Added `tools/world-feature/lifecycle-journal.cjs`, a versioned, validated durable manifest store with atomic storage-write semantics, monotonic journal sequence, and read/list/remove/clear operations.
+- Integrated journal state writes into construction, replacement, cleanup, and retirement. Journal-write failures before publication trigger transaction compensation.
+- Added `restore(input)` and `reconcile({resolveObject})` to reconstruct resource handles for active One World entities from persisted manifests after lifecycle-adapter recreation.
+- Added lifecycle integration tests for durable active manifests, adapter recreation, reconciliation, storage-write failure compensation, and tombstone persistence.
 - Added staged resource replacement through `replace(id, input)`: create the complete replacement set first, call the required atomic `swapResources` callback only after staging succeeds, then dispose superseded resources.
 - Replacement staging/swap failures preserve the previous active feature; failed cleanup retains retryable handles through `retryCleanup(id)`.
 - Added per-feature operation guards; parent cascade retirement locks the full descendant tree and rejects overlapping child replacement/cleanup work.
@@ -103,8 +107,11 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Idempotent cleanup | PARTIAL | repeated retirement test; adapters must honor idempotence |
 | Adapter-level staged replacement transaction | PASS | lifecycle tests on head `20a8e8d`; static run #49509433713 |
 | Production runtime rebuild/swap integration | NOT RUN | real Three.js/physics consumers not wired |
-| Durable lifecycle/resource recovery | NOT IMPLEMENTED | — |
+| Durable lifecycle manifest and atomic storage-write behavior | PASS | journal + lifecycle tests, 302/302 on [run #49512779422](https://github.com/komfypools/KPR_Frontier/actions/runs/49512779422) |
+| Adapter recreation and journal-driven resource restoration (test adapters) | PASS | [browser run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213), `reloadRecoveryPass=true` |
+| Production resource restoration after real page reload | NOT IMPLEMENTED | production resource factories/adapters not wired |
 | One World browser registry integration (disposable resource adapters) | PASS | [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997) |
+| One World browser integration + durable journal/reconciliation | PASS | [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213) |
 | Production Three.js/physics resource integration | NOT IMPLEMENTED | real consumers not wired |
 | Full static regression | PASS | [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294 |
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
@@ -161,3 +168,18 @@ Successful browser integration [run #49511683997](https://github.com/komfypools/
 Static release verification [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059): 294 passed, 0 failed. SpaceTool/repository validation [run #49511683901](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683901): repository tests, MCP Inspector interoperability, accepted-condition register, committed spatial reports, guided-viewpoint coverage, and evidence upload passed; manual report validation was skipped because no manual report was supplied.
 
 M4 remains IN PROGRESS. The browser integration uses disposable resource adapters and a test identity bridge; it does not yet constitute production resource-adapter integration or reload recovery. Durable lifecycle/resource journal, restore/reconcile behavior, real Three.js/collision/support/navigation/interaction adapters, storage-write fault injection, partial-allocation coverage, and full production browser acceptance remain open.
+
+
+## 10. Durable lifecycle journal and browser reload reconciliation — 2026-12-15
+
+- Added `tools/world-feature/lifecycle-journal.cjs` with schema `kepler-world-feature-lifecycle-journal/1`, unique feature IDs, validated lifecycle states, monotonic sequence numbers, resource manifest names, semantic definition and metadata snapshots.
+- Storage updates are atomic at the storage API boundary: failed `setItem` calls do not mutate the previously persisted manifest. Journal load validates schema, sequence, duplicate IDs, states, revisions and resource names.
+- The lifecycle adapter now journals construction, registration, active publication, replacement, cleanup-required, retirement and tombstone states. A failed active-manifest write during construction is compensated: created resources are disposed, the One World entity is removed, and the reservation returns to `reserved`.
+- Added `restore(input)` and `reconcile({resolveObject})`. A recreated lifecycle adapter can resolve persisted active manifests against existing One World entities and rebuild resources through each resource adapter's `restore(context)` method or its idempotent `create(context)` fallback. Production resource adapters must implement restore semantics appropriate to their ownership and idempotency model.
+- New tests cover journal persistence across adapter recreation, journal validation, storage write failures, lifecycle construction compensation on journal failure, reload restoration, reconciliation and retirement tombstones.
+- Static regression [run #49512779422](https://github.com/komfypools/KPR_Frontier/actions/runs/49512779422): 302 passed, 0 failed.
+- Browser acceptance [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213): PASS. `reloadRecoveryPass=true`; registration, replacement, failure rollback, One World removal retry, failed compensation retry, journal-driven restore/reconcile, and child-first retirement passed. No page errors; test entities removed; One World registry returned to baseline (1,790 before and after).
+- Browser evidence artifact ID `16865416833` (`m4-browser-lifecycle-acceptance-49512853213`).
+- An intermediate browser attempt [run #49512562518](https://github.com/komfypools/KPR_Frontier/actions/runs/49512562518) caught a duplicate test variable introduced while extending the reload scenario. The duplicate pre-reload retirement block was removed; syntax gate and rerun passed.
+
+**Remaining M4 acceptance gaps:** production Three.js rendering/collider/support/navigation/interaction resource adapters, actual atomic render/physics replacement, resource restoration after a true browser reload with production factories, and deeper partial-allocation/recovery validation. The current browser test uses disposable resource test doubles and a test identity bridge while exercising the actual One World registry and browser localStorage journal. M4 is still IN PROGRESS.
