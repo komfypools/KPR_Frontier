@@ -6,6 +6,8 @@ on:
     paths:
       - "tools/world-feature/lifecycle-adapter.cjs"
       - "tools/world-feature/lifecycle-browser-acceptance.cjs"
+      - "tools/world-feature/runtime-resource-adapters.cjs"
+      - "tests/world-feature-runtime-resource-adapters.test.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.193.js"
       - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
   workflow_dispatch:
