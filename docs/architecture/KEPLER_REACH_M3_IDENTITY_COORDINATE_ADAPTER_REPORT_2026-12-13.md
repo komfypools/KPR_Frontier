@@ -6,7 +6,7 @@
 **Runtime baseline:** v0.6.193  
 **Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
 **Preceding M1 audit baseline:** v0.6.192 (preserved)  
-**Milestone status:** IN PROGRESS — isolated identity/coordinate foundation verified; browser-runtime integration and live acceptance remain.
+**Milestone status:** M3 TECHNICAL ACCEPTANCE PASSED — durable identity-catalog transform reconstruction, authoritative One World parent/body-root context, local-ENU position/orientation conversion, and full static/browser regressions are verified. Live External Javascript URL/admin update was not performed and remains a separate deployment verification.
 
 ## 1. M3 objective
 
@@ -130,3 +130,84 @@ A follow-up audit of the existing GitHub Actions browser workflows found that no
 - The current v0.6.193 browser API exposes One World `register`, `get`, `setTransform`, `remove` and snapshot operations. The CommonJS M3 identity/coordinate adapters are not bundled or exposed as a browser runtime service. Therefore, a genuine integration test requires a deliberate runtime adapter integration seam and a dedicated browser harness; simply dispatching either existing workflow would produce misleading evidence.
 
 **Disposition:** browser integration remains NOT RUN, not failed. No stale workflow was dispatched. The next safe implementation step is a dedicated M3 browser integration harness using disposable test features, asserting identity reservation/registration/readback, explicit logical versus render parentage, body-local and versioned ENU conversion, parent-transform composition, and guaranteed cleanup. The harness must not mutate authored production structures. Generic instanced transform writing remains unsupported and should be separately scoped rather than simulated as a pass.
+
+
+## 11. Follow-up persistence verification — 2026-12-14
+
+A file-backed identity reservation regression test was added to `tests/world-feature-identity-adapter.test.cjs`. It writes a Haven body root and child reservation to a temporary on-disk catalog, starts a separate Node.js process, reconstructs the adapter against the same file, and verifies that both records, the immutable parent relationship, the child ID, and idempotent reservation reuse survive the process boundary. The temporary catalog is removed in a `finally` block.
+
+- Static release verification: [run #49191326366](https://github.com/komfypools/KPR_Frontier/actions/runs/49191326366) — PASS, 271 tests passed, 0 failed.
+- Browser runtime acceptance: [run #49191326293](https://github.com/komfypools/KPR_Frontier/actions/runs/49191326293) — PASS. The browser-origin localStorage reload smoke test, disposable Three.js hierarchy, geographic checks, registry cleanup and zero-page-error assertions passed.
+- These results verify file-backed adapter persistence across a Node process restart and separately verify browser-origin localStorage reload behavior. They do **not** prove that the CommonJS identity adapter is bundled into or invoked by the browser runtime, nor that identity reservations are stored in browser localStorage. Browser-runtime adapter integration remains NOT COMPLETE.
+
+
+
+## 12. Browser-native identity adapter integration — implementation under verification
+
+The canonical v0.6.193 browser runtime now exposes `KeplerReach.world.identity.create({ storageKey })`. This browser-native adapter:
+- derives the same deterministic identity format using WebCrypto SHA-256;
+- persists reservation catalogs in origin storage (localStorage by default; a dedicated key can be injected for isolated acceptance);
+- validates catalog shape, duplicate IDs/keys, body-root constraints and same-body parent references;
+- reserves a parent before a child and requires the parent to be registered in One World before child registration;
+- delegates registration, lookup and removal to the existing One World API; it does not create a parallel entity registry.
+
+The Playwright acceptance harness now compares browser-generated IDs against the existing Node adapter's deterministic IDs, registers a disposable Three.js root/child pair, reloads the browser page, reconstructs the adapter from the same isolated storage key, re-registers fresh Three.js objects with the same IDs and parent relationship, and removes both objects and the temporary storage catalog.
+
+A static source-contract test checks the browser adapter's WebCrypto, storage and One World delegation seams. This is an implementation milestone, **not yet a passed integration milestone**: the new browser and static workflows must complete on the resulting PR head, and their logs must be inspected before any pass claim. The adapter currently implements the reservation/registration slice of the feature identity contract; the richer CommonJS semantic feature-definition validator and full coordinate/ENU adapter are not yet ported into this browser boundary.
+
+
+## 9. Browser-runtime integration update (2026-12-15)
+
+The browser-runtime work on PR #5 now includes a browser-native integration surface in the v0.6.193 source:
+
+- `KeplerReach.world.identity.create(...)` — browser durable identity reservations and One World registration.
+- `KeplerReach.world.coordinates.createSurveyOriginStore(...)` — durable localStorage-backed immutable survey origins.
+- `KeplerReach.world.coordinates.createIdentityAdapter(...)` — identity registration with the persisted survey-origin store injected, including a required existence and same-canonical-body check for local-ENU definitions.
+- `KeplerReach.world.coordinates.createAdapter(...)` — browser geographic/body-local conversions, terrain-relative altitude recovery, body-root/world conversion and inverse, affine transform-chain composition, and survey-origin reference resolution.
+
+### Browser evidence
+
+- Browser acceptance: [run #49482471894](https://github.com/komfypools/KPR_Frontier/actions/runs/49482471894) — PASS.
+- Static release verification: [run #49482471841](https://github.com/komfypools/KPR_Frontier/actions/runs/49482471841) — PASS, 274/274 tests, 0 failures.
+- Browser evidence artifact: `m3-browser-runtime-acceptance-49482471894`.
+- CyTube room target: `https://cytu.be/r/Kepler-Frontier`.
+- The browser harness detected and remembered the room's special-feature permission prompt. It injected the checked-out PR runtime source into the test page after room navigation; it did not sign into the dedicated LLM account or save a changed External Javascript URL in channel admin settings.
+- The browser tests verified immutable/version-sequential Haven and Luna origins, origin recovery after a full page reload, ENU/body-local round trips, rejection of a Haven feature referencing a Luna origin, local-ENU registration with a valid origin, geographic-to-body-local and reverse conversion with terrain sampling, body-root/world round trips, nested affine transform composition under non-uniform scale and rotation, insertion-order independence, and cross-body transform-chain rejection.
+- Existing checks also passed: live Three.js hierarchy propagation, identity persistence and tombstones across reload, semantic-validator parity (58/58), registration rollback under injected storage failures, logical/render parent separation, duplicate-ID rejection and cleanup.
+- Final report: `pass=true`, no page errors, no remaining test fixtures, and One World entity count restored to 1,790.
+
+### Remaining M3 exit work
+
+1. Connect transform-chain reconstruction directly to the durable identity catalog and authoritative One World parent transforms, rather than requiring a caller-built feature map.
+2. Integrate the local-ENU frame resolver into that same reconstruction path, including orientation conversion through the documented left-handed ENU basis.
+3. Verify multi-body body-root transform context against actual runtime body transforms.
+4. Re-run full browser/static regression and document all M3 exit criteria.
+
+**Acceptance boundary:** this browser run is headless browser integration against the actual CyTube room origin with the PR source injected for testing. It is not a live user-session observation of a newly saved External Javascript URL. The dedicated LLM account has not been used for an admin-setting change in this session because no authenticated interactive browser-control interface is available here. No live room configuration or permanent world content was changed.
+
+
+## 13. Durable-catalog transform reconstruction and M3 technical acceptance — 2026-12-15
+
+The final browser-runtime integration closes the transform-authority gap identified in the preceding section. The coordinate adapter now exposes `composeRegisteredFeatureTransformChain(featureId, identityAdapter)`; callers no longer build or pass a feature map.
+
+The reconstruction path:
+- Reads the durable identity catalog through `list()`, validates every ancestor reservation and semantic definition, rejects missing/retired identities and parent cycles, and checks canonical body consistency.
+- Reads each registered feature through the identity adapter's One World lookup. It verifies the stored identity key and logical parent against the durable reservation; a tampered catalog parent is rejected.
+- Requires the chain to terminate at a registered canonical body root and reads the root's current One World world-space transform as the body-root context.
+- Uses the authoritative One World parent world transform for object-local children. Browser acceptance moved a parent and refreshed One World; the reconstructed child world position followed the parent.
+- Resolves local-ENU references through the durable survey-origin store. It converts ENU position through the stored basis, converts proper rotations by conjugation through the left-handed basis (`B × R × Bᵀ`), preserves a positive transform determinant, and expresses the result relative to the current One World parent transform while retaining its canonical-body anchoring.
+- Selects the correct root transform independently for Haven and Luna. Distinct test body-root transforms and origins produced the expected separate world positions.
+
+### Final verification evidence
+
+- Browser runtime acceptance: [run #49503156351](https://github.com/komfypools/KPR_Frontier/actions/runs/49503156351) — PASS on PR head `21f5928792f930cca87d83e1dd26fa5c22381f3e`. The new durable-catalog/authoritative-transform check passed, including local-ENU orientation matrix parity, parent-transform authority, tampered-parent rejection, positive determinant, and separate Haven/Luna root contexts. Existing reload, tombstone, semantic-validator parity, geographic, affine, registration rollback and cleanup checks also passed. No page errors; test fixtures were removed and the One World entity count returned to its baseline.
+- Static release verification: [run #49503156463](https://github.com/komfypools/KPR_Frontier/actions/runs/49503156463) — PASS, 275 tests passed, 0 failed, 0 cancelled, 0 skipped.
+- Preceding full browser acceptance: [run #49502715786](https://github.com/komfypools/KPR_Frontier/actions/runs/49502715786) — PASS, including the initial durable-catalog reconstruction and separate Haven/Luna body-root checks.
+
+### Acceptance disposition
+
+**M3 technical acceptance criteria are met.** The identity catalog remains allocation metadata, and One World remains the only live entity registry and transform authority. The adapter reconstructs transforms from durable definitions in the context of current One World parent/body-root transforms; it does not create a parallel runtime registry or mutate production structures.
+
+The browser workflow navigated to the actual CyTube room origin, accepted and remembered its special-feature permission prompt, then injected the checked-out PR source for acceptance testing. It did not authenticate as the dedicated LLM account or save a new External Javascript URL in channel admin settings. No live room configuration, release deployment, or permanent world content was changed. That operational URL/admin verification remains separate from the completed M3 technical acceptance and must be performed only with an authenticated session and explicit deployment authorization.
+
+During harness development, intermediate runs exposed and corrected test-fixture defects (assuming a page-global `THREE`, incomplete Object3D-compatible test doubles, missing origin-store injection, and a Luna fixture defaulting to Haven). The final acceptance evidence above is from the corrected harness and is the authoritative result.

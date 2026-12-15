@@ -1,0 +1,904 @@
+#!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
+const { deterministicFeatureId } = require("./identity-adapter.cjs");
+const { validateCatalog: validateNodeFeatureCatalog } = require("./semantic-validator.cjs");
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
+const RELEASE = "0.6.193";
+const TARGET = validateTargetUrl(process.env.M3_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
+function storageState() {
+  const encoded = process.env.M3_STORAGE_STATE_B64;
+  if (!encoded) return undefined;
+  const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
+  return state;
+}
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = require("playwright");
+  const report = { schema: "kepler-m3-browser-runtime-acceptance/1", startedAt: new Date().toISOString(), expectedRelease: RELEASE, targetOrigin: new URL(TARGET).origin, checks: {}, pageErrors: [], cleanup: { attempted: false, removed: [], remaining: [] } };
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
+  let page;
+  let fixtureIds = [];
+  try {
+    const context = await browser.newContext({ ...(storageState() ? { storageState: storageState() } : {}), viewport: { width: 1440, height: 1000 } });
+    page = await context.newPage();
+    page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
+    const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    const acceptanceApiReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      typeof window.KeplerReach.world.acceptanceCheck === "function" && window.KeplerReach.geography &&
+      typeof window.KeplerReach.geography.tangentFrame === "function" && window.KeplerReach.world.identity &&
+      typeof window.KeplerReach.world.identity.create === "function"));
+    if (loadedVersion !== RELEASE || !acceptanceApiReady) {
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.world &&
+        typeof api.world.register === "function" && typeof api.world.get === "function" &&
+        typeof api.world.remove === "function" && api.geography && api.geography.model &&
+        typeof api.geography.model.directionFromLatLon === "function" && api.world.identity &&
+        typeof api.world.identity.create === "function");
+    }, RELEASE, { timeout: 180000 });
+
+    report.checks.runtimeReady = await page.evaluate(() => ({
+      pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
+      version: window.KeplerReach.version,
+      worldSizeBefore: window.KeplerReach.world.size,
+      publicRemove: typeof window.KeplerReach.world.remove
+    }));
+    if (!report.checks.runtimeReady.pass) throw new Error("Runtime API exists but the live game session is not ready.");
+
+    report.checks.threeObjectTransformHierarchy = await page.evaluate(() => window.KeplerReach.world.acceptanceCheck());
+    if (!report.checks.threeObjectTransformHierarchy.pass) throw new Error("Disposable Three.js nested transform acceptance failed.");
+
+    report.checks.geographicAxes = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const east = model.directionFromLatLon(0, 90);
+      const origin = model.directionFromLatLon(0, 0);
+      const roundTrip = model.latLonFromDirection(model.directionFromLatLon(37.25, -122.5));
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return { pass: close(east[0], 0) && close(east[1], 0) && close(east[2], 1) &&
+        close(origin[0], 1) && close(origin[1], 0) && close(origin[2], 0) &&
+        close(roundTrip.latitudeDegrees, 37.25) && close(roundTrip.longitudeDegrees, -122.5),
+        eastAtPrimeMeridian: east, primeMeridian: origin, roundTrip };
+    });
+    if (!report.checks.geographicAxes.pass) throw new Error("Live geographic model failed axis or round-trip assertions.");
+
+    report.checks.geographicTangentFrame = await page.evaluate(() => {
+      const frame = window.KeplerReach.geography.tangentFrame([1, 0, 0]);
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
+      return {
+        pass: close(frame.east[0], 0) && close(frame.east[1], 0) && close(frame.east[2], 1) &&
+          close(frame.north[0], 0) && close(frame.north[1], 1) && close(frame.north[2], 0) &&
+          close(frame.up[0], 1) && close(frame.up[1], 0) && close(frame.up[2], 0) &&
+          close(dot(frame.east, frame.north), 0) && close(dot(frame.east, frame.up), 0) &&
+          close(dot(frame.north, frame.up), 0) &&
+          [ [0,0,0], [NaN,0,1], [Infinity,0,0] ].every(value => {
+            try { window.KeplerReach.geography.tangentFrame(value); return false; }
+            catch (_) { return true; }
+          }),
+        invalidDirectionsRejected: true,
+        primeMeridianFrame: frame
+      };
+    });
+    if (!report.checks.geographicTangentFrame.pass) throw new Error("Body-local tangent frame does not agree with east-positive geographic coordinates.");
+
+    report.checks.geographicBoundaries = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const northPole = model.directionFromLatLon(90, 123);
+      const southPole = model.directionFromLatLon(-90, -45);
+      const wrapped = model.directionFromLatLon(0, 540);
+      let rejectedLatitude = false;
+      try { model.directionFromLatLon(90.001, 0); } catch (_) { rejectedLatitude = true; }
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return {
+        pass: close(northPole[0], 0) && close(northPole[1], 1) && close(northPole[2], 0) &&
+          close(southPole[0], 0) && close(southPole[1], -1) && close(southPole[2], 0) &&
+          close(wrapped[0], -1) && close(wrapped[1], 0) && close(wrapped[2], 0) && rejectedLatitude,
+        northPole, southPole, longitude540: wrapped, rejectedLatitude
+      };
+    });
+    if (!report.checks.geographicBoundaries.pass) throw new Error("Geographic pole, longitude-wrap, or latitude-range assertion failed.");
+
+    report.checks.browserSurveyOriginPersistence = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      if (!api.world.coordinates || typeof api.world.coordinates.createSurveyOriginStore !== "function" ||
+          typeof api.world.coordinates.createIdentityAdapter !== "function") {
+        return { pass:false, reason:"Browser coordinate adapter API is unavailable." };
+      }
+      const token = "m3-survey-origin-" + Date.now().toString(36);
+      const originKey = "__" + token + "-origins";
+      const identityKey = "__" + token + "-identities";
+      const store = api.world.coordinates.createSurveyOriginStore({ storageKey:originKey });
+      const originInput = { originId:token, bodyId:"haven", version:1, latitudeDegrees:0,
+        longitudeDegrees:0, altitudeM:12, bodyLocalOriginM:[1000,0,0] };
+      const origin = store.create(originInput);
+      const enu = [12.5,-7.25,3.5];
+      const bodyLocal = store.toBodyLocal(origin,enu);
+      const roundTrip = store.toEnu(origin,bodyLocal);
+      let immutableRejected=false, wrongBodyRejected=false, skippedVersionRejected=false;
+      try { store.create({...originInput,altitudeM:13}); } catch(error) { immutableRejected=/immutable/.test(error.message); }
+      try { store.create({...originInput,originId:token+"-luna",bodyId:"luna",bodyLocalOriginM:[1000,0,0]}); 
+        const luna=store.get(token+"-luna",1); wrongBodyRejected=!!luna&&luna.bodyId==="luna"; } catch(_) {}
+      try { store.create({...originInput,version:3}); } catch(error) { skippedVersionRejected=/sequentially/.test(error.message); }
+      const persisted=JSON.parse(localStorage.getItem(originKey));
+      const adapter=api.world.coordinates.createIdentityAdapter({storageKey:identityKey,originStorageKey:originKey,surveyOriginStore:store});
+      const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      const rootId=await adapter.deterministicId(rootSpec);
+      const childSpec={bodyId:"haven",kind:"district",authoredKey:token+"-enu-child",template:"district-v1",parentId:rootId};
+      const childId=await adapter.deterministicId(childSpec);
+      const makeFeature=(id,kind,parentId,frame,extra={})=>({
+        schema:"kepler-world-feature/1",id,name:id,kind,version:1,parentId,bodyId:"haven",
+        coordinateFrame:frame,units:"m",
+        transform:{frame,positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"},...extra
+      });
+      const root=await adapter.register({spec:rootSpec,object:{name:token+" root"},definition:makeFeature(rootId,"body",null,"body-local")});
+      const wrongSpec={bodyId:"haven",kind:"district",authoredKey:token+"-wrong-origin",template:"district-v1",parentId:rootId};
+      const wrongId=await adapter.deterministicId(wrongSpec);
+      let crossBodyOriginRejected=false;
+      try {
+        await adapter.register({spec:wrongSpec,object:{name:token+" wrong-origin"},
+          definition:makeFeature(wrongId,"district",rootId,"local-enu",{surveyOrigin:{originId:token+"-luna",version:1}})});
+      } catch(error) { crossBodyOriginRejected=/same canonical body/.test(error.message); }
+      const childDefinition=makeFeature(childId,"district",rootId,"local-enu",{surveyOrigin:{originId:token,version:1}});
+      const child=await adapter.register({spec:childSpec,object:{name:token+" child"},definition:childDefinition});
+      const childOrigin=store.get(token,1);
+      const registered=child.entity.id===childId && child.reservation.status==="registered" &&
+        child.entity.parentId===rootId && childOrigin.bodyId==="haven";
+      adapter.remove(childId); adapter.remove(rootId);
+      localStorage.removeItem(identityKey);
+      const close=(a,b)=>Math.abs(a-b)<1e-8;
+      const pass=bodyLocal.every(Number.isFinite)&&roundTrip.every((value,index)=>close(value,enu[index]))&&
+        immutableRejected&&wrongBodyRejected&&crossBodyOriginRejected&&skippedVersionRejected&&persisted.records.length===2&&registered;
+      return {pass,originId:origin.originId,bodyId:origin.bodyId,roundTrip,expectedEnu:enu,
+        immutableRejected,wrongBodyRejected,crossBodyOriginRejected,skippedVersionRejected,persistedCount:persisted.records.length,
+        localEnuRegistration:registered,originStorageKey:originKey,identityStorageKey:identityKey};
+    });
+    if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
+
+    report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
+      const api=window.KeplerReach;
+      if(!api.world.coordinates||typeof api.world.coordinates.createAdapter!=="function")return {pass:false,reason:"Browser coordinate adapter API is unavailable."};
+      const coordinates=api.world.coordinates.createAdapter();
+      const rootTransform={frame:"body-local",positionM:[10,2,-3],rotationQuaternion:[0,0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)],scale:[2,1.5,1]};
+      const parentTransform={frame:"object-local",positionM:[1,0.5,-2],rotationQuaternion:[Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)],scale:[1,3,1]};
+      const childTransform={frame:"object-local",positionM:[1,2,3],rotationQuaternion:[0,Math.sin(Math.PI/10),0,Math.cos(Math.PI/10)],scale:[1,1,1]};
+      const features=[
+        {id:"coord-root",bodyId:"haven",parentId:null,transform:rootTransform},
+        {id:"coord-parent",bodyId:"haven",parentId:"coord-root",transform:parentTransform},
+        {id:"coord-child",bodyId:"haven",parentId:"coord-parent",transform:childTransform}
+      ];
+      const byId=new Map(features.map(feature=>[feature.id,feature]));
+      const matrix=coordinates.composeFeatureTransformChain("coord-child",byId);
+      const reverse=coordinates.composeFeatureTransformChain("coord-child",new Map(features.slice().reverse().map(feature=>[feature.id,feature])));
+      const actual=coordinates.transformPoint(matrix,[0,0,0]);
+      const sameOrder=matrix.elements.every((value,index)=>Math.abs(value-reverse.elements[index])<1e-9);
+      const rotate=(q,v)=>{
+        const [x,y,z,w]=q,[vx,vy,vz]=v;
+        const tx=2*(y*vz-z*vy),ty=2*(z*vx-x*vz),tz=2*(x*vy-y*vx);
+        return [vx+w*tx+(y*tz-z*ty),vy+w*ty+(z*tx-x*tz),vz+w*tz+(x*ty-y*tx)];
+      };
+      const apply=(transform,point)=>{
+        const scaled=point.map((value,index)=>value*transform.scale[index]);
+        const rotated=rotate(transform.rotationQuaternion,scaled);
+        return rotated.map((value,index)=>value+transform.positionM[index]);
+      };
+      const expected=apply(rootTransform,apply(parentTransform,apply(childTransform,[0,0,0])));
+      const rootPoint=[3,-4,8],worldPoint=coordinates.bodyLocalToWorld(rootTransform,rootPoint);
+      const recovered=coordinates.worldToBodyLocal(rootTransform,worldPoint);
+      const geographic=coordinates.geographicToBodyLocal({bodyId:"planet",latitudeDegrees:26.5,longitudeDegrees:-18.75,altitudeM:4,terrainElevationM:6,bodyRadiusM:1000});
+      const geographicBack=coordinates.bodyLocalToGeographic({bodyId:"haven",positionM:geographic.positionM,bodyRadiusM:1000,sampleTerrain:()=>({elevationM:6})});
+      let crossBodyRejected=false;
+      try {
+        coordinates.composeFeatureTransformChain("luna-child",new Map([
+          ["luna-root",{id:"luna-root",bodyId:"luna",parentId:null,transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]}}],
+          ["luna-child",{id:"luna-child",bodyId:"haven",parentId:"luna-root",transform:{frame:"object-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]}}]
+        ]));
+      } catch(error) { crossBodyRejected=/crosses body IDs/.test(error.message); }
+      const close=(a,b)=>Math.abs(a-b)<1e-7;
+      const pass=actual.every((value,index)=>close(value,expected[index]))&&sameOrder&&
+        recovered.every((value,index)=>close(value,rootPoint[index]))&&
+        geographic.bodyId==="haven"&&close(geographicBack.latitudeDegrees,26.5)&&
+        close(geographicBack.longitudeDegrees,-18.75)&&close(geographicBack.altitudeM,4)&&crossBodyRejected;
+      return {pass,actual,expected,sameOrder,bodyLocalWorldRoundTrip:recovered,geographicRoundTrip:geographicBack,crossBodyRejected};
+    });
+    if(!report.checks.browserCoordinateTransformAdapter.pass)throw new Error("Integrated browser coordinate/transform adapter failed affine, geographic, or body-scope assertions.");
+
+    report.checks.durableCatalogAuthoritativeTransformReconstruction = await page.evaluate(async () => {
+      const api=window.KeplerReach,token="m3-authoritative-chain-"+Date.now().toString(36);
+      const originKey="__"+token+"-origins",identityKey="__"+token+"-identities";
+      const origins=api.world.coordinates.createSurveyOriginStore({storageKey:originKey});
+      const origin=origins.create({originId:token,bodyId:"haven",version:1,latitudeDegrees:0,longitudeDegrees:0,
+        altitudeM:0,bodyLocalOriginM:[1000,0,0]});
+      const identity=api.world.coordinates.createIdentityAdapter({storageKey:identityKey,surveyOriginStore:origins});
+      const coordinates=api.world.coordinates.createAdapter({surveyOriginStore:origins});
+      const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      const rootId=await identity.deterministicId(rootSpec);
+      const parentSpec={bodyId:"haven",kind:"district",authoredKey:token+"-parent",template:"district-v1",parentId:rootId};
+      const parentId=await identity.deterministicId(parentSpec);
+      const enuSpec={bodyId:"haven",kind:"building",authoredKey:token+"-enu",template:"building-v1",parentId:parentId};
+      const enuId=await identity.deterministicId(enuSpec);
+      const localSpec={bodyId:"haven",kind:"room",authoredKey:token+"-local",template:"room-v1",parentId:parentId};
+      const localId=await identity.deterministicId(localSpec);
+      const makeObject=(id,position,quaternion=[0,0,0,1],scale=[1,1,1])=>({
+        isObject3D:true,name:id,uuid:id,userData:{},position:{x:position[0],y:position[1],z:position[2]},
+        worldPosition:position.slice(),worldQuaternion:quaternion.slice(),worldScale:scale.slice(),
+        updateWorldMatrix(){},
+        getWorldPosition(target){return target.set(...this.worldPosition);},
+        getWorldQuaternion(target){return target.set(...this.worldQuaternion);},
+        getWorldScale(target){return target.set(...this.worldScale);}
+      });
+      const root=makeObject(token+"-root-object",[100,40,-10],[0.0342708,0.1534393,-0.0911575,0.9833474],[1.5,1.5,1.5]);
+      const parent=makeObject(token+"-parent-object",[110,44,-13],[0.1060205,-0.0342708,0.1435722,0.9833474]);
+      const enuObject=makeObject(token+"-enu-object",[0,0,0]);
+      const localObject=makeObject(token+"-local-object",[112,47,-9],[0.0497088,0.0994177,0.1491265,0.982551]);
+      const make=(id,kind,parentId,coordinateFrame,transform,extra={})=>({
+        schema:"kepler-world-feature/1",id,name:id,kind,version:1,parentId,bodyId:"haven",coordinateFrame,units:"m",
+        transform,bounds:{frame:coordinateFrame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"},...extra
+      });
+      const identityTransform=(frame,position=[0,0,0],rotation=[0,0,0,1])=>({frame,positionM:position,rotationQuaternion:rotation,scale:[1,1,1]});
+      let registered=[];
+      try {
+        await identity.register({spec:rootSpec,object:root,definition:make(rootId,"body",null,"body-local",identityTransform("body-local"))});registered.push(rootId);
+        await identity.register({spec:parentSpec,object:parent,definition:make(parentId,"district",rootId,"object-local",identityTransform("object-local",[4,2,-3]))});registered.push(parentId);
+        const enuRotation=[0,0,Math.sin(Math.PI/8),Math.cos(Math.PI/8)];
+        await identity.register({spec:enuSpec,object:enuObject,definition:make(enuId,"building",parentId,"local-enu",identityTransform("local-enu",[12,-7,5],enuRotation),{surveyOrigin:{originId:token,version:1}})});registered.push(enuId);
+        await identity.register({spec:localSpec,object:localObject,definition:make(localId,"room",parentId,"object-local",identityTransform("object-local",[2,3,4],[0.0497088,0.0994177,0.1491265,0.982551]))});registered.push(localId);
+        const enuMatrix=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
+        const localMatrixBefore=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
+        const parentBefore=identity.lookup(parentId).transform.position.slice();
+        parent.worldPosition[0]+=6;api.world.refresh();
+        const localMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
+        const enuMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
+        const originBody=origins.toBodyLocal(origin,[12,-7,5]);
+        const rootWorld=identity.lookup(rootId).transform;
+        const expectedEnu=coordinates.bodyLocalToWorld({position:rootWorld.position,rotationQuaternion:rootWorld.quaternion,scale:rootWorld.scale},originBody);
+        const actualEnu=coordinates.transformPoint(enuMatrix,[0,0,0]);
+        const actualEnuAfter=coordinates.transformPoint(enuMatrixAfter,[0,0,0]);
+        const localBefore=coordinates.transformPoint(localMatrixBefore,[0,0,0]);
+        const localAfter=coordinates.transformPoint(localMatrixAfter,[0,0,0]);
+        const close=(a,b,t=1e-6)=>Math.abs(a-b)<t;
+        const enuStable=actualEnu.every((v,i)=>close(v,expectedEnu[i]))&&actualEnuAfter.every((v,i)=>close(v,expectedEnu[i]));
+        const parentAuthoritative=localAfter.some((v,i)=>!close(v,localBefore[i]))&&
+          parentBefore.some((v,i)=>!close(v,identity.lookup(parentId).transform.position[i]));
+        const determinant=enuMatrix.elements[0]*(enuMatrix.elements[5]*enuMatrix.elements[10]-enuMatrix.elements[6]*enuMatrix.elements[9])-
+          enuMatrix.elements[4]*(enuMatrix.elements[1]*enuMatrix.elements[10]-enuMatrix.elements[2]*enuMatrix.elements[9])+
+          enuMatrix.elements[8]*(enuMatrix.elements[1]*enuMatrix.elements[6]-enuMatrix.elements[2]*enuMatrix.elements[5]);
+        const rootMatrix=coordinates.matrixFromTransform({positionM:rootWorld.position,rotationQuaternion:rootWorld.quaternion,scale:rootWorld.scale});
+        const bodyLocalMatrix=rootMatrix.clone().invert().multiply(enuMatrix);
+        const qx=enuRotation[0],qy=enuRotation[1],qz=enuRotation[2],qw=enuRotation[3];
+        const R=[
+          [1-2*(qy*qy+qz*qz),2*(qx*qy-qz*qw),2*(qx*qz+qy*qw)],
+          [2*(qx*qy+qz*qw),1-2*(qx*qx+qz*qz),2*(qy*qz-qx*qw)],
+          [2*(qx*qz-qy*qw),2*(qy*qz+qx*qw),1-2*(qx*qx+qy*qy)]
+        ];
+        const B=[[origin.basisBodyLocal.east[0],origin.basisBodyLocal.north[0],origin.basisBodyLocal.up[0]],
+          [origin.basisBodyLocal.east[1],origin.basisBodyLocal.north[1],origin.basisBodyLocal.up[1]],
+          [origin.basisBodyLocal.east[2],origin.basisBodyLocal.north[2],origin.basisBodyLocal.up[2]]];
+        const multiply3=(a,b)=>a.map(row=>b[0].map((_,column)=>row.reduce((sum,value,index)=>sum+value*b[index][column],0)));
+        const transpose3=a=>a[0].map((_,column)=>a.map(row=>row[column]));
+        const expectedRotation=multiply3(multiply3(B,R),transpose3(B));
+        const e=bodyLocalMatrix.elements;
+        const actualRotation=[[e[0],e[4],e[8]],[e[1],e[5],e[9]],[e[2],e[6],e[10]]];
+        const orientationConjugation=actualRotation.every((row,i)=>row.every((value,j)=>Math.abs(value-expectedRotation[i][j])<1e-6));
+        const lunaOrigin=origins.create({originId:token+"-luna-origin",bodyId:"luna",version:1,latitudeDegrees:0,longitudeDegrees:0,
+          altitudeM:0,bodyLocalOriginM:[500,0,0]});
+        const lunaRootSpec={bodyId:"luna",kind:"body",authoredKey:token+"-luna-root",template:"world-root",parentId:null};
+        const lunaRootId=await identity.deterministicId(lunaRootSpec);
+        const lunaChildSpec={bodyId:"luna",kind:"district",authoredKey:token+"-luna-child",template:"district-v1",parentId:lunaRootId};
+        const lunaChildId=await identity.deterministicId(lunaChildSpec);
+        const lunaRoot=makeObject(token+"-luna-root-object",[-500,80,300],[0,Math.sin(0.2),0,Math.cos(0.2)],[0.75,0.75,0.75]);
+        const lunaChild=makeObject(token+"-luna-child-object",[0,0,0]);
+        await identity.register({spec:lunaRootSpec,object:lunaRoot,definition:make(lunaRootId,"body",null,"body-local",identityTransform("body-local"),{bodyId:"luna"})});registered.push(lunaRootId);
+        await identity.register({spec:lunaChildSpec,object:lunaChild,definition:make(lunaChildId,"district",lunaRootId,"local-enu",identityTransform("local-enu",[4,5,6]),{bodyId:"luna",surveyOrigin:{originId:lunaOrigin.originId,version:1}})});registered.push(lunaChildId);
+        const lunaMatrix=coordinates.composeRegisteredFeatureTransformChain(lunaChildId,identity);
+        const lunaRootWorld=identity.lookup(lunaRootId).transform;
+        const lunaBodyPoint=origins.toBodyLocal(lunaOrigin,[4,5,6]);
+        const lunaExpected=coordinates.bodyLocalToWorld({position:lunaRootWorld.position,rotationQuaternion:lunaRootWorld.quaternion,scale:lunaRootWorld.scale},lunaBodyPoint);
+        const lunaActual=coordinates.transformPoint(lunaMatrix,[0,0,0]);
+        const multiBodyRootContext=lunaActual.every((value,index)=>close(value,lunaExpected[index]))&&
+          lunaActual.some((value,index)=>!close(value,actualEnu[index]))&&identity.lookup(lunaRootId).metadata.bodyId==="luna";
+        let parentMismatchRejected=false;
+        const tamperedCatalog=JSON.parse(localStorage.getItem(identityKey));
+        tamperedCatalog.records.find(record=>record.id===localId).parentId=rootId;
+        localStorage.setItem(identityKey,JSON.stringify(tamperedCatalog));
+        const tamperedIdentity=api.world.identity.create({storageKey:identityKey});
+        try { coordinates.composeRegisteredFeatureTransformChain(localId,tamperedIdentity); } catch(error) {
+          parentMismatchRejected=/logical parent differs/.test(error.message);
+        }
+        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&orientationConjugation&&multiBodyRootContext&&parentMismatchRejected,
+          enuStableRelativeToCanonicalBody:enuStable,expectedEnu,actualEnu,actualEnuAfter,
+          parentTransformReadFromOneWorld:parentAuthoritative,localBefore,localAfter,determinant,
+          orientationConjugation,expectedBodyLocalRotation:expectedRotation,actualBodyLocalRotation:actualRotation,
+          multiBodyRootContext,lunaExpected,lunaActual,lunaBodyRootWorldTransform:lunaRootWorld,
+          parentMismatchRejected,bodyRootWorldTransform:rootWorld};
+      } finally {
+        for(const id of registered.reverse())identity.remove(id);
+        // Plain test doubles expose authoritative Three.js-compatible transform snapshots;
+        // no global THREE symbol or render hierarchy is required for this registry test.
+        localStorage.removeItem(originKey);localStorage.removeItem(identityKey);
+      }
+    });
+    if(!report.checks.durableCatalogAuthoritativeTransformReconstruction.pass)
+      throw new Error("Durable identity catalog to authoritative One World transform reconstruction failed.");
+
+    const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
+    const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
+    const childSpec = { bodyId: "haven", kind: "district", authoredKey: identityToken + "-child", template: "district-v1", parentId: deterministicFeatureId(rootSpec) };
+    const expectedRootId = deterministicFeatureId(rootSpec), expectedChildId = deterministicFeatureId(childSpec);
+    report.checks.browserIdentityReload = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
+      const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
+      const rootObject = { name: "M3 identity persistence root", uuid: storageKey + "-root" };
+      const childObject = { name: "M3 identity persistence child", uuid: storageKey + "-child" };
+      const makeSemanticFeature = (id, kind, parentId) => ({
+  schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+  coordinateFrame: "body-local", units: "m",
+  transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+  bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+  physical: { collision: [], support: [], navigation: [], interactions: [] },
+  lifecycle: { state: "active", removalPolicy: "cascade" }
+});
+      const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
+      const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
+      const child = await adapter.register({ spec: childSpec, object: childObject, definition: childDefinition });
+      const catalog = JSON.parse(localStorage.getItem(storageKey));
+      return { pass: root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
+        child.entity.parentId === expectedRootId && child.entity.logicalParentId === expectedRootId &&
+        root.reservation.status === "registered" && child.reservation.status === "registered" &&
+        catalog.records.length === 2 && catalog.records.every(record => record.status === "registered"),
+        rootId: root.entity.id, childId: child.entity.id, logicalParentId: child.entity.parentId,
+        renderParentId: child.entity.renderParentId, catalogCount: catalog.records.length };
+    }, { rootSpec, childSpec, storageKey: identityStorageKey, expectedRootId, expectedChildId });
+    if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity adapter failed initial One World registration or durable reservation.");
+
+    report.checks.browserIdentityRetirement = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const token = "m3-retirement-" + Date.now().toString(36);
+      let failWrites = false;
+      const storage = {
+        getItem(key) { return localStorage.getItem(key); },
+        setItem(key, value) { if (failWrites) throw new Error("simulated browser retirement storage failure"); localStorage.setItem(key, value); }
+      };
+      const adapter = api.world.identity.create({ storageKey: token, storage });
+      const rootSpec = { bodyId:"haven", kind:"body", authoredKey:token+"-root", template:"world-root", parentId:null };
+      const rootId = await adapter.deterministicId(rootSpec);
+      const childSpec = { bodyId:"haven", kind:"district", authoredKey:token+"-child", template:"district-v1", parentId:rootId };
+      const childId = await adapter.deterministicId(childSpec);
+      const makeFeature = (id, kind, parentId) => ({
+        schema:"kepler-world-feature/1", id, name:id, kind, version:1, parentId, bodyId:"haven",
+        coordinateFrame:"body-local", units:"m",
+        transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"}
+      });
+      await adapter.register({spec:rootSpec,object:{name:"retirement root"},definition:makeFeature(rootId,"body",null)});
+      await adapter.register({spec:childSpec,object:{name:"retirement child"},definition:makeFeature(childId,"district",rootId)});
+      let parentRejected = false;
+      try { adapter.retire(rootId); } catch (error) { parentRejected = /non-retired logical children/.test(error.message); }
+      failWrites = true;
+      let storageRejected = false;
+      try { adapter.retire(childId); } catch (error) { storageRejected = /simulated browser retirement storage failure/.test(error.message); }
+      const afterFailure = adapter.getReservation(childId);
+      const entityAfterFailure = adapter.lookup(childId);
+      failWrites = false;
+      const retiredChild = adapter.retire(childId);
+      const childRemoved = adapter.lookup(childId) === null;
+      const retiredRoot = adapter.retire(rootId);
+      const rootRemoved = adapter.lookup(rootId) === null;
+      return {
+        pass: parentRejected && storageRejected && afterFailure.status === "registered" &&
+          !!entityAfterFailure && retiredChild.status === "retired" && childRemoved &&
+          retiredRoot.status === "retired" && rootRemoved,
+        parentRejected, storageRejected, statusAfterFailure:afterFailure.status,
+        entityPreservedAfterFailure:!!entityAfterFailure, childRemoved, rootRemoved,
+        finalStatuses:[adapter.getReservation(rootId).status,adapter.getReservation(childId).status],
+        storageKey:token, rootSpec, childSpec, rootId, childId
+      };
+    });
+    if (!report.checks.browserIdentityRetirement.pass) throw new Error("Browser identity retirement was not leaf-safe and durable-before-removal.");
+
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const reloadedIdentityReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
+      window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"));
+    if (!reloadedIdentityReady) {
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    }
+    await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
+      window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"), undefined, { timeout: 180000 });
+    report.checks.browserSurveyOriginReload = await page.evaluate(({storageKey,originId,lunaOriginId,enu}) => {
+      const api=window.KeplerReach;
+      if(!api.world.coordinates||typeof api.world.coordinates.createSurveyOriginStore!=="function")return {pass:false,reason:"Survey-origin API missing after reload."};
+      const store=api.world.coordinates.createSurveyOriginStore({storageKey});
+      const origin=store.get(originId,1);
+      const restored=origin?store.toEnu(origin,store.toBodyLocal(origin,enu)):null;
+      const pass=!!origin&&origin.bodyId==="haven"&&Array.isArray(restored)&&restored.every((value,index)=>Math.abs(value-enu[index])<1e-8);
+      const luna=store.get(lunaOriginId,1);
+      localStorage.removeItem(storageKey);
+      return {pass,originRecovered:!!origin,lunaOriginRecovered:!!luna,roundTrip:restored,storageClean:localStorage.getItem(storageKey)===null};
+    }, {storageKey:report.checks.browserSurveyOriginPersistence.originStorageKey,
+      originId:report.checks.browserSurveyOriginPersistence.originId,
+      lunaOriginId:report.checks.browserSurveyOriginPersistence.originId+"-luna",enu:[12.5,-7.25,3.5]});
+    if(!report.checks.browserSurveyOriginReload.pass)throw new Error("Persisted Haven/Luna survey origins did not survive a full browser page reload.");
+
+    report.checks.browserIdentityRetirementReload = await page.evaluate(async ({ storageKey, rootSpec, childSpec, rootId, childId }) => {
+      const adapter = window.KeplerReach.world.identity.create({ storageKey });
+      const root = adapter.getReservation(rootId), child = adapter.getReservation(childId);
+      let rootReuseRejected = false, childReuseRejected = false;
+      try { await adapter.reserve(rootSpec); } catch (error) { rootReuseRejected = /never be reused/.test(error.message); }
+      try { await adapter.reserve(childSpec); } catch (error) { childReuseRejected = /never be reused/.test(error.message); }
+      const pass = root && child && root.status === "retired" && child.status === "retired" &&
+        rootReuseRejected && childReuseRejected && adapter.lookup(rootId) === null && adapter.lookup(childId) === null;
+      localStorage.removeItem(storageKey);
+      return { pass:!!pass, rootStatus:root && root.status, childStatus:child && child.status,
+        rootReuseRejected, childReuseRejected, entitiesAbsent:adapter.lookup(rootId) === null && adapter.lookup(childId) === null };
+    }, report.checks.browserIdentityRetirement);
+    if (!report.checks.browserIdentityRetirementReload.pass) throw new Error("Browser retirement tombstones did not survive page reload or prevent ID reuse.");
+    const reloadedIdentity = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
+      const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
+      const before = adapter.list();
+      const rootObject = { name: "M3 identity persistence root after reload", uuid: storageKey + "-root-reloaded" };
+      const childObject = { name: "M3 identity persistence child after reload", uuid: storageKey + "-child-reloaded" };
+      const makeFeature = (id, kind, parentId) => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+        coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "cascade" }
+      });
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: makeFeature(expectedRootId, "body", null) });
+      const child = await adapter.register({ spec: childSpec, object: childObject, definition: makeFeature(expectedChildId, "district", expectedRootId) });
+      const rootFound = adapter.lookup(expectedRootId), childFound = adapter.lookup(expectedChildId);
+      const removedChild = adapter.remove(expectedChildId), removedRoot = adapter.remove(expectedRootId);
+      localStorage.removeItem(storageKey);
+      return { pass: before.length === 2 && root.reservation.reused && child.reservation.reused &&
+        root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
+        rootFound && childFound && childFound.parentId === expectedRootId &&
+        removedChild && removedRoot && adapter.lookup(expectedRootId) === null &&
+        localStorage.getItem(storageKey) === null,
+        reservationsRecovered: before.length, rootReused: root.reservation.reused,
+        childReused: child.reservation.reused, parentId: childFound && childFound.parentId,
+        removedChild, removedRoot, storageClean: localStorage.getItem(storageKey) === null,
+        worldSizeAfterCleanup: api.world.size };
+    }, { rootSpec, childSpec, storageKey: identityStorageKey, expectedRootId, expectedChildId });
+    report.checks.browserIdentityReload = { ...report.checks.browserIdentityReload, ...reloadedIdentity,
+      pass: report.checks.browserIdentityReload.pass && reloadedIdentity.pass };
+    if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity reservations did not survive reload and re-register through One World.");
+
+    const parityFeature = (id, kind, parentId, overrides = {}) => ({
+      schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+      coordinateFrame: "body-local", units: "m",
+      transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+      bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+      physical: { collision: [], support: [], navigation: [], interactions: [] },
+      lifecycle: { state: "active", removalPolicy: "cascade" },
+      ...overrides
+    });
+    const parityRoot = () => parityFeature("haven.body.root", "body", null);
+    const parityChild = (id = "haven.district.child", overrides = {}) => parityFeature(id, "district", "haven.body.root", overrides);
+    const parityCases = [
+      { name: "valid-root-child", features: [parityRoot(), parityChild()] },
+      { name: "local-enu-valid-survey-origin", features: [parityRoot(), parityChild("haven.district.enu", {
+        coordinateFrame: "local-enu", surveyOrigin: { originId: "haven.survey.origin.1", version: 1 },
+        transform: { frame: "local-enu", positionM: [10,20,30], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "local-enu", aabb: { min: [-2,-2,-2], max: [2,2,2] } }
+      })] },
+      { name: "survey-origin-required", features: [parityRoot(), parityChild("haven.district.enu-missing", {
+        coordinateFrame: "local-enu",
+        transform: { frame: "local-enu", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "local-enu", aabb: { min: [-1,-1,-1], max: [1,1,1] } }
+      })] },
+      { name: "survey-origin-frame-and-shape", features: [parityRoot(), parityChild("haven.district.bad-origin", {
+        surveyOrigin: { originId: "BAD ID", version: 0, unexpected: true }
+      })] },
+      { name: "valid-oriented-bounds", features: [parityRoot(), parityChild("haven.district.obb", {
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] },
+          obb: { centerM: [0,0,0], halfExtentsM: [1,2,3], rotationQuaternion: [0,0,0,1] } }
+      })] },
+      { name: "invalid-oriented-bounds", features: [parityRoot(), parityChild("haven.district.bad-obb", {
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] },
+          obb: { centerM: [0,0,0], halfExtentsM: [1,0,3], rotationQuaternion: [0,0,0,2], extra: true } }
+      })] },
+      { name: "physical-component-owner-valid", features: [
+        parityFeature("haven.body.root", "body", null, { physical: { collision: [{ id: "haven.component.collider", role: "solid", ownerId: "haven.body.root", required: true }], support: [], navigation: [], interactions: [] } }),
+        parityChild()
+      ] },
+      { name: "physical-component-duplicates-and-dangling-owner", features: [
+        parityFeature("haven.body.root", "body", null, { physical: { collision: [{ id: "haven.component.duplicate", role: "solid", ownerId: "haven.missing.owner" }], support: [], navigation: [], interactions: [] } }),
+        parityChild("haven.district.components", { physical: { collision: [{ id: "haven.component.duplicate", role: "solid", ownerId: "haven.body.root", extra: true }], support: [], navigation: [], interactions: [] } })
+      ] },
+      { name: "physical-role-and-required-shape", features: [parityRoot(), parityChild("haven.district.bad-physical", {
+        physical: { collision: "not-an-array", support: [], navigation: [], interactions: [], extra: [] }
+      })] },
+      { name: "lifecycle-invalid", features: [parityRoot(), parityChild("haven.district.bad-life", {
+        lifecycle: { state: "deleted", removalPolicy: "teleport", transactionId: "" }
+      })] },
+      { name: "parent-cycle", features: [parityRoot(), parityChild("haven.district.alpha", { parentId: "haven.district.beta" }),
+        parityChild("haven.district.beta", { parentId: "haven.district.alpha" })] },
+      { name: "cross-body-parent", features: [parityRoot(), parityChild("luna.district.cross", { bodyId: "luna" })] },
+      { name: "missing-body-root", features: [parityChild("haven.district.orphan-root", { parentId: null })] },
+      { name: "duplicate-body-root", features: [parityRoot(), parityFeature("haven.body.second", "body", null)] }
+    ];
+    const ruleCase = (name, mutate) => {
+      const features = [parityRoot(), parityChild("haven.district.rule-" + name)];
+      mutate(features[1], features);
+      return { name: "rule-" + name, features };
+    };
+    const localEnu = (feature, origin = { originId: "haven.survey.origin.2", version: 1 }) => {
+      feature.coordinateFrame = "local-enu";
+      feature.surveyOrigin = origin;
+      feature.transform.frame = "local-enu";
+      feature.bounds.frame = "local-enu";
+    };
+    parityCases.push(
+      { name: "catalog-not-array", features: null },
+      { name: "feature-not-object", features: [null] },
+      ruleCase("required-field", feature => { delete feature.name; }),
+      ruleCase("unknown-field", feature => { feature.extraField = true; }),
+      ruleCase("schema-version", feature => { feature.schema = "kepler-world-feature/99"; }),
+      ruleCase("template-string", feature => { feature.template = "  "; }),
+      ruleCase("seed-integer", feature => { feature.seed = 1.5; }),
+      ruleCase("metadata-object", feature => { feature.metadata = []; }),
+      ruleCase("stable-id-format", feature => { feature.id = "X"; }),
+      ruleCase("name-required", feature => { feature.name = " "; }),
+      ruleCase("kind-allowed", feature => { feature.kind = "spaceship"; }),
+      ruleCase("version-positive-integer", feature => { feature.version = 0; }),
+      ruleCase("parent-id-format", feature => { feature.parentId = "x"; }),
+      { name: "body-id-allowed", features: [
+        parityFeature("haven.body.rule-body", "body", null, { bodyId: "mars" }),
+        parityFeature("haven.district.rule-body-child", "district", "haven.body.rule-body", { bodyId: "mars" })
+      ] },
+      ruleCase("frame-allowed", feature => { feature.coordinateFrame = "galactic"; }),
+      ruleCase("units-meters", feature => { feature.units = "feet"; }),
+      ruleCase("survey-origin-id", feature => { localEnu(feature, { originId: "bad id", version: 1 }); }),
+      ruleCase("survey-origin-version", feature => { localEnu(feature, { originId: "haven.survey.origin.2", version: 0 }); }),
+      ruleCase("transform-object", feature => { feature.transform = null; }),
+      ruleCase("transform-frame", feature => { feature.transform.frame = "galactic"; }),
+      ruleCase("frame-mismatch", feature => { feature.coordinateFrame = "world"; }),
+      ruleCase("finite-position", feature => { feature.transform.positionM = [0, Infinity, 0]; }),
+      ruleCase("normalized-quaternion", feature => { feature.transform.rotationQuaternion = [0, 0, 0, 2]; }),
+      ruleCase("positive-scale", feature => { feature.transform.scale = [1, 0, 1]; }),
+      ruleCase("bounds-object", feature => { feature.bounds = null; }),
+      ruleCase("bounds-frame", feature => { feature.bounds.frame = "galactic"; }),
+      ruleCase("bounds-frame-mismatch", feature => { feature.bounds.frame = "world"; }),
+      ruleCase("finite-aabb", feature => { feature.bounds.aabb = { min: [0, 0], max: [1, 1, 1] }; }),
+      ruleCase("ordered-aabb", feature => { feature.bounds.aabb = { min: [2, 0, 0], max: [1, 1, 1] }; }),
+      ruleCase("physical-object", feature => { feature.physical = null; }),
+      ruleCase("component-object", feature => { feature.physical.collision = [null]; }),
+      ruleCase("component-id-format", feature => { feature.physical.collision = [{ id: "x", role: "solid", ownerId: feature.id }]; }),
+      ruleCase("component-role", feature => { feature.physical.collision = [{ id: "haven.component.role", role: " ", ownerId: feature.id }]; }),
+      ruleCase("component-owner-id", feature => { feature.physical.collision = [{ id: "haven.component.owner", role: "solid", ownerId: "x" }]; }),
+      ruleCase("component-required-boolean", feature => { feature.physical.collision = [{ id: "haven.component.required", role: "solid", ownerId: feature.id, required: "yes" }]; }),
+      ruleCase("lifecycle-object", feature => { feature.lifecycle = null; }),
+      ruleCase("lifecycle-state", feature => { feature.lifecycle.state = "deleted"; }),
+      ruleCase("removal-policy", feature => { feature.lifecycle.removalPolicy = "teleport"; }),
+      ruleCase("transaction-id", feature => { feature.lifecycle.transactionId = " "; }),
+      { name: "duplicate-feature-id", features: [parityRoot(), parityChild("haven.district.duplicate"), parityChild("haven.district.duplicate")] },
+      { name: "root-kind", features: [parityFeature("haven.region.bad-root", "region", null), parityChild("haven.district.under-bad-root", { parentId: "haven.region.bad-root" })] },
+      { name: "body-parent", features: [parityRoot("unused"), parityChild()] },
+      { name: "self-parent", features: [parityRoot(), parityChild("haven.district.self", { parentId: "haven.district.self" })] },
+      { name: "missing-parent", features: [parityRoot(), parityChild("haven.district.missing", { parentId: "haven.region.absent" })] }
+    );
+    parityCases[parityCases.length - 3].features[0].parentId = "haven.district.child";
+    const parityExpected = parityCases.map(testCase => ({
+      name: testCase.name,
+      valid: validateNodeFeatureCatalog(testCase.features).valid,
+      featureCount: validateNodeFeatureCatalog(testCase.features).featureCount,
+      errors: validateNodeFeatureCatalog(testCase.features).errors
+    }));
+    report.checks.browserSemanticValidator = await page.evaluate(({ parityCases, parityExpected }) => {
+      const adapter = window.KeplerReach.world.identity.create({ storageKey: "__m3_semantic_validator_probe__" });
+      const actual = parityCases.map(testCase => {
+        const result = adapter.validateCatalog(testCase.features);
+        return { name: testCase.name, valid: result.valid, featureCount: result.featureCount, errors: result.errors };
+      });
+      const stable = value => JSON.stringify(value);
+      const comparisons = actual.map((result, index) => ({
+        name: result.name,
+        pass: stable(result) === stable(parityExpected[index]),
+        browserValid: result.valid,
+        nodeValid: parityExpected[index].valid,
+        browserRuleIds: result.errors.map(error => error.ruleId),
+        nodeRuleIds: parityExpected[index].errors.map(error => error.ruleId)
+      }));
+      return {
+        pass: comparisons.every(item => item.pass),
+        caseCount: comparisons.length,
+        parityPassCount: comparisons.filter(item => item.pass).length,
+        comparisons,
+        firstMismatch: comparisons.find(item => !item.pass) || null
+      };
+    }, { parityCases, parityExpected });
+    if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator diverged from the canonical Node validator across the parity fixture matrix.");
+
+    const guardRootSpec = { bodyId: "haven", kind: "body", authoredKey: "guard-root", template: "world-root", parentId: null };
+    const guardRootId = deterministicFeatureId(guardRootSpec);
+    const guardChildSpec = { bodyId: "haven", kind: "district", authoredKey: "guard-child", template: "district-v1", parentId: guardRootId };
+    const guardChildId = deterministicFeatureId(guardChildSpec);
+    report.checks.browserSemanticRegistrationGuard = await page.evaluate(async ({ guardRootSpec, guardRootId, guardChildSpec, guardChildId }) => {
+      const api = window.KeplerReach;
+      const storageKey = "__m3_semantic_registration_guard__";
+      localStorage.removeItem(storageKey);
+      const adapter = api.world.identity.create({ storageKey });
+      const makeFeature = (id, kind, parentId) => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+        coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "cascade" }
+      });
+      const rootDefinition = makeFeature(guardRootId, "body", null);
+      const rootObject = { name: "semantic guard root", uuid: storageKey + "-root" };
+      const root = await adapter.register({ spec: guardRootSpec, object: rootObject, definition: rootDefinition });
+      const badDefinition = makeFeature(guardChildId, "district", guardRootId);
+      badDefinition.transform.rotationQuaternion = [0, 0, 0, 2];
+      const beforeCatalog = JSON.stringify(adapter.list());
+      const beforeWorldSize = api.world.size;
+      let invalidRejected = false, mismatchRejected = false;
+      try {
+        await adapter.register({ spec: guardChildSpec, object: { name: "invalid child", uuid: storageKey + "-invalid" }, definition: badDefinition });
+      } catch (_) { invalidRejected = true; }
+      const afterInvalidCatalog = JSON.stringify(adapter.list());
+      const afterInvalidWorldSize = api.world.size;
+      const mismatchDefinition = makeFeature("haven.district.wrong-id", "district", guardRootId);
+      try {
+        await adapter.register({ spec: guardChildSpec, object: { name: "mismatched child", uuid: storageKey + "-mismatch" }, definition: mismatchDefinition });
+      } catch (_) { mismatchRejected = true; }
+      const afterMismatchCatalog = JSON.stringify(adapter.list());
+      const afterMismatchWorldSize = api.world.size;
+      const rootRemoved = adapter.remove(guardRootId);
+      localStorage.removeItem(storageKey);
+      return {
+        pass: root.reservation.status === "registered" && invalidRejected && mismatchRejected &&
+          beforeCatalog === afterInvalidCatalog && afterInvalidCatalog === afterMismatchCatalog &&
+          beforeWorldSize === afterInvalidWorldSize && afterInvalidWorldSize === afterMismatchWorldSize &&
+          adapter.lookup(guardChildId) === null && rootRemoved && localStorage.getItem(storageKey) === null,
+        invalidRejected, mismatchRejected,
+        invalidCatalogUnchanged: beforeCatalog === afterInvalidCatalog,
+        mismatchCatalogUnchanged: afterInvalidCatalog === afterMismatchCatalog,
+        invalidWorldUnchanged: beforeWorldSize === afterInvalidWorldSize,
+        mismatchWorldUnchanged: afterInvalidWorldSize === afterMismatchWorldSize,
+        childAbsent: adapter.lookup(guardChildId) === null, rootRemoved,
+        storageClean: localStorage.getItem(storageKey) === null
+      };
+    }, { guardRootSpec, guardRootId, guardChildSpec, guardChildId });
+    if (!report.checks.browserSemanticRegistrationGuard.pass) throw new Error("Invalid semantic registration mutated persistent identity state or One World.");
+
+    report.checks.browserRegistrationRollback = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const scenarios = [];
+      for (const failAt of [1, 2, 3]) {
+        const storageKey = "__m3_registration_rollback_" + failAt + "__";
+        localStorage.removeItem(storageKey);
+        let writes = 0, failed = false;
+        const failingStorage = {
+          getItem(key) { return localStorage.getItem(key); },
+          setItem(key, value) {
+            writes += 1;
+            if (!failed && writes === failAt) {
+              failed = true;
+              throw new Error("simulated durable-storage quota failure at write " + failAt);
+            }
+            localStorage.setItem(key, value);
+          }
+        };
+        const authoredKey = "rollback-root-" + failAt;
+        const spec = { bodyId: "haven", kind: "body", authoredKey, template: "world-root", parentId: null };
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(["haven", "body", "world-root", authoredKey])));
+        const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+        const id = "haven.body." + hex;
+        const definition = {
+          schema: "kepler-world-feature/1", id, name: "rollback root " + failAt, kind: "body", version: 1, parentId: null, bodyId: "haven",
+          coordinateFrame: "body-local", units: "m",
+          transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+          bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+          physical: { collision: [], support: [], navigation: [], interactions: [] },
+          lifecycle: { state: "active", removalPolicy: "cascade" }
+        };
+        const adapter = api.world.identity.create({ storageKey, storage: failingStorage });
+        let rejected = false, message = "";
+        try { await adapter.register({ spec, object: { name: "rollback root " + failAt, uuid: storageKey + "-object" }, definition }); }
+        catch (error) { rejected = true; message = String(error && error.message || error); }
+        const records = adapter.list();
+        const reservation = records.find(record => record.id === id);
+        const worldAbsent = api.world.get(id) === null;
+        const reservationAbsent = !reservation;
+        const reservationRecoverable = !!reservation && reservation.status === "reserved" && !!reservation.definition;
+        let retryAfterReload = null;
+        if (failAt === 3 && reservationRecoverable && worldAbsent) {
+          const recoveredAdapter = api.world.identity.create({ storageKey, storage: failingStorage });
+          try {
+            const recovered = await recoveredAdapter.register({
+              spec,
+              object: { name: "rollback root " + failAt, uuid: storageKey + "-object" },
+              definition
+            });
+            retryAfterReload = {
+              succeeded: true,
+              status: recovered.reservation.status,
+              reused: recovered.reused,
+              worldPresent: api.world.get(id) !== null,
+              reservationRegistered: recoveredAdapter.getReservation(id).status === "registered"
+            };
+          } catch (error) {
+            retryAfterReload = { succeeded: false, message: String(error && error.message || error) };
+          }
+        }
+        const retryRecovered = failAt !== 3 || !!retryAfterReload && retryAfterReload.succeeded &&
+          retryAfterReload.status === "registered" && retryAfterReload.worldPresent && retryAfterReload.reservationRegistered;
+        const expectedState = failAt === 3 ? reservationRecoverable : reservationAbsent;
+        const expectedWrites = failAt === 1 ? 1 : 3;
+        const pass = rejected && failed && writes >= expectedWrites && worldAbsent && expectedState && retryRecovered;
+        if (failAt === 3 && retryAfterReload && retryAfterReload.worldPresent) api.world.remove(id);
+        localStorage.removeItem(storageKey);
+        scenarios.push({ failAt, pass, rejected, writes, worldAbsent, reservationAbsent, reservationRecoverable, retryRecovered, retryAfterReload, message });
+      }
+      return { pass: scenarios.length === 3 && scenarios.every(item => item.pass), scenarios };
+    });
+    if (!report.checks.browserRegistrationRollback.pass) throw new Error("Browser identity registration did not roll back One World after durable status persistence failed.");
+
+    
+    const fixture = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      const token = "m3-browser-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const parentId = token + "-parent";
+      const childId = token + "-child";
+      api.world.register({ name: parentId, uuid: token + "-parent-object" }, {
+        id: parentId, kind: "m3-acceptance-fixture", persistence: "session",
+        metadata: { m3AcceptanceFixture: true, role: "parent" }
+      });
+      api.world.register({ name: childId, uuid: token + "-child-object" }, {
+        id: childId, kind: "m3-acceptance-fixture", parentId, persistence: "session",
+        metadata: { m3AcceptanceFixture: true, role: "child", logicalParentId: parentId }
+      });
+      return { parentId, childId, parent: api.world.get(parentId), child: api.world.get(childId), worldSizeAfter: api.world.size };
+    });
+    fixtureIds = [fixture.childId, fixture.parentId];
+    report.checks.oneWorldRegistration = {
+      pass: fixture.parent && fixture.parent.id === fixture.parentId && fixture.child &&
+        fixture.child.id === fixture.childId && fixture.child.parentId === fixture.parentId &&
+        fixture.child.logicalParentId === fixture.parentId,
+      parent: fixture.parent, child: fixture.child
+    };
+    if (!report.checks.oneWorldRegistration.pass) throw new Error("Disposable fixtures did not round-trip through One World.");
+
+    report.checks.duplicateIdentityRejected = await page.evaluate(parentId => {
+      try {
+        window.KeplerReach.world.register({ name: parentId, uuid: "different-object" }, { id: parentId, kind: "m3-acceptance-fixture", persistence: "session" });
+        return { pass: false, error: "duplicate ID was accepted" };
+      } catch (error) {
+        return { pass: String(error && error.message || error).includes("already owned by a different object"), message: String(error && error.message || error) };
+      }
+    }, fixture.parentId);
+    if (!report.checks.duplicateIdentityRejected.pass) throw new Error("One World accepted a duplicate ID bound to a different object.");
+
+    report.checks.logicalParentSurvivesReadback = await page.evaluate(childId => {
+      const child = window.KeplerReach.world.get(childId);
+      return { pass: child.parentId === child.logicalParentId && child.parentId !== child.renderParentId,
+        parentId: child.parentId, logicalParentId: child.logicalParentId, renderParentId: child.renderParentId };
+    }, fixture.childId);
+    if (!report.checks.logicalParentSurvivesReadback.pass) throw new Error("Logical parentage did not remain distinct from render parentage.");
+
+    report.checks.repeatedRegistrationCleanup = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      const initialSize = api.world.size;
+      const cycles = [];
+      for (let index = 0; index < 3; index++) {
+        const token = "m3-repeat-" + Date.now().toString(36) + "-" + index + "-" + Math.random().toString(36).slice(2, 7);
+        const id = token + "-entity";
+        const object = { name: id, uuid: token + "-uuid" };
+        api.world.register(object, { id, kind: "m3-acceptance-repeat", persistence: "session", metadata: { m3AcceptanceFixture: true } });
+        const found = api.world.get(id);
+        const duplicateSameObject = api.world.register(object, { id, kind: "m3-acceptance-repeat", persistence: "session" });
+        const duplicateRejected = (() => {
+          try {
+            api.world.register({ name: id, uuid: token + "-other" }, { id, kind: "m3-acceptance-repeat", persistence: "session" });
+            return false;
+          } catch (_) { return true; }
+        })();
+        const removed = api.world.remove(id);
+        const absent = api.world.get(id) === null;
+        cycles.push({ pass: !!found && !!duplicateSameObject && duplicateRejected && removed && absent, id, duplicateRejected, removed, absent });
+      }
+      return { pass: cycles.every(cycle => cycle.pass) && api.world.size === initialSize, initialSize, finalSize: api.world.size, cycles };
+    });
+    if (!report.checks.repeatedRegistrationCleanup.pass) throw new Error("Repeated registration/duplicate rejection/cleanup did not restore the original One World entity count.");
+  } catch (error) {
+    report.error = String(error && error.stack || error);
+  } finally {
+    if (page && fixtureIds.length) {
+      report.cleanup.attempted = true;
+      for (const id of fixtureIds) {
+        try {
+          const removed = await page.evaluate(value => window.KeplerReach && window.KeplerReach.world.remove(value) === true, id);
+          if (removed) report.cleanup.removed.push(id);
+        } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
+      }
+      try {
+        report.cleanup.remaining = await page.evaluate(ids => ids.filter(id => !!window.KeplerReach.world.get(id)), fixtureIds);
+        report.cleanup.worldSizeAfter = await page.evaluate(() => window.KeplerReach.world.size);
+      } catch (error) { report.cleanup.errors = (report.cleanup.errors || []).concat(String(error && error.message || error)); }
+      report.cleanup.pass = report.cleanup.remaining.length === 0 && report.cleanup.removed.length === fixtureIds.length && report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
+    } else report.cleanup.pass = fixtureIds.length === 0;
+    if (page) {
+      try {
+        report.checks.browserIdentityCatalogIntegrity = await page.evaluate(() => {
+          const api = window.KeplerReach;
+          const makeStorage = raw => ({ getItem() { return raw; }, setItem() { throw new Error("unexpected write"); } });
+          const rejects = (raw, key) => {
+            try { api.world.identity.create({ storageKey: key, storage: makeStorage(raw) }).list(); return false; }
+            catch (_) { return true; }
+          };
+          const cycle = JSON.stringify({ schema: "kepler-world-identity-reservations/1", records: [
+            { id: "haven.body.root", key: "root", bodyId: "haven", kind: "body", authoredKey: "root", template: "world-root", parentId: null, status: "reserved" },
+            { id: "haven.district.child", key: "child", bodyId: "haven", kind: "district", authoredKey: "child", template: "district-v1", parentId: "haven.district.child", status: "reserved" }
+          ] });
+          const crossBody = JSON.stringify({ schema: "kepler-world-identity-reservations/1", records: [
+            { id: "haven.body.root", key: "root", bodyId: "haven", kind: "body", authoredKey: "root", template: "world-root", parentId: null, status: "reserved" },
+            { id: "luna.district.child", key: "child", bodyId: "luna", kind: "district", authoredKey: "child", template: "district-v1", parentId: "haven.body.root", status: "reserved" }
+          ] });
+          const malformedRejected = rejects("{", "m3-invalid-json");
+          const cycleRejected = rejects(cycle, "m3-parent-cycle");
+          const crossBodyRejected = rejects(crossBody, "m3-cross-body");
+          return { pass: malformedRejected && cycleRejected && crossBodyRejected, malformedRejected, cycleRejected, crossBodyRejected };
+        });
+      } catch (error) {
+        report.checks.browserIdentityCatalogIntegrity = { pass: false, error: String(error && error.message || error) };
+      }
+      try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {}
+      try {
+        const key = "__m3_browser_storage_probe_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+        const value = JSON.stringify({ schema: "kepler-m3-browser-storage-probe/1", token: key });
+        await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key, value });
+        await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+        const observed = await page.evaluate(key => {
+          const value = localStorage.getItem(key);
+          localStorage.removeItem(key);
+          return value;
+        }, key);
+        report.checks.browserStorageReload = {
+          pass: observed === value,
+          storage: "origin localStorage",
+          survivedReload: observed === value,
+          cleanup: await page.evaluate(key => localStorage.getItem(key) === null, key)
+        };
+        report.checks.browserStorageReload.pass = report.checks.browserStorageReload.pass && report.checks.browserStorageReload.cleanup;
+      } catch (error) {
+        report.checks.browserStorageReload = { pass: false, error: String(error && error.message || error) };
+      }
+    } else report.checks.browserStorageReload = { pass: false, error: "Browser page unavailable." };
+    report.finishedAt = new Date().toISOString();
+    report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
+      report.cleanup.pass && report.pageErrors.length === 0;
+    fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+    await browser.close();
+  }
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  if (!report.pass) process.exitCode = 1;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

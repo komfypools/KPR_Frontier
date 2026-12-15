@@ -2,6 +2,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const {
   normalizeBodyId, deterministicFeatureId, validateReservationCatalog,
   createWorldFeatureIdentityAdapter
@@ -238,4 +242,83 @@ test("local-ENU registration requires a persisted matching survey origin", () =>
 test("identity adapter rejects storage that does not declare durable persistence", () => {
   const volatile = { getItem(){return null;}, setItem(){} };
   assert.throws(() => createWorldFeatureIdentityAdapter({ storage:volatile, world:fakeWorld() }), /persistent=true/);
+});
+
+test("file-backed identity reservations survive an independent Node process restart", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "kepler-m3-identity-"));
+  const filename = path.join(directory, "identity-catalog.json");
+  const storage = {
+    persistent: true,
+    getItem() { return fs.existsSync(filename) ? fs.readFileSync(filename, "utf8") : null; },
+    setItem(_key, value) {
+      const temporary = filename + ".tmp";
+      fs.writeFileSync(temporary, value, { encoding: "utf8", flag: "w" });
+      fs.renameSync(temporary, filename);
+    }
+  };
+  try {
+    const first = createWorldFeatureIdentityAdapter({ storage, world: fakeWorld() });
+    const root = reserveRoot(first, "haven");
+    const child = first.reserve({ bodyId: "haven", kind: "district", authoredKey: "process-restart-district", template: "district-v1", parentId: root.id });
+    const script = [
+      '"use strict";',
+      'const fs = require("node:fs");',
+      'const { createWorldFeatureIdentityAdapter } = require(' + JSON.stringify(path.resolve(__dirname, "../tools/world-feature/identity-adapter.cjs")) + ');',
+      'const filename = process.env.M3_IDENTITY_FILE;',
+      'const storage = { persistent:true, getItem(){ return fs.existsSync(filename) ? fs.readFileSync(filename,"utf8") : null; }, setItem(_key,value){ const tmp=filename+".tmp"; fs.writeFileSync(tmp,value,"utf8"); fs.renameSync(tmp,filename); } };',
+      'const world = { get(){ return null; }, register(){ throw new Error("unexpected registration"); } };',
+      'const adapter = createWorldFeatureIdentityAdapter({ storage, world });',
+      'const records = adapter.list();',
+      'const child = records.find(record => record.authoredKey === "process-restart-district");',
+      'if (!child || child.status !== "reserved" || !records.some(record => record.id === child.parentId && record.kind === "body")) process.exit(4);',
+      'const reused = adapter.reserve({ bodyId:"haven", kind:"district", authoredKey:"process-restart-district", template:"district-v1", parentId:child.parentId });',
+      'process.stdout.write(JSON.stringify({ count:records.length, id:child.id, parentId:child.parentId, reused:reused.reused }));'
+    ].join("\n");
+    const result = spawnSync(process.execPath, ["-e", script], {
+      encoding: "utf8",
+      env: { ...process.env, M3_IDENTITY_FILE: filename }
+    });
+    assert.equal(result.status, 0, result.stderr || "Child process failed.");
+    const observed = JSON.parse(result.stdout);
+    assert.equal(observed.count, 2);
+    assert.equal(observed.id, child.id);
+    assert.equal(observed.parentId, root.id);
+    assert.equal(observed.reused, true);
+    assert.equal(first.list().length, 2);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("retirement is leaf-only, durable-before-publication, and idempotent", () => {
+  const values = new Map();
+  let failWrites = false;
+  const storage = {
+    persistent: true,
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { if (failWrites) throw new Error("simulated retirement storage failure"); values.set(key, value); }
+  };
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(adapter, "haven");
+  const child = adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "retirement-child", parentId: root.id });
+  assert.throws(() => adapter.markRetired(root.id), /non-retired logical children/);
+  assert.equal(adapter.getReservation(root.id).status, "reserved");
+  assert.equal(adapter.getReservation(child.id).status, "reserved");
+
+  failWrites = true;
+  assert.throws(() => adapter.markRetired(child.id), /simulated retirement storage failure/);
+  assert.equal(adapter.getReservation(child.id).status, "reserved");
+  assert.equal(adapter.list().length, 2);
+
+  failWrites = false;
+  const retiredChild = adapter.markRetired(child.id);
+  assert.equal(retiredChild.status, "retired");
+  assert.equal(adapter.markRetired(child.id).reused, true);
+  assert.throws(() => adapter.reserve({ bodyId: "haven", kind: "district", authoredKey: "retirement-child", parentId: root.id }), /never be reused/);
+  assert.equal(adapter.markRetired(root.id).status, "retired");
+  const reloaded = createWorldFeatureIdentityAdapter({ storage, world });
+  assert.equal(reloaded.getReservation(root.id).status, "retired");
+  assert.equal(reloaded.getReservation(child.id).status, "retired");
 });

@@ -36,18 +36,57 @@ test("current terrain API accepts Luna aliases but internal terrain body ID rema
   assert.match(source, /geography: \{/);
   assert.match(source, /model: HavenCoordinateModel/);
 });
-test("terrain sample east tangent uses a cross-product order opposite the declared east axis", () => {
-  assert.match(source, /let east=new THREE\.Vector3\(0,1,0\)\.cross\(radial\)/);
-  const yCrossRadialAtPrimeMeridian = [0,1,0].map((value,index) => value);
+test("terrain sampling uses the declared east-positive body-local tangent frame", () => {
+  assert.ok(source.includes("function bodyLocalTangentFrame(direction)"));
+  assert.ok(source.includes("radial.clone().cross(new THREE.Vector3(0, 1, 0))"));
+  assert.ok(source.includes("const north = east.clone().cross(radial).normalize()"));
+  assert.ok(source.includes("tangentFrame(direction) {"));
   const radial = [1,0,0];
-  const cross = [
-    yCrossRadialAtPrimeMeridian[1]*radial[2]-yCrossRadialAtPrimeMeridian[2]*radial[1],
-    yCrossRadialAtPrimeMeridian[2]*radial[0]-yCrossRadialAtPrimeMeridian[0]*radial[2],
-    yCrossRadialAtPrimeMeridian[0]*radial[1]-yCrossRadialAtPrimeMeridian[1]*radial[0]
+  const up = [0,1,0];
+  const cross = (a,b) => [
+    a[1]*b[2]-a[2]*b[1],
+    a[2]*b[0]-a[0]*b[2],
+    a[0]*b[1]-a[1]*b[0]
   ];
-  assert.deepEqual(cross, [0,0,-1], "at the prime meridian this expression points toward -Z (west), not declared +Z east");
+  const east = cross(radial, up);
+  const north = cross(east, radial);
+  assert.deepEqual(east, [0,0,1], "prime-meridian East must point toward +Z");
+  assert.deepEqual(north, [0,1,0], "prime-meridian North must point toward +Y");
+  assert.deepEqual(cross(east, north), [-1,0,0], "the local frame retains the body's coordinate handedness");
 });
 test("current generic transform setter explicitly excludes instanced entities", () => {
   assert.match(source, /e\.instanceId!==null/);
   assert.match(source, /function setWorldEntityTransform\(id,patch=\{\}\)/);
+});
+
+test("browser identity adapter delegates durable reservations to the authoritative One World registry", () => {
+  assert.ok(source.includes("function createBrowserWorldFeatureIdentityAdapter(options = {})"));
+  assert.ok(source.includes("window.crypto.subtle.digest(\"SHA-256\""));
+  assert.ok(source.includes("storage.setItem(storageKey, JSON.stringify({ schema, records }))"));
+  assert.ok(source.includes("registerWorldEntity(input.object"));
+  assert.ok(source.includes("getWorldEntity(reservation.id)"));
+  assert.ok(source.includes("identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter })"));
+});
+
+test("current release exposes durable browser survey origins and integrated local-ENU identity registration", () => {
+  assert.ok(source.includes("function createBrowserSurveyOriginStore(options = {})"));
+  assert.ok(source.includes("kepler-survey-origin-store/1"));
+  assert.ok(source.includes("Survey origins are immutable; append a new version."));
+  assert.ok(source.includes("toBodyLocal,toEnu"));
+  assert.ok(source.includes("createIdentityAdapter(options = {})"));
+  assert.ok(source.includes("surveyOriginStore: originStore"));
+  assert.ok(source.includes('if (definition.coordinateFrame === "local-enu")'));
+  assert.ok(source.includes("Survey origin and feature must belong to the same canonical body."));
+  assert.ok(source.includes("Referenced survey origin does not exist:"));
+  assert.ok(source.includes("coordinates: Object.freeze({"));
+});
+
+test("current release exposes the integrated browser body-frame and affine transform adapter", () => {
+  assert.ok(source.includes("function createBrowserWorldCoordinateAdapter(options = {})"));
+  assert.ok(source.includes("createAdapter: createBrowserWorldCoordinateAdapter"));
+  assert.ok(source.includes("composeFeatureTransformChain"));
+  assert.ok(source.includes("geographicToBodyLocal"));
+  assert.ok(source.includes("bodyLocalToGeographic"));
+  assert.ok(source.includes("bodyLocalToWorld"));
+  assert.ok(source.includes("worldToBodyLocal"));
 });

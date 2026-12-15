@@ -398,6 +398,748 @@
     if ([v.x,v.y,v.z].every(Number.isFinite)) return [v.x,v.y,v.z];
     return null;
   }
+  // Browser-native copy of the canonical M3 semantic feature contract.
+const BROWSER_FEATURE_ID_PATTERN = /^[a-z0-9][a-z0-9._:-]{2,159}$/;
+const BROWSER_FEATURE_ROOT_KINDS = new Set(["body"]);
+const BROWSER_FEATURE_KINDS = new Set(["body","region","district","parcel","building","room","road","railway","station","bridge","port","dock","platform","vehicle","facility","terrain-feature","resource","flora","fauna","prop","interactable","other"]);
+const BROWSER_FEATURE_FRAMES = new Set(["body-local","local-enu","object-local","world"]);
+const BROWSER_FEATURE_STATES = new Set(["defined","building","active","failed","retiring","retired"]);
+const BROWSER_FEATURE_REMOVAL_POLICIES = new Set(["cascade","reject-if-children","reparent"]);
+const BROWSER_FEATURE_PHYSICAL_ROLES = ["collision","support","navigation","interactions"];
+
+function browserFeatureIssue(pathname, ruleId, message) {
+  return { path: pathname, ruleId, severity: "error", message };
+}
+function browserFeatureIsRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function browserFeatureFiniteVector(value, length) {
+  return Array.isArray(value) && value.length === length && value.every(Number.isFinite);
+}
+function browserFeatureQuaternionIsNormalized(value, tolerance = 1e-6) {
+  return browserFeatureFiniteVector(value, 4) && Math.abs(Math.hypot(...value) - 1) <= tolerance;
+}
+function validateBrowserWorldFeature(feature, index = 0) {
+  const errors = [];
+  const at = (p) => "features[" + index + "]" + (p ? "." + p : "");
+  if (!browserFeatureIsRecord(feature)) return [browserFeatureIssue(at(""), "FEATURE_OBJECT", "Feature must be a JSON object.")];
+  const required = ["schema","id","name","kind","version","parentId","bodyId","coordinateFrame","units","transform","bounds","physical","lifecycle"];
+  const allowed = new Set([...required,"template","seed","metadata","surveyOrigin"]);
+  for (const key of required) if (!Object.prototype.hasOwnProperty.call(feature, key)) errors.push(browserFeatureIssue(at(key), "REQUIRED_FIELD", "Required field is missing."));
+  for (const key of Object.keys(feature)) if (!allowed.has(key)) errors.push(browserFeatureIssue(at(key), "UNKNOWN_FIELD", "Field is not allowed by the v1 feature contract."));
+  if (feature.schema !== "kepler-world-feature/1") errors.push(browserFeatureIssue(at("schema"), "SCHEMA_VERSION", "Expected kepler-world-feature/1."));
+  if (feature.template !== undefined && (typeof feature.template !== "string" || !feature.template.trim())) errors.push(browserFeatureIssue(at("template"), "TEMPLATE_STRING", "template must be a non-empty string."));
+  if (feature.seed !== undefined && !Number.isInteger(feature.seed)) errors.push(browserFeatureIssue(at("seed"), "SEED_INTEGER", "seed must be an integer."));
+  if (feature.metadata !== undefined && !browserFeatureIsRecord(feature.metadata)) errors.push(browserFeatureIssue(at("metadata"), "METADATA_OBJECT", "metadata must be an object."));
+  if (typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) errors.push(browserFeatureIssue(at("id"), "STABLE_ID_FORMAT", "ID must be 3–160 lowercase letters, digits, dots, underscores, colons or hyphens."));
+  if (typeof feature.name !== "string" || !feature.name.trim() || feature.name.length > 160) errors.push(browserFeatureIssue(at("name"), "NAME_REQUIRED", "Name must be a non-empty string of at most 160 characters."));
+  if (!BROWSER_FEATURE_KINDS.has(feature.kind)) errors.push(browserFeatureIssue(at("kind"), "KIND_ALLOWED", "Feature kind is not in the canonical kind set."));
+  if (!Number.isInteger(feature.version) || feature.version < 1) errors.push(browserFeatureIssue(at("version"), "VERSION_POSITIVE_INTEGER", "Version must be a positive integer."));
+  if (feature.parentId !== null && (typeof feature.parentId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.parentId))) errors.push(browserFeatureIssue(at("parentId"), "PARENT_ID_FORMAT", "parentId must be null or a valid stable ID."));
+  if (!["haven","luna"].includes(feature.bodyId)) errors.push(browserFeatureIssue(at("bodyId"), "BODY_ID_ALLOWED", "bodyId must be haven or luna."));
+  if (feature.coordinateFrame !== undefined && !BROWSER_FEATURE_FRAMES.has(feature.coordinateFrame)) errors.push(browserFeatureIssue(at("coordinateFrame"), "FRAME_ALLOWED", "Unsupported coordinateFrame."));
+  if (feature.units !== undefined && feature.units !== "m") errors.push(browserFeatureIssue(at("units"), "UNITS_METERS", "Feature units must be meters (m)."));
+  if (feature.coordinateFrame === "local-enu") {
+    if (!browserFeatureIsRecord(feature.surveyOrigin)) errors.push(browserFeatureIssue(at("surveyOrigin"), "SURVEY_ORIGIN_REQUIRED", "local-enu features require an immutable surveyOrigin reference."));
+    else {
+      for (const key of ["originId","version"]) if (!Object.prototype.hasOwnProperty.call(feature.surveyOrigin,key)) errors.push(browserFeatureIssue(at("surveyOrigin." + key), "REQUIRED_FIELD", "Required survey-origin field is missing."));
+      for (const key of Object.keys(feature.surveyOrigin)) if (!["originId","version"].includes(key)) errors.push(browserFeatureIssue(at("surveyOrigin." + key), "UNKNOWN_FIELD", "Unknown survey-origin field."));
+      if (typeof feature.surveyOrigin.originId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.surveyOrigin.originId)) errors.push(browserFeatureIssue(at("surveyOrigin.originId"), "SURVEY_ORIGIN_ID", "surveyOrigin.originId must be a valid stable ID."));
+      if (!Number.isInteger(feature.surveyOrigin.version) || feature.surveyOrigin.version < 1) errors.push(browserFeatureIssue(at("surveyOrigin.version"), "SURVEY_ORIGIN_VERSION", "surveyOrigin.version must be a positive integer."));
+    }
+  } else if (feature.surveyOrigin !== undefined) errors.push(browserFeatureIssue(at("surveyOrigin"), "SURVEY_ORIGIN_FRAME", "surveyOrigin is only valid when coordinateFrame is local-enu."));
+
+  const transform = feature.transform;
+  if (!browserFeatureIsRecord(transform)) errors.push(browserFeatureIssue(at("transform"), "TRANSFORM_OBJECT", "transform must be an object."));
+  else {
+    for (const key of ["frame","positionM","rotationQuaternion","scale"]) if (!Object.prototype.hasOwnProperty.call(transform,key)) errors.push(browserFeatureIssue(at("transform." + key), "REQUIRED_FIELD", "Required transform field is missing."));
+    for (const key of Object.keys(transform)) if (!["frame","positionM","rotationQuaternion","scale"].includes(key)) errors.push(browserFeatureIssue(at("transform." + key), "UNKNOWN_FIELD", "Unknown transform field."));
+    if (!BROWSER_FEATURE_FRAMES.has(transform.frame)) errors.push(browserFeatureIssue(at("transform.frame"), "TRANSFORM_FRAME", "Unsupported transform frame."));
+    if (feature.coordinateFrame !== undefined && transform.frame !== feature.coordinateFrame) errors.push(browserFeatureIssue(at("transform.frame"), "FRAME_MISMATCH", "coordinateFrame and transform.frame must match."));
+    if (!browserFeatureFiniteVector(transform.positionM, 3)) errors.push(browserFeatureIssue(at("transform.positionM"), "FINITE_POSITION", "positionM must contain exactly three finite numbers."));
+    if (!browserFeatureQuaternionIsNormalized(transform.rotationQuaternion)) errors.push(browserFeatureIssue(at("transform.rotationQuaternion"), "NORMALIZED_QUATERNION", "rotationQuaternion must contain four finite values with unit length (tolerance 1e-6)."));
+    if (!browserFeatureFiniteVector(transform.scale, 3) || transform.scale.some((n) => n <= 0)) errors.push(browserFeatureIssue(at("transform.scale"), "POSITIVE_SCALE", "scale must contain exactly three finite positive numbers."));
+  }
+
+  const bounds = feature.bounds;
+  if (!browserFeatureIsRecord(bounds)) errors.push(browserFeatureIssue(at("bounds"), "BOUNDS_OBJECT", "bounds must be an object."));
+  else {
+    for (const key of ["frame","aabb"]) if (!Object.prototype.hasOwnProperty.call(bounds,key)) errors.push(browserFeatureIssue(at("bounds." + key), "REQUIRED_FIELD", "Required bounds field is missing."));
+    for (const key of Object.keys(bounds)) if (!["frame","aabb","obb"].includes(key)) errors.push(browserFeatureIssue(at("bounds." + key), "UNKNOWN_FIELD", "Unknown bounds field."));
+    if (!BROWSER_FEATURE_FRAMES.has(bounds.frame)) errors.push(browserFeatureIssue(at("bounds.frame"), "BOUNDS_FRAME", "Unsupported bounds frame."));
+    if (transform && bounds.frame !== transform.frame) errors.push(browserFeatureIssue(at("bounds.frame"), "BOUNDS_FRAME_MISMATCH", "bounds.frame must match transform.frame."));
+    const aabb = bounds.aabb;
+    if (!browserFeatureIsRecord(aabb) || !Object.prototype.hasOwnProperty.call(aabb,"min") || !Object.prototype.hasOwnProperty.call(aabb,"max") || Object.keys(aabb).some((key) => !["min","max"].includes(key)) || !browserFeatureFiniteVector(aabb.min, 3) || !browserFeatureFiniteVector(aabb.max, 3)) errors.push(browserFeatureIssue(at("bounds.aabb"), "FINITE_AABB", "AABB must contain only min and max, each with exactly three finite numbers."));
+    else if (aabb.min.some((n, i) => n > aabb.max[i])) errors.push(browserFeatureIssue(at("bounds.aabb"), "ORDERED_AABB", "Every AABB minimum must be less than or equal to its maximum."));
+    if (bounds.obb !== undefined && bounds.obb !== null) {
+      const obb = bounds.obb;
+      if (!browserFeatureIsRecord(obb) || Object.keys(obb).some((key) => !["centerM","halfExtentsM","rotationQuaternion"].includes(key)) || !["centerM","halfExtentsM","rotationQuaternion"].every((key) => Object.prototype.hasOwnProperty.call(obb,key)) || !browserFeatureFiniteVector(obb.centerM, 3) || !browserFeatureFiniteVector(obb.halfExtentsM, 3) || obb.halfExtentsM.some((n) => n <= 0) || !browserFeatureQuaternionIsNormalized(obb.rotationQuaternion)) errors.push(browserFeatureIssue(at("bounds.obb"), "VALID_OBB", "OBB requires finite center, positive finite half-extents and a normalized quaternion."));
+    }
+  }
+
+  if (!browserFeatureIsRecord(feature.physical)) errors.push(browserFeatureIssue(at("physical"), "PHYSICAL_OBJECT", "physical must be an object."));
+  else {
+    for (const key of BROWSER_FEATURE_PHYSICAL_ROLES) if (!Object.prototype.hasOwnProperty.call(feature.physical,key)) errors.push(browserFeatureIssue(at("physical." + key), "REQUIRED_FIELD", "Required physical role list is missing."));
+    for (const key of Object.keys(feature.physical)) if (!BROWSER_FEATURE_PHYSICAL_ROLES.includes(key)) errors.push(browserFeatureIssue(at("physical." + key), "UNKNOWN_FIELD", "Unknown physical role list."));
+    for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      const list = feature.physical[roleName];
+      if (!Array.isArray(list)) { errors.push(browserFeatureIssue(at("physical." + roleName), "ROLE_LIST", "Physical role must be an array.")); continue; }
+      list.forEach((component, componentIndex) => {
+        const p = at("physical." + roleName + "[" + componentIndex + "]");
+        if (!browserFeatureIsRecord(component)) { errors.push(browserFeatureIssue(p, "COMPONENT_OBJECT", "Physical component must be an object.")); return; }
+        for (const key of ["id","role","ownerId"]) if (!Object.prototype.hasOwnProperty.call(component,key)) errors.push(browserFeatureIssue(p + "." + key, "REQUIRED_FIELD", "Required component field is missing."));
+        for (const key of Object.keys(component)) if (!["id","role","ownerId","required"].includes(key)) errors.push(browserFeatureIssue(p + "." + key, "UNKNOWN_FIELD", "Unknown component field."));
+        if (typeof component.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.id)) errors.push(browserFeatureIssue(p + ".id", "COMPONENT_ID_FORMAT", "Component ID must be a valid stable ID."));
+        if (typeof component.role !== "string" || !component.role.trim()) errors.push(browserFeatureIssue(p + ".role", "COMPONENT_ROLE", "Component role must be a non-empty string."));
+        if (typeof component.ownerId !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.ownerId)) errors.push(browserFeatureIssue(p + ".ownerId", "COMPONENT_OWNER_ID", "ownerId must be a valid feature ID."));
+        if (component.required !== undefined && typeof component.required !== "boolean") errors.push(browserFeatureIssue(p + ".required", "COMPONENT_REQUIRED_BOOLEAN", "required must be boolean when supplied."));
+      });
+    }
+  }
+
+  if (!browserFeatureIsRecord(feature.lifecycle)) errors.push(browserFeatureIssue(at("lifecycle"), "LIFECYCLE_OBJECT", "lifecycle must be an object."));
+  else {
+    for (const key of ["state","removalPolicy"]) if (!Object.prototype.hasOwnProperty.call(feature.lifecycle,key)) errors.push(browserFeatureIssue(at("lifecycle." + key), "REQUIRED_FIELD", "Required lifecycle field is missing."));
+    for (const key of Object.keys(feature.lifecycle)) if (!["state","removalPolicy","transactionId"].includes(key)) errors.push(browserFeatureIssue(at("lifecycle." + key), "UNKNOWN_FIELD", "Unknown lifecycle field."));
+    if (!BROWSER_FEATURE_STATES.has(feature.lifecycle.state)) errors.push(browserFeatureIssue(at("lifecycle.state"), "LIFECYCLE_STATE", "Unsupported lifecycle state."));
+    if (!BROWSER_FEATURE_REMOVAL_POLICIES.has(feature.lifecycle.removalPolicy)) errors.push(browserFeatureIssue(at("lifecycle.removalPolicy"), "REMOVAL_POLICY", "Unsupported removal policy."));
+    if (feature.lifecycle.transactionId !== undefined && (typeof feature.lifecycle.transactionId !== "string" || !feature.lifecycle.transactionId.trim())) errors.push(browserFeatureIssue(at("lifecycle.transactionId"), "TRANSACTION_ID", "transactionId must be a non-empty string."));
+  }
+  return errors;
+}
+
+function validateBrowserWorldFeatureCatalog(features) {
+  const errors = [];
+  if (!Array.isArray(features)) return { valid: false, errors: [browserFeatureIssue("features", "CATALOG_ARRAY", "Catalog must be an array of feature definitions.")], featureCount: 0 };
+  const byId = new Map();
+  const componentIds = new Map();
+  features.forEach((feature, index) => {
+    errors.push(...validateBrowserWorldFeature(feature, index));
+    if (!browserFeatureIsRecord(feature) || typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) return;
+    if (byId.has(feature.id)) errors.push(browserFeatureIssue("features[" + index + "].id", "DUPLICATE_FEATURE_ID", "Feature ID duplicates features[" + byId.get(feature.id) + "]."));
+    else byId.set(feature.id, index);
+    if (browserFeatureIsRecord(feature.physical)) for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      if (!Array.isArray(feature.physical[roleName])) continue;
+      feature.physical[roleName].forEach((component, componentIndex) => {
+        if (!browserFeatureIsRecord(component) || typeof component.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(component.id)) return;
+        const prior = componentIds.get(component.id);
+        if (prior) errors.push(browserFeatureIssue("features[" + index + "].physical." + roleName + "[" + componentIndex + "].id", "DUPLICATE_COMPONENT_ID", "Component ID is already used at " + prior + "."));
+        else componentIds.set(component.id, "features[" + index + "].physical." + roleName + "[" + componentIndex + "]");
+      });
+    }
+  });
+
+  const parentEdges = new Map();
+  const rootsByBody = new Map();
+  const representedBodies = new Set(features.filter((feature) => browserFeatureIsRecord(feature) && ["haven","luna"].includes(feature.bodyId)).map((feature) => feature.bodyId));
+  features.forEach((feature, index) => {
+    if (!browserFeatureIsRecord(feature) || typeof feature.id !== "string" || !BROWSER_FEATURE_ID_PATTERN.test(feature.id)) return;
+    const p = "features[" + index + "]";
+    if (feature.parentId === null) {
+      if (!BROWSER_FEATURE_ROOT_KINDS.has(feature.kind)) errors.push(browserFeatureIssue(p + ".parentId", "ROOT_KIND", "Only an approved body root may have a null parentId."));
+      if (["haven","luna"].includes(feature.bodyId)) {
+        if (rootsByBody.has(feature.bodyId)) errors.push(browserFeatureIssue(p + ".parentId", "DUPLICATE_BODY_ROOT", "Body has more than one root feature."));
+        else rootsByBody.set(feature.bodyId, feature.id);
+      }
+    } else {
+      if (feature.kind === "body") errors.push(browserFeatureIssue(p + ".parentId", "BODY_PARENT", "A body root cannot have a parent."));
+      if (feature.parentId === feature.id) errors.push(browserFeatureIssue(p + ".parentId", "SELF_PARENT", "A feature cannot be its own parent."));
+      const parentIndex = byId.get(feature.parentId);
+      if (parentIndex === undefined) errors.push(browserFeatureIssue(p + ".parentId", "MISSING_PARENT", "Parent feature does not exist in this catalog."));
+      else {
+        const parent = features[parentIndex];
+        if (browserFeatureIsRecord(parent) && parent.bodyId !== feature.bodyId) errors.push(browserFeatureIssue(p + ".parentId", "CROSS_BODY_PARENT", "Parent and child must belong to the same body."));
+      }
+      parentEdges.set(feature.id, feature.parentId);
+    }
+    if (browserFeatureIsRecord(feature.physical)) for (const roleName of BROWSER_FEATURE_PHYSICAL_ROLES) {
+      const list = feature.physical[roleName];
+      if (!Array.isArray(list)) continue;
+      list.forEach((component, componentIndex) => {
+        if (!browserFeatureIsRecord(component) || typeof component.ownerId !== "string") return;
+        if (!byId.has(component.ownerId)) errors.push(browserFeatureIssue(p + ".physical." + roleName + "[" + componentIndex + "].ownerId", "MISSING_COMPONENT_OWNER", "Component owner feature does not exist in this catalog."));
+      });
+    }
+  });
+
+  for (const bodyId of representedBodies) if (!rootsByBody.has(bodyId)) errors.push(browserFeatureIssue("features", "MISSING_BODY_ROOT", "Catalog contains " + bodyId + " features but no body root."));
+
+  const visited = new Set();
+  const reportedCycles = new Set();
+  for (const start of parentEdges.keys()) {
+    let current = start;
+    const trail = [];
+    const positions = new Map();
+    while (parentEdges.has(current)) {
+      if (positions.has(current)) {
+        const cycle = trail.slice(positions.get(current)).sort().join("|");
+        if (!reportedCycles.has(cycle)) {
+          reportedCycles.add(cycle);
+          errors.push(browserFeatureIssue("features", "PARENT_CYCLE", "Logical parent graph contains a cycle involving: " + cycle + "."));
+        }
+        break;
+      }
+      if (visited.has(current)) break;
+      positions.set(current, trail.length);
+      trail.push(current);
+      current = parentEdges.get(current);
+    }
+    trail.forEach((id) => visited.add(id));
+  }
+  return { valid: errors.length === 0, errors, featureCount: features.length };
+}
+
+
+  // Browser coordinate/transform adapter. Matrices remain affine through composition so
+  // nested non-uniform scales and child rotations are not lossy TRS decompositions.
+  function createBrowserWorldCoordinateAdapter(options = {}) {
+    const originStore = options.surveyOriginStore || createBrowserSurveyOriginStore({
+      storage: options.storage || window.localStorage,
+      storageKey: options.originStorageKey || "kepler-reach-survey-origins-v1"
+    });
+    const finite = (value,label) => {
+      const number=Number(value);
+      if(!Number.isFinite(number))throw new TypeError(label+" must be finite.");
+      return number;
+    };
+    const vector3 = (value,label) => {
+      if(!Array.isArray(value)||value.length!==3)throw new TypeError(label+" must be a three-element array.");
+      return value.map((entry,index)=>finite(entry,label+"["+index+"]"));
+    };
+    const normalizeBodyId = value => {
+      const key=String(value||"").trim().toLowerCase();
+      const aliases={haven:"haven",planet:"haven",luna:"luna",moon:"luna"};
+      if(!aliases[key])throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const wrapLongitude = value => {
+      const wrapped=((finite(value,"longitudeDegrees")+180)%360+360)%360-180;
+      return Object.is(wrapped,-0)?0:wrapped;
+    };
+    const matrixFromTransform = transform => {
+      if(!transform||typeof transform!=="object")throw new TypeError("A feature transform is required.");
+      const position=vector3(transform.positionM||transform.position||[0,0,0],"transform.positionM");
+      const scale=vector3(transform.scale||[1,1,1],"transform.scale");
+      if(scale.some(value=>value<=0))throw new RangeError("transform.scale must be positive.");
+      const q=transform.rotationQuaternion||[0,0,0,1];
+      if(!Array.isArray(q)||q.length!==4||!q.every(Number.isFinite))throw new TypeError("rotationQuaternion must contain four finite numbers.");
+      const quaternion=new THREE.Quaternion(q[0],q[1],q[2],q[3]);
+      if(quaternion.lengthSq()<1e-20)throw new RangeError("rotationQuaternion must be non-zero.");
+      quaternion.normalize();
+      const matrix=new THREE.Matrix4();
+      matrix.compose(new THREE.Vector3(...position),quaternion,new THREE.Vector3(...scale));
+      return matrix;
+    };
+    const matrixFromInput = value => {
+      if(value&&value.isMatrix4)return value.clone();
+      if(Array.isArray(value)&&value.length===16&&value.every(Number.isFinite)){
+        const matrix=new THREE.Matrix4();matrix.fromArray(value);return matrix;
+      }
+      return matrixFromTransform(value);
+    };
+    const transformPoint = (matrix,point) => {
+      const p=new THREE.Vector3(...vector3(point,"point"));
+      p.applyMatrix4(matrixFromInput(matrix));
+      return [p.x,p.y,p.z];
+    };
+    const bodyLocalToWorld = (bodyRootTransform,bodyLocalM) => transformPoint(bodyRootTransform,bodyLocalM);
+    const worldToBodyLocal = (bodyRootTransform,worldPositionM) => {
+      const inverse=matrixFromInput(bodyRootTransform).invert();
+      if(!Number.isFinite(inverse.determinant())||Math.abs(inverse.determinant())<1e-12)throw new RangeError("Body-root transform is singular.");
+      return transformPoint(inverse,worldPositionM);
+    };
+    const composeFeatureTransformChain = (featureId,featureById,chainOptions={}) => {
+      if(!(featureById instanceof Map))throw new TypeError("featureById must be a Map keyed by stable feature ID.");
+      const resolver=chainOptions.resolveTransform;
+      if(resolver!==undefined&&typeof resolver!=="function")throw new TypeError("resolveTransform must be a function.");
+      const chain=[],seen=new Set();let current=String(featureId),bodyId=null;
+      while(current){
+        if(seen.has(current))throw new Error("Logical parent cycle detected at "+current+".");
+        seen.add(current);
+        const feature=featureById.get(current);
+        if(!feature)throw new Error("Missing logical feature in transform chain: "+current+".");
+        if(feature.bodyId){
+          const canonical=normalizeBodyId(feature.bodyId);
+          if(bodyId&&canonical!==bodyId)throw new Error("Logical transform chain crosses body IDs.");
+          bodyId=canonical;
+        }
+        chain.push(feature);
+        current=feature.parentId===null?null:String(feature.parentId);
+      }
+      const result=new THREE.Matrix4();
+      for(let index=chain.length-1;index>=0;index--){
+        const feature=chain[index],parent=index===chain.length-1?null:chain[index+1];
+        let transform=feature.transform;
+        const frame=transform&&transform.frame;
+        const expected=parent?"object-local":"body-local";
+        if(frame&&frame!==expected){
+          if(!resolver)throw new Error("Transform frame "+frame+" for "+feature.id+" requires an explicit frame resolver; expected "+expected+".");
+          transform=resolver(feature,parent);
+        }
+        result.multiply(matrixFromTransform(transform));
+      }
+      return result;
+    };
+    const geographicToBodyLocal = input => {
+      const bodyId=normalizeBodyId(input&&input.bodyId);
+      const direction=HavenCoordinateModel.directionFromLatLon(input.latitudeDegrees,input.longitudeDegrees);
+      const radius=finite(input.bodyRadiusM,"bodyRadiusM");
+      const terrain=finite(input.terrainElevationM,"terrainElevationM");
+      const altitude=finite(input.altitudeM===undefined?0:input.altitudeM,"altitudeM");
+      if(radius<=0)throw new RangeError("bodyRadiusM must be positive.");
+      const radial=radius+terrain+altitude;
+      if(radial<=0)throw new RangeError("Terrain-relative placement resolves at or below the body centre.");
+      return {bodyId,frame:"body-local",units:"m",latitudeDegrees:finite(input.latitudeDegrees,"latitudeDegrees"),
+        longitudeDegrees:wrapLongitude(input.longitudeDegrees),altitudeM:altitude,
+        terrainElevationM:terrain,positionM:direction.map(value=>value*radial)};
+    };
+    const bodyLocalToGeographic = input => {
+      const bodyId=normalizeBodyId(input&&input.bodyId),positionM=vector3(input.positionM,"positionM");
+      const radius=finite(input.bodyRadiusM,"bodyRadiusM"),radial=Math.hypot(...positionM);
+      if(radius<=0||radial<1e-10)throw new RangeError("Body radius and body-local position must be non-zero.");
+      if(typeof input.sampleTerrain!=="function")throw new TypeError("sampleTerrain is required to recover terrain-relative altitude.");
+      const direction=positionM.map(value=>value/radial);
+      const coordinate=HavenCoordinateModel.latLonFromDirection(direction);
+      const sample=input.sampleTerrain({bodyId,direction:direction.slice(),...coordinate});
+      const terrain=finite(sample&&(sample.elevationM===undefined?sample.elevation:sample.elevationM),"sampleTerrain.elevationM");
+      return {bodyId,frame:"body-geographic",units:"m",...coordinate,altitudeM:radial-radius-terrain,terrainElevationM:terrain,bodyRadiusM:radius};
+    };
+    const resolveFeatureSurveyOrigin = feature => {
+      if(!feature||feature.coordinateFrame!=="local-enu"||!feature.surveyOrigin)throw new TypeError("Feature must declare local-enu and a surveyOrigin reference.");
+      if(!originStore||originStore.persistent!==true||typeof originStore.get!=="function")throw new TypeError("A persistent survey-origin store is required.");
+      const origin=originStore.get(feature.surveyOrigin.originId,feature.surveyOrigin.version);
+      if(!origin)throw new Error("Referenced survey origin does not exist: "+feature.surveyOrigin.originId+"#"+feature.surveyOrigin.version+".");
+      if(origin.bodyId!==normalizeBodyId(feature.bodyId))throw new Error("Survey origin and feature must belong to the same canonical body.");
+      return origin;
+    };
+    const worldSnapshotMatrix = (entity,label) => {
+      const value=entity&&entity.transform;
+      if(!value||value.coordinateSpace!=="world")throw new Error(label+" must expose an authoritative One World world-space transform.");
+      return matrixFromTransform({positionM:value.position,rotationQuaternion:value.quaternion,scale:value.scale});
+    };
+    const composeRegisteredFeatureTransformChain = (featureId,identityAdapter) => {
+      if(!identityAdapter||typeof identityAdapter.list!=="function"||
+          typeof identityAdapter.getReservation!=="function"||typeof identityAdapter.lookup!=="function") {
+        throw new TypeError("A durable One World identity adapter is required.");
+      }
+      const records=identityAdapter.list(),byId=new Map(records.map(record=>[record.id,record]));
+      const chain=[],seen=new Set();let current=String(featureId),bodyId=null;
+      while(current){
+        if(seen.has(current))throw new Error("Durable identity catalog contains a parent cycle at "+current+".");
+        seen.add(current);
+        const record=byId.get(current);
+        if(!record||record.status==="retired")throw new Error("Missing or retired durable feature identity: "+current+".");
+        if(!record.definition)throw new Error("Durable feature identity has no semantic definition: "+current+".");
+        const canonical=normalizeBodyId(record.bodyId);
+        if(bodyId&&canonical!==bodyId)throw new Error("Durable identity chain crosses canonical body IDs.");
+        bodyId=canonical;
+        const entity=identityAdapter.lookup(current);
+        if(!entity||entity.id!==current)throw new Error("Feature is not registered in authoritative One World: "+current+".");
+        if(!entity.metadata||entity.metadata.worldFeatureIdentityKey!==record.key)throw new Error("One World identity metadata does not match the durable reservation: "+current+".");
+        if((entity.logicalParentId===undefined?entity.parentId:entity.logicalParentId)!==(record.parentId===undefined?null:record.parentId)) {
+          throw new Error("One World logical parent differs from durable identity catalog for "+current+".");
+        }
+        chain.push({record,entity,definition:record.definition});
+        current=record.parentId===null?null:String(record.parentId);
+      }
+      if(!chain.length||chain[chain.length-1].definition.kind!=="body")throw new Error("Registered transform chain must terminate at a canonical body root.");
+      const root=chain[chain.length-1],rootWorld=worldSnapshotMatrix(root.entity,"Body root "+root.record.id);
+      let result=rootWorld.clone();
+      for(let index=chain.length-2;index>=0;index--){
+        const item=chain[index],parent=chain[index+1];
+        const parentWorld=worldSnapshotMatrix(parent.entity,"Parent "+parent.record.id);
+        let localTransform=item.definition.transform;
+        const frame=item.definition.coordinateFrame;
+        if(frame==="local-enu"){
+          const origin=resolveFeatureSurveyOrigin(item.definition);
+          const enuPosition=vector3(localTransform&&localTransform.positionM,"local-enu positionM");
+          const bodyPosition=originStore.toBodyLocal(origin,enuPosition);
+          const qv=localTransform.rotationQuaternion||[0,0,0,1];
+          if(!Array.isArray(qv)||qv.length!==4||!qv.every(Number.isFinite))throw new TypeError("local-enu rotationQuaternion must contain four finite numbers.");
+          const enuQuaternion=new THREE.Quaternion(qv[0],qv[1],qv[2],qv[3]);
+          if(enuQuaternion.lengthSq()<1e-20)throw new RangeError("local-enu rotationQuaternion must be non-zero.");
+          enuQuaternion.normalize();
+          const basis=origin.basisBodyLocal;
+          const B=new THREE.Matrix4().set(
+            basis.east[0],basis.north[0],basis.up[0],0,
+            basis.east[1],basis.north[1],basis.up[1],0,
+            basis.east[2],basis.north[2],basis.up[2],0,
+            0,0,0,1);
+          const rotation=new THREE.Matrix4().makeRotationFromQuaternion(enuQuaternion);
+          const bodyRotation=B.clone().multiply(rotation).multiply(B.clone().transpose());
+          const bodyQuaternion=new THREE.Quaternion().setFromRotationMatrix(bodyRotation).normalize();
+          const scale=vector3(localTransform.scale||[1,1,1],"local-enu scale");
+          if(scale.some(value=>value<=0))throw new RangeError("local-enu scale must be positive.");
+          const bodyLocalMatrix=new THREE.Matrix4().compose(new THREE.Vector3(...bodyPosition),bodyQuaternion,new THREE.Vector3(...scale));
+          const bodyWorld=rootWorld.clone().multiply(bodyLocalMatrix);
+          const inverseParent=parentWorld.clone().invert();
+          if(!Number.isFinite(inverseParent.determinant())||Math.abs(inverseParent.determinant())<1e-12)throw new RangeError("Authoritative parent transform is singular.");
+          result=parentWorld.clone().multiply(inverseParent.multiply(bodyWorld));
+        } else {
+          if(frame!=="object-local")throw new Error("Registered child "+item.record.id+" must use object-local or local-enu coordinates.");
+          result=parentWorld.clone().multiply(matrixFromTransform(localTransform));
+        }
+      }
+      return result;
+    };
+    return Object.freeze({originStore,geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,
+      composeFeatureTransformChain,composeRegisteredFeatureTransformChain,transformPoint,resolveFeatureSurveyOrigin,matrixFromTransform});
+  }
+
+  // Browser-native durable survey-origin service. Origins are immutable and versioned;
+  // local-ENU features resolve these records by origin ID/version before registration.
+  function createBrowserSurveyOriginStore(options = {}) {
+    const storage = options.storage || window.localStorage;
+    const storageKey = options.storageKey || "kepler-reach-survey-origins-v1";
+    const schema = "kepler-survey-origin-store/1";
+    if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+      throw new TypeError("Survey-origin storage requires getItem/setItem.");
+    }
+    const normalizeBody = value => {
+      const key = String(value || "").trim().toLowerCase();
+      const aliases = { haven:"haven", planet:"haven", luna:"luna", moon:"luna" };
+      if (!aliases[key]) throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const finite = (value, label) => {
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new TypeError(label + " must be finite.");
+      return number;
+    };
+    const vector = (value, label) => {
+      if (!Array.isArray(value) || value.length !== 3) throw new TypeError(label + " must be a three-element array.");
+      return value.map((entry,index)=>finite(entry,label+"["+index+"]"));
+    };
+    const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const norm = a => Math.hypot(a[0],a[1],a[2]);
+    const unit = (a,label) => { const n=norm(a); if(n<1e-10)throw new RangeError(label+" must be non-zero."); return a.map(v=>v/n); };
+    const wrapLongitude = value => { const n=((finite(value,"longitudeDegrees")+180)%360+360)%360-180; return Object.is(n,-0)?0:n; };
+    const direction = (lat,lon) => {
+      const latitude=finite(lat,"latitudeDegrees");
+      if(latitude < -90 || latitude > 90)throw new RangeError("latitudeDegrees must be in [-90, 90].");
+      const p=latitude*Math.PI/180,l=wrapLongitude(lon)*Math.PI/180,c=Math.cos(p);
+      return [c*Math.cos(l),Math.sin(p),c*Math.sin(l)];
+    };
+    const freeze = value => {
+      if(value && typeof value==="object" && !Object.isFrozen(value)){
+        Object.keys(value).forEach(key=>freeze(value[key]));
+        Object.freeze(value);
+      }
+      return value;
+    };
+    const makeOrigin = input => {
+      if(!input || typeof input!=="object")throw new TypeError("Survey origin definition is required.");
+      const bodyId=normalizeBody(input.bodyId),originId=String(input.originId||"").trim(),version=Number(input.version);
+      if(!originId)throw new TypeError("originId is required.");
+      if(!Number.isInteger(version)||version<1)throw new RangeError("Survey-origin version must be a positive integer.");
+      const latitudeDegrees=finite(input.latitudeDegrees,"latitudeDegrees"),longitudeDegrees=wrapLongitude(input.longitudeDegrees);
+      if(latitudeDegrees < -90 || latitudeDegrees > 90)throw new RangeError("latitudeDegrees must be in [-90, 90].");
+      const altitudeM=finite(input.altitudeM,"altitudeM"),bodyLocalOriginM=vector(input.bodyLocalOriginM,"bodyLocalOriginM");
+      const radial=unit(bodyLocalOriginM,"bodyLocalOriginM"),expected=unit(direction(latitudeDegrees,longitudeDegrees),"geographic direction");
+      if(dot(radial,expected)<1-1e-6)throw new RangeError("bodyLocalOriginM must agree with persisted latitude/longitude.");
+      const up=unit(input.terrainNormalM?vector(input.terrainNormalM,"terrainNormalM"):radial,"terrainNormalM");
+      if(dot(up,radial)<=0)throw new RangeError("terrainNormalM must point outward.");
+      const lon=longitudeDegrees*Math.PI/180;
+      let east=unit([-Math.sin(lon),0,Math.cos(lon)],"east");
+      east=unit(east.map((v,i)=>v-up[i]*dot(east,up)),"east tangent");
+      const north=unit(cross(east,up),"north tangent");
+      east=unit(cross(up,north),"east tangent");
+      const handedness=dot(cross(east,north),up);
+      if(Math.abs(handedness+1)>1e-6)throw new Error("ENU basis handedness invariant failed.");
+      return freeze({schema:"kepler-survey-origin/1",originId,bodyId,version,latitudeDegrees,longitudeDegrees,altitudeM,
+        bodyLocalOriginM,basisBodyLocal:{east,north,up},basisHandedness:"left-handed-relative-to-current-body-local-axes",
+        createdAt:input.createdAt===undefined?null:String(input.createdAt)});
+    };
+    let records=[];
+    const load=()=>{
+      const raw=storage.getItem(storageKey);
+      if(!raw){records=[];return records;}
+      let parsed; try{parsed=JSON.parse(raw);}catch(error){throw new Error("Survey-origin storage contains malformed JSON: "+error.message);}
+      if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Survey-origin storage has an unsupported schema or shape.");
+      const seen=new Set(),validated=parsed.records.map(record=>{
+        const origin=makeOrigin(record),key=origin.originId+"#"+origin.version;
+        if(seen.has(key))throw new Error("Duplicate survey origin/version."); seen.add(key); return origin;
+      });
+      const groups=new Map();
+      validated.forEach(origin=>{
+        const group=groups.get(origin.originId)||[];
+        if(group.length&&group[0].bodyId!==origin.bodyId)throw new Error("Survey-origin body cannot change between versions.");
+        group.push(origin);groups.set(origin.originId,group);
+      });
+      for(const [id,group] of groups){group.sort((a,b)=>a.version-b.version);group.forEach((item,index)=>{
+        if(item.version!==index+1)throw new Error("Survey-origin versions for "+id+" must be sequential.");
+      });}
+      records=validated;return records;
+    };
+    const persist=next=>{storage.setItem(storageKey,JSON.stringify({schema,records:next}));records=next;};
+    const create=input=>{
+      load();const origin=makeOrigin(input),key=origin.originId+"#"+origin.version;
+      const existing=records.find(item=>item.originId+"#"+item.version===key);
+      if(existing){if(JSON.stringify(existing)!==JSON.stringify(origin))throw new Error("Survey origins are immutable; append a new version.");return existing;}
+      const prior=records.filter(item=>item.originId===origin.originId);
+      if(prior.some(item=>item.bodyId!==origin.bodyId))throw new Error("Survey-origin body cannot change between versions.");
+      const expected=prior.length?Math.max(...prior.map(item=>item.version))+1:1;
+      if(origin.version!==expected)throw new Error("Survey-origin versions must be appended sequentially; expected "+expected+".");
+      persist(records.concat(origin));return origin;
+    };
+    const get=(originId,version)=>{
+      load();const matches=records.filter(item=>item.originId===String(originId));
+      return version===undefined?(matches.sort((a,b)=>b.version-a.version)[0]||null):(matches.find(item=>item.version===Number(version))||null);
+    };
+    const list=()=>{load();return records.slice().sort((a,b)=>a.originId.localeCompare(b.originId)||a.version-b.version);};
+    const toBodyLocal=(origin,enu)=>{
+      const value=vector(enu,"enuM"),b=origin&&origin.basisBodyLocal;
+      if(!b||!origin.bodyLocalOriginM)throw new TypeError("A versioned survey origin is required.");
+      return origin.bodyLocalOriginM.map((v,i)=>v+b.east[i]*value[0]+b.north[i]*value[1]+b.up[i]*value[2]);
+    };
+    const toEnu=(origin,bodyLocal)=>{
+      const point=vector(bodyLocal,"bodyLocalM"),b=origin&&origin.basisBodyLocal;
+      if(!b||!origin.bodyLocalOriginM)throw new TypeError("A versioned survey origin is required.");
+      const delta=point.map((v,i)=>v-origin.bodyLocalOriginM[i]);
+      return [dot(delta,b.east),dot(delta,b.north),dot(delta,b.up)];
+    };
+    load();
+    return Object.freeze({schema,create,get,list,toBodyLocal,toEnu,get persistent(){return true;},get storageKey(){return storageKey;}});
+  }
+
+  // Browser-native identity reservation adapter. It persists reservations in the
+  // origin's durable storage while delegating all live entities to One World.
+  function createBrowserWorldFeatureIdentityAdapter(options = {}) {
+    const storage = options.storage || window.localStorage;
+    const storageKey = options.storageKey || "kepler-reach-world-feature-identities-v1";
+    const schema = "kepler-world-identity-reservations/1";
+    if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+      throw new TypeError("Browser identity storage requires getItem/setItem.");
+    }
+    const normalizeBody = value => {
+      const key = String(value || "").trim().toLowerCase();
+      const aliases = { haven: "haven", planet: "haven", luna: "luna", moon: "luna" };
+      if (!aliases[key]) throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const identityKey = spec => {
+      const bodyId = normalizeBody(spec.bodyId);
+      const kind = String(spec.kind || "").trim().toLowerCase();
+      const authoredKey = String(spec.authoredKey || "").trim();
+      const template = String(spec.template || "default").trim();
+      if (!/^[a-z][a-z0-9-]*$/.test(kind)) throw new TypeError("kind must be a lowercase stable token.");
+      if (!authoredKey || authoredKey.length > 240 || !template || template.length > 120) throw new TypeError("Stable authored identity is invalid.");
+      return { bodyId, kind, authoredKey, template, key: JSON.stringify([bodyId, kind, template, authoredKey]) };
+    };
+    const deterministicId = async spec => {
+      const normalized = identityKey(spec);
+      if (!window.crypto || !window.crypto.subtle || typeof TextEncoder !== "function") throw new Error("WebCrypto SHA-256 is unavailable in this browser context.");
+      const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized.key));
+      const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+      return normalized.bodyId + "." + normalized.kind + "." + hex;
+    };
+    const validateCatalog = records => {
+      if (!Array.isArray(records)) throw new Error("Browser identity catalog records must be an array.");
+      const ids = new Set(), keys = new Set(), roots = new Set();
+      const kinds = new Set(["body","region","district","parcel","building","room","road","railway","station","bridge","port","dock","platform","vehicle","facility","terrain-feature","resource","flora","fauna","prop","interactable","other"]);
+      for (const record of records) {
+        if (!record || typeof record !== "object" || Array.isArray(record) ||
+            typeof record.id !== "string" || !/^[a-z0-9][a-z0-9._:-]{1,159}$/.test(record.id) ||
+            typeof record.key !== "string" || !record.key ||
+            !["haven","luna"].includes(record.bodyId) || !kinds.has(record.kind) ||
+            !["reserved","registered","retired"].includes(record.status) ||
+            typeof record.authoredKey !== "string" || !record.authoredKey ||
+            typeof record.template !== "string" || !record.template ||
+            ids.has(record.id) || keys.has(record.key)) {
+          throw new Error("Browser identity catalog failed record integrity checks.");
+        }
+        ids.add(record.id); keys.add(record.key);
+        if (record.parentId === null) {
+          if (record.kind !== "body" || roots.has(record.bodyId)) throw new Error("Browser identity catalog has an invalid or duplicate body root.");
+          roots.add(record.bodyId);
+        } else if (typeof record.parentId !== "string" || !record.parentId) {
+          throw new Error("Browser identity catalog contains an invalid parent ID.");
+        }
+      }
+      const edges = new Map();
+      for (const record of records) {
+        if (record.parentId === null) continue;
+        const parent = records.find(item => item.id === record.parentId);
+        if (!parent || parent.bodyId !== record.bodyId) throw new Error("Browser identity catalog contains an invalid parent relationship.");
+        if (parent.status === "retired" && record.status !== "retired") throw new Error("Browser identity catalog has an active descendant of a retired parent.");
+        edges.set(record.id, record.parentId);
+      }
+      const complete = new Set();
+      for (const start of edges.keys()) {
+        const path = [], positions = new Map();
+        let current = start;
+        while (edges.has(current)) {
+          if (positions.has(current)) throw new Error("Browser identity catalog contains a parent cycle.");
+          if (complete.has(current)) break;
+          positions.set(current, path.length); path.push(current); current = edges.get(current);
+        }
+        path.forEach(id => complete.add(id));
+      }
+      return true;
+    };
+    const load = () => {
+      const raw = storage.getItem(storageKey);
+      if (!raw) return [];
+      let parsed;
+      try { parsed = JSON.parse(raw); }
+      catch (error) { throw new Error("Browser identity catalog contains malformed JSON: " + error.message); }
+      if (!parsed || parsed.schema !== schema || !Array.isArray(parsed.records)) throw new Error("Browser identity catalog has an unsupported schema or shape.");
+      validateCatalog(parsed.records);
+      return parsed.records.map(record => ({ ...record }));
+    };
+    const save = records => {
+      validateCatalog(records);
+      storage.setItem(storageKey, JSON.stringify({ schema, records }));
+      return records;
+    };
+    const reserve = async spec => {
+      const normalized = identityKey(spec), id = await deterministicId(spec);
+      const records = load(), parentId = spec.parentId === undefined ? null : spec.parentId;
+      const existing = records.find(record => record.key === normalized.key);
+      if (existing) {
+        if (existing.id !== id || existing.parentId !== parentId) throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");
+        if (existing.status === "retired") throw new Error("Retired feature IDs are tombstoned and may never be reused.");
+        return { ...existing, reused: true };
+      }
+      if (records.some(record => record.id === id)) throw new Error("Deterministic feature ID collision detected.");
+      if (parentId === null) {
+        if (normalized.kind !== "body") throw new Error("Only body features may be reserved as roots.");
+        if (records.some(record => record.bodyId === normalized.bodyId && record.kind === "body" && record.parentId === null)) throw new Error("A body root is already reserved.");
+      } else {
+        const parent = records.find(record => record.id === parentId);
+        if (!parent) throw new Error("Parent identity must be reserved before a child identity.");
+        if (parent.bodyId !== normalized.bodyId) throw new Error("Parent and child must use the same canonical body ID.");
+        if (parent.status === "retired") throw new Error("Cannot reserve a child under a retired parent.");
+      }
+      const record = { id, key: normalized.key, bodyId: normalized.bodyId, kind: normalized.kind,
+        template: normalized.template, authoredKey: normalized.authoredKey, parentId,
+        status: "reserved", createdAt: Date.now() };
+      save(records.concat(record));
+      return { ...record, reused: false };
+    };
+    const register = async input => {
+      if (!input || !input.spec || !input.object || !input.definition) {
+        throw new TypeError("Browser identity register requires spec, object, and a semantic feature definition.");
+      }
+      const spec = input.spec, normalized = identityKey(spec), id = await deterministicId(spec);
+      const definition = input.definition;
+      if (!definition || typeof definition !== "object" || definition.id !== id ||
+          definition.kind !== normalized.kind || definition.bodyId !== normalized.bodyId ||
+          definition.parentId !== (spec.parentId === undefined ? null : spec.parentId)) {
+        throw new Error("Semantic feature definition must match the deterministic identity, kind, body, and parent.");
+      }
+      if (definition.coordinateFrame === "local-enu") {
+        const originStore = options.surveyOriginStore;
+        if (!originStore || originStore.persistent !== true || typeof originStore.get !== "function") {
+          throw new Error("local-enu registration requires a persistent surveyOriginStore.");
+        }
+        const reference = definition.surveyOrigin;
+        const origin = reference && originStore.get(reference.originId, reference.version);
+        if (!origin) throw new Error("Referenced survey origin does not exist: " +
+          (reference ? String(reference.originId) + "#" + String(reference.version) : "missing reference") + ".");
+        if (origin.bodyId !== normalized.bodyId) {
+          throw new Error("Survey origin and feature must belong to the same canonical body.");
+        }
+      }
+      const before = load();
+      const prior = before.find(record => record.id === id);
+      if (prior && prior.definition && JSON.stringify(prior.definition) !== JSON.stringify(definition)) {
+        throw new Error("A reserved feature's semantic definition is immutable once recorded.");
+      }
+      const semanticCatalog = before.map(record => record.id === id ? definition : record.definition).filter(Boolean);
+      if (!prior) semanticCatalog.push(definition);
+      if (before.some(record => !record.definition)) {
+        throw new Error("Existing identity reservation has no semantic definition; migrate or retire it before semantic registration.");
+      }
+      const semanticResult = validateBrowserWorldFeatureCatalog(semanticCatalog);
+      if (!semanticResult.valid) {
+        const summary = semanticResult.errors.map(error => error.path + " [" + error.ruleId + "]").join(", ");
+        throw new Error("Semantic feature validation failed: " + summary);
+      }
+      const reservation = await reserve(spec);
+      const recordsWithDefinition = load().map(record => record.id === reservation.id
+        ? { ...record, definition } : record);
+      try {
+        save(recordsWithDefinition);
+      } catch (error) {
+        // A newly created reservation must not be stranded without its semantic
+        // definition if the second durable write fails. Remove that reservation
+        // when storage recovers; reused reservations are never discarded here.
+        if (!reservation.reused) {
+          try { save(load().filter(record => record.id !== reservation.id)); }
+          catch (_) { /* Preserve the original storage error if cleanup also fails. */ }
+        }
+        throw error;
+      }
+      if (spec.parentId !== null && spec.parentId !== undefined && !getWorldEntity(spec.parentId)) {
+        throw new Error("Parent must be registered in One World before its child.");
+      }
+      const existing = getWorldEntity(reservation.id);
+      if (existing) {
+        if (!existing.metadata || existing.metadata.worldFeatureIdentityKey !== reservation.key) {
+          throw new Error("One World already contains this ID with a different identity key.");
+        }
+        return { entity: existing, reservation: { ...reservation, definition }, reused: true };
+      }
+      const entity = registerWorldEntity(input.object, {
+        id: reservation.id, name: String(input.name || input.object.name || definition.name || reservation.id),
+        kind: reservation.kind, parentId: reservation.parentId, persistence: "persistent",
+        metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId,
+          logicalParentId: reservation.parentId, m3IdentityAdapter: true,
+          semanticFeatureSchema: definition.schema, semanticFeatureVersion: definition.version }
+      });
+      const confirmed = getWorldEntity(reservation.id);
+      if (!confirmed || confirmed.id !== reservation.id) {
+        removeWorldEntity(reservation.id);
+        throw new Error("One World registration did not satisfy the identity postcondition.");
+      }
+      const records = load().map(record => record.id === reservation.id ? { ...record, status: "registered" } : record);
+      try {
+        save(records);
+      } catch (error) {
+        // localStorage writes are atomic: if the final durable status write fails,
+        // leave the already-persisted reservation in its prior reserved state and
+        // roll back the just-created One World entity.
+        removeWorldEntity(reservation.id);
+        throw error;
+      }
+      return { entity: confirmed, reservation: { ...reservation, definition, status: "registered" }, reused: false };
+    };
+    return Object.freeze({
+      schema,
+      deterministicId,
+      validateFeature: validateBrowserWorldFeature,
+      validateCatalog: validateBrowserWorldFeatureCatalog,
+      reserve,
+      register,
+      lookup(id) { return getWorldEntity(String(id)); },
+      getReservation(id) { return load().find(record => record.id === String(id)) || null; },
+      list() { return load(); },
+      retire(id) {
+        const key = String(id), records = load();
+        const record = records.find(item => item.id === key);
+        if (!record) throw new Error("Cannot retire an unknown feature identity.");
+        if (record.status !== "retired") {
+          const removalPolicy = record.definition && record.definition.lifecycle && record.definition.lifecycle.removalPolicy;
+          if (removalPolicy && removalPolicy !== "reject-if-children") {
+            throw new Error("Browser retirement currently supports only the reject-if-children removal policy.");
+          }
+          if (records.some(item => item.parentId === key && item.status !== "retired")) {
+            throw new Error("Cannot retire an identity with non-retired logical children.");
+          }
+          save(records.map(item => item.id === key ? { ...item, status: "retired", retiredAt: Date.now() } : item));
+        }
+        // Persist the tombstone before removing the live One World entity. A
+        // storage failure therefore leaves the live entity and catalog unchanged.
+        removeWorldEntity(key);
+        return load().find(item => item.id === key);
+      },
+      remove(id) { return removeWorldEntity(String(id)); },
+      get storageKey() { return storageKey; }
+    });
+  }
+
   function registerWorldEntity(object, profile = {}) {
     if (!object || typeof object !== "object") throw new TypeError("World entities require an object reference.");
     const id = String(profile.id || object.name || object.uuid || "");
@@ -700,6 +1442,68 @@
       if(index>=0)sphericalBoundaries.splice(index,1);
     }
     worldEntities.delete(k);worldRevision++;return true;
+  }
+  function runWorldTransformAcceptance() {
+    const prefix = "m3-transform-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    const ids = { root: prefix + "-root", parent: prefix + "-parent", child: prefix + "-child" };
+    const root = new THREE.Group(), parent = new THREE.Group(), child = new THREE.Group();
+    root.name = ids.root; parent.name = ids.parent; child.name = ids.child;
+    root.position.set(10, 2, -3); root.rotation.set(0.2, Math.PI / 2, -0.1); root.scale.set(2, 3, 4);
+    parent.position.set(1, 0.5, -2); parent.rotation.set(0, 0, Math.PI / 2); parent.scale.set(1.5, 2, 0.5);
+    child.position.set(0, 2, 1); child.rotation.set(Math.PI / 4, 0.1, 0); child.scale.set(0.5, 1.25, 2);
+    root.add(parent); parent.add(child);
+    const baseline = worldEntities.size, registered = [], checks = {};
+    const closeArray = (a, b, tolerance = 1e-7) => Array.isArray(a) && Array.isArray(b) &&
+      a.length === b.length && a.every((value, index) => Number.isFinite(value) && Math.abs(value - b[index]) <= tolerance);
+    const transformOf = object => {
+      object.updateWorldMatrix(true, false);
+      const p = object.getWorldPosition(new THREE.Vector3());
+      const q = object.getWorldQuaternion(new THREE.Quaternion());
+      const z = object.getWorldScale(new THREE.Vector3());
+      return { position:[p.x,p.y,p.z], quaternion:[q.x,q.y,q.z,q.w], scale:[z.x,z.y,z.z] };
+    };
+    let result;
+    try {
+      registerWorldEntity(root, { id:ids.root, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.root);
+      registerWorldEntity(parent, { id:ids.parent, parentId:ids.root, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.parent);
+      registerWorldEntity(child, { id:ids.child, parentId:ids.parent, kind:"m3-transform-acceptance", persistence:"session", tags:["m3-transform-acceptance"] });
+      registered.push(ids.child);
+      const initial = {};
+      for (const [key, object] of Object.entries({ root, parent, child })) {
+        const snapshot = getWorldEntity(ids[key]), expected = transformOf(object);
+        initial[key] = snapshot && snapshot.transform;
+        checks[key + "InitialTransform"] = !!snapshot &&
+          closeArray(snapshot.transform.position, expected.position) &&
+          closeArray(snapshot.transform.quaternion, expected.quaternion) &&
+          closeArray(snapshot.transform.scale, expected.scale);
+      }
+      checks.renderHierarchy = getWorldEntity(ids.parent).renderParentId === ids.root &&
+        getWorldEntity(ids.child).renderParentId === ids.parent;
+      checks.logicalHierarchy = getWorldEntity(ids.parent).logicalParentId === ids.root &&
+        getWorldEntity(ids.child).logicalParentId === ids.parent;
+      const beforeMove = getWorldEntity(ids.child).transform.position.slice();
+      root.position.x += 7.25; root.rotation.y -= 0.35;
+      root.updateMatrixWorld(true);
+      refreshWorldEntities({ tag:"m3-transform-acceptance" });
+      const moved = getWorldEntity(ids.child), expectedMoved = transformOf(child);
+      checks.nestedTransformPropagation = closeArray(moved.transform.position, expectedMoved.position) &&
+        closeArray(moved.transform.quaternion, expectedMoved.quaternion) &&
+        closeArray(moved.transform.scale, expectedMoved.scale) &&
+        !closeArray(beforeMove, moved.transform.position);
+      result = { schema:"kepler-m3-world-transform-acceptance/1", checks, ids, initial,
+        movedTransform:moved && moved.transform, expectedMoved, worldSizeBefore:baseline };
+    } catch (error) {
+      result = { schema:"kepler-m3-world-transform-acceptance/1", checks, ids,
+        error:String(error && error.stack || error), worldSizeBefore:baseline };
+    } finally {
+      for (const id of registered.reverse()) removeWorldEntity(id);
+      root.remove(parent); parent.remove(child);
+    }
+    result.worldSizeAfterCleanup = worldEntities.size;
+    result.pass = Object.values(checks).every(Boolean) && worldEntities.size === baseline;
+    return result;
   }
   function worldSnapshot(options={}) {
     const limit=Math.max(1,Math.min(5000,Number(options.limit)||500)),kind=options.kind?String(options.kind):null,tag=options.tag?String(options.tag):null,lifecycle=options.lifecycle===undefined?"active":String(options.lifecycle),entities=[];
@@ -4445,6 +5249,22 @@ const FaunaWorldPublicationService = (() => {
 // Shared analytical terrain and registered walkable-support queries.
 // This adapter owns no registry, gravity, collision, or movement state.
 const ActorSupportQueryService = (() => {
+  function bodyLocalTangentFrame(direction) {
+    const radial = new THREE.Vector3(Number(direction[0]), Number(direction[1]), Number(direction[2]));
+    if (!Number.isFinite(radial.x) || !Number.isFinite(radial.y) || !Number.isFinite(radial.z) || radial.lengthSq() < 1e-12) {
+      throw new TypeError("A finite non-zero body-local direction is required.");
+    }
+    radial.normalize();
+    // Haven longitude increases eastward from +X toward +Z. At the prime
+    // meridian, geographic East is therefore +Z and geographic North is +Y.
+    let east = radial.clone().cross(new THREE.Vector3(0, 1, 0));
+    // Longitude is singular at either pole; use +Z as a deterministic fallback.
+    if (east.lengthSq() < 1e-7) east.set(0, 0, 1);
+    east.normalize();
+    const north = east.clone().cross(radial).normalize();
+    return { east, north, up: radial };
+  }
+
   function sampleSurface(worldPosition) {
     const surfaceRoot=activeSurfaceBody==="moon"&&moonWorld?moonWorld:planetWorld;
     const surfaceRadius=activeSurfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius;
@@ -4452,12 +5272,11 @@ const ActorSupportQueryService = (() => {
     const local = surfaceRoot.worldToLocal(worldPosition.clone());
     const radial = local.clone().normalize();
     const terrain = profile(radial.x, radial.y, radial.z);
-    // Estimate the terrain gradient along two tangent directions so the
+    // Estimate the terrain gradient along geographic East and North so the
     // explorer follows the actual slope rather than the planet radius.
-    let east = new THREE.Vector3(0, 1, 0).cross(radial);
-    if (east.lengthSq() < 1e-7) east.set(1, 0, 0);
-    east.normalize();
-    const north = radial.clone().cross(east).normalize();
+    const tangentFrame = bodyLocalTangentFrame(radial.toArray());
+    const east = tangentFrame.east;
+    const north = tangentFrame.north;
     const sampleAngle = activeSurfaceBody==="moon" ? (1.0/CONFIG.moonRadius) : 0.006;
     const sampleAt = direction => {
       const n = radial.clone().addScaledVector(direction, sampleAngle).normalize();
@@ -4585,7 +5404,7 @@ const ActorSupportQueryService = (() => {
     return null;
   }
 
-  return Object.freeze({sampleSurface, sampleFootSupport});
+  return Object.freeze({sampleSurface, sampleFootSupport, tangentFrame: bodyLocalTangentFrame});
 })();
 // Composes the shared physics primitives into one stable world-space
 // movement contract for built-in and external physical actors. Collision,
@@ -18756,7 +19575,19 @@ const GuidedCaptureService = (() => {
       schema: WORLD_SCHEMA_VERSION,
       get revision() { return worldRevision; },
       get size() { return worldEntities.size; },
-      register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, list: listWorldEntities,
+      register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, remove: removeWorldEntity, list: listWorldEntities,
+      identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
+      coordinates: Object.freeze({
+        createSurveyOriginStore: createBrowserSurveyOriginStore,
+        createAdapter: createBrowserWorldCoordinateAdapter,
+        createIdentityAdapter(options = {}) {
+          const originStore = options.surveyOriginStore || createBrowserSurveyOriginStore({
+            storage: options.storage || window.localStorage,
+            storageKey: options.originStorageKey || "kepler-reach-survey-origins-v1"
+          });
+          return createBrowserWorldFeatureIdentityAdapter({ ...options, surveyOriginStore: originStore });
+        }
+      }),
       query: queryWorldEntities,
       colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
       supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
@@ -18888,6 +19719,7 @@ const GuidedCaptureService = (() => {
         refreshSupportFrame: refreshSupportFrame,
         describe() { return {mode:"shared actor movement, physical observation and moving-support attachment",inputs:["actor or position","from","to","up","forward","radius","height","lookAhead","includeSupport","support","exclude","support Object3D","captured support frame","orientation up/forward"],outputs:["gravity vector","terrain/support contact","solid collision and sliding","world-boundary crossing","nearby physical entities","moving-platform position and rotation carry"],note:"Built-in and external controllers share swept-capsule collision and can attach arbitrary actors to moving supports; support deltas preserve world transforms through nested parent hierarchies."}; }
       },
+      acceptanceCheck: runWorldTransformAcceptance,
       setState: setWorldEntityState, setTransform: setWorldEntityTransform,
       refresh: refreshWorldEntities, remove: removeWorldEntity, snapshot: worldSnapshot
     },
@@ -19078,6 +19910,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
+      tangentFrame(direction) { const frame=ActorSupportQueryService.tangentFrame(direction); return { east:frame.east.toArray(), north:frame.north.toArray(), up:frame.up.toArray() }; },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
