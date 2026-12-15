@@ -71,8 +71,9 @@ function createWorldFeatureLifecycle(options) {
           if (lookup(id)) throw new Error("One World entity remains after removal attempt: " + id);
         }
       } catch (error) { rollbackErrors.push({ resource: "one-world-entity", error }); }
-      try { await rollbackRegistration(id); }
-      catch (error) { rollbackErrors.push({ resource: "identity-reservation", error }); }
+      try {
+        if (getReservation(id)) await rollbackRegistration(id);
+      } catch (error) { rollbackErrors.push({ resource: "identity-reservation", error }); }
       throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
     }
   }
@@ -127,10 +128,7 @@ function createWorldFeatureLifecycle(options) {
     const policy = options && options.removalPolicy || "reject-if-children";
     if (!["cascade", "reject-if-children", "reparent"].includes(policy)) throw new RangeError("Unsupported removalPolicy: " + policy);
     const order = retirementOrder(String(id), policy);
-    if (policy === "reparent") {
-      const parent = getReservation(id);
-      for (const child of descendantsOf(String(id))) await config.reparentChild(child.id, parent.parentId);
-    }
+    if (policy === "reparent") throw new Error("reparent removal is not yet supported by the immutable identity contract.");
     const results = [];
     for (const current of order) results.push(await retireOne(current));
     return { id: String(id), state: "retired", removalPolicy: policy, retired: results };
