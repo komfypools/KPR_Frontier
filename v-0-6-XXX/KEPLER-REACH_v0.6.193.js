@@ -758,7 +758,15 @@ function validateBrowserWorldFeatureCatalog(features) {
         throw new Error("One World registration did not satisfy the identity postcondition.");
       }
       const records = load().map(record => record.id === reservation.id ? { ...record, status: "registered" } : record);
-      save(records);
+      try {
+        save(records);
+      } catch (error) {
+        // localStorage writes are atomic: if the final durable status write fails,
+        // leave the already-persisted reservation in its prior reserved state and
+        // roll back the just-created One World entity.
+        removeWorldEntity(reservation.id);
+        throw error;
+      }
       return { entity: confirmed, reservation: { ...reservation, definition, status: "registered" }, reused: false };
     };
     return Object.freeze({
