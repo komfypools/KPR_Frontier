@@ -236,7 +236,8 @@ async function main() {
       const localSpec={bodyId:"haven",kind:"room",authoredKey:token+"-local",template:"room-v1",parentId:parentId};
       const localId=await identity.deterministicId(localSpec);
       const makeObject=(id,position,quaternion=[0,0,0,1],scale=[1,1,1])=>({
-        isObject3D:true,name:id,uuid:id,userData:{},worldPosition:position.slice(),worldQuaternion:quaternion.slice(),worldScale:scale.slice(),
+        isObject3D:true,name:id,uuid:id,userData:{},position:{x:position[0],y:position[1],z:position[2]},
+        worldPosition:position.slice(),worldQuaternion:quaternion.slice(),worldScale:scale.slice(),
         updateWorldMatrix(){},
         getWorldPosition(target){return target.set(...this.worldPosition);},
         getWorldQuaternion(target){return target.set(...this.worldQuaternion);},
