@@ -47,14 +47,14 @@ async function main() {
     const journalSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-journal.cjs"), "utf8");
     const resourceAdapterSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-resource-adapters.cjs"), "utf8");
     const runtimeBridgeSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-bridge.cjs"), "utf8");
-    const browserBundle = "(function(){var module={exports:{}};\\n" + lifecycleSource +
-      "\\n;window.__M7CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
-      "(function(){var module={exports:{}};\\n" + journalSource +
-      "\\n;window.__M7CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
-      "(function(){var module={exports:{}};\\n" + resourceAdapterSource +
-      "\\n;window.__M7CreateWorldFeatureRuntimeResources=module.exports.createWorldFeatureRuntimeResources;})();" +
-      "(function(){var module={exports:{}};\\n" + runtimeBridgeSource +
-      "\\n;window.__M7CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
+    const browserBundle = "(function(){var module={exports:{}};\n" + lifecycleSource +
+      "\n;window.__M7CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
+      "(function(){var module={exports:{}};\n" + journalSource +
+      "\n;window.__M7CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
+      "(function(){var module={exports:{}};\n" + resourceAdapterSource +
+      "\n;window.__M7CreateWorldFeatureRuntimeResources=module.exports.createWorldFeatureRuntimeResources;})();" +
+      "(function(){var module={exports:{}};\n" + runtimeBridgeSource +
+      "\n;window.__M7CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
     await page.addScriptTag({ content: browserBundle });
     const toggleSelector = 'button[aria-label="Open SpaceTool navigation and spatial inspection"]';
     // The top-bar button is created early, but remains hidden until the renderer
@@ -257,7 +257,7 @@ async function main() {
     report.checks.m7FixtureSelected = { pass: true, featureId: m7Fixture.featureId, status: m7SelectionStatus };
     await page.waitForFunction(() => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("NEARBY REGISTERED ENTITY"), undefined, { timeout: 5000 });
     const nearbySelectionStatus = await page.locator("#kr-surveyor-identify-status").innerText();
-    if (!nearbySelectionStatus.includes("\nIDENTITY:") || nearbySelectionStatus.includes("\\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
+    if (!nearbySelectionStatus.includes("\nIDENTITY:") || nearbySelectionStatus.includes("\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
     report.checks.nearbyObjectSelection = { pass: true, status: nearbySelectionStatus };
     await page.locator("#kr-surveyor-measure").click();
     await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
