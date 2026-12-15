@@ -28,6 +28,10 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("accuracyMetadata: true"));
   assert.ok(source.includes("NO PICKABLE OBJECT"));
   assert.ok(source.includes("twoPointMeasurement"));
+  assert.ok(source.includes("m7DisposableFixtureCreated"), "Browser acceptance must construct a disposable M7 feature in the production runtime.");
+  assert.ok(source.includes("m7FixtureSelected"), "Surveyor must select the exact M7 feature by stable identity.");
+  assert.ok(source.includes("exported.selectedObject.stableId !== m7Fixture.featureId"), "The exported record must reference the exact M7 fixture.");
+  assert.ok(source.includes("m7FixtureRetiredAfterExport"), "The disposable M7 fixture must be retired and runtime baselines restored.");
   assert.ok(source.includes("kepler-haven-survey-record/4"));
   assert.ok(source.includes("exported.measurements.length !== 1"));
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
