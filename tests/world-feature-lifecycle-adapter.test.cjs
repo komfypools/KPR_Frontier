@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createWorldFeatureLifecycle } = require("../tools/world-feature/lifecycle-adapter.cjs");
+const { createAtomicWorldFeatureSwap } = require("../tools/world-feature/runtime-resource-adapters.cjs");
 const { createWorldFeatureLifecycleJournal } = require("../tools/world-feature/lifecycle-journal.cjs");
 
 function fixture(options) {
@@ -402,4 +403,58 @@ test("retryCleanup can finish journal removal after reservation rollback already
   const result = await f.lifecycle.retryCleanup(id);
   assert.equal(result.state, "reserved");
   assert.equal(durable.get(id), null);
+});
+
+
+test("incomplete atomic swap compensation retains old handles and retryCleanup restores the prior active feature", async () => {
+  let failOldRenderDeactivation = true;
+  let failOldCollisionReactivation = true;
+  const created = [];
+  const resources = ["render", "collision", "support"].map(name => ({
+    name,
+    create(context) {
+      const handle = { name, revision: context.revision || 1, active: !context.replacement, disposed: false };
+      handle.activate = () => {
+        if (handle.active) return;
+        if (handle.revision === 1 && name === "collision" && failOldCollisionReactivation) {
+          failOldCollisionReactivation = false;
+          throw new Error("injected old collision reactivation failure");
+        }
+        handle.active = true;
+      };
+      handle.deactivate = () => {
+        if (!handle.active) return;
+        if (handle.revision === 1 && name === "render" && failOldRenderDeactivation) {
+          failOldRenderDeactivation = false;
+          throw new Error("injected old render deactivation failure");
+        }
+        handle.active = false;
+      };
+      handle.dispose = () => { if (handle.active) handle.deactivate(); handle.disposed = true; };
+      created.push(handle);
+      return handle;
+    },
+    dispose(handle) { handle.dispose(); }
+  }));
+  const f = fixture({ resources, swapResources: createAtomicWorldFeatureSwap() });
+  const id = "haven.building.swap-rollback-retry";
+  await f.lifecycle.construct({ definition: definition(id), object: { id } });
+  await assert.rejects(
+    f.lifecycle.replace(id),
+    error => error.name === "WorldFeatureLifecycleError" && error.rollbackErrors.length > 0
+  );
+  const pending = f.lifecycle.get(id);
+  assert.equal(pending.state, "cleanup-required");
+  assert.equal(pending.cleanupPending, true);
+  const previousHandles = created.filter(handle => handle.revision === 1);
+  const stagedHandles = created.filter(handle => handle.revision === 2);
+  assert.ok(previousHandles.some(handle => !handle.active));
+  assert.ok(stagedHandles.every(handle => handle.disposed));
+
+  const retry = await f.lifecycle.retryCleanup(id);
+  assert.equal(retry.state, "active");
+  assert.equal(retry.revision, 1);
+  assert.equal(f.lifecycle.get(id).state, "active");
+  assert.equal(f.lifecycle.get(id).cleanupPending, false);
+  assert.ok(previousHandles.every(handle => handle.active));
 });
