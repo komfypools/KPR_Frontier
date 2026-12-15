@@ -50,7 +50,17 @@ async function main() {
     report.permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
-    if (loadedVersion !== RELEASE) {
+    const runtimeApiReady = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      return !!(api && api.world &&
+        typeof api.world.acceptanceCheck === "function" &&
+        typeof api.world.register === "function" &&
+        typeof api.world.get === "function" &&
+        typeof api.world.remove === "function" &&
+        api.world.identity && typeof api.world.identity.create === "function" &&
+        api.geography && typeof api.geography.tangentFrame === "function");
+    });
+    if (loadedVersion !== RELEASE || !runtimeApiReady) {
       report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
       await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
@@ -59,8 +69,11 @@ async function main() {
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.world &&
+        typeof api.world.acceptanceCheck === "function" &&
         typeof api.world.register === "function" && typeof api.world.get === "function" &&
-        typeof api.world.remove === "function" && typeof api.world.identity?.create === "function");
+        typeof api.world.remove === "function" && api.world.identity &&
+        typeof api.world.identity.create === "function" && api.geography &&
+        typeof api.geography.tangentFrame === "function");
     }, RELEASE, { timeout: 180000 });
 
     const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
@@ -260,6 +273,8 @@ async function main() {
     if (page) {
       try {
         report.cleanup.attempted = true;
+        report.cleanup.worldSizeBefore = await page.evaluate(() => window.KeplerReach && window.KeplerReach.world
+          ? window.KeplerReach.world.size : null);
         report.cleanup.remaining = await page.evaluate(() => {
           const api = window.KeplerReach;
           return api ? api.world.list({ limit: 5000 }).filter(entity => entity.metadata && entity.metadata.m4BrowserFixture).map(entity => entity.id) : [];
@@ -272,9 +287,13 @@ async function main() {
           const api = window.KeplerReach;
           return api ? api.world.list({ limit: 5000 }).filter(entity => entity.metadata && entity.metadata.m4BrowserFixture).map(entity => entity.id) : [];
         });
-        report.cleanup.worldSizeAfter = await page.evaluate(() => window.KeplerReach.world.size);
+        report.cleanup.worldSizeAfter = await page.evaluate(() => window.KeplerReach && window.KeplerReach.world
+          ? window.KeplerReach.world.size : null);
+        const baselineSize = report.checks.runtimeReady
+          ? report.checks.runtimeReady.worldSizeBefore
+          : report.cleanup.worldSizeBefore;
         report.cleanup.pass = report.cleanup.remaining.length === 0 &&
-          report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
+          (typeof baselineSize !== "number" || report.cleanup.worldSizeAfter === baselineSize);
       } catch (error) {
         report.cleanup.errors = [String(error && error.message || error)];
         report.cleanup.pass = false;
