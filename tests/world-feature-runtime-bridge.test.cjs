@@ -137,6 +137,27 @@ test("runtime bridge ports compose with resource adapters and dispose all regist
   assert.equal(f.solidColliders.length, 1);
   assert.equal(f.walkableSurfaces.length, 1);
   assert.equal(f.worldEntities.size, 4);
+  const interactionResource = resources.find(resource => resource.name === "interaction");
+  const actionCalls = [];
+  const actionContext = {
+    ...context,
+    metadata: {
+      actionSpec: {
+        name: "haven.ranch.test-console",
+        description: "Use the disposable ranch test console",
+        params: {},
+        run(params) { actionCalls.push(params.command); return "console:" + params.command; }
+      }
+    }
+  };
+  const interactionHandle = interactionResource.create(actionContext);
+  assert.equal(f.registeredActions.has("haven.ranch.test-console"), true);
+  assert.deepEqual(f.bridge.interactions.executeAction("haven.ranch.test-console", { command: "open" }), {
+    ok: true, result: "console:open"
+  });
+  assert.deepEqual(actionCalls, ["open"]);
+  interactionResource.dispose(interactionHandle);
+  assert.equal(f.registeredActions.has("haven.ranch.test-console"), false);
   for (const item of handles.slice().reverse()) item.resource.dispose(item.handle);
   assert.equal(f.solidColliders.length, 0);
   assert.equal(f.walkableSurfaces.length, 0);
