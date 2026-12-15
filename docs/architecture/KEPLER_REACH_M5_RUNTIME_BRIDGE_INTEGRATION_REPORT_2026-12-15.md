@@ -39,7 +39,7 @@ The M4 bridge/resource adapters are composed against these actual ports. No para
 
 ## 4. Final acceptance evidence
 
-<badge color="success">M5 accepted</badge>
+**Status: ACCEPTED**
 
 | Gate | Result | Evidence |
 |---|---|---|
