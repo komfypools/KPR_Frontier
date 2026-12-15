@@ -6,7 +6,7 @@
 **Runtime baseline:** v0.6.193  
 **Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
 **Preceding M1 audit baseline:** v0.6.192 (preserved)  
-**Milestone status:** IN PROGRESS — browser-native identity, durable survey-origin, geographic conversion and affine transform services are integrated and browser-tested; full One World transform-authority integration and live admin-script update remain.
+**Milestone status:** M3 TECHNICAL ACCEPTANCE PASSED — durable identity-catalog transform reconstruction, authoritative One World parent/body-root context, local-ENU position/orientation conversion, and full static/browser regressions are verified. Live External Javascript URL/admin update was not performed and remains a separate deployment verification.
 
 ## 1. M3 objective
 
@@ -184,3 +184,30 @@ The browser-runtime work on PR #5 now includes a browser-native integration surf
 4. Re-run full browser/static regression and document all M3 exit criteria.
 
 **Acceptance boundary:** this browser run is headless browser integration against the actual CyTube room origin with the PR source injected for testing. It is not a live user-session observation of a newly saved External Javascript URL. The dedicated LLM account has not been used for an admin-setting change in this session because no authenticated interactive browser-control interface is available here. No live room configuration or permanent world content was changed.
+
+
+## 13. Durable-catalog transform reconstruction and M3 technical acceptance — 2026-12-15
+
+The final browser-runtime integration closes the transform-authority gap identified in the preceding section. The coordinate adapter now exposes `composeRegisteredFeatureTransformChain(featureId, identityAdapter)`; callers no longer build or pass a feature map.
+
+The reconstruction path:
+- Reads the durable identity catalog through `list()`, validates every ancestor reservation and semantic definition, rejects missing/retired identities and parent cycles, and checks canonical body consistency.
+- Reads each registered feature through the identity adapter's One World lookup. It verifies the stored identity key and logical parent against the durable reservation; a tampered catalog parent is rejected.
+- Requires the chain to terminate at a registered canonical body root and reads the root's current One World world-space transform as the body-root context.
+- Uses the authoritative One World parent world transform for object-local children. Browser acceptance moved a parent and refreshed One World; the reconstructed child world position followed the parent.
+- Resolves local-ENU references through the durable survey-origin store. It converts ENU position through the stored basis, converts proper rotations by conjugation through the left-handed basis (`B × R × Bᵀ`), preserves a positive transform determinant, and expresses the result relative to the current One World parent transform while retaining its canonical-body anchoring.
+- Selects the correct root transform independently for Haven and Luna. Distinct test body-root transforms and origins produced the expected separate world positions.
+
+### Final verification evidence
+
+- Browser runtime acceptance: [run #49503156351](https://github.com/komfypools/KPR_Frontier/actions/runs/49503156351) — PASS on PR head `21f5928792f930cca87d83e1dd26fa5c22381f3e`. The new durable-catalog/authoritative-transform check passed, including local-ENU orientation matrix parity, parent-transform authority, tampered-parent rejection, positive determinant, and separate Haven/Luna root contexts. Existing reload, tombstone, semantic-validator parity, geographic, affine, registration rollback and cleanup checks also passed. No page errors; test fixtures were removed and the One World entity count returned to its baseline.
+- Static release verification: [run #49503156463](https://github.com/komfypools/KPR_Frontier/actions/runs/49503156463) — PASS, 275 tests passed, 0 failed, 0 cancelled, 0 skipped.
+- Preceding full browser acceptance: [run #49502715786](https://github.com/komfypools/KPR_Frontier/actions/runs/49502715786) — PASS, including the initial durable-catalog reconstruction and separate Haven/Luna body-root checks.
+
+### Acceptance disposition
+
+**M3 technical acceptance criteria are met.** The identity catalog remains allocation metadata, and One World remains the only live entity registry and transform authority. The adapter reconstructs transforms from durable definitions in the context of current One World parent/body-root transforms; it does not create a parallel runtime registry or mutate production structures.
+
+The browser workflow navigated to the actual CyTube room origin, accepted and remembered its special-feature permission prompt, then injected the checked-out PR source for acceptance testing. It did not authenticate as the dedicated LLM account or save a new External Javascript URL in channel admin settings. No live room configuration, release deployment, or permanent world content was changed. That operational URL/admin verification remains separate from the completed M3 technical acceptance and must be performed only with an authenticated session and explicit deployment authorization.
+
+During harness development, intermediate runs exposed and corrected test-fixture defects (assuming a page-global `THREE`, incomplete Object3D-compatible test doubles, missing origin-store injection, and a Luna fixture defaulting to Haven). The final acceptance evidence above is from the corrected harness and is the authoritative result.
