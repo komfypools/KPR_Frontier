@@ -135,6 +135,18 @@ async function main() {
       const navigation = bridge.navigation.register(root, { id: token + ":navigation", ownerId: rootId });
       const interaction = bridge.interactions.register(root, { id: token + ":interaction", ownerId: rootId });
       const markerPublished = !!api.world.get(navigation.id) && !!api.world.get(interaction.id);
+      root.updateWorldMatrix(true, true);
+      const centerVector = root.getWorldPosition(new THREE.Vector3());
+      const center = [centerVector.x, centerVector.y, centerVector.z];
+      const navigationMarkerDiscovery = api.world.query({ tag: "navigation-obstacle", limit: 5000 });
+      const interactionDiscovery = api.world.interactions.query({ center, radius: 20, limit: 500 });
+      const registeredColliderDiscovery = api.world.colliders({ limit: 5000 });
+      const navigationConsumerPass = registeredColliderDiscovery.some(entity => entity.id === colliderHandle.id) &&
+        api.navigation.describe().obstacleSource === "registered solid colliders only";
+      const interactionConsumerPass = interactionDiscovery.entities.some(entity =>
+        entity.id === interaction.id && entity.tags.includes("interactable"));
+      const navigationMarkerPass = navigationMarkerDiscovery.some(entity =>
+        entity.id === navigation.id && entity.tags.includes("navigation-obstacle"));
 
       bridge.navigation.unregister(navigation);
       bridge.interactions.unregister(interaction);
@@ -172,10 +184,10 @@ async function main() {
       if (root.parent) root.parent.remove(root);
       const after = ports.diagnostics();
       return {
-        pass: colliderPublished && supportPublished && markerPublished && atomicReplacement &&
+        pass: colliderPublished && supportPublished && markerPublished && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, markerPublished, atomicReplacement,
+        colliderPublished, supportPublished, markerPublished, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
