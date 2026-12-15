@@ -192,6 +192,18 @@ M4 remains IN PROGRESS. The browser integration uses disposable resource adapter
 
 - Added `tools/world-feature/runtime-resource-adapters.cjs`. The factory requires explicit Three.js, scene, One World removal, physics support registration, collider registry, navigation registry, interaction registry, and collider/support builders. It returns ordered `render`, `collision`, `support`, `navigation`, and `interaction` adapters compatible with the M4 lifecycle resource contract.
 - Render attachment is lifecycle-owned but caller-owned geometry/materials are not disposed. Collider/support meshes are adapter-owned and disposed on teardown. Support registration failure attempts to remove partially published One World support identity and the owned mesh. Navigation and interaction registrations have explicit unregister callbacks.
-- Static regression [run #49513629293](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629293): 308 passed, 0 failed.
-- Browser lifecycle/journal regression [run #49513629337](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629337): PASS; reload reconciliation and cleanup still pass, One World entity count 1,790 → 1,790, no page errors. Evidence artifact ID `16865617219`.
+- Static regression [run #49514134895](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134895): 309 passed, 0 failed.
+- Browser lifecycle/journal regression [run #49514134793](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134793): PASS; reload reconciliation and cleanup still pass, One World entity count 1,790 → 1,790, no page errors. Evidence artifact ID `16865247436`.
 - Source audit found the current v0.6.193 runtime keeps its `THREE` and `scene` references private to the application closure and does not expose public collider, navigation-obstacle, or interaction registration APIs. The new adapters therefore define the required injection ports but are not yet wired to the live production services. The actual runtime bridge and real render/physics swap remain open; no release file was changed or deployed.
+
+
+## 12. Runtime adapter cleanup hardening and final regression rerun — 2026-12-15
+
+- Hardened runtime adapter teardown so handles remain retryable if a registry refuses removal; render resources detach without disposing caller-owned geometry; collision/support/navigation/interaction registrations now have explicit unregister paths.
+- Support registration failures compensate both the support registry and any partially published One World support entity. Collider/navigation/interaction registration failures attempt stable-ID compensation.
+- Added regression coverage for retryable collider teardown and partial support-publication cleanup. The first static run on intermediate commit `d3647443...` failed because the test fixture omitted the newly required `physics.unregisterSupportSurface` port (3 test failures, 305/308 passed). The fixture was corrected to implement the explicit port; no production runtime changes were made.
+- Latest static release verification [run #49514134895](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134895): 309 passed, 0 failed.
+- Latest M4 browser acceptance [run #49514134793](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134793): PASS; journal reload reconciliation, One World lifecycle checks, rollback and retirement passed; no page errors; registry returned 1,790 → 1,790. Evidence artifact ID `16865247436`.
+- SpaceTool/repository validation [run #49514134890](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134890): PASS.
+
+M4 remains IN PROGRESS because the current v0.6.193 runtime does not expose the private Three.js/scene and collider/navigation/interaction registry ports needed to wire these adapters to production consumers. Real rendered/physical atomic replacement and true page-reload recovery of production resources remain unverified.
