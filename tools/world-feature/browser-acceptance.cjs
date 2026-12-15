@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
 const { deterministicFeatureId } = require("./identity-adapter.cjs");
+const { validateCatalog: validateNodeFeatureCatalog } = require("./semantic-validator.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
 const RELEASE = "0.6.193";
@@ -184,43 +185,90 @@ async function main() {
       pass: report.checks.browserIdentityReload.pass && reloadedIdentity.pass };
     if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity reservations did not survive reload and re-register through One World.");
 
-    report.checks.browserSemanticValidator = await page.evaluate(() => {
-      const adapter = window.KeplerReach.world.identity.create({ storageKey: "__m3_semantic_validator_probe__" });
-      const makeFeature = (id, kind, parentId) => ({
-        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
-        coordinateFrame: "body-local", units: "m",
-        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
-        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
-        physical: { collision: [], support: [], navigation: [], interactions: [] },
-        lifecycle: { state: "active", removalPolicy: "cascade" }
-      });
-      const root = makeFeature("haven.body.root", "body", null);
-      const child = makeFeature("haven.district.child", "district", root.id);
-      const valid = adapter.validateCatalog([root, child]);
-      const badFrame = makeFeature("haven.district.badframe", "district", root.id);
-      badFrame.coordinateFrame = "galactic";
-      const badQuaternion = makeFeature("haven.district.badquat", "district", root.id);
-      badQuaternion.transform.rotationQuaternion = [0,0,0,2];
-      const missingParent = makeFeature("haven.district.orphan", "district", "haven.region.missing");
-      const badBounds = makeFeature("haven.district.badbounds", "district", root.id);
-      badBounds.bounds.aabb.min = [2,2,2];
-      badBounds.bounds.aabb.max = [1,1,1];
-      const invalidCases = [
-        adapter.validateCatalog([root, badFrame]),
-        adapter.validateCatalog([root, badQuaternion]),
-        adapter.validateCatalog([root, missingParent]),
-        adapter.validateCatalog([root, badBounds])
-      ];
-      return {
-        pass: valid.valid && valid.featureCount === 2 && invalidCases.every(result => !result.valid) &&
-          invalidCases.every(result => result.errors.length > 0),
-        validFeatureCount: valid.featureCount,
-        validErrors: valid.errors,
-        invalidCaseErrorCounts: invalidCases.map(result => result.errors.length),
-        ruleIds: invalidCases.map(result => result.errors.map(error => error.ruleId))
-      };
+    const parityFeature = (id, kind, parentId, overrides = {}) => ({
+      schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+      coordinateFrame: "body-local", units: "m",
+      transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+      bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+      physical: { collision: [], support: [], navigation: [], interactions: [] },
+      lifecycle: { state: "active", removalPolicy: "cascade" },
+      ...overrides
     });
-    if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator accepted an invalid feature catalog or rejected a valid root/child catalog.");
+    const parityRoot = () => parityFeature("haven.body.root", "body", null);
+    const parityChild = (id = "haven.district.child", overrides = {}) => parityFeature(id, "district", "haven.body.root", overrides);
+    const parityCases = [
+      { name: "valid-root-child", features: [parityRoot(), parityChild()] },
+      { name: "local-enu-valid-survey-origin", features: [parityRoot(), parityChild("haven.district.enu", {
+        coordinateFrame: "local-enu", surveyOrigin: { originId: "haven.survey.origin.1", version: 1 },
+        transform: { frame: "local-enu", positionM: [10,20,30], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "local-enu", aabb: { min: [-2,-2,-2], max: [2,2,2] } }
+      })] },
+      { name: "survey-origin-required", features: [parityRoot(), parityChild("haven.district.enu-missing", {
+        coordinateFrame: "local-enu",
+        transform: { frame: "local-enu", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "local-enu", aabb: { min: [-1,-1,-1], max: [1,1,1] } }
+      })] },
+      { name: "survey-origin-frame-and-shape", features: [parityRoot(), parityChild("haven.district.bad-origin", {
+        surveyOrigin: { originId: "BAD ID", version: 0, unexpected: true }
+      })] },
+      { name: "valid-oriented-bounds", features: [parityRoot(), parityChild("haven.district.obb", {
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] },
+          obb: { centerM: [0,0,0], halfExtentsM: [1,2,3], rotationQuaternion: [0,0,0,1] } }
+      })] },
+      { name: "invalid-oriented-bounds", features: [parityRoot(), parityChild("haven.district.bad-obb", {
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] },
+          obb: { centerM: [0,0,0], halfExtentsM: [1,0,3], rotationQuaternion: [0,0,0,2], extra: true } }
+      })] },
+      { name: "physical-component-owner-valid", features: [
+        parityFeature("haven.body.root", "body", null, { physical: { collision: [{ id: "haven.component.collider", role: "solid", ownerId: "haven.body.root", required: true }], support: [], navigation: [], interactions: [] } }),
+        parityChild()
+      ] },
+      { name: "physical-component-duplicates-and-dangling-owner", features: [
+        parityFeature("haven.body.root", "body", null, { physical: { collision: [{ id: "haven.component.duplicate", role: "solid", ownerId: "haven.missing.owner" }], support: [], navigation: [], interactions: [] } }),
+        parityChild("haven.district.components", { physical: { collision: [{ id: "haven.component.duplicate", role: "solid", ownerId: "haven.body.root", extra: true }], support: [], navigation: [], interactions: [] } })
+      ] },
+      { name: "physical-role-and-required-shape", features: [parityRoot(), parityChild("haven.district.bad-physical", {
+        physical: { collision: "not-an-array", support: [], navigation: [], interactions: [], extra: [] }
+      })] },
+      { name: "lifecycle-invalid", features: [parityRoot(), parityChild("haven.district.bad-life", {
+        lifecycle: { state: "deleted", removalPolicy: "teleport", transactionId: "" }
+      })] },
+      { name: "parent-cycle", features: [parityRoot(), parityChild("haven.district.alpha", { parentId: "haven.district.beta" }),
+        parityChild("haven.district.beta", { parentId: "haven.district.alpha" })] },
+      { name: "cross-body-parent", features: [parityRoot(), parityChild("luna.district.cross", { bodyId: "luna" })] },
+      { name: "missing-body-root", features: [parityChild("haven.district.orphan-root", { parentId: null })] },
+      { name: "duplicate-body-root", features: [parityRoot(), parityFeature("haven.body.second", "body", null)] }
+    ];
+    const parityExpected = parityCases.map(testCase => ({
+      name: testCase.name,
+      valid: validateNodeFeatureCatalog(testCase.features).valid,
+      featureCount: validateNodeFeatureCatalog(testCase.features).featureCount,
+      errors: validateNodeFeatureCatalog(testCase.features).errors
+    }));
+    report.checks.browserSemanticValidator = await page.evaluate(({ parityCases, parityExpected }) => {
+      const adapter = window.KeplerReach.world.identity.create({ storageKey: "__m3_semantic_validator_probe__" });
+      const actual = parityCases.map(testCase => {
+        const result = adapter.validateCatalog(testCase.features);
+        return { name: testCase.name, valid: result.valid, featureCount: result.featureCount, errors: result.errors };
+      });
+      const stable = value => JSON.stringify(value);
+      const comparisons = actual.map((result, index) => ({
+        name: result.name,
+        pass: stable(result) === stable(parityExpected[index]),
+        browserValid: result.valid,
+        nodeValid: parityExpected[index].valid,
+        browserRuleIds: result.errors.map(error => error.ruleId),
+        nodeRuleIds: parityExpected[index].errors.map(error => error.ruleId)
+      }));
+      return {
+        pass: comparisons.every(item => item.pass),
+        caseCount: comparisons.length,
+        parityPassCount: comparisons.filter(item => item.pass).length,
+        comparisons,
+        firstMismatch: comparisons.find(item => !item.pass) || null
+      };
+    }, { parityCases, parityExpected });
+    if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator diverged from the canonical Node validator across the parity fixture matrix.");
 
     const guardRootSpec = { bodyId: "haven", kind: "body", authoredKey: "guard-root", template: "world-root", parentId: null };
     const guardRootId = deterministicFeatureId(guardRootSpec);
