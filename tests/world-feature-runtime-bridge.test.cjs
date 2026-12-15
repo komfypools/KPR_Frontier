@@ -113,6 +113,7 @@ test("runtime bridge ports compose with resource adapters and dispose all regist
   const f = fixture();
   const resources = createWorldFeatureRuntimeResources({
     ...f.bridge,
+    createRenderObject(context) { return object3D(context.id + "-render"); },
     createCollider(context) { return object3D(context.id + "-collider"); },
     createSupportSurface(context) { return object3D(context.id + "-support"); }
   });
