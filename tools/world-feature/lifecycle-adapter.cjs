@@ -142,9 +142,12 @@ function createWorldFeatureLifecycleAdapter(options) {
       if(reservation.parentId===null)throw new Error("Cannot reparent children above a canonical body root.");
       for(const child of children)identity.reparentFeature(child.id,reservation.parentId);
     }
-    await disposeStack(entry.resources);
+    const renderResources=entry.resources.filter(resource=>resource.kind==="render");
+    const registeredResources=entry.resources.filter(resource=>resource.kind!=="render");
+    await disposeStack(registeredResources);
     const existing=world.get(key);
     if(existing&&world.remove(key)===false)throw new Error("One World refused to remove feature "+key+".");
+    await disposeStack(renderResources);
     identity.markRetired(key);
     entry.status="retired";active.delete(key);
     return {id:key,status:"retired",policy,childrenAffected:children.length};
