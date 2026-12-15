@@ -67,3 +67,13 @@ test("browser identity adapter delegates durable reservations to the authoritati
   assert.ok(source.includes("getWorldEntity(reservation.id)"));
   assert.ok(source.includes("identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter })"));
 });
+
+test("current release exposes durable browser survey origins and integrated local-ENU identity registration", () => {
+  assert.ok(source.includes("function createBrowserSurveyOriginStore(options = {})"));
+  assert.ok(source.includes("kepler-survey-origin-store/1"));
+  assert.ok(source.includes("Survey origins are immutable; append a new version."));
+  assert.ok(source.includes("toBodyLocal,toEnu"));
+  assert.ok(source.includes("createIdentityAdapter(options = {})"));
+  assert.ok(source.includes("surveyOriginStore: originStore"));
+  assert.ok(source.includes("coordinates: Object.freeze({"));
+});
