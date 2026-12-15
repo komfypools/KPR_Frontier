@@ -130,6 +130,138 @@ async function main() {
 });
       const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
       const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
+      #!/usr/bin/env node
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
+const { deterministicFeatureId } = require("./identity-adapter.cjs");
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
+const RELEASE = "0.6.193";
+const TARGET = validateTargetUrl(process.env.M3_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
+function storageState() {
+  const encoded = process.env.M3_STORAGE_STATE_B64;
+  if (!encoded) return undefined;
+  const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
+  return state;
+}
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = require("playwright");
+  const report = { schema: "kepler-m3-browser-runtime-acceptance/1", startedAt: new Date().toISOString(), expectedRelease: RELEASE, targetOrigin: new URL(TARGET).origin, checks: {}, pageErrors: [], cleanup: { attempted: false, removed: [], remaining: [] } };
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
+  let page;
+  let fixtureIds = [];
+  try {
+    const context = await browser.newContext({ ...(storageState() ? { storageState: storageState() } : {}), viewport: { width: 1440, height: 1000 } });
+    page = await context.newPage();
+    page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
+    const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    const acceptanceApiReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
+      typeof window.KeplerReach.world.acceptanceCheck === "function" && window.KeplerReach.geography &&
+      typeof window.KeplerReach.geography.tangentFrame === "function" && window.KeplerReach.world.identity &&
+      typeof window.KeplerReach.world.identity.create === "function"));
+    if (loadedVersion !== RELEASE || !acceptanceApiReady) {
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.world &&
+        typeof api.world.register === "function" && typeof api.world.get === "function" &&
+        typeof api.world.remove === "function" && api.geography && api.geography.model &&
+        typeof api.geography.model.directionFromLatLon === "function" && api.world.identity &&
+        typeof api.world.identity.create === "function");
+    }, RELEASE, { timeout: 180000 });
+
+    report.checks.runtimeReady = await page.evaluate(() => ({
+      pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
+      version: window.KeplerReach.version,
+      worldSizeBefore: window.KeplerReach.world.size,
+      publicRemove: typeof window.KeplerReach.world.remove
+    }));
+    if (!report.checks.runtimeReady.pass) throw new Error("Runtime API exists but the live game session is not ready.");
+
+    report.checks.threeObjectTransformHierarchy = await page.evaluate(() => window.KeplerReach.world.acceptanceCheck());
+    if (!report.checks.threeObjectTransformHierarchy.pass) throw new Error("Disposable Three.js nested transform acceptance failed.");
+
+    report.checks.geographicAxes = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const east = model.directionFromLatLon(0, 90);
+      const origin = model.directionFromLatLon(0, 0);
+      const roundTrip = model.latLonFromDirection(model.directionFromLatLon(37.25, -122.5));
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return { pass: close(east[0], 0) && close(east[1], 0) && close(east[2], 1) &&
+        close(origin[0], 1) && close(origin[1], 0) && close(origin[2], 0) &&
+        close(roundTrip.latitudeDegrees, 37.25) && close(roundTrip.longitudeDegrees, -122.5),
+        eastAtPrimeMeridian: east, primeMeridian: origin, roundTrip };
+    });
+    if (!report.checks.geographicAxes.pass) throw new Error("Live geographic model failed axis or round-trip assertions.");
+
+    report.checks.geographicTangentFrame = await page.evaluate(() => {
+      const frame = window.KeplerReach.geography.tangentFrame([1, 0, 0]);
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0);
+      return {
+        pass: close(frame.east[0], 0) && close(frame.east[1], 0) && close(frame.east[2], 1) &&
+          close(frame.north[0], 0) && close(frame.north[1], 1) && close(frame.north[2], 0) &&
+          close(frame.up[0], 1) && close(frame.up[1], 0) && close(frame.up[2], 0) &&
+          close(dot(frame.east, frame.north), 0) && close(dot(frame.east, frame.up), 0) &&
+          close(dot(frame.north, frame.up), 0) &&
+          [ [0,0,0], [NaN,0,1], [Infinity,0,0] ].every(value => {
+            try { window.KeplerReach.geography.tangentFrame(value); return false; }
+            catch (_) { return true; }
+          }),
+        invalidDirectionsRejected: true,
+        primeMeridianFrame: frame
+      };
+    });
+    if (!report.checks.geographicTangentFrame.pass) throw new Error("Body-local tangent frame does not agree with east-positive geographic coordinates.");
+
+    report.checks.geographicBoundaries = await page.evaluate(() => {
+      const model = window.KeplerReach.geography.model;
+      const northPole = model.directionFromLatLon(90, 123);
+      const southPole = model.directionFromLatLon(-90, -45);
+      const wrapped = model.directionFromLatLon(0, 540);
+      let rejectedLatitude = false;
+      try { model.directionFromLatLon(90.001, 0); } catch (_) { rejectedLatitude = true; }
+      const close = (a, b) => Math.abs(a - b) < 1e-9;
+      return {
+        pass: close(northPole[0], 0) && close(northPole[1], 1) && close(northPole[2], 0) &&
+          close(southPole[0], 0) && close(southPole[1], -1) && close(southPole[2], 0) &&
+          close(wrapped[0], -1) && close(wrapped[1], 0) && close(wrapped[2], 0) && rejectedLatitude,
+        northPole, southPole, longitude540: wrapped, rejectedLatitude
+      };
+    });
+    if (!report.checks.geographicBoundaries.pass) throw new Error("Geographic pole, longitude-wrap, or latitude-range assertion failed.");
+
+    const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
+    const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
+    const childSpec = { bodyId: "haven", kind: "district", authoredKey: identityToken + "-child", template: "district-v1", parentId: deterministicFeatureId(rootSpec) };
+    const expectedRootId = deterministicFeatureId(rootSpec), expectedChildId = deterministicFeatureId(childSpec);
+    report.checks.browserIdentityReload = await page.evaluate(async ({ rootSpec, childSpec, storageKey, expectedRootId, expectedChildId }) => {
+      const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
+      const rootObject = { name: "M3 identity persistence root", uuid: storageKey + "-root" };
+      const childObject = { name: "M3 identity persistence child", uuid: storageKey + "-child" };
+      const makeSemanticFeature = (id, kind, parentId) => ({
+  schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+  coordinateFrame: "body-local", units: "m",
+  transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+  bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+  physical: { collision: [], support: [], navigation: [], interactions: [] },
+  lifecycle: { state: "active", removalPolicy: "cascade" }
+});
+      const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
+      const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
       const root = await adapter.register({ spec: guardRootSpec, object: rootObject, definition: rootDefinition });
       const child = await adapter.register({ spec: childSpec, object: childObject, definition: childDefinition });
       const catalog = JSON.parse(localStorage.getItem(storageKey));
