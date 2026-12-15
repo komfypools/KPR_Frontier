@@ -50,6 +50,10 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("haven-spatial-inspection.json"));
   assert.ok(source.includes("fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);"));
   assert.ok(source.includes("inventoryReconciliation.accountingComplete !== true"));
+  assert.ok(source.includes('schema:"kepler-haven-survey-record/4"'));
+  assert.ok(source.includes('id:"kepler.feature.haven-surveyor"'));
+  assert.ok(source.includes('schema:"kepler-coordinate-frame/1"'));
+  assert.ok(source.includes('longitudeConvention:"east-positive"'));
   assert.ok(source.includes("performanceComparison"));
   assert.ok(source.includes("panelCollapsedFps"));
   assert.ok(source.includes("panelExpandedFps"));
