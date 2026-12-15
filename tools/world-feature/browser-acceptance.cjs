@@ -252,13 +252,15 @@ async function main() {
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const reloadedIdentityReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
-      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function"));
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
+      window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"));
     if (!reloadedIdentityReady) {
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
       await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
     }
     await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
-      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function"), undefined, { timeout: 180000 });
+      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
+      window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"), undefined, { timeout: 180000 });
     report.checks.browserSurveyOriginReload = await page.evaluate(({storageKey,originId,lunaOriginId,enu}) => {
       const api=window.KeplerReach;
       if(!api.world.coordinates||typeof api.world.coordinates.createSurveyOriginStore!=="function")return {pass:false,reason:"Survey-origin API missing after reload."};
