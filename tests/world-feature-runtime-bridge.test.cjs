@@ -21,6 +21,19 @@ function fixture(options) {
   const worldEntities = new Map();
   const solidColliders = [];
   const walkableSurfaces = [];
+  const registeredActions = new Map();
+  const actions = {
+    register(name, spec) { if (registeredActions.has(name)) throw new Error("duplicate action"); registeredActions.set(name, spec); },
+    unregister(name) { return registeredActions.delete(name); },
+    execute(name, params) {
+      const spec = registeredActions.get(name);
+      if (!spec) return { ok: false, error: "UNKNOWN_ACTION" };
+      const available = spec.available(params || {});
+      if (available !== true) return { ok: false, error: "UNAVAILABLE", reason: available };
+      try { return { ok: true, result: spec.run(params || {}) }; }
+      catch (error) { return { ok: false, error: "ACTION_FAILED", message: error.message }; }
+    }
+  };
   const scene = {
     children: [],
     add(object) { if (object.parent) object.parent.remove(object); this.children.push(object); object.parent = this; },
@@ -48,10 +61,10 @@ function fixture(options) {
   const bridge = createWorldFeatureRuntimeBridge({
     THREE: { Group: function Group() { return object3D("bridge-marker"); } },
     scene, solidColliders, walkableSurfaces,
-    registerPhysicalWorldEntity, removeWorldEntity, registerWalkableSurface,
+    registerPhysicalWorldEntity, removeWorldEntity, registerWalkableSurface, actions,
     invalidateCollision() { invalidations += 1; }
   });
-  return { bridge, events, worldEntities, solidColliders, walkableSurfaces, scene, invalidations: () => invalidations };
+  return { bridge, events, worldEntities, solidColliders, walkableSurfaces, scene, registeredActions, invalidations: () => invalidations };
 }
 
 test("runtime bridge registers and unregisters colliders in both the collision set and One World", () => {
@@ -130,4 +143,49 @@ test("runtime bridge ports compose with resource adapters and dispose all regist
   assert.equal(f.worldEntities.size, 0);
   assert.equal(root.children.length, 0);
   f.scene.remove(root);
+});
+
+
+test("feature interaction publishes an executable action and removes it on lifecycle cleanup", () => {
+  const f = fixture();
+  const owner = object3D("disposable-platform");
+  const calls = [];
+  const actionSpec = {
+    name: "m7.platform.activate",
+    description: "Activate the disposable platform console",
+    params: { mode: "string" },
+    available: params => params.mode === "engage" ? true : "select engage mode",
+    run: params => { calls.push(params.mode); return { activated: true, mode: params.mode }; }
+  };
+  const handle = f.bridge.interactions.register(owner, {
+    id: "m7.platform:interaction", ownerId: "m7.platform", actionSpec
+  });
+  assert.equal(handle.actionName, actionSpec.name);
+  assert.equal(f.registeredActions.has(actionSpec.name), true);
+  assert.deepEqual(f.bridge.interactions.executeAction(actionSpec.name, { mode: "invalid" }), {
+    ok: false, error: "UNAVAILABLE", reason: "select engage mode"
+  });
+  assert.deepEqual(f.bridge.interactions.executeAction(actionSpec.name, { mode: "engage" }), {
+    ok: true, result: { activated: true, mode: "engage" }
+  });
+  assert.deepEqual(calls, ["engage"]);
+  assert.equal(f.bridge.interactions.unregister(handle), true);
+  assert.equal(f.registeredActions.has(actionSpec.name), false);
+  assert.deepEqual(f.bridge.interactions.executeAction(actionSpec.name, { mode: "engage" }), {
+    ok: false, error: "UNKNOWN_ACTION"
+  });
+  assert.equal(f.worldEntities.size, 0);
+  assert.equal(owner.children.length, 0);
+});
+
+test("interaction action registration failure compensates marker and One World publication", () => {
+  const f = fixture();
+  const owner = object3D("failed-platform");
+  assert.throws(() => f.bridge.interactions.register(owner, {
+    id: "m7.failed:interaction", ownerId: "m7.failed",
+    actionSpec: { name: "m7.failed.activate", run: null }
+  }), /actionSpec.run must be a function/);
+  assert.equal(f.worldEntities.size, 0);
+  assert.equal(owner.children.length, 0);
+  assert.equal(f.bridge.interactions.list().length, 0);
 });
