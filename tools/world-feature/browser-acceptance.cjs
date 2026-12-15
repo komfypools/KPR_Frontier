@@ -299,9 +299,7 @@ async function main() {
       { name: "self-parent", features: [parityRoot(), parityChild("haven.district.self", { parentId: "haven.district.self" })] },
       { name: "missing-parent", features: [parityRoot(), parityChild("haven.district.missing", { parentId: "haven.region.absent" })] }
     );
-    parityCases[parityCases.length - 4].features[0].parentId = "haven.district.child";
-    parityCases[parityCases.length - 4].features[0].id = "haven.body.root";
-    parityCases[parityCases.length - 4].features[1].parentId = "haven.body.root";
+    parityCases[parityCases.length - 3].features[0].parentId = "haven.district.child";
     const parityExpected = parityCases.map(testCase => ({
       name: testCase.name,
       valid: validateNodeFeatureCatalog(testCase.features).valid,
