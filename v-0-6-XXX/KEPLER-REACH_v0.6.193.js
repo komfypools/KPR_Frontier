@@ -1178,7 +1178,7 @@ function validateBrowserWorldFeatureCatalog(features) {
       }
       const semanticCatalog = before.map(record => record.id === id ? definition : record.definition).filter(Boolean);
       if (!prior) semanticCatalog.push(definition);
-      if (before.some(record => !record.definition)) {
+      if (before.some(record => record.id !== id && !record.definition)) {
         throw new Error("Existing identity reservation has no semantic definition; migrate or retire it before semantic registration.");
       }
       const semanticResult = validateBrowserWorldFeatureCatalog(semanticCatalog);
