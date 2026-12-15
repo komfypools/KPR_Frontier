@@ -25,6 +25,7 @@ function createWorldFeatureLifecycle(options) {
     : requiredFunction(world, "remove", "identity.world");
   const resources = Array.isArray(config.resources) ? config.resources.slice() : [];
   const active = new Map();
+  const inFlight = new Map();
 
   resources.forEach((resource, index) => {
     if (!resource || typeof resource.name !== "string" || !resource.name.trim()) throw new TypeError("resources[" + index + "].name is required.");
@@ -35,13 +36,14 @@ function createWorldFeatureLifecycle(options) {
     const errors = [];
     for (let index = created.length - 1; index >= 0; index--) {
       const entry = created[index];
-      try { await entry.resource.dispose(entry.handle, context); }
+      if (entry.disposed) continue;
+      try { await entry.resource.dispose(entry.handle, context); entry.disposed = true; }
       catch (error) { errors.push({ resource: entry.resource.name, error }); }
     }
     return errors;
   }
 
-  async function construct(input) {
+  async function constructInternal(input) {
     if (!input || !input.definition || !input.object) throw new TypeError("construct requires definition and object.");
     const id = String(input.definition.id || "");
     if (!id) throw new TypeError("definition.id is required.");
@@ -58,7 +60,7 @@ function createWorldFeatureLifecycle(options) {
       for (const resource of resources) {
         stage = "resource:" + resource.name;
         const handle = await resource.create(context);
-        created.push({ resource, handle });
+        created.push({ resource, handle, disposed: false });
       }
       const record = { id, definition: input.definition, object: input.object, entity: context.entity, resources: created.slice(), state: "active" };
       active.set(id, record);
@@ -83,6 +85,17 @@ function createWorldFeatureLifecycle(options) {
       }
       throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
     }
+  }
+
+  function construct(input) {
+    const id = String(input && input.definition && input.definition.id || "");
+    if (!id) return Promise.reject(new TypeError("definition.id is required."));
+    if (inFlight.has(id)) return Promise.reject(new Error("World feature construction is already in progress: " + id));
+    const operation = constructInternal(input);
+    inFlight.set(id, operation);
+    return operation.finally(() => {
+      if (inFlight.get(id) === operation) inFlight.delete(id);
+    });
   }
 
   function descendantsOf(id) {
