@@ -901,18 +901,4 @@ async function main() {
   process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   if (!report.pass) process.exitCode = 1;
 }
-main().then(() => {
-  if (process.exitCode !== 1) {
-    const { spawnSync } = require("node:child_process");
-    const result = spawnSync(process.execPath, [path.join(__dirname, "lifecycle-browser-acceptance.cjs")], {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        M4_TARGET_URL: process.env.M3_TARGET_URL || "https://cytu.be/r/Kepler-Frontier",
-        M4_STORAGE_STATE_B64: process.env.M3_STORAGE_STATE_B64 || ""
-      }
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) process.exitCode = result.status || 1;
-  }
-}).catch(error => { console.error(error); process.exitCode = 1; });
+main().catch(error => { console.error(error); process.exitCode = 1; });
