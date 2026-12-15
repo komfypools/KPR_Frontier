@@ -612,6 +612,10 @@ function validateBrowserWorldFeatureCatalog(features) {
       if(!aliases[key])throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
       return aliases[key];
     };
+    const wrapLongitude = value => {
+      const wrapped=((finite(value,"longitudeDegrees")+180)%360+360)%360-180;
+      return Object.is(wrapped,-0)?0:wrapped;
+    };
     const matrixFromTransform = transform => {
       if(!transform||typeof transform!=="object")throw new TypeError("A feature transform is required.");
       const position=vector3(transform.positionM||transform.position||[0,0,0],"transform.positionM");
@@ -641,7 +645,7 @@ function validateBrowserWorldFeatureCatalog(features) {
     const bodyLocalToWorld = (bodyRootTransform,bodyLocalM) => transformPoint(bodyRootTransform,bodyLocalM);
     const worldToBodyLocal = (bodyRootTransform,worldPositionM) => {
       const inverse=matrixFromInput(bodyRootTransform).invert();
-      if(!Number.isFinite(inverse.determinant()))throw new RangeError("Body-root transform is singular.");
+      if(!Number.isFinite(inverse.determinant())||Math.abs(inverse.determinant())<1e-12)throw new RangeError("Body-root transform is singular.");
       return transformPoint(inverse,worldPositionM);
     };
     const composeFeatureTransformChain = (featureId,featureById,chainOptions={}) => {
@@ -686,7 +690,7 @@ function validateBrowserWorldFeatureCatalog(features) {
       const radial=radius+terrain+altitude;
       if(radial<=0)throw new RangeError("Terrain-relative placement resolves at or below the body centre.");
       return {bodyId,frame:"body-local",units:"m",latitudeDegrees:finite(input.latitudeDegrees,"latitudeDegrees"),
-        longitudeDegrees:HavenCoordinateModel.wrapLongitude(input.longitudeDegrees),altitudeM:altitude,
+        longitudeDegrees:wrapLongitude(input.longitudeDegrees),altitudeM:altitude,
         terrainElevationM:terrain,positionM:direction.map(value=>value*radial)};
     };
     const bodyLocalToGeographic = input => {
