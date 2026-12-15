@@ -50,21 +50,18 @@ async function main() {
     report.permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
-    const runtimeApiReady = await page.evaluate(() => {
-      const api = window.KeplerReach;
-      return !!(api && api.world &&
-        typeof api.world.acceptanceCheck === "function" &&
-        typeof api.world.register === "function" &&
-        typeof api.world.get === "function" &&
-        typeof api.world.remove === "function" &&
-        api.world.identity && typeof api.world.identity.create === "function" &&
-        api.geography && typeof api.geography.tangentFrame === "function");
+    // A version string is not proof that the browser is running this checkout:
+    // jsDelivr/public-room caches can serve a different build with the same version.
+    // Always replace the room runtime with the exact candidate file from this commit.
+    report.runtimeInjection = {
+      required: true,
+      replacedVersion: loadedVersion,
+      source: "exact checked-out candidate file; version equality is not source identity"
+    };
+    await page.evaluate(() => {
+      if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
     });
-    if (loadedVersion !== RELEASE || !runtimeApiReady) {
-      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.194 release" };
-      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
-    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.194" };
+    await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
 
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
