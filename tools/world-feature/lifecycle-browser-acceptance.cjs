@@ -144,8 +144,22 @@ async function main() {
       const movementCollisionPass = !!(movementProbe.obstacle && movementProbe.obstacle.id === colliderHandle.id);
 
       const navigation = bridge.navigation.register(root, { id: token + ":navigation", ownerId: rootId });
-      const interaction = bridge.interactions.register(root, { id: token + ":interaction", ownerId: rootId });
-      const markerPublished = !!api.world.get(navigation.id) && !!api.world.get(interaction.id);
+      let actionExecutions = 0;
+      const interactionActionName = token + ":activate";
+      const interaction = bridge.interactions.register(root, {
+        id: token + ":interaction", ownerId: rootId,
+        actionSpec: {
+          name: interactionActionName,
+          description: "Activate the disposable M7 test console",
+          params: {},
+          run(params) { actionExecutions += 1; return { activated: true, command: params.command || "activate" }; }
+        }
+      });
+      const actionDispatch = bridge.interactions.executeAction(interactionActionName, { command: "engage" });
+      const executableInteractionPass = actionDispatch.ok === true &&
+        actionDispatch.result.activated === true && actionDispatch.result.command === "engage" &&
+        actionExecutions === 1;
+      const markerPublished = !!api.world.get(navigation.id) && !!api.world.get(interaction.id) && interaction.actionName === interactionActionName;
       root.updateWorldMatrix(true, true);
       const centerVector = root.getWorldPosition(new THREE.Vector3());
       const center = [centerVector.x, centerVector.y, centerVector.z];
@@ -195,10 +209,10 @@ async function main() {
       if (root.parent) root.parent.remove(root);
       const after = ports.diagnostics();
       return {
-        pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
+        pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && executableInteractionPass && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, markerPublished, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
+        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, markerPublished, executableInteractionPass, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
