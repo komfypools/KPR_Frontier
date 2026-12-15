@@ -56,7 +56,7 @@ Resource adapter contract: each `create` operation must clean up its own partial
 - Child teardown failure preventing parent retirement.
 - Identity reservation rollback refusing to reset while the One World entity exists.
 
-These are authored tests, not yet CI-verified evidence. The first CI run is pending.
+The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected and the complete rerun passed. CI evidence: static release verification [run #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534) PASS; 285 tests passed, 0 failed. SpaceTool/repository validation [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319) PASS, including the repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation and guided-viewpoint coverage. Manual report validation was skipped because no manual report was supplied.
 
 ## 5. Known gaps — M4 is not accepted
 
@@ -78,7 +78,7 @@ These are authored tests, not yet CI-verified evidence. The first CI run is pend
 | Rebuild transaction | NOT IMPLEMENTED | — |
 | Durable lifecycle/resource recovery | NOT IMPLEMENTED | — |
 | Actual One World/browser integration | NOT RUN | — |
-| Full static regression | PENDING | CI run not yet available |
+| Full static regression | PASS | [run #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285/285 |
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
 
 **M4 decision:** remain IN PROGRESS. Do not promote this increment to acceptance until rebuild, reload reconciliation, all failure-injection cases, real One World integration, and full static/browser regression pass.
