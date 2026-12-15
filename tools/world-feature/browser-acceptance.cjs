@@ -281,6 +281,23 @@ async function main() {
         const determinant=enuMatrix.elements[0]*(enuMatrix.elements[5]*enuMatrix.elements[10]-enuMatrix.elements[6]*enuMatrix.elements[9])-
           enuMatrix.elements[4]*(enuMatrix.elements[1]*enuMatrix.elements[10]-enuMatrix.elements[2]*enuMatrix.elements[9])+
           enuMatrix.elements[8]*(enuMatrix.elements[1]*enuMatrix.elements[6]-enuMatrix.elements[2]*enuMatrix.elements[5]);
+        const rootMatrix=coordinates.matrixFromTransform({positionM:rootWorld.position,rotationQuaternion:rootWorld.quaternion,scale:rootWorld.scale});
+        const bodyLocalMatrix=rootMatrix.clone().invert().multiply(enuMatrix);
+        const qx=enuRotation[0],qy=enuRotation[1],qz=enuRotation[2],qw=enuRotation[3];
+        const R=[
+          [1-2*(qy*qy+qz*qz),2*(qx*qy-qz*qw),2*(qx*qz+qy*qw)],
+          [2*(qx*qy+qz*qw),1-2*(qx*qx+qz*qz),2*(qy*qz-qx*qw)],
+          [2*(qx*qz-qy*qw),2*(qy*qz+qx*qw),1-2*(qx*qx+qy*qy)]
+        ];
+        const B=[[origin.basisBodyLocal.east[0],origin.basisBodyLocal.north[0],origin.basisBodyLocal.up[0]],
+          [origin.basisBodyLocal.east[1],origin.basisBodyLocal.north[1],origin.basisBodyLocal.up[1]],
+          [origin.basisBodyLocal.east[2],origin.basisBodyLocal.north[2],origin.basisBodyLocal.up[2]]];
+        const multiply3=(a,b)=>a.map(row=>b[0].map((_,column)=>row.reduce((sum,value,index)=>sum+value*b[index][column],0)));
+        const transpose3=a=>a[0].map((_,column)=>a.map(row=>row[column]));
+        const expectedRotation=multiply3(multiply3(B,R),transpose3(B));
+        const e=bodyLocalMatrix.elements;
+        const actualRotation=[[e[0],e[4],e[8]],[e[1],e[5],e[9]],[e[2],e[6],e[10]]];
+        const orientationConjugation=actualRotation.every((row,i)=>row.every((value,j)=>Math.abs(value-expectedRotation[i][j])<1e-6));
         const lunaOrigin=origins.create({originId:token+"-luna-origin",bodyId:"luna",version:1,latitudeDegrees:0,longitudeDegrees:0,
           altitudeM:0,bodyLocalOriginM:[500,0,0]});
         const lunaRootSpec={bodyId:"luna",kind:"body",authoredKey:token+"-luna-root",template:"world-root",parentId:null};
@@ -306,9 +323,10 @@ async function main() {
         try { coordinates.composeRegisteredFeatureTransformChain(localId,tamperedIdentity); } catch(error) {
           parentMismatchRejected=/logical parent differs/.test(error.message);
         }
-        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&multiBodyRootContext&&parentMismatchRejected,
+        return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&orientationConjugation&&multiBodyRootContext&&parentMismatchRejected,
           enuStableRelativeToCanonicalBody:enuStable,expectedEnu,actualEnu,actualEnuAfter,
           parentTransformReadFromOneWorld:parentAuthoritative,localBefore,localAfter,determinant,
+          orientationConjugation,expectedBodyLocalRotation:expectedRotation,actualBodyLocalRotation:actualRotation,
           multiBodyRootContext,lunaExpected,lunaActual,lunaBodyRootWorldTransform:lunaRootWorld,
           parentMismatchRejected,bodyRootWorldTransform:rootWorld};
       } finally {
