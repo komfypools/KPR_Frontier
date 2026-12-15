@@ -25,9 +25,12 @@ function disposeObject3D(object, scene, owned) {
   if (typeof object.traverse === "function") object.traverse(visit);
   else visit(object);
 }
-function attach(scene, object) {
-  if (!object.parent) scene.add(object);
+function attach(parent, object) {
+  if (!object.parent) parent.add(object);
   return object;
+}
+function resourceId(context, role) {
+  return String(context.id) + ":" + role + ":r" + String(context.revision || 1);
 }
 
 function createWorldFeatureRuntimeResources(options) {
@@ -47,22 +50,30 @@ function createWorldFeatureRuntimeResources(options) {
   const interactionUnregister = requireMethod(config.interactions, "unregister", "interactions");
   const createCollider = requireMethod(config, "createCollider", "config");
   const createSupportSurface = requireMethod(config, "createSupportSurface", "config");
+  const createRenderObject = typeof config.createRenderObject === "function" ? config.createRenderObject : null;
 
   const render = {
     name: "render",
     create(context) {
-      const object = assertObject3D(context.object, "feature object");
-      const attachedByAdapter = !object.parent;
-      attach(scene, object);
-      return { object, attachedByAdapter, disposed: false };
+      const object = assertObject3D(createRenderObject ? createRenderObject(context) : context.object, "render object");
+      const owned = object !== context.object;
+      const parent = owned ? context.object : (object.parent || scene);
+      if (!parent || typeof parent.add !== "function" || typeof parent.remove !== "function") throw new TypeError("Render resource parent must support add/remove.");
+      attach(parent, object);
+      if (context.replacement) object.visible = false;
+      const handle = { id: resourceId(context, "render"), object, parent, owned, active: !context.replacement, disposed: false };
+      handle.activate = () => { if (handle.disposed) throw new Error("Cannot activate a disposed render resource."); object.visible = true; handle.active = true; };
+      handle.deactivate = () => { if (handle.disposed || !handle.active) return; object.visible = false; handle.active = false; };
+      handle.dispose = () => {
+        if (handle.disposed) return;
+        handle.deactivate();
+        disposeObject3D(object, parent, owned);
+        handle.disposed = true;
+      };
+      return handle;
     },
     restore(context) { return this.create(context); },
-    dispose(handle) {
-      if (!handle || handle.disposed) return;
-      handle.disposed = true;
-      disposeObject3D(handle.object, scene, false);
-      handle.disposed = true;
-    }
+    dispose(handle) { if (handle && typeof handle.dispose === "function") handle.dispose(); }
   };
 
   const collision = {
@@ -71,32 +82,33 @@ function createWorldFeatureRuntimeResources(options) {
       const object = assertObject3D(createCollider(context), "createCollider");
       object.userData = object.userData || {};
       object.userData.krSolidCollider = true;
-      const attachedByAdapter = !object.parent;
       attach(scene, object);
-      let registration;
-      const registrationId = context.id + ":collision";
-      try { registration = colliderRegister(object, { id: registrationId, ownerId: context.id, definition: context.definition }); }
-      catch (error) {
-        const rollbackErrors = [];
-        try { colliderUnregister(registrationId, object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+      const id = resourceId(context, "collision");
+      const handle = { id, object, registration: null, active: false, disposed: false };
+      handle.activate = () => {
+        if (handle.disposed) throw new Error("Cannot activate a disposed collider.");
+        if (handle.active) return;
+        handle.registration = colliderRegister(object, { id, ownerId: context.id, definition: context.definition });
+        handle.active = true;
+      };
+      handle.deactivate = () => {
+        if (!handle.active) return;
+        colliderUnregister(handle.registration || id, object);
+        handle.active = false;
+        handle.registration = null;
+      };
+      handle.dispose = () => {
+        if (handle.disposed) return;
+        handle.deactivate();
         disposeObject3D(object, scene, true);
-        if (rollbackErrors.length) {
-          const failure = new Error("Collider registration failed and partial registry cleanup also failed.");
-          failure.cause = error;
-          failure.rollbackErrors = rollbackErrors;
-          throw failure;
-        }
-        throw error;
-      }
-      return { object, registration, attachedByAdapter, disposed: false };
+        handle.disposed = true;
+      };
+      try { if (!context.replacement) handle.activate(); }
+      catch (error) { try { handle.dispose(); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; } throw error; }
+      return handle;
     },
     restore(context) { return this.create(context); },
-    dispose(handle) {
-      if (!handle || handle.disposed) return;
-      colliderUnregister(handle.registration || handle.id, handle.object);
-      disposeObject3D(handle.object, scene, true);
-      handle.disposed = true;
-    }
+    dispose(handle) { if (handle && typeof handle.dispose === "function") handle.dispose(); }
   };
 
   const support = {
@@ -104,89 +116,128 @@ function createWorldFeatureRuntimeResources(options) {
     create(context) {
       const object = assertObject3D(createSupportSurface(context), "createSupportSurface");
       object.userData = object.userData || {};
-      const attachedByAdapter = !object.parent;
       attach(scene, object);
-      let supportId;
-      try { supportId = registerSupport(object, context.id + ":support"); }
-      catch (error) {
-        const partialSupportId = object.userData.krWalkableSurface;
-        const partialWorldId = object.userData.krWorldId || (partialSupportId ? "support:" + partialSupportId : null);
-        const rollbackErrors = [];
-        if (partialSupportId) {
-          try { unregisterSupport(partialSupportId, object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-        }
-        if (partialWorldId) {
-          try { removeWorld(partialWorldId); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-        }
+      const id = resourceId(context, "support");
+      const handle = { id, object, supportId: null, worldId: null, active: false, disposed: false };
+      handle.activate = () => {
+        if (handle.disposed) throw new Error("Cannot activate a disposed support surface.");
+        if (handle.active) return;
+        handle.supportId = registerSupport(object, id);
+        handle.worldId = object.userData.krWorldId || "support:" + handle.supportId;
+        handle.active = true;
+      };
+      handle.deactivate = () => {
+        if (!handle.active) return;
+        unregisterSupport(handle.supportId, object);
+        if (handle.worldId) removeWorld(handle.worldId);
+        handle.active = false;
+        handle.supportId = null;
+        handle.worldId = null;
+      };
+      handle.dispose = () => {
+        if (handle.disposed) return;
+        handle.deactivate();
         disposeObject3D(object, scene, true);
-        if (rollbackErrors.length) {
-          const failure = new Error("Support resource registration failed and partial publication cleanup also failed.");
-          failure.cause = error;
-          failure.rollbackErrors = rollbackErrors;
-          throw failure;
-        }
-        throw error;
-      }
-      const worldId = object.userData.krWorldId || "support:" + supportId;
-      return { object, supportId, worldId, disposed: false };
+        handle.disposed = true;
+      };
+      try { if (!context.replacement) handle.activate(); }
+      catch (error) { try { handle.dispose(); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; } throw error; }
+      return handle;
     },
     restore(context) { return this.create(context); },
-    dispose(handle) {
-      if (!handle || handle.disposed) return;
-      unregisterSupport(handle.supportId, handle.object);
-      removeWorld(handle.worldId);
-      disposeObject3D(handle.object, scene, true);
-      handle.disposed = true;
-    }
+    dispose(handle) { if (handle && typeof handle.dispose === "function") handle.dispose(); }
   };
 
   const navigation = {
     name: "navigation",
     create(context) {
-      const id = context.id + ":navigation";
-      let registration;
-      try { registration = navigationRegister(context.object, { id, ownerId: context.id, definition: context.definition }); }
-      catch (error) {
-        try { navigationUnregister(id); } catch (rollbackError) {
-          const failure = new Error("Navigation registration failed and partial cleanup also failed.");
-          failure.cause = error; failure.rollbackErrors = [rollbackError]; throw failure;
-        }
-        throw error;
-      }
-      return { id, registration: registration || id, disposed: false };
+      const id = resourceId(context, "navigation");
+      const handle = { id, registration: null, active: false, disposed: false };
+      handle.activate = () => {
+        if (handle.disposed) throw new Error("Cannot activate a disposed navigation resource.");
+        if (handle.active) return;
+        handle.registration = navigationRegister(context.object, { id, ownerId: context.id, definition: context.definition });
+        handle.active = true;
+      };
+      handle.deactivate = () => {
+        if (!handle.active) return;
+        navigationUnregister(handle.registration || id);
+        handle.registration = null;
+        handle.active = false;
+      };
+      handle.dispose = () => { if (handle.disposed) return; handle.deactivate(); handle.disposed = true; };
+      try { if (!context.replacement) handle.activate(); }
+      catch (error) { try { handle.dispose(); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; } throw error; }
+      return handle;
     },
     restore(context) { return this.create(context); },
-    dispose(handle) {
-      if (!handle || handle.disposed) return;
-      navigationUnregister(handle.registration || handle.id);
-      handle.disposed = true;
-    }
+    dispose(handle) { if (handle && typeof handle.dispose === "function") handle.dispose(); }
   };
 
   const interaction = {
     name: "interaction",
     create(context) {
-      const id = context.id + ":interaction";
-      let registration;
-      try { registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition }); }
-      catch (error) {
-        try { interactionUnregister(id); } catch (rollbackError) {
-          const failure = new Error("Interaction registration failed and partial cleanup also failed.");
-          failure.cause = error; failure.rollbackErrors = [rollbackError]; throw failure;
-        }
-        throw error;
-      }
-      return { id, registration: registration || id, disposed: false };
+      const id = resourceId(context, "interaction");
+      const handle = { id, registration: null, active: false, disposed: false };
+      handle.activate = () => {
+        if (handle.disposed) throw new Error("Cannot activate a disposed interaction resource.");
+        if (handle.active) return;
+        handle.registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition });
+        handle.active = true;
+      };
+      handle.deactivate = () => {
+        if (!handle.active) return;
+        interactionUnregister(handle.registration || id);
+        handle.registration = null;
+        handle.active = false;
+      };
+      handle.dispose = () => { if (handle.disposed) return; handle.deactivate(); handle.disposed = true; };
+      try { if (!context.replacement) handle.activate(); }
+      catch (error) { try { handle.dispose(); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; } throw error; }
+      return handle;
     },
     restore(context) { return this.create(context); },
-    dispose(handle) {
-      if (!handle || handle.disposed) return;
-      interactionUnregister(handle.registration || handle.id);
-      handle.disposed = true;
-    }
+    dispose(handle) { if (handle && typeof handle.dispose === "function") handle.dispose(); }
   };
 
   return Object.freeze([render, collision, support, navigation, interaction]);
 }
 
-module.exports = { createWorldFeatureRuntimeResources };
+function createAtomicWorldFeatureSwap() {
+  return async function swapResources({ previous, replacement }) {
+    const oldEntries = previous && Array.isArray(previous.resources) ? previous.resources : [];
+    const newEntries = replacement && Array.isArray(replacement.resources) ? replacement.resources : [];
+    const activated = [];
+    const deactivated = [];
+    try {
+      for (const entry of newEntries) {
+        if (!entry.handle || typeof entry.handle.activate !== "function") throw new TypeError("Replacement resource is missing activate().");
+        await entry.handle.activate();
+        activated.push(entry);
+      }
+      for (const entry of oldEntries.slice().reverse()) {
+        if (!entry.handle || typeof entry.handle.deactivate !== "function") throw new TypeError("Previous resource is missing deactivate().");
+        await entry.handle.deactivate();
+        deactivated.push(entry);
+      }
+      return { state: "swapped", activated: activated.length, deactivated: deactivated.length };
+    } catch (cause) {
+      const rollbackErrors = [];
+      for (const entry of deactivated.slice().reverse()) {
+        try { await entry.handle.activate(); } catch (error) { rollbackErrors.push(error); }
+      }
+      for (const entry of activated.slice().reverse()) {
+        try { await entry.handle.deactivate(); } catch (error) { rollbackErrors.push(error); }
+      }
+      if (rollbackErrors.length) {
+        const failure = new Error("Atomic runtime resource swap failed and compensation was incomplete.");
+        failure.cause = cause;
+        failure.rollbackErrors = rollbackErrors;
+        throw failure;
+      }
+      throw cause;
+    }
+  };
+}
+
+module.exports = { createWorldFeatureRuntimeResources, createAtomicWorldFeatureSwap };
