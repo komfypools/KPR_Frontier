@@ -69,7 +69,8 @@ test("identity registration failure is compensated when One World inserted befor
   const f = fixture();
   const original = f.identity.registerFeature;
   f.identity.registerFeature = async input => { original(input); throw new Error("post-registration persistence failure"); };
-  await assert.rejects(f.lifecycle.construct({ definition: definition("haven.building.partial"), object: {} }), /construction failed/);
+  const lifecycle = createWorldFeatureLifecycle({ identity: f.identity, resources: [] });
+  await assert.rejects(lifecycle.construct({ definition: definition("haven.building.partial"), object: {} }), /construction failed/);
   assert.equal(f.entities.size, 0);
   assert.equal(f.reservations.get("haven.building.partial").status, "reserved");
 });
@@ -104,7 +105,7 @@ test("parent retirement rejects active children unless cascade is explicitly sel
 });
 
 test("retirement attempts child-first cascade and preserves parent when child teardown fails", async () => {
-  const f = fixture({ resources: [], failDispose: "collision" });
+  const f = fixture({ failDispose: "collision" });
   await f.lifecycle.construct({ definition: definition("haven.building.parent"), object: {} });
   await f.lifecycle.construct({ definition: definition("haven.room.child", "haven.building.parent"), object: {} });
   await assert.rejects(f.lifecycle.retire("haven.building.parent", { removalPolicy: "cascade" }), /Resource teardown failed/);
