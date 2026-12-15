@@ -47,6 +47,7 @@ function createWorldFeatureRuntimeBridge(options) {
       const rollbackErrors = [];
       const index = solidColliders.indexOf(object);
       if (index >= 0) solidColliders.splice(index, 1);
+      if (object.userData) delete object.userData.krSolidCollider;
       try { invalidateCollision("rollback", object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
       try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
       if (rollbackErrors.length) {
@@ -113,14 +114,12 @@ function createWorldFeatureRuntimeBridge(options) {
     marker.name = id;
     marker.userData = { ...(marker.userData || {}), worldFeatureOwnerId: p.ownerId || null, worldFeatureRole: kind };
     object.add(marker);
-    let published = false;
     try {
       registerPhysical(marker, {
         id, kind, parentId: p.ownerId || null,
         tags: ["world-feature", tag],
         metadata: { ...(p.metadata || {}), ownerId: p.ownerId || null }
       });
-      published = true;
       const handle = Object.freeze({ id, object, marker });
       registry.set(id, handle);
       return handle;
