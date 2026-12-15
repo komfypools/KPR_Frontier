@@ -1,0 +1,52 @@
+name: M4 browser runtime acceptance
+
+on:
+  pull_request:
+    branches: [m3-browser-runtime-acceptance]
+    paths:
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.193.js"
+      - "tools/world-feature/browser-acceptance.cjs"
+      - ".github/workflows/m4-browser-runtime-acceptance.yml"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "CyTube room URL running KEPLER REACH"
+        required: true
+        default: "https://cytu.be/r/Kepler-Frontier"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m4-browser-runtime-acceptance
+  cancel-in-progress: true
+
+jobs:
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out M4 commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run M3 and M4 browser runtime acceptance
+        env:
+          M3_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
+          M3_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+        run: node tools/world-feature/browser-acceptance.cjs
+      - name: Upload M4 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4-browser-runtime-acceptance-${{ github.run_id }}
+          path: artifacts/m3-browser-acceptance/
+          if-no-files-found: warn
+          retention-days: 30
