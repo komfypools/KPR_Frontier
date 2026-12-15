@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technical acceptance passed on PR #5 (open, draft, unmerged); M4 initial transaction boundary implemented and under failure-injection testing. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement and concurrency regression tests are implemented; production integration and reload recovery remain open. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -30,8 +30,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | TECHNICAL ACCEPTANCE PASSED — PR #5 OPEN / UNMERGED | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
-| M4 | Transactional construction and lifecycle | IN PROGRESS — INITIAL ADAPTER / UNIT TESTS PASS (285/285); INTEGRATION GAPS REMAIN | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
+| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES AND CONCURRENCY TESTS PASS (294/294); PRODUCTION/RELOAD INTEGRATION REMAINS | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -239,7 +239,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work is authorized and in progress. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1, M2 and M3 are accepted; M3 is merged to `main`. M4 transactional lifecycle work is in progress on PR #7 targeting `main`. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -337,25 +337,25 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 
 ### M3 technical acceptance update — 2026-12-15
 
-- M3 technical acceptance passed on PR #5, head `4c038602717f61c3948fc3200d7e3e47b5614404`.
+- M3 technical acceptance passed on PR #5, head `4c038602717f61c3948fc3200d7e3e47b5614404`; PR #5 was subsequently marked ready and merged into `main`.
 - Browser runtime acceptance PASS: [run #49503661697](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661697).
 - Static release verification PASS: [run #49503661845](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661845).
-- PR #5 remains open, draft and unmerged. The M3 work has not been deployed to the live CyTube room.
+- Merge commit: `8308133acfe2c3c986fefe3edd97846ae7c15c7d`. The M3 work has not been deployed to the live CyTube room.
 
 ### M4 initial implementation update — 2026-12-15
 
-- M4 work is isolated on `m4-transactional-world-feature-lifecycle`, stacked on the M3 acceptance branch because M3 remains unmerged.
+- M4 work is isolated on `m4-transactional-world-feature-lifecycle`; after M3 merged, PR #7 was retargeted to `main`.
 - Added `tools/world-feature/lifecycle-adapter.cjs` with ordered construction, reverse-order compensation, One World removal verification, reservation reset, child-first cascade and idempotent retirement.
 - Added `rollbackRegistration(id)` to the identity adapter; it only resets a reservation after One World confirms the entity is absent. `markRetired` now also refuses to tombstone a still-registered entity.
 - Added lifecycle failure-injection tests and package scripts. CI has not yet verified this increment.
-- Rebuild/replace transactions, reload resource reconciliation, actual Three.js/physics consumer adapters, and browser integration remain incomplete.
+- Adapter-level staged replacement now exists with an atomic `swapResources` callback contract and failure compensation; production Three.js/physics swap integration, reload resource reconciliation and browser integration remain incomplete.
 - Reparent retirement is deliberately rejected because the current reservation contract treats logical parentage as immutable. Do not silently bypass that invariant.
 - Full details: `KEPLER_REACH_M4_TRANSACTIONAL_WORLD_FEATURE_LIFECYCLE_REPORT_2026-12-15.md`.
 
 
 - Initial M4 CI rerun PASS: [static verification #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285 passed / 0 failed.
 - Repository and SpaceTool validation PASS: [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319); repository tests, MCP Inspector smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage passed. Manual report validation was skipped because no manual report was supplied.
-- M4 remains IN PROGRESS: rebuild/replace, reload resource reconciliation, reparent contract, actual runtime resource adapters and browser integration remain unimplemented.
+- M4 remains IN PROGRESS: adapter-level rebuild/replace is implemented, but production swap integration, reload resource reconciliation, reparent contract, actual runtime resource adapters and browser integration remain open.
 
 ### M4 recoverable-compensation hardening — 2026-12-15
 
@@ -365,3 +365,13 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Static release verification PASS: [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578).
 - SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite, MCP Inspector, accepted-condition, spatial-report and guided-viewpoint steps passed; manual report validation skipped because none was supplied; evidence upload completed successfully. Static suite passed 286/286.
 - M4 remains IN PROGRESS. Rebuild/replace, reload reconciliation, real resource adapters, browser integration, storage/removal failure injection and concurrency remain open.
+
+### M4 staged replacement and concurrency update — 2026-12-15
+
+- Added `replace(id, input)` to the lifecycle adapter. It stages the full new resource set while preserving the existing feature, calls a required atomic `swapResources` handoff only after staging succeeds, and disposes the old resource set after the swap.
+- Staging/swap failure preserves the previous active feature. Failed staged cleanup and post-swap old-resource teardown retain handles for `retryCleanup(id)`; completed disposals are not repeated.
+- Per-feature operation guards prevent duplicate construction/replacement/cleanup. Parent cascade retirement locks its descendant tree to prevent races with child replacement.
+- Regression suite covers replacement success, stage failure, swap failure, retry cleanup, failed One World removal, duplicate concurrent construction and parent/child concurrency.
+- Latest static release verification PASS: [run #49509433713](https://github.com/komfypools/KPR_Frontier/actions/runs/49509433713), 294 passed / 0 failed.
+- The first new concurrency test run exposed a test-fixture helper mismatch; fixed and rerun successfully. No runtime release, production feature or live CyTube setting was changed.
+- M4 remains IN PROGRESS. Remaining: production One World/Three.js/collision/support/navigation/interaction adapters, browser integration, durable resource manifest/journal and reload reconstruction, storage-write failure injection, broader partial-allocation/concurrency tests, and live-session verification.
