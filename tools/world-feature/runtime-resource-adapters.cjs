@@ -90,8 +90,13 @@ function createWorldFeatureRuntimeResources(options) {
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed collider.");
         if (handle.active) return;
-        handle.registration = colliderRegister(object, { id, ownerId: context.id, definition: context.definition });
-        handle.active = true;
+        try {
+          handle.registration = colliderRegister(object, { id, ownerId: context.id, definition: context.definition });
+          handle.active = true;
+        } catch (error) {
+          try { colliderUnregister(id, object); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; }
+          throw error;
+        }
       };
       handle.deactivate = () => {
         if (!handle.active) return;
@@ -125,9 +130,19 @@ function createWorldFeatureRuntimeResources(options) {
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed support surface.");
         if (handle.active) return;
-        handle.supportId = registerSupport(object, id, context.id);
-        handle.worldId = object.userData.krWorldId || "support:" + handle.supportId;
-        handle.active = true;
+        try {
+          handle.supportId = registerSupport(object, id, context.id);
+          handle.worldId = object.userData.krWorldId || "support:" + handle.supportId;
+          handle.active = true;
+        } catch (error) {
+          const partialId = object.userData.krWalkableSurface || id;
+          const partialWorldId = object.userData.krWorldId || "support:" + partialId;
+          const rollbackErrors = [];
+          try { unregisterSupport(partialId, object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+          try { removeWorld(partialWorldId); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+          if (rollbackErrors.length) error.rollbackErrors = rollbackErrors;
+          throw error;
+        }
       };
       handle.deactivate = () => {
         if (!handle.active) return;
@@ -159,8 +174,13 @@ function createWorldFeatureRuntimeResources(options) {
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed navigation resource.");
         if (handle.active) return;
-        handle.registration = navigationRegister(context.object, { id, ownerId: context.id, definition: context.definition });
-        handle.active = true;
+        try {
+          handle.registration = navigationRegister(context.object, { id, ownerId: context.id, definition: context.definition });
+          handle.active = true;
+        } catch (error) {
+          try { navigationUnregister(id); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; }
+          throw error;
+        }
       };
       handle.deactivate = () => {
         if (!handle.active) return;
@@ -185,8 +205,13 @@ function createWorldFeatureRuntimeResources(options) {
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed interaction resource.");
         if (handle.active) return;
-        handle.registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition });
-        handle.active = true;
+        try {
+          handle.registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition });
+          handle.active = true;
+        } catch (error) {
+          try { interactionUnregister(id); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; }
+          throw error;
+        }
       };
       handle.deactivate = () => {
         if (!handle.active) return;
