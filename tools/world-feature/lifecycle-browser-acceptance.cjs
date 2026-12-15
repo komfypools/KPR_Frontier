@@ -78,19 +78,24 @@ async function main() {
 
     const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
     const journalSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-journal.cjs"), "utf8");
+    const resourceAdapterSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-resource-adapters.cjs"), "utf8");
     const browserBundle = "(function(){var module={exports:{}};\n" + lifecycleSource +
       "\n;window.__M4CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
       "(function(){var module={exports:{}};\n" + journalSource +
-      "\n;window.__M4CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();";
+      "\n;window.__M4CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
+      "(function(){var module={exports:{}};\n" + resourceAdapterSource +
+      "\n;window.__M4CreateAtomicWorldFeatureSwap=module.exports.createAtomicWorldFeatureSwap;})();";
     await page.addScriptTag({ content: browserBundle });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
       pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
       version: window.KeplerReach.version,
       worldSizeBefore: window.KeplerReach.world.size,
-      lifecycleFactory: typeof window.__M4CreateWorldFeatureLifecycle
+      lifecycleFactory: typeof window.__M4CreateWorldFeatureLifecycle,
+      atomicSwapFactory: typeof window.__M4CreateAtomicWorldFeatureSwap
     }));
-    assertPass(report.checks.runtimeReady.pass && report.checks.runtimeReady.lifecycleFactory === "function",
+    assertPass(report.checks.runtimeReady.pass && report.checks.runtimeReady.lifecycleFactory === "function" &&
+      report.checks.runtimeReady.atomicSwapFactory === "function",
       "The v0.6.193 One World runtime or M4 lifecycle adapter did not initialize.");
     const baseline = report.checks.runtimeReady.worldSizeBefore;
 
@@ -151,23 +156,36 @@ async function main() {
       const resources = ["render", "collision", "support"].map(name => ({
         name,
         create(context) {
-          events.push("create:" + name + ":" + context.id);
+          const id = context.id + ":r" + (context.revision || 1);
+          events.push("create:" + name + ":" + id);
           if (failAt === name) throw new Error("injected resource creation failure: " + name);
-          return { name, id: context.id, token: Math.random().toString(36).slice(2, 8) };
+          const handle = { name, id, active: !context.replacement, disposed: false, token: Math.random().toString(36).slice(2, 8) };
+          handle.activate = () => {
+            if (handle.disposed) throw new Error("Cannot activate disposed test resource.");
+            if (swapFails && context.replacement && name === "collision") throw new Error("injected atomic resource swap failure");
+            if (!handle.active) { handle.active = true; events.push("activate:" + name + ":" + id); }
+          };
+          handle.deactivate = () => {
+            if (handle.active) { handle.active = false; events.push("deactivate:" + name + ":" + id); }
+          };
+          handle.dispose = () => {
+            events.push("dispose:" + name + ":" + id);
+            if (failDispose === name) throw new Error("injected resource disposal failure: " + name);
+            handle.deactivate();
+            handle.disposed = true;
+          };
+          return handle;
         },
-        dispose(handle) {
-          events.push("dispose:" + handle.name + ":" + handle.id);
-          if (failDispose === handle.name) throw new Error("injected resource disposal failure: " + handle.name);
-        }
+        dispose(handle) { handle.dispose(); }
       }));
       const storageKey = "m4-browser-lifecycle-journal-" + token;
       const journal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey });
       const lifecycle = window.__M4CreateWorldFeatureLifecycle({
         identity, resources, journal,
-        swapResources({ id }) {
-          events.push("swap:" + id);
+        swapResources(args) {
+          events.push("swap:" + args.id);
           swapCount += 1;
-          if (swapFails) throw new Error("injected atomic resource swap failure");
+          return window.__M4CreateAtomicWorldFeatureSwap()(args);
         }
       });
       const makeDefinition = (id, parentId = null, kind = parentId ? "room" : "building") => ({
@@ -209,11 +227,15 @@ async function main() {
           lifecycle.get(ids.root).cleanupPending === false && api.world.get(ids.root) !== null;
 
         swapFails = true;
+        const swapFailureStart = events.length;
         let swapFailure = false;
         try { await lifecycle.replace(ids.root); } catch (error) { swapFailure = /swap failed/.test(error.message); }
         swapFails = false;
+        const swapFailureEvents = events.slice(swapFailureStart);
         const swapRollbackPass = swapFailure && lifecycle.get(ids.root).revision === 2 &&
-          api.world.get(ids.root) !== null;
+          api.world.get(ids.root) !== null &&
+          swapFailureEvents.includes("deactivate:render:" + ids.root + ":r3") &&
+          !swapFailureEvents.includes("deactivate:render:" + ids.root + ":r2");
 
         failAt = "render";
         failRemove = true;
@@ -244,7 +266,7 @@ async function main() {
         const reloadedJournal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey });
         const restoredLifecycle = window.__M4CreateWorldFeatureLifecycle({
           identity, resources, journal: reloadedJournal,
-          swapResources({ id }) { events.push("restore-swap:" + id); }
+          swapResources(args) { events.push("restore-swap:" + args.id); return window.__M4CreateAtomicWorldFeatureSwap()(args); }
         });
         const recovery = await restoredLifecycle.reconcile({
           resolveObject(entry) { return { name: entry.id, restoredAfterReload: true }; }
