@@ -1116,24 +1116,63 @@ function validateBrowserWorldFeatureCatalog(features) {
       lookup(id) { return getWorldEntity(String(id)); },
       getReservation(id) { return load().find(record => record.id === String(id)) || null; },
       list() { return load(); },
-      retire(id) {
-        const key = String(id), records = load();
-        const record = records.find(item => item.id === key);
-        if (!record) throw new Error("Cannot retire an unknown feature identity.");
-        if (record.status !== "retired") {
-          const removalPolicy = record.definition && record.definition.lifecycle && record.definition.lifecycle.removalPolicy;
-          if (removalPolicy && removalPolicy !== "reject-if-children") {
-            throw new Error("Browser retirement currently supports only the reject-if-children removal policy.");
+      rollbackRegistration(id) {
+        const key=String(id),records=load(),record=records.find(item=>item.id===key);
+        if(!record)throw new Error("Cannot roll back an unknown feature identity.");
+        if(record.status==="retired")throw new Error("A retired identity cannot be rolled back to reserved.");
+        if(getWorldEntity(key))removeWorldEntity(key);
+        save(records.map(item=>item.id===key?{...item,status:"reserved",rolledBackAt:Date.now()}:item));
+        return load().find(item=>item.id===key);
+      },
+      reparentFeature(id,newParentId) {
+        const key=String(id),records=load(),record=records.find(item=>item.id===key);
+        if(!record||record.status!=="registered")throw new Error("Only a registered feature can be explicitly reparented.");
+        const nextParentId=newParentId===undefined?null:newParentId===null?null:String(newParentId);
+        if(nextParentId===null&&record.kind!=="body")throw new Error("Only a body root may be reparented to null.");
+        if(nextParentId!==null){
+          const parent=records.find(item=>item.id===nextParentId);
+          if(!parent||parent.status!=="registered")throw new Error("New logical parent must be registered in the durable identity catalog.");
+          if(parent.bodyId!==record.bodyId)throw new Error("Reparenting cannot cross canonical body boundaries.");
+          let current=parent;const seen=new Set();
+          while(current){
+            if(current.id===key)throw new Error("Reparenting would create a logical parent cycle.");
+            if(seen.has(current.id))throw new Error("Existing logical parent cycle prevents reparenting.");
+            seen.add(current.id);current=current.parentId===null?null:records.find(item=>item.id===current.parentId)||null;
           }
-          if (records.some(item => item.parentId === key && item.status !== "retired")) {
-            throw new Error("Cannot retire an identity with non-retired logical children.");
-          }
-          save(records.map(item => item.id === key ? { ...item, status: "retired", retiredAt: Date.now() } : item));
         }
-        // Persist the tombstone before removing the live One World entity. A
-        // storage failure therefore leaves the live entity and catalog unchanged.
+        if(!getWorldEntity(key))throw new Error("Feature must remain registered in One World while it is reparented.");
+        const priorParentId=record.parentId;
+        const updated=setWorldEntityParent(key,nextParentId);
+        if(!updated)throw new Error("One World refused the logical parent change.");
+        const confirmed=getWorldEntity(key);
+        if(!confirmed||confirmed.logicalParentId!==nextParentId){
+          try{setWorldEntityParent(key,priorParentId);}catch(rollbackError){throw new AggregateError([new Error("One World parent postcondition failed."),rollbackError],"Reparent and rollback both failed.");}
+          throw new Error("One World logical parent postcondition failed.");
+        }
+        const next=records.map(item=>{
+          if(item.id!==key)return item;
+          const definition=item.definition?{...item.definition,parentId:nextParentId}:item.definition;
+          return {...item,parentId:nextParentId,definition,parentageVersion:(Number(item.parentageVersion)||1)+1,
+            parentageHistory:[...(Array.isArray(item.parentageHistory)?item.parentageHistory:[]),{from:priorParentId,to:nextParentId,at:Date.now()}]};
+        });
+        try{save(next);}catch(error){
+          try{setWorldEntityParent(key,priorParentId);}catch(rollbackError){throw new AggregateError([error,rollbackError],"Identity persistence and One World reparent rollback both failed.");}
+          throw error;
+        }
+        return load().find(item=>item.id===key);
+      },
+      retire(id) {
+        const key=String(id),records=load(),record=records.find(item=>item.id===key);
+        if(!record)throw new Error("Cannot retire an unknown feature identity.");
+        if(record.status!=="retired"){
+          if(records.some(item=>item.parentId===key&&item.status!=="retired"))
+            throw new Error("Cannot retire an identity with non-retired logical children.");
+          // Persist the tombstone before removing the live One World entity. A
+          // storage failure therefore leaves the live entity and catalog unchanged.
+          save(records.map(item=>item.id===key?{...item,status:"retired",retiredAt:Date.now()}:item));
+        }
         removeWorldEntity(key);
-        return load().find(item => item.id === key);
+        return load().find(item=>item.id===key);
       },
       remove(id) { return removeWorldEntity(String(id)); },
       get storageKey() { return storageKey; }
