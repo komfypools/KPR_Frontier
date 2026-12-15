@@ -182,8 +182,20 @@ function createWorldFeatureLifecycle(options) {
   async function retryCleanupInternal(id) {
     const key = String(id);
     const record = active.get(key);
+    if (record && record.journalCleanup) {
+      if (journal) journal.remove(key);
+      active.delete(key);
+      return { id: key, state: "reserved" };
+    }
     if (record && record.replacementCleanup) {
       const pending = record.replacementCleanup;
+      if (pending.mode === "journal-finalize") {
+        try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (error) { throw lifecycleError("Lifecycle journal finalization is still pending for " + key + ".", error, [{ resource: "lifecycle-journal", error }]); }
+        record.replacementCleanup = null;
+        record.state = "active";
+        return { id: key, state: "active", revision: record.revision };
+      }
       if (pending.mode === "swap-rollback-incomplete") {
         const activationErrors = [];
         for (const item of record.resources) {
