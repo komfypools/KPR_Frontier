@@ -209,11 +209,64 @@ function createWorldFeatureIdentityAdapter(options) {
     persist(next);
     return getReservation(id);
   }
+  function rollbackRegistration(id) {
+    ensureLoaded();
+    const key=String(id),record=records.find(item=>item.id===key);
+    if(!record)throw new Error("Cannot roll back an unknown feature identity.");
+    if(record.status==="retired")throw new Error("A retired identity cannot be rolled back to reserved.");
+    const existing=world.get(key);
+    if(existing){
+      if(typeof world.remove!=="function")throw new Error("Authoritative One World remove is required for registration rollback.");
+      if(world.remove(key)===false)throw new Error("One World refused to remove the feature during transaction rollback.");
+    }
+    persist(records.map(item=>item.id===key?{...item,status:"reserved",rolledBackAt:Date.now()}:item));
+    return getReservation(key);
+  }
+  function reparentFeature(id,newParentId) {
+    ensureLoaded();
+    const key=String(id),record=records.find(item=>item.id===key);
+    if(!record||record.status!=="registered")throw new Error("Only a registered feature can be explicitly reparented.");
+    const nextParentId=newParentId===undefined?null:newParentId;
+    if(nextParentId===null&&record.kind!=="body")throw new Error("Only a body root may be reparented to null.");
+    if(nextParentId!==null){
+      const parent=records.find(item=>item.id===String(nextParentId));
+      if(!parent||parent.status!=="registered")throw new Error("New logical parent must be registered in the durable identity catalog.");
+      if(parent.bodyId!==record.bodyId)throw new Error("Reparenting cannot cross canonical body boundaries.");
+      let current=parent,seen=new Set();
+      while(current){
+        if(current.id===key)throw new Error("Reparenting would create a logical parent cycle.");
+        if(seen.has(current.id))throw new Error("Existing logical parent cycle prevents reparenting.");
+        seen.add(current.id);
+        current=current.parentId===null?null:records.find(item=>item.id===current.parentId)||null;
+      }
+    }
+    const entity=world.get(key);
+    if(!entity)throw new Error("Feature must remain registered in One World while it is reparented.");
+    if(typeof world.setParent!=="function")throw new Error("Authoritative One World setParent is required for explicit reparenting.");
+    const priorParentId=record.parentId;
+    const updated=world.setParent(key,nextParentId);
+    if(!updated)throw new Error("One World refused the logical parent change.");
+    const confirmed=world.get(key);
+    const metadata=confirmed&&confirmed.metadata||{};
+    const actualParent=Object.prototype.hasOwnProperty.call(metadata,"logicalParentId")?metadata.logicalParentId:(confirmed&&confirmed.parentId);
+    if(!confirmed||actualParent!==nextParentId){
+      try{world.setParent(key,priorParentId);}catch(rollbackError){throw new AggregateError([new Error("One World parent postcondition failed."),rollbackError],"Reparent and rollback both failed.");}
+      throw new Error("One World logical parent postcondition failed.");
+    }
+    const next=records.map(item=>item.id===key?{...item,parentId:nextParentId,
+      parentageVersion:(Number(item.parentageVersion)||1)+1,
+      parentageHistory:[...(Array.isArray(item.parentageHistory)?item.parentageHistory:[]),{from:priorParentId,to:nextParentId,at:Date.now()}]}:item);
+    try{persist(next);}catch(error){
+      try{world.setParent(key,priorParentId);}catch(rollbackError){throw new AggregateError([error,rollbackError],"Identity persistence and One World reparent rollback both failed.");}
+      throw error;
+    }
+    return getReservation(key);
+  }
   function list() { ensureLoaded(); return records.map(item => ({ ...item })); }
   load();
   return Object.freeze({
     schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
-    reserve, registerFeature, lookup, getReservation, markRetired, list,
+    reserve, registerFeature, lookup, getReservation, markRetired, rollbackRegistration, reparentFeature, list,
     get persistent() { return true; },
     get world() { return world; }
   });
