@@ -24,7 +24,7 @@ Survey exports use schema `kepler-haven-survey-record/4` and include:
 - Feature identity: `kepler.feature.haven-surveyor`, name `Haven Surveyor`, type `world-inspection-tool`, identity scope `stable-tool-feature-id`, and runtime release.
 - Coordinate-frame schema: `kepler-coordinate-frame/1`.
 - Body identity from the selected body.
-- Geographic convention: geocentric latitude, east-positive longitude normalized to `[-180, 180)), and altitude referenced to deterministic terrain.
+- Geographic convention: geocentric latitude, east-positive longitude normalized to `[-180, 180)`, and altitude referenced to deterministic terrain.
 - Body-local and runtime-world coordinates expressed in metres.
 - Grid metadata explicitly describes a 100 m body-local Cartesian cell and marks it as **not** an ENU parcel grid.
 
