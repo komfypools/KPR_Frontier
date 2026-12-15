@@ -235,11 +235,17 @@ async function main() {
       const enuId=await identity.deterministicId(enuSpec);
       const localSpec={bodyId:"haven",kind:"room",authoredKey:token+"-local",template:"room-v1",parentId:parentId};
       const localId=await identity.deterministicId(localSpec);
-      const root=new THREE.Group(),parent=new THREE.Group(),enuObject=new THREE.Group(),localObject=new THREE.Group();
-      root.position.set(100,40,-10);root.rotation.set(0.1,0.3,-0.2);root.scale.setScalar(1.5);
-      parent.position.set(4,2,-3);parent.rotation.set(0.2,-0.1,0.15);
-      localObject.position.set(2,3,4);localObject.rotation.set(0.1,0.2,0.3);
-      root.add(parent);parent.add(enuObject);parent.add(localObject);
+      const makeObject=(id,position,quaternion=[0,0,0,1],scale=[1,1,1])=>({
+        isObject3D:true,name:id,uuid:id,userData:{},worldPosition:position.slice(),worldQuaternion:quaternion.slice(),worldScale:scale.slice(),
+        updateWorldMatrix(){},
+        getWorldPosition(target){return target.set(...this.worldPosition);},
+        getWorldQuaternion(target){return target.set(...this.worldQuaternion);},
+        getWorldScale(target){return target.set(...this.worldScale);}
+      });
+      const root=makeObject(token+"-root-object",[100,40,-10],[0.0342708,0.1534393,-0.0911575,0.9833474],[1.5,1.5,1.5]);
+      const parent=makeObject(token+"-parent-object",[110,44,-13],[0.1060205,-0.0342708,0.1435722,0.9833474]);
+      const enuObject=makeObject(token+"-enu-object",[0,0,0]);
+      const localObject=makeObject(token+"-local-object",[112,47,-9],[0.0497088,0.0994177,0.1491265,0.982551]);
       const make=(id,kind,parentId,coordinateFrame,transform,extra={})=>({
         schema:"kepler-world-feature/1",id,name:id,kind,version:1,parentId,bodyId:"haven",coordinateFrame,units:"m",
         transform,bounds:{frame:coordinateFrame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
@@ -257,7 +263,7 @@ async function main() {
         const enuMatrix=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
         const localMatrixBefore=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
         const parentBefore=identity.lookup(parentId).transform.position.slice();
-        parent.position.x+=6;parent.updateMatrixWorld(true);api.world.refresh();
+        parent.worldPosition[0]+=6;api.world.refresh();
         const localMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(localId,identity);
         const enuMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
         const originBody=origins.toBodyLocal(origin,[12,-7,5]);
@@ -288,7 +294,8 @@ async function main() {
           parentMismatchRejected,bodyRootWorldTransform:rootWorld};
       } finally {
         for(const id of registered.reverse())identity.remove(id);
-        root.remove(parent);parent.remove(enuObject);parent.remove(localObject);
+        // Plain test doubles expose authoritative Three.js-compatible transform snapshots;
+        // no global THREE symbol or render hierarchy is required for this registry test.
         localStorage.removeItem(originKey);localStorage.removeItem(identityKey);
       }
     });
