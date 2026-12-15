@@ -141,7 +141,12 @@ async function main() {
         position: [-5, 0, 0], forward: [1, 0, 0], up: [0, 1, 0],
         height: 2, lookAhead: 10, includeSupport: false
       });
-      const movementCollisionPass = !!(movementProbe.obstacle && movementProbe.obstacle.id === colliderHandle.id);
+      const actorTraversal = api.world.simulation.resolveActorStep({
+        from: [-5, 0, 0], to: [5, 0, 0], up: [0, 1, 0],
+        radius: 0.5, height: 1.8, boundaries: false
+      });
+      const movementCollisionPass = !!(movementProbe.obstacle && movementProbe.obstacle.id === colliderHandle.id) &&
+        actorTraversal.blocked === true && actorTraversal.resolved[0] < 0;
 
       const navigation = bridge.navigation.register(root, { id: token + ":navigation", ownerId: rootId });
       let actionExecutions = 0;
@@ -212,7 +217,7 @@ async function main() {
         pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && executableInteractionPass && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, markerPublished, executableInteractionPass, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
+        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, actorTraversal, markerPublished, executableInteractionPass, actionDispatch, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
