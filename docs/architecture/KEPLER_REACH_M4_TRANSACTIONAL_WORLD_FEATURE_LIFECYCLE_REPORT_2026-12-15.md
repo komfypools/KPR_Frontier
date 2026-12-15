@@ -19,6 +19,8 @@ No production structures, live room settings, or deployed release files were cha
 - Added `tools/world-feature/lifecycle-journal.cjs`, a versioned, validated durable manifest store with atomic storage-write semantics, monotonic journal sequence, and read/list/remove/clear operations.
 - Integrated journal state writes into construction, replacement, cleanup, and retirement. Journal-write failures before publication trigger transaction compensation.
 - Added `restore(input)` and `reconcile({resolveObject})` to reconstruct resource handles for active One World entities from persisted manifests after lifecycle-adapter recreation.
+- Added `tools/world-feature/runtime-resource-adapters.cjs`, a dependency-injected adapter factory for Three.js render objects, collider registry, walkable support, navigation obstacles and interactions. It includes ownership-aware teardown, support-publication compensation, idempotent disposal and restore hooks.
+- Added runtime resource adapter tests for scene attachment, collision/support/navigation/interaction registration, reverse teardown, caller-owned render objects, and partially published support rollback.
 - Added lifecycle integration tests for durable active manifests, adapter recreation, reconciliation, storage-write failure compensation, and tombstone persistence.
 - Added staged resource replacement through `replace(id, input)`: create the complete replacement set first, call the required atomic `swapResources` callback only after staging succeeds, then dispose superseded resources.
 - Replacement staging/swap failures preserve the previous active feature; failed cleanup retains retryable handles through `retryCleanup(id)`.
@@ -112,7 +114,8 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Production resource restoration after real page reload | NOT IMPLEMENTED | production resource factories/adapters not wired |
 | One World browser registry integration (disposable resource adapters) | PASS | [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997) |
 | One World browser integration + durable journal/reconciliation | PASS | [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213) |
-| Production Three.js/physics resource integration | NOT IMPLEMENTED | real consumers not wired |
+| Dependency-injected Three.js/physics/navigation/interaction resource adapter ports | PASS | runtime adapter module + 308/308 static suite |
+| Production runtime bridge to private Three.js/scene/collider/navigation/interaction services | NOT IMPLEMENTED | runtime currently keeps THREE and scene closure-private; no public collider/navigation/interaction registration ports |
 | Full static regression | PASS | [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294 |
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
 
@@ -183,3 +186,12 @@ M4 remains IN PROGRESS. The browser integration uses disposable resource adapter
 - An intermediate browser attempt [run #49512562518](https://github.com/komfypools/KPR_Frontier/actions/runs/49512562518) caught a duplicate test variable introduced while extending the reload scenario. The duplicate pre-reload retirement block was removed; syntax gate and rerun passed.
 
 **Remaining M4 acceptance gaps:** production Three.js rendering/collider/support/navigation/interaction resource adapters, actual atomic render/physics replacement, resource restoration after a true browser reload with production factories, and deeper partial-allocation/recovery validation. The current browser test uses disposable resource test doubles and a test identity bridge while exercising the actual One World registry and browser localStorage journal. M4 is still IN PROGRESS.
+
+
+## 11. Runtime resource adapter ports — 2026-12-15
+
+- Added `tools/world-feature/runtime-resource-adapters.cjs`. The factory requires explicit Three.js, scene, One World removal, physics support registration, collider registry, navigation registry, interaction registry, and collider/support builders. It returns ordered `render`, `collision`, `support`, `navigation`, and `interaction` adapters compatible with the M4 lifecycle resource contract.
+- Render attachment is lifecycle-owned but caller-owned geometry/materials are not disposed. Collider/support meshes are adapter-owned and disposed on teardown. Support registration failure attempts to remove partially published One World support identity and the owned mesh. Navigation and interaction registrations have explicit unregister callbacks.
+- Static regression [run #49513629293](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629293): 308 passed, 0 failed.
+- Browser lifecycle/journal regression [run #49513629337](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629337): PASS; reload reconciliation and cleanup still pass, One World entity count 1,790 → 1,790, no page errors. Evidence artifact ID `16865617219`.
+- Source audit found the current v0.6.193 runtime keeps its `THREE` and `scene` references private to the application closure and does not expose public collider, navigation-obstacle, or interaction registration APIs. The new adapters therefore define the required injection ports but are not yet wired to the live production services. The actual runtime bridge and real render/physics swap remain open; no release file was changed or deployed.
