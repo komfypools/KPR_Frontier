@@ -26,7 +26,8 @@ function runtimeFixture() {
       object.userData.krWorldId = "support:" + id;
       events.push("support:register:" + id);
       return id;
-    }
+    },
+    unregisterSupportSurface(id) { events.push("support:unregister:" + id); return true; }
   };
   const registry = name => ({
     register(object, options) { events.push(name + ":register:" + options.id); return { id: options.id, object }; },
@@ -78,14 +79,17 @@ test("runtime resource disposal is idempotent and does not destroy caller-owned 
 
 test("support registration failure removes its partially published One World entity and owned mesh", () => {
   const f = runtimeFixture();
-  f.resources[2].create = undefined;
   const THREE = { Group: function Group() {} };
   const scene = f.scene;
   const removed = [];
+  const events = [];
   const resources = createWorldFeatureRuntimeResources({
     THREE, scene,
     world: { remove(id) { removed.push(id); return true; } },
-    physics: { registerSupportSurface(object, id) { object.userData.krWalkableSurface = id; object.userData.krWorldId = "support:" + id; throw new Error("injected support publication failure"); } },
+    physics: {
+      registerSupportSurface(object, id) { object.userData.krWalkableSurface = id; object.userData.krWorldId = "support:" + id; throw new Error("injected support publication failure"); },
+      unregisterSupportSurface(id) { events.push("support:unregister:" + id); }
+    },
     colliders: { register() {}, unregister() {} },
     navigation: { register() {}, unregister() {} },
     interactions: { register() {}, unregister() {} },
@@ -94,5 +98,37 @@ test("support registration failure removes its partially published One World ent
   });
   assert.throws(() => resources[2].create({ id: "haven.building.support-fault", object: object3D("root") }), /support publication failure/);
   assert.deepEqual(removed, ["support:haven.building.support-fault:support"]);
+  assert.deepEqual(events, ["support:unregister:haven.building.support-fault:support"]);
   assert.equal(scene.children.length, 0);
+});
+
+
+test("collider teardown remains retryable when the runtime registry temporarily refuses removal", () => {
+  const f = runtimeFixture();
+  let failures = 1;
+  const events = [];
+  const THREE = { Group: function Group() {} };
+  const scene = f.scene;
+  const resources = createWorldFeatureRuntimeResources({
+    THREE, scene,
+    world: { remove() { return true; } },
+    physics: { registerSupportSurface(object, id) { object.userData.krWalkableSurface = id; return id; }, unregisterSupportSurface() {} },
+    colliders: {
+      register(object, options) { return { id: options.id, object }; },
+      unregister(handle) { events.push("unregister:" + handle.id); if (failures-- > 0) throw new Error("injected collider teardown refusal"); }
+    },
+    navigation: { register() { return "nav"; }, unregister() {} },
+    interactions: { register() { return "interaction"; }, unregister() {} },
+    createCollider(context) { return object3D(context.id + "-retry-collider"); },
+    createSupportSurface(context) { return object3D(context.id + "-retry-support"); }
+  });
+  const handle = resources[1].create({ id: "haven.building.retry-collider", object: object3D("root") });
+  assert.throws(() => resources[1].dispose(handle), /teardown refusal/);
+  assert.equal(handle.disposed, false);
+  assert.ok(handle.object.parent === scene);
+  resources[1].dispose(handle);
+  assert.equal(handle.disposed, true);
+  assert.equal(handle.object.parent, null);
+  assert.equal(handle.object.geometry.disposed, true);
+  assert.deepEqual(events, ["unregister:haven.building.retry-collider:collision", "unregister:haven.building.retry-collider:collision"]);
 });
