@@ -50,6 +50,10 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("haven-spatial-inspection.json"));
   assert.ok(source.includes("fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);"));
   assert.ok(source.includes("inventoryReconciliation.accountingComplete !== true"));
+  assert.ok(source.includes("performanceComparison"));
+  assert.ok(source.includes("panelCollapsedFps"));
+  assert.ok(source.includes("panelExpandedFps"));
+  assert.ok(source.includes("same-session requestAnimationFrame pacing proxy"));
   const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.194.js"), "utf8");
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
