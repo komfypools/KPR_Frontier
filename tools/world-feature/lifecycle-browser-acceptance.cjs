@@ -1,0 +1,291 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
+const ROOT = path.resolve(__dirname, "../..");
+const OUT = path.join(ROOT, "artifacts", "m4-browser-lifecycle-acceptance");
+const RELEASE = "0.6.193";
+const TARGET = validateTargetUrl(process.env.M4_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
+
+function storageState() {
+  const encoded = process.env.M4_STORAGE_STATE_B64;
+  if (!encoded) return undefined;
+  const state = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+  if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
+  return state;
+}
+function assertPass(condition, message) {
+  if (!condition) throw new Error(message);
+}
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { chromium } = require("playwright");
+  const report = {
+    schema: "kepler-m4-browser-world-lifecycle-acceptance/1",
+    startedAt: new Date().toISOString(),
+    expectedRelease: RELEASE,
+    targetOrigin: new URL(TARGET).origin,
+    permission: null,
+    runtimeInjection: null,
+    checks: {},
+    pageErrors: [],
+    cleanup: { attempted: false, removed: [], remaining: [] }
+  };
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
+  let page;
+  let fixtureIds = [];
+  try {
+    const context = await browser.newContext({
+      ...(storageState() ? { storageState: storageState() } : {}),
+      viewport: { width: 1440, height: 1000 }
+    });
+    page = await context.newPage();
+    page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
+    const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
+    if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.permission = await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
+    const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    if (loadedVersion !== RELEASE) {
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.world &&
+        typeof api.world.register === "function" && typeof api.world.get === "function" &&
+        typeof api.world.remove === "function" && typeof api.world.identity?.create === "function");
+    }, RELEASE, { timeout: 180000 });
+
+    const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
+    const browserBundle = "(function(){var module={exports:{}};\n" + lifecycleSource +
+      "\n;window.__M4CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();";
+    await page.addScriptTag({ content: browserBundle });
+
+    report.checks.runtimeReady = await page.evaluate(() => ({
+      pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
+      version: window.KeplerReach.version,
+      worldSizeBefore: window.KeplerReach.world.size,
+      lifecycleFactory: typeof window.__M4CreateWorldFeatureLifecycle
+    }));
+    assertPass(report.checks.runtimeReady.pass && report.checks.runtimeReady.lifecycleFactory === "function",
+      "The v0.6.193 One World runtime or M4 lifecycle adapter did not initialize.");
+    const baseline = report.checks.runtimeReady.worldSizeBefore;
+
+    report.checks.lifecycleAgainstOneWorld = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const token = "m4-browser-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const records = new Map();
+      const events = [];
+      let failAt = null;
+      let failDispose = null;
+      let failRemove = false;
+      let swapFails = false;
+      let swapCount = 0;
+      const world = {
+        register: api.world.register,
+        get: api.world.get,
+        remove(id) {
+          if (failRemove) { failRemove = false; throw new Error("injected browser One World removal failure"); }
+          return api.world.remove(id);
+        }
+      };
+      const identity = {
+        world,
+        registerFeature({ definition, object }) {
+          if (definition.parentId !== null && !world.get(definition.parentId)) throw new Error("parent must exist before child");
+          const entity = world.register(object, {
+            id: definition.id, name: definition.name, kind: definition.kind,
+            parentId: definition.parentId, persistence: "session",
+            metadata: { m4BrowserFixture: token, logicalParentId: definition.parentId }
+          });
+          const reservation = { id: definition.id, parentId: definition.parentId, status: "registered" };
+          records.set(definition.id, reservation);
+          events.push("register:" + definition.id);
+          return { entity, reservation };
+        },
+        lookup(id) { return world.get(id) || null; },
+        getReservation(id) { return records.get(id) || null; },
+        rollbackRegistration(id) {
+          const record = records.get(id);
+          if (world.get(id)) throw new Error("One World entity still exists");
+          if (record) record.status = "reserved";
+          events.push("reservation-reset:" + id);
+          return record;
+        },
+        markRetired(id) {
+          const record = records.get(id);
+          if (world.get(id)) throw new Error("Cannot tombstone a live One World entity");
+          if (recordsHasLiveChild(id)) throw new Error("Cannot retire a parent with active children");
+          record.status = "retired";
+          events.push("tombstone:" + id);
+          return { ...record };
+        },
+        list() { return Array.from(records.values()).map(record => ({ ...record })); }
+      };
+      function recordsHasLiveChild(id) {
+        return Array.from(records.values()).some(record => record.parentId === id && record.status !== "retired");
+      }
+      const resources = ["render", "collision", "support"].map(name => ({
+        name,
+        create(context) {
+          events.push("create:" + name + ":" + context.id);
+          if (failAt === name) throw new Error("injected resource creation failure: " + name);
+          return { name, id: context.id, token: Math.random().toString(36).slice(2, 8) };
+        },
+        dispose(handle) {
+          events.push("dispose:" + handle.name + ":" + handle.id);
+          if (failDispose === handle.name) throw new Error("injected resource disposal failure: " + handle.name);
+        }
+      }));
+      const lifecycle = window.__M4CreateWorldFeatureLifecycle({
+        identity, resources,
+        swapResources({ id }) {
+          events.push("swap:" + id);
+          swapCount += 1;
+          if (swapFails) throw new Error("injected atomic resource swap failure");
+        }
+      });
+      const makeDefinition = (id, parentId = null, kind = parentId ? "room" : "building") => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId,
+        bodyId: "haven", coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "reject-if-children" }
+      });
+      const ids = {
+        root: token + "-root",
+        child: token + "-child",
+        failed: token + "-failed",
+        cleanup: token + "-cleanup",
+        removal: token + "-removal"
+      };
+      try {
+        const root = await lifecycle.construct({ definition: makeDefinition(ids.root), object: { name: ids.root } });
+        const child = await lifecycle.construct({ definition: makeDefinition(ids.child, ids.root), object: { name: ids.child } });
+        const rootEntity = api.world.get(ids.root);
+        const childEntity = api.world.get(ids.child);
+        const registrationPass = root.state === "active" && child.state === "active" &&
+          !!rootEntity && !!childEntity && childEntity.parentId === ids.root &&
+          lifecycle.get(ids.root).resourceNames.join(",") === "render,collision,support";
+
+        const replacement = await lifecycle.replace(ids.root, { metadata: { browserReplacement: true } });
+        const swapIndex = events.indexOf("swap:" + ids.root);
+        const firstDispose = events.findIndex(event => event.startsWith("dispose:"));
+        const replacementPass = replacement.revision === 2 && swapIndex >= 0 && firstDispose > swapIndex &&
+          api.world.get(ids.root) !== null;
+
+        failAt = "collision";
+        let stageFailure = false;
+        try { await lifecycle.replace(ids.root); } catch (error) { stageFailure = /staging failed/.test(error.message); }
+        failAt = null;
+        const stageRollbackPass = stageFailure && lifecycle.get(ids.root).revision === 2 &&
+          lifecycle.get(ids.root).cleanupPending === false && api.world.get(ids.root) !== null;
+
+        swapFails = true;
+        let swapFailure = false;
+        try { await lifecycle.replace(ids.root); } catch (error) { swapFailure = /swap failed/.test(error.message); }
+        swapFails = false;
+        const swapRollbackPass = swapFailure && lifecycle.get(ids.root).revision === 2 &&
+          api.world.get(ids.root) !== null;
+
+        failAt = "render";
+        failRemove = true;
+        let removalFailure = false;
+        try {
+          await lifecycle.construct({ definition: makeDefinition(ids.removal), object: { name: ids.removal } });
+        } catch (error) { removalFailure = error.name === "WorldFeatureLifecycleError"; }
+        failAt = null;
+        const removalPending = lifecycle.get(ids.removal)?.state === "cleanup-required" && api.world.get(ids.removal) !== null;
+        const cleanupResult = await lifecycle.retryCleanup(ids.removal);
+        const removalRetryPass = removalFailure && removalPending && cleanupResult.state === "reserved" &&
+          api.world.get(ids.removal) === null && records.get(ids.removal).status === "reserved";
+
+        failAt = "collision";
+        failDispose = "render";
+        let compensationFailure = false;
+        try {
+          await lifecycle.construct({ definition: makeDefinition(ids.cleanup), object: { name: ids.cleanup } });
+        } catch (error) { compensationFailure = error.name === "WorldFeatureLifecycleError" && error.rollbackErrors.length > 0; }
+        failAt = null;
+        const cleanupPending = lifecycle.get(ids.cleanup)?.state === "cleanup-required" &&
+          api.world.get(ids.cleanup) !== null;
+        failDispose = null;
+        const cleanupRetry = await lifecycle.retryCleanup(ids.cleanup);
+        const compensationRetryPass = compensationFailure && cleanupPending &&
+          cleanupRetry.state === "reserved" && api.world.get(ids.cleanup) === null;
+
+        let parentReject = false;
+        try { await lifecycle.retire(ids.root); } catch (error) { parentReject = /active children/.test(error.message); }
+        const cascade = await lifecycle.retire(ids.root, { removalPolicy: "cascade" });
+        const retirementPass = parentReject && cascade.state === "retired" &&
+          cascade.retired.map(item => item.id).join(",") === ids.child + "," + ids.root &&
+          api.world.get(ids.root) === null && api.world.get(ids.child) === null &&
+          records.get(ids.root).status === "retired" && records.get(ids.child).status === "retired";
+
+        return {
+          pass: registrationPass && replacementPass && stageRollbackPass && swapRollbackPass &&
+            removalRetryPass && compensationRetryPass && retirementPass,
+          ids, registrationPass, replacementPass, stageRollbackPass, swapRollbackPass,
+          removalRetryPass, compensationRetryPass, retirementPass, swapCount,
+          events, remainingOwnedEntities: [ids.root,ids.child,ids.failed,ids.cleanup,ids.removal].filter(id => !!api.world.get(id))
+        };
+      } finally {
+        for (const id of [ids.child,ids.root,ids.failed,ids.cleanup,ids.removal]) {
+          try { api.world.remove(id); } catch (_) {}
+        }
+      }
+    });
+    fixtureIds = report.checks.lifecycleAgainstOneWorld.ids
+      ? Object.values(report.checks.lifecycleAgainstOneWorld.ids)
+      : [];
+    assertPass(report.checks.lifecycleAgainstOneWorld.pass,
+      "M4 lifecycle integration failed against the actual One World browser registry.");
+
+    report.checks.worldRegistryRestored = await page.evaluate(baselineSize => ({
+      pass: window.KeplerReach.world.size === baselineSize,
+      baselineSize, finalSize: window.KeplerReach.world.size
+    }), baseline);
+    assertPass(report.checks.worldRegistryRestored.pass, "M4 browser fixtures did not restore the original One World entity count.");
+  } catch (error) {
+    report.error = String(error && error.stack || error);
+  } finally {
+    if (page) {
+      try {
+        report.cleanup.attempted = true;
+        report.cleanup.remaining = await page.evaluate(() => {
+          const api = window.KeplerReach;
+          return api ? api.world.list({ limit: 5000 }).filter(entity => entity.metadata && entity.metadata.m4BrowserFixture).map(entity => entity.id) : [];
+        });
+        for (const id of report.cleanup.remaining) {
+          const removed = await page.evaluate(value => window.KeplerReach.world.remove(value) === true, id);
+          if (removed) report.cleanup.removed.push(id);
+        }
+        report.cleanup.remaining = await page.evaluate(() => {
+          const api = window.KeplerReach;
+          return api ? api.world.list({ limit: 5000 }).filter(entity => entity.metadata && entity.metadata.m4BrowserFixture).map(entity => entity.id) : [];
+        });
+        report.cleanup.worldSizeAfter = await page.evaluate(() => window.KeplerReach.world.size);
+        report.cleanup.pass = report.cleanup.remaining.length === 0 &&
+          report.cleanup.worldSizeAfter === report.checks.runtimeReady.worldSizeBefore;
+      } catch (error) {
+        report.cleanup.errors = [String(error && error.message || error)];
+        report.cleanup.pass = false;
+      }
+      try { await page.screenshot({ path: path.join(OUT, "m4-runtime.png"), fullPage: false }); } catch (_) {}
+    } else report.cleanup.pass = false;
+    report.finishedAt = new Date().toISOString();
+    report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
+      report.cleanup.pass && report.pageErrors.length === 0;
+    fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+    await browser.close();
+  }
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+  if (!report.pass) process.exitCode = 1;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
