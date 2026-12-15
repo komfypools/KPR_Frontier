@@ -87,7 +87,7 @@ function createWorldFeatureLifecycleAdapter(options) {
 
     const reservation=identity.reserve(spec);
     const ledger=[],rollbackStack=[];
-    let logicalRegistered=false,renderObject=null,entity=null;
+    let logicalRollbackAdded=false,renderObject=null,entity=null;
     const track=(dispose,metadata)=>addResource(rollbackStack,ledger,dispose,metadata);
     try {
       const render=await stages.allocateRender({definition,id:expectedId,track(dispose,metadata){return track(dispose,{...(metadata||{}),phase:"render"});}});
@@ -100,8 +100,9 @@ function createWorldFeatureLifecycleAdapter(options) {
       // This cleanup is registered before One World registration because registration
       // may throw after the authoritative registry has accepted the object.
       rollbackStack.push({kind:"logical-entity",label:expectedId,disposed:false,dispose:()=>identity.rollbackRegistration(expectedId)});
+      logicalRollbackAdded=true;
       const registration=identity.registerFeature({definition,object:renderObject,authoredKey:input.authoredKey,template:spec.template});
-      logicalRegistered=true;entity=registration.entity;
+      entity=registration.entity;
       await runStage("registerPhysical",definition,expectedId,entity,ledger,rollbackStack);
       await runStage("registerNavigation",definition,expectedId,entity,ledger,rollbackStack);
       await runStage("registerInteractions",definition,expectedId,entity,ledger,rollbackStack);
@@ -121,6 +122,7 @@ function createWorldFeatureLifecycleAdapter(options) {
         if(rollbackError instanceof AggregateError)rollbackErrors.push(...rollbackError.errors);
         else rollbackErrors.push(rollbackError);
       }
+      if(!logicalRollbackAdded)try{await identity.rollbackRegistration(expectedId);}catch(rollbackError){rollbackErrors.push(rollbackError);}
       if(rollbackErrors.length)throw new AggregateError([error,...rollbackErrors],"World Feature construction failed and rollback was incomplete.");
       throw error;
     }
