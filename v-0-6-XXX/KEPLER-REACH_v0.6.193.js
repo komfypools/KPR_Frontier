@@ -721,7 +721,8 @@ function validateBrowserWorldFeatureCatalog(features) {
       if (prior && prior.definition && JSON.stringify(prior.definition) !== JSON.stringify(definition)) {
         throw new Error("A reserved feature's semantic definition is immutable once recorded.");
       }
-      const semanticCatalog = before.map(record => record.definition).filter(Boolean).concat(definition);
+      const semanticCatalog = before.map(record => record.id === id ? definition : record.definition).filter(Boolean);
+      if (!prior) semanticCatalog.push(definition);
       if (before.some(record => !record.definition)) {
         throw new Error("Existing identity reservation has no semantic definition; migrate or retire it before semantic registration.");
       }
