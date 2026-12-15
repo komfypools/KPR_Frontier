@@ -6,6 +6,7 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetool/capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m4-browser-lifecycle-acceptance");
+const M3_OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
 const RELEASE = "0.6.193";
 const TARGET = validateTargetUrl(process.env.M4_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 
@@ -21,6 +22,7 @@ function assertPass(condition, message) {
 }
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(M3_OUT, { recursive: true });
   const { chromium } = require("playwright");
   const report = {
     schema: "kepler-m4-browser-world-lifecycle-acceptance/1",
@@ -283,6 +285,8 @@ async function main() {
     report.pass = !report.error && Object.values(report.checks).every(check => check && check.pass === true) &&
       report.cleanup.pass && report.pageErrors.length === 0;
     fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
+    fs.copyFileSync(path.join(OUT, "report.json"), path.join(M3_OUT, "m4-lifecycle-report.json"));
+    try { fs.copyFileSync(path.join(OUT, "m4-runtime.png"), path.join(M3_OUT, "m4-runtime.png")); } catch (_) {}
     await browser.close();
   }
   process.stdout.write(JSON.stringify(report, null, 2) + "\n");
