@@ -32,7 +32,6 @@ function createWorldFeatureRuntimeBridge(options) {
     if (colliders.has(id)) throw new Error("Collider ID is already registered: " + id);
     object.userData = object.userData || {};
     object.userData.krSolidCollider = true;
-    let registered = false;
     try {
       if (!solidColliders.includes(object)) solidColliders.push(object);
       invalidateCollision("register", object);
@@ -41,7 +40,6 @@ function createWorldFeatureRuntimeBridge(options) {
         tags: ["world-feature", "physical", "solid", "collision", ...(Array.isArray(p.tags) ? p.tags : [])],
         metadata: { ...(p.metadata || {}), ownerId: p.ownerId || null }
       });
-      registered = true;
       const handle = Object.freeze({ id, object });
       colliders.set(id, handle);
       return handle;
@@ -50,9 +48,7 @@ function createWorldFeatureRuntimeBridge(options) {
       const index = solidColliders.indexOf(object);
       if (index >= 0) solidColliders.splice(index, 1);
       try { invalidateCollision("rollback", object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-      if (registered) {
-        try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-      }
+      try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
       if (rollbackErrors.length) {
         const failure = new Error("Collider registration failed and runtime bridge compensation was incomplete.");
         failure.cause = error; failure.rollbackErrors = rollbackErrors; throw failure;
@@ -77,7 +73,20 @@ function createWorldFeatureRuntimeBridge(options) {
     const supportId = stableId(idValue, "Support registration");
     if (!object || object.isObject3D !== true) throw new TypeError("Support registration requires a Three.js Object3D.");
     if (supports.has(supportId)) throw new Error("Support ID is already registered: " + supportId);
-    const registeredId = registerSupport(object, supportId);
+    let registeredId;
+    try { registeredId = registerSupport(object, supportId); }
+    catch (error) {
+      const rollbackErrors = [];
+      const worldId = object.userData && object.userData.krWorldId || "support:" + (object.userData && object.userData.krWalkableSurface || supportId);
+      try { removeWorld(worldId); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+      const index = walkableSurfaces.indexOf(object);
+      if (index >= 0) walkableSurfaces.splice(index, 1);
+      if (rollbackErrors.length) {
+        const failure = new Error("Support registration failed and partial runtime cleanup was incomplete.");
+        failure.cause = error; failure.rollbackErrors = rollbackErrors; throw failure;
+      }
+      throw error;
+    }
     const worldId = object.userData && object.userData.krWorldId || "support:" + registeredId;
     const handle = Object.freeze({ id: supportId, supportId: registeredId, worldId, object });
     supports.set(supportId, handle);
@@ -86,12 +95,13 @@ function createWorldFeatureRuntimeBridge(options) {
   function unregisterSupportSurface(idValue, object) {
     const id = stableId(typeof idValue === "string" ? idValue : idValue && idValue.id, "Support removal");
     const handle = supports.get(id);
-    if (!handle) return false;
-    removeWorld(handle.worldId);
-    const index = walkableSurfaces.indexOf(handle.object || object);
+    const target = handle && handle.object || object;
+    const worldId = handle && handle.worldId || target && target.userData && target.userData.krWorldId || "support:" + id;
+    removeWorld(worldId);
+    const index = walkableSurfaces.indexOf(target);
     if (index >= 0) walkableSurfaces.splice(index, 1);
     supports.delete(id);
-    return true;
+    return !!handle || !!target;
   }
 
   function registerMarker(registry, object, profile, kind, tag) {
@@ -116,9 +126,7 @@ function createWorldFeatureRuntimeBridge(options) {
       return handle;
     } catch (error) {
       const rollbackErrors = [];
-      if (published) {
-        try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
-      }
+      try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
       try { if (marker.parent) marker.parent.remove(marker); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
       if (rollbackErrors.length) {
         const failure = new Error(kind + " registration failed and marker cleanup was incomplete.");
