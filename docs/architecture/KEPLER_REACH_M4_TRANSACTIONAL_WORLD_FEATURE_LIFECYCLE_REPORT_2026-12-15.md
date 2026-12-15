@@ -3,8 +3,8 @@
 **Date:** 2026-12-15  
 **Repository:** `komfypools/KPR_Frontier`  
 **Work branch:** `m4-transactional-world-feature-lifecycle`  
-**Base:** `m3-browser-runtime-acceptance`  
-**Status:** IN PROGRESS — initial transaction boundary and recoverable failed-compensation path implemented; acceptance not yet met
+**Base:** `main` (M3 merged at `8308133acfe2c3c986fefe3edd97846ae7c15c7d`)  
+**Status:** IN PROGRESS — transactional construction/retirement, recoverable cleanup, concurrency guards, and adapter-level staged replacement implemented; acceptance not yet met
 
 ## 1. Objective
 
@@ -16,6 +16,9 @@ No production structures, live room settings, or deployed release files were cha
 
 - Added `tools/world-feature/lifecycle-adapter.cjs`.
 - Added `tests/world-feature-lifecycle-adapter.test.cjs`.
+- Added staged resource replacement through `replace(id, input)`: create the complete replacement set first, call the required atomic `swapResources` callback only after staging succeeds, then dispose superseded resources.
+- Replacement staging/swap failures preserve the previous active feature; failed cleanup retains retryable handles through `retryCleanup(id)`.
+- Added per-feature operation guards; parent cascade retirement locks the full descendant tree and rejects overlapping child replacement/cleanup work.
 - Added `rollbackRegistration(id)` to the M3 identity adapter. It returns a registered identity to `reserved` only after One World confirms the entity is absent. It refuses to reset retired identities or identities with registered children.
 - Strengthened `markRetired(id)` so an identity cannot be tombstoned while its One World entity still exists.
 - Added lifecycle tests to the `test:world-feature` package script and a focused `test:world-feature-lifecycle` script.
@@ -34,6 +37,14 @@ No production structures, live room settings, or deployed release files were cha
 7. If resource disposal fails, preserve the entity, reservation and resource handles in a `cleanup-required` record; do not pretend rollback completed.
 8. Expose `retryCleanup(id)` to retry idempotent disposal, verify One World removal, then reset the reservation.
 9. Return a structured lifecycle error that preserves the original cause and any rollback errors.
+
+### Replacement
+
+- `replace(id, input)` stages a fresh resource set while the current feature remains active.
+- The configured `swapResources` callback is the atomic handoff boundary; it must either commit the new set completely or leave the old set authoritative.
+- Old resources are disposed only after a successful swap.
+- Staging/swap failure compensates the staged resources and preserves the previous active resources. If compensation or post-swap old-resource teardown fails, handles are retained and `retryCleanup(id)` retries only the remaining work.
+- Construction, replacement, cleanup and retirement are serialized per feature; cascade retirement reserves the entire descendant tree against overlapping lifecycle work.
 
 Resource adapter contract: each `create` operation must clean up its own partial allocation if it throws before returning a handle; `dispose` must be idempotent so failed teardown can be retried safely.
 
@@ -58,12 +69,20 @@ Resource adapter contract: each `create` operation must clean up its own partial
 - Child teardown failure preventing parent retirement.
 - Identity reservation rollback refusing to reset while the One World entity exists.
 - Failed construction compensation preserving handles and identity state until `retryCleanup(id)` completes.
+- Failed One World removal during construction rollback, followed by safe retry.
+- Retirement removal retry without disposing successfully released resources twice.
+- Duplicate concurrent construction rejection.
+- Successful staged replacement with swap-before-old-disposal ordering.
+- Replacement staging failure preserving the old active feature.
+- Swap failure preserving old resources while staged cleanup is retried.
+- Post-swap old-resource cleanup retry while the replacement remains active.
+- Parent cascade retirement blocked while a child replacement is in flight.
 
 The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected. A subsequent correctness audit found that failed compensation could discard handles even though a resource remained allocated; the adapter now retains a cleanup-required record and exposes `retryCleanup(id)`. On head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`, static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS. SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538) PASS; repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation, guided-viewpoint coverage and evidence upload all passed. Manual report validation was skipped because no manual report was supplied.
 
 ## 5. Known gaps — M4 is not accepted
 
-1. **Rebuild/replace transaction:** not implemented. A safe rebuild must stage replacement resources, preserve the old working feature until the replacement is ready, and compensate if the swap fails.
+1. **Rebuild/replace transaction:** adapter-level resource staging, atomic-swap callback boundary, and compensation/retry tests are implemented. Still open: wire a production swap adapter into actual One World/Three.js/physics consumers and prove visual/physical handoff in the browser without a gap or duplicate collision/support registration.
 2. **Reparent retirement:** intentionally rejected for now. The current identity reservation contract treats logical parentage as immutable; pretending to support reparenting would corrupt the authoritative identity graph. A versioned parentage-migration contract or explicit policy revision is required.
 3. **Reload reconciliation:** the identity catalog persists, but the lifecycle adapter's active resource-handle map is currently in memory. Startup reconciliation/reconstruction of render and physical resources is not implemented.
 4. **Production resource adapters:** no live Three.js, collision, support, navigation, or interaction adapters are wired into this lifecycle module yet. Tests use disposable fakes.
@@ -79,7 +98,8 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Failed compensation preserves handles for retry | PASS | new regression test on head `a916b90`; static run #49506920578 |
 | Parent/child retirement behavior | PARTIAL | reject + cascade tests; reparent unsupported |
 | Idempotent cleanup | PARTIAL | repeated retirement test; adapters must honor idempotence |
-| Rebuild transaction | NOT IMPLEMENTED | — |
+| Adapter-level staged replacement transaction | PASS | lifecycle tests on head `20a8e8d`; static run #49509433713 |
+| Production runtime rebuild/swap integration | NOT RUN | real Three.js/physics consumers not wired |
 | Durable lifecycle/resource recovery | NOT IMPLEMENTED | — |
 | Actual One World/browser integration | NOT RUN | — |
 | Full static regression | PASS | [run #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285/285 |
@@ -104,3 +124,16 @@ Verification on head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`:
 - SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite and all required validation steps passed, including evidence upload. Manual report validation skipped because no manual report was supplied.
 
 M4 remains IN PROGRESS. This increment closes one compensation-loss defect only; rebuild/replace, reload reconciliation, production resource adapters, browser integration, storage/removal failure injection and concurrency testing remain open.
+
+## 8. Latest M4 increment — staged replacement and concurrency safety (2026-12-15)
+
+- Implemented `replace(id, input)` as a resource-level transaction. It stages all replacement resources while the current resource set remains active, invokes the required `swapResources` atomic handoff callback only after staging succeeds, and disposes the superseded resources only after the swap completes.
+- If staging or swap fails, the previous active feature remains authoritative and staged resources are compensated. If staged cleanup fails, retry handles remain attached to the feature.
+- If post-swap disposal of superseded resources fails, the replacement remains active and the old handles are retained for `retryCleanup(id)`.
+- Successfully disposed handles are marked, so retries do not repeat completed disposal work.
+- Lifecycle operations are serialized per feature. Cascade retirement locks the entire descendant tree and refuses to race a child replacement.
+- Regression coverage includes successful replacement ordering, staging failure, swap failure with cleanup retry, superseded-resource cleanup retry, duplicate concurrent construction, failed One World removal retries, and parent/child concurrency.
+- Static release verification PASS: [run #49509433713](https://github.com/komfypools/KPR_Frontier/actions/runs/49509433713), 294 passed / 0 failed.
+- Earlier CI iteration [run #49508812220](https://github.com/komfypools/KPR_Frontier/actions/runs/49508812220) found a test-fixture construction error (custom async resource fixture passed through a name-only helper); the fixture was corrected. The corrected suite passed 289/289 on [run #49508964438](https://github.com/komfypools/KPR_Frontier/actions/runs/49508964438), then 293/293 on [run #49509284320](https://github.com/komfypools/KPR_Frontier/actions/runs/49509284320), and 294/294 on the latest head.
+- M3 prerequisite PR #5 was marked ready and merged into `main` at `8308133acfe2c3c986fefe3edd97846ae7c15c7d`; M4 PR #7 now targets `main`.
+- Remaining acceptance gaps: production swap integration, durable resource manifest/journal and reload reconstruction, production resource adapters, actual One World browser integration, storage-write failures, deeper partial-allocation tests, and complete live-session evidence.
