@@ -32,13 +32,12 @@ async function main() {
     report.permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
-    if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.194 release file injected into the live CyTube page by Playwright" };
-      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
-    } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v0.6.194" };
-    }
+    // Always inject the checked-out candidate, even when the room reports the
+    // same version string. A CDN-cached or manually deployed build can share the
+    // version while containing older code; version equality is not source identity.
+    report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.194 release file forcibly injected into the live CyTube page by Playwright" };
+    await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+    await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
