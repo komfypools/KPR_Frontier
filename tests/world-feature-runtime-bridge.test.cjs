@@ -122,7 +122,7 @@ test("runtime bridge ports compose with resource adapters and dispose all regist
   const handles = resources.map(resource => ({ resource, handle: resource.create(context) }));
   assert.equal(f.solidColliders.length, 1);
   assert.equal(f.walkableSurfaces.length, 1);
-  assert.equal(f.worldEntities.size, 3);
+  assert.equal(f.worldEntities.size, 4);
   for (const item of handles.slice().reverse()) item.resource.dispose(item.handle);
   assert.equal(f.solidColliders.length, 0);
   assert.equal(f.walkableSurfaces.length, 0);
