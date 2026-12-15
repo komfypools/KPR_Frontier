@@ -6,7 +6,7 @@
 **Runtime baseline:** v0.6.193  
 **Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
 **Preceding M1 audit baseline:** v0.6.192 (preserved)  
-**Milestone status:** IN PROGRESS — isolated identity/coordinate foundation verified; browser-runtime integration and live acceptance remain.
+**Milestone status:** IN PROGRESS — browser-native identity, durable survey-origin, geographic conversion and affine transform services are integrated and browser-tested; full One World transform-authority integration and live admin-script update remain.
 
 ## 1. M3 objective
 
@@ -154,3 +154,33 @@ The canonical v0.6.193 browser runtime now exposes `KeplerReach.world.identity.c
 The Playwright acceptance harness now compares browser-generated IDs against the existing Node adapter's deterministic IDs, registers a disposable Three.js root/child pair, reloads the browser page, reconstructs the adapter from the same isolated storage key, re-registers fresh Three.js objects with the same IDs and parent relationship, and removes both objects and the temporary storage catalog.
 
 A static source-contract test checks the browser adapter's WebCrypto, storage and One World delegation seams. This is an implementation milestone, **not yet a passed integration milestone**: the new browser and static workflows must complete on the resulting PR head, and their logs must be inspected before any pass claim. The adapter currently implements the reservation/registration slice of the feature identity contract; the richer CommonJS semantic feature-definition validator and full coordinate/ENU adapter are not yet ported into this browser boundary.
+
+
+## 9. Browser-runtime integration update (2026-12-15)
+
+The browser-runtime work on PR #5 now includes a browser-native integration surface in the v0.6.193 source:
+
+- `KeplerReach.world.identity.create(...)` — browser durable identity reservations and One World registration.
+- `KeplerReach.world.coordinates.createSurveyOriginStore(...)` — durable localStorage-backed immutable survey origins.
+- `KeplerReach.world.coordinates.createIdentityAdapter(...)` — identity registration with the persisted survey-origin store injected, including a required existence and same-canonical-body check for local-ENU definitions.
+- `KeplerReach.world.coordinates.createAdapter(...)` — browser geographic/body-local conversions, terrain-relative altitude recovery, body-root/world conversion and inverse, affine transform-chain composition, and survey-origin reference resolution.
+
+### Browser evidence
+
+- Browser acceptance: [run #49482471894](https://github.com/komfypools/KPR_Frontier/actions/runs/49482471894) — PASS.
+- Static release verification: [run #49482471841](https://github.com/komfypools/KPR_Frontier/actions/runs/49482471841) — PASS, 274/274 tests, 0 failures.
+- Browser evidence artifact: `m3-browser-runtime-acceptance-49482471894`.
+- CyTube room target: `https://cytu.be/r/Kepler-Frontier`.
+- The browser harness detected and remembered the room's special-feature permission prompt. It injected the checked-out PR runtime source into the test page after room navigation; it did not sign into the dedicated LLM account or save a changed External Javascript URL in channel admin settings.
+- The browser tests verified immutable/version-sequential Haven and Luna origins, origin recovery after a full page reload, ENU/body-local round trips, rejection of a Haven feature referencing a Luna origin, local-ENU registration with a valid origin, geographic-to-body-local and reverse conversion with terrain sampling, body-root/world round trips, nested affine transform composition under non-uniform scale and rotation, insertion-order independence, and cross-body transform-chain rejection.
+- Existing checks also passed: live Three.js hierarchy propagation, identity persistence and tombstones across reload, semantic-validator parity (58/58), registration rollback under injected storage failures, logical/render parent separation, duplicate-ID rejection and cleanup.
+- Final report: `pass=true`, no page errors, no remaining test fixtures, and One World entity count restored to 1,790.
+
+### Remaining M3 exit work
+
+1. Connect transform-chain reconstruction directly to the durable identity catalog and authoritative One World parent transforms, rather than requiring a caller-built feature map.
+2. Integrate the local-ENU frame resolver into that same reconstruction path, including orientation conversion through the documented left-handed ENU basis.
+3. Verify multi-body body-root transform context against actual runtime body transforms.
+4. Re-run full browser/static regression and document all M3 exit criteria.
+
+**Acceptance boundary:** this browser run is headless browser integration against the actual CyTube room origin with the PR source injected for testing. It is not a live user-session observation of a newly saved External Javascript URL. The dedicated LLM account has not been used for an admin-setting change in this session because no authenticated interactive browser-control interface is available here. No live room configuration or permanent world content was changed.
