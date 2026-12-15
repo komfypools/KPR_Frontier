@@ -219,7 +219,9 @@ async function main() {
     const jsonPath = path.join(OUT, "survey-export.json");
     await download.saveAs(jsonPath);
     const exported = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-    if (exported.schema !== "kepler-haven-survey-record/3") throw new Error("Unexpected survey export schema.");
+    if (exported.schema !== "kepler-haven-survey-record/4") throw new Error("Unexpected survey export schema.");
+    if (!exported.featureIdentity || exported.featureIdentity.id !== "kepler.feature.haven-surveyor" || exported.featureIdentity.type !== "world-inspection-tool") throw new Error("Survey export is missing stable Surveyor feature identity.");
+    if (!exported.coordinateFrame || exported.coordinateFrame.schema !== "kepler-coordinate-frame/1" || !exported.coordinateFrame.geographic || exported.coordinateFrame.geographic.latitudeType !== "geocentric" || exported.coordinateFrame.geographic.longitudeConvention !== "east-positive" || exported.coordinateFrame.geographic.altitudeReference !== "deterministic-terrain" || exported.coordinateFrame.bodyLocal.frame !== "rotating-body-local" || exported.coordinateFrame.world.frame !== "runtime-world") throw new Error("Survey export is missing explicit coordinate-frame metadata.");
     if (exported.notes !== acceptanceNote) throw new Error("Survey notes did not survive export.");
     if (!exported.playerLocation || !Object.prototype.hasOwnProperty.call(exported, "selectedObject")) throw new Error("Survey export is missing expected fields.");
     if (!exported.coverage || !exported.coverage.bodyAssignment || !exported.coverage.identityConfidence) throw new Error("Survey export is missing accuracy/coverage declarations.");
@@ -234,7 +236,7 @@ async function main() {
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.inspectionTarget.body !== destination.body || exported.inspectionTarget.latitudeDegrees !== destination.latitudeDegrees || exported.inspectionTarget.longitudeDegrees !== destination.longitudeDegrees || exported.inspectionTarget.altitudeM !== destination.altitudeM) throw new Error("Inspection target coordinates do not match the live USE MY LOCATION inputs: " + JSON.stringify({ expected: destination, actual: exported.inspectionTarget }));
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
-    report.checks.jsonExport = { pass: true, schema: exported.schema, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
+    report.checks.jsonExport = { pass: true, schema: exported.schema, featureIdentity: exported.featureIdentity, coordinateFrame: exported.coordinateFrame, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
     page.once("dialog", dialog => dialog.accept());
     await page.locator("#kr-surveyor-reset").click();
     await page.waitForFunction(() => {
