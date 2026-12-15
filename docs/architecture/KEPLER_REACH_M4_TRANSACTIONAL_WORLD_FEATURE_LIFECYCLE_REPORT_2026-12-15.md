@@ -59,7 +59,7 @@ Resource adapter contract: each `create` operation must clean up its own partial
 - Identity reservation rollback refusing to reset while the One World entity exists.
 - Failed construction compensation preserving handles and identity state until `retryCleanup(id)` completes.
 
-The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected. A subsequent correctness audit found that failed compensation could discard handles even though a resource remained allocated; the adapter now retains a cleanup-required record and exposes `retryCleanup(id)`. On head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`, static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS. SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538) is still completing its final evidence-upload step; its repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation and guided-viewpoint coverage steps all passed. Manual report validation was skipped because no manual report was supplied.
+The first CI run exposed two fixture defects (captured method binding and a teardown fixture configured without resources). Both were corrected. A subsequent correctness audit found that failed compensation could discard handles even though a resource remained allocated; the adapter now retains a cleanup-required record and exposes `retryCleanup(id)`. On head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`, static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS. SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538) PASS; repository suite, MCP Inspector interoperability, accepted-condition validation, committed spatial-report validation, guided-viewpoint coverage and evidence upload all passed. Manual report validation was skipped because no manual report was supplied.
 
 ## 5. Known gaps — M4 is not accepted
 
@@ -100,7 +100,7 @@ The adapter now:
 Regression test: `failed compensation preserves handles and identity until retryCleanup completes`. The test injects both a resource-construction failure and a disposal failure, verifies the entity/reservation are preserved, then clears the injected fault and proves retry reaches the clean reserved state.
 
 Verification on head `a916b90cf651e4e7a01ffc2bb9b758f9d39d3c9e`: 
-- Static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS.
-- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite and all required validation steps passed; evidence upload was still running at report update time. Manual report validation skipped because no manual report was supplied.
+- Static release verification [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578) PASS; 286 tests passed, 0 failed, 0 cancelled, 0 skipped.
+- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite and all required validation steps passed, including evidence upload. Manual report validation skipped because no manual report was supplied.
 
 M4 remains IN PROGRESS. This increment closes one compensation-loss defect only; rebuild/replace, reload reconciliation, production resource adapters, browser integration, storage/removal failure injection and concurrency testing remain open.
