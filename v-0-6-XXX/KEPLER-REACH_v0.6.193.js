@@ -790,6 +790,21 @@ function validateBrowserWorldFeatureCatalog(features) {
       lookup(id) { return getWorldEntity(String(id)); },
       getReservation(id) { return load().find(record => record.id === String(id)) || null; },
       list() { return load(); },
+      retire(id) {
+        const key = String(id), records = load();
+        const record = records.find(item => item.id === key);
+        if (!record) throw new Error("Cannot retire an unknown feature identity.");
+        if (record.status !== "retired") {
+          if (records.some(item => item.parentId === key && item.status !== "retired")) {
+            throw new Error("Cannot retire an identity with non-retired logical children.");
+          }
+          save(records.map(item => item.id === key ? { ...item, status: "retired", retiredAt: Date.now() } : item));
+        }
+        // Persist the tombstone before removing the live One World entity. A
+        // storage failure therefore leaves the live entity and catalog unchanged.
+        removeWorldEntity(key);
+        return load().find(item => item.id === key);
+      },
       remove(id) { return removeWorldEntity(String(id)); },
       get storageKey() { return storageKey; }
     });
