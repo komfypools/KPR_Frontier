@@ -99,8 +99,20 @@ function createWorldFeatureRuntimeResources(options) {
       let supportId;
       try { supportId = registerSupport(object, context.id + ":support"); }
       catch (error) {
+        const partialSupportId = object.userData.krWalkableSurface;
+        const partialWorldId = object.userData.krWorldId || (partialSupportId ? "support:" + partialSupportId : null);
+        const rollbackErrors = [];
+        if (partialWorldId) {
+          try { removeWorld(partialWorldId); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+        }
         if (attachedByAdapter && object.parent === scene) scene.remove(object);
         disposeObject3D(object, scene, true);
+        if (rollbackErrors.length) {
+          const failure = new Error("Support resource registration failed and partial publication cleanup also failed.");
+          failure.cause = error;
+          failure.rollbackErrors = rollbackErrors;
+          throw failure;
+        }
         throw error;
       }
       const worldId = object.userData.krWorldId || "support:" + supportId;
