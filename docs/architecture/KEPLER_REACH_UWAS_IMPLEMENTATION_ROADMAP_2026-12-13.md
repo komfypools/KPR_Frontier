@@ -33,8 +33,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
 | M4 | Transactional construction and lifecycle | COMPLETE — CORE FOUNDATION ACCEPTED | Transactional construction/replacement/retirement, durable journal, retryable cleanup and concurrency safeguards |
 | M5 | Physical registration and actor-context correctness | COMPLETE — ACCEPTED 2026-12-15 | Actual runtime ports, collision/support consumers, navigation/interaction discovery, atomic replacement and true reload reconstruction |
-| M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
-| M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
+| M6 | Survey, evidence and performance acceptance | ACCEPTED — FUNCTIONAL SCOPE (LIMITATIONS RECORDED) | Stable Surveyor export identity/frame metadata, validated coverage safeguards, browser acceptance and preliminary frame-pacing comparison; spatial audit remains incomplete and representative device profiling remains outstanding |
+| M7 | Complete vertical-slice feature | IN PROGRESS — DETERMINISTIC FOUNDATION TESTS ADDED | Disposable Haven platform fixture: schema/identity/parent checks, five resource stages, deterministic replacement, injected construction failures and retirement; production-browser traversal/interaction and Surveyor evidence still required |
 | M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
 | M9 | Clean-slate built-environment reset and rebuild | BLOCKED BY M7 + M8 + RESET PLAN | Retire existing built structures as a controlled batch; rebuild from approved new content packages |
 
@@ -423,3 +423,13 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - M4 delivers generic transactional lifecycle, durable journal/reconcile, resource adapter contracts, runtime bridge ports, and regression coverage. It does not alter runtime release or live world.
 - M5 now owns runtime-specific wiring of the bridge to the private v0.6.193 Three.js scene and physics registries, plus true production-resource reload and rendered/physical replacement verification. This split preserves M4 as a reusable lifecycle foundation without claiming the production runtime bridge is already deployed.
 - PR #7 remains draft and unmerged; no merge or release publication was performed.
+
+
+### M6 acceptance and M7 vertical-slice start — 2026-12-15
+
+- M6 functional/browser scope accepted and recorded in `KEPLER_REACH_M6_HAVEN_SURVEYOR_REPORT_2026-12-15.md`. Acceptance is limited: spatial inventory has 637 findings across 1,479 inspected objects and incomplete coverage; frame-pacing numbers are a low-rate headless requestAnimationFrame proxy, not representative device profiling.
+- M7 started with a disposable Haven platform feature definition. New test file: `tests/m7-vertical-slice.test.cjs`.
+- The new deterministic integration tests validate the feature definition, register its stable deterministic identity beneath the Haven body root, create render/collision/support/navigation/interaction lifecycle resources, replace the resource set at revision 2 while retaining the stable identity, and retire/tombstone the feature.
+- Failure injection covers each of the five construction resource stages and asserts compensation leaves only the pre-existing body root registered.
+- First candidate verification on commit `0afacf6dcf2b0e253b97b50e404008987364a41a`: release/static suite PASS, **327 passed / 0 failed**. This is deterministic test evidence only; M7 is not yet accepted.
+- Remaining M7 exit evidence: actual production browser actor traversal/support/collision/navigation behavior, interaction/state transition, deterministic rebuild under live runtime consumers, failure rollback in browser, retirement baseline restoration, Surveyor/SpaceTool evidence export, and performance/regression report. Live-session Admin Settings state remains separate and unverified.
