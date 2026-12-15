@@ -712,8 +712,78 @@ function validateBrowserWorldFeatureCatalog(features) {
       if(origin.bodyId!==normalizeBodyId(feature.bodyId))throw new Error("Survey origin and feature must belong to the same canonical body.");
       return origin;
     };
+    const worldSnapshotMatrix = (entity,label) => {
+      const value=entity&&entity.transform;
+      if(!value||value.coordinateSpace!=="world")throw new Error(label+" must expose an authoritative One World world-space transform.");
+      return matrixFromTransform({positionM:value.position,rotationQuaternion:value.quaternion,scale:value.scale});
+    };
+    const composeRegisteredFeatureTransformChain = (featureId,identityAdapter) => {
+      if(!identityAdapter||typeof identityAdapter.list!=="function"||
+          typeof identityAdapter.getReservation!=="function"||typeof identityAdapter.lookup!=="function") {
+        throw new TypeError("A durable One World identity adapter is required.");
+      }
+      const records=identityAdapter.list(),byId=new Map(records.map(record=>[record.id,record]));
+      const chain=[],seen=new Set();let current=String(featureId),bodyId=null;
+      while(current){
+        if(seen.has(current))throw new Error("Durable identity catalog contains a parent cycle at "+current+".");
+        seen.add(current);
+        const record=byId.get(current);
+        if(!record||record.status==="retired")throw new Error("Missing or retired durable feature identity: "+current+".");
+        if(!record.definition)throw new Error("Durable feature identity has no semantic definition: "+current+".");
+        const canonical=normalizeBodyId(record.bodyId);
+        if(bodyId&&canonical!==bodyId)throw new Error("Durable identity chain crosses canonical body IDs.");
+        bodyId=canonical;
+        const entity=identityAdapter.lookup(current);
+        if(!entity||entity.id!==current)throw new Error("Feature is not registered in authoritative One World: "+current+".");
+        if(!entity.metadata||entity.metadata.worldFeatureIdentityKey!==record.key)throw new Error("One World identity metadata does not match the durable reservation: "+current+".");
+        if((entity.logicalParentId===undefined?entity.parentId:entity.logicalParentId)!==(record.parentId===undefined?null:record.parentId)) {
+          throw new Error("One World logical parent differs from durable identity catalog for "+current+".");
+        }
+        chain.push({record,entity,definition:record.definition});
+        current=record.parentId===null?null:String(record.parentId);
+      }
+      if(!chain.length||chain[chain.length-1].definition.kind!=="body")throw new Error("Registered transform chain must terminate at a canonical body root.");
+      const root=chain[chain.length-1],rootWorld=worldSnapshotMatrix(root.entity,"Body root "+root.record.id);
+      let result=rootWorld.clone();
+      for(let index=chain.length-2;index>=0;index--){
+        const item=chain[index],parent=chain[index+1];
+        const parentWorld=worldSnapshotMatrix(parent.entity,"Parent "+parent.record.id);
+        let localTransform=item.definition.transform;
+        const frame=item.definition.coordinateFrame;
+        if(frame==="local-enu"){
+          const origin=resolveFeatureSurveyOrigin(item.definition);
+          const enuPosition=vector3(localTransform&&localTransform.positionM,"local-enu positionM");
+          const bodyPosition=originStore.toBodyLocal(origin,enuPosition);
+          const qv=localTransform.rotationQuaternion||[0,0,0,1];
+          if(!Array.isArray(qv)||qv.length!==4||!qv.every(Number.isFinite))throw new TypeError("local-enu rotationQuaternion must contain four finite numbers.");
+          const enuQuaternion=new THREE.Quaternion(qv[0],qv[1],qv[2],qv[3]);
+          if(enuQuaternion.lengthSq()<1e-20)throw new RangeError("local-enu rotationQuaternion must be non-zero.");
+          enuQuaternion.normalize();
+          const basis=origin.basisBodyLocal;
+          const B=new THREE.Matrix4().set(
+            basis.east[0],basis.north[0],basis.up[0],0,
+            basis.east[1],basis.north[1],basis.up[1],0,
+            basis.east[2],basis.north[2],basis.up[2],0,
+            0,0,0,1);
+          const rotation=new THREE.Matrix4().makeRotationFromQuaternion(enuQuaternion);
+          const bodyRotation=B.clone().multiply(rotation).multiply(B.clone().transpose());
+          const bodyQuaternion=new THREE.Quaternion().setFromRotationMatrix(bodyRotation).normalize();
+          const scale=vector3(localTransform.scale||[1,1,1],"local-enu scale");
+          if(scale.some(value=>value<=0))throw new RangeError("local-enu scale must be positive.");
+          const bodyLocalMatrix=new THREE.Matrix4().compose(new THREE.Vector3(...bodyPosition),bodyQuaternion,new THREE.Vector3(...scale));
+          const bodyWorld=rootWorld.clone().multiply(bodyLocalMatrix);
+          const inverseParent=parentWorld.clone().invert();
+          if(!Number.isFinite(inverseParent.determinant())||Math.abs(inverseParent.determinant())<1e-12)throw new RangeError("Authoritative parent transform is singular.");
+          result=parentWorld.clone().multiply(inverseParent.multiply(bodyWorld));
+        } else {
+          if(frame!=="object-local")throw new Error("Registered child "+item.record.id+" must use object-local or local-enu coordinates.");
+          result=parentWorld.clone().multiply(matrixFromTransform(localTransform));
+        }
+      }
+      return result;
+    };
     return Object.freeze({originStore,geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,
-      composeFeatureTransformChain,transformPoint,resolveFeatureSurveyOrigin,matrixFromTransform});
+      composeFeatureTransformChain,composeRegisteredFeatureTransformChain,transformPoint,resolveFeatureSurveyOrigin,matrixFromTransform});
   }
 
   // Browser-native durable survey-origin service. Origins are immutable and versioned;
