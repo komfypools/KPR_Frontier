@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified (270/270); browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technical acceptance passed on PR #5 (open, draft, unmerged); M4 initial transaction boundary implemented and under failure-injection testing. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -30,8 +30,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS — ISOLATED FOUNDATION VERIFIED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
-| M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M3 | Identity graph and coordinate/transform adapter | TECHNICAL ACCEPTANCE PASSED — PR #5 OPEN / UNMERGED | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
+| M4 | Transactional construction and lifecycle | IN PROGRESS — INITIAL ADAPTER / UNIT TESTS AUTHORED; CI PENDING | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -333,3 +333,21 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Added regression tests for mismatched IDs and unregistered parents; the existing test suite now passes 270/270 in static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824).
 - Corrected the M3 report's ENU handedness wording: the left-handed basis itself is not a quaternion, while proper feature rotations are converted by basis conjugation and tested for round-trip/determinant invariants.
 - Browser-runtime integration and live-session verification remain NOT RUN; M3 is not accepted.
+
+
+### M3 technical acceptance update — 2026-12-15
+
+- M3 technical acceptance passed on PR #5, head `4c038602717f61c3948fc3200d7e3e47b5614404`.
+- Browser runtime acceptance PASS: [run #49503661697](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661697).
+- Static release verification PASS: [run #49503661845](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661845).
+- PR #5 remains open, draft and unmerged. The M3 work has not been deployed to the live CyTube room.
+
+### M4 initial implementation update — 2026-12-15
+
+- M4 work is isolated on `m4-transactional-world-feature-lifecycle`, stacked on the M3 acceptance branch because M3 remains unmerged.
+- Added `tools/world-feature/lifecycle-adapter.cjs` with ordered construction, reverse-order compensation, One World removal verification, reservation reset, child-first cascade and idempotent retirement.
+- Added `rollbackRegistration(id)` to the identity adapter; it only resets a reservation after One World confirms the entity is absent. `markRetired` now also refuses to tombstone a still-registered entity.
+- Added lifecycle failure-injection tests and package scripts. CI has not yet verified this increment.
+- Rebuild/replace transactions, reload resource reconciliation, actual Three.js/physics consumer adapters, and browser integration remain incomplete.
+- Reparent retirement is deliberately rejected because the current reservation contract treats logical parentage as immutable. Do not silently bypass that invariant.
+- Full details: `KEPLER_REACH_M4_TRANSACTIONAL_WORLD_FEATURE_LIFECYCLE_REPORT_2026-12-15.md`.
