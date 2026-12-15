@@ -23,6 +23,7 @@ The disposable vertical-slice foundation, production-runtime lifecycle checks, a
 | Surveyor export of this exact M7 fixture | PASS | [Surveyor browser run #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175); exact feature ID `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54`, identity resolution `nearby-registered-entity`, confidence `high` |
 | Representative performance/regression profile | NOT RUN | Existing low-rate headless requestAnimationFrame proxy is not representative hardware profiling |
 | Live user-session authentication and Admin Settings access | PASS — READ ONLY | [CyTube login probe #49678116704](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704), artifact [16945052951](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704/artifacts/16945052951); authenticated=true, room loaded, Admin Settings and External Javascript controls opened, no page errors. No settings were changed. |
+| Live user-session gameplay acceptance | NOT RUN | CI browser acceptance injects the candidate into the public room; it is not a test of the user's actual deployed runtime/session. |
 
 ## Production-browser lifecycle details
 
