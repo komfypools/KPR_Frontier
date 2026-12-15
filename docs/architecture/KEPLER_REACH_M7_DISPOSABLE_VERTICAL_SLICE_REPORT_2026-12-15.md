@@ -8,7 +8,7 @@
 
 ## Executive result
 
-The disposable vertical-slice foundation, production-runtime lifecycle checks, and exact-fixture Surveyor export now pass on the updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4` (browser workflow checked out merge commit `de142d55ac55d714f7635d4959669d90ef2e8dff`). The exact M7 fixture was created, selected by stable ID, exported with high-confidence identity, then retired with all runtime counts restored. M7 remains IN PROGRESS because representative performance profiling is outstanding. No live-session Admin Settings state is claimed.
+The disposable vertical-slice foundation, production-runtime lifecycle checks, and exact-fixture Surveyor export now pass on the updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4` (browser workflow checked out merge commit `de142d55ac55d714f7635d4959669d90ef2e8dff`). The exact M7 fixture was created, selected by stable ID, exported with high-confidence identity, then retired with all runtime counts restored. M7 remains IN PROGRESS because representative performance profiling is outstanding. Read-only authenticated Admin Settings access is now verified; no live setting was changed or saved.
 
 ## Verified evidence
 
@@ -22,7 +22,7 @@ The disposable vertical-slice foundation, production-runtime lifecycle checks, a
 | Spatial viewpoint coverage safeguards | PASS | [SpaceTool report validation #49665134100](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134100) |
 | Surveyor export of this exact M7 fixture | PASS | [Surveyor browser run #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175); exact feature ID `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54`, identity resolution `nearby-registered-entity`, confidence `high` |
 | Representative performance/regression profile | NOT RUN | Existing low-rate headless requestAnimationFrame proxy is not representative hardware profiling |
-| Live user-session/Admin Settings verification | NOT RUN | No live setting change or account login is claimed |
+| Live user-session authentication and Admin Settings access | PASS — READ ONLY | [CyTube login probe #49678116704](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704), artifact [16945052951](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704/artifacts/16945052951); authenticated=true, room loaded, Admin Settings and External Javascript controls opened, no page errors. No settings were changed. |
 
 ## Production-browser lifecycle details
 
@@ -62,7 +62,7 @@ The M6 frame-pacing comparison is a headless/public-room `requestAnimationFrame`
 
 1. COMPLETE: exact-fixture Surveyor export, stable identity, high-confidence selection, export/reset preservation, retirement and baseline restoration are verified by run #49677262895.
 2. Add representative performance/regression measurements with explicit environment metadata and repeatable baseline controls. This is the remaining technical M7 acceptance gate.
-3. Record live-session verification separately as PASS, FAIL, NOT RUN or BLOCKED; do not conflate a CI browser injected into a public room with confirmation of live Admin Settings.
+3. COMPLETE — READ-ONLY live-session access verification: the authenticated CyTube probe reached Admin Settings and opened External Javascript controls. Actual saving/changing the External Javascript URL remains NOT RUN and requires separate explicit approval.
 4. Rerun repository, release, report-validation and browser workflows after performance instrumentation/profile changes and final report updates.
 
 ## Release and world-safety boundary
