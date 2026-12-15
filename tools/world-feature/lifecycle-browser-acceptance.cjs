@@ -184,6 +184,196 @@ async function main() {
     assertPass(report.checks.runtimeBridgeAgainstProduction.pass,
       "M5 production runtime bridge did not register, atomically replace, and clean up actual Three.js/One World resources.");
 
+    // Persist a real feature's identity and resource manifest, reload the
+    // browser/runtime, then reconstruct its production resources from journal.
+    const reloadSeed = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const ports = api.world.features.runtimePorts();
+      const THREE = ports.THREE;
+      const token = "m5-reload-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const identityStorageKey = token + ":identities";
+      const journalStorageKey = token + ":journal";
+      const seedStorageKey = token + ":seed";
+      const identityAdapter = api.world.identity.create({ storage: window.localStorage, storageKey: identityStorageKey });
+      const bodySpec = { bodyId: "haven", kind: "body", authoredKey: token + ":body", template: "m5-reload" };
+      const bodyId = await identityAdapter.deterministicId(bodySpec);
+      const featureSpec = { bodyId: "haven", kind: "building", authoredKey: token + ":building", template: "m5-reload", parentId: bodyId };
+      const featureId = await identityAdapter.deterministicId(featureSpec);
+      const makeDefinition = (id, kind, parentId, name) => ({
+        schema: "kepler-world-feature/1", id, name, kind, version: 1, parentId,
+        bodyId: "haven", coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0, 0, 0], rotationQuaternion: [0, 0, 0, 1], scale: [1, 1, 1] },
+        bounds: { frame: "body-local", aabb: { min: [-1, -1, -1], max: [1, 1, 1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "reject-if-children" }
+      });
+      const bodyDefinition = makeDefinition(bodyId, "body", null, token + " body root");
+      const featureDefinition = makeDefinition(featureId, "building", bodyId, token + " building");
+      const bodyRoot = new THREE.Group();
+      bodyRoot.name = bodyId;
+      ports.scene.add(bodyRoot);
+      await identityAdapter.register({ spec: bodySpec, object: bodyRoot, definition: bodyDefinition, name: bodyDefinition.name });
+      const featureRoot = new THREE.Group();
+      featureRoot.name = featureId;
+      bodyRoot.add(featureRoot);
+      const portsBridge = window.__M5CreateWorldFeatureRuntimeBridge(ports);
+      const resources = window.__M4CreateWorldFeatureRuntimeResources({
+        ...ports,
+        world: { remove: ports.removeWorldEntity },
+        physics: portsBridge.physics,
+        colliders: portsBridge.colliders,
+        navigation: portsBridge.navigation,
+        interactions: portsBridge.interactions,
+        createRenderObject() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createCollider() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createSupportSurface() { return new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); }
+      });
+      const specById = new Map([[featureId, featureSpec]]);
+      const identity = {
+        world: { remove: api.world.remove },
+        registerFeature({ definition, object }) {
+          const spec = specById.get(definition.id);
+          if (!spec) throw new Error("No durable identity spec for " + definition.id);
+          return identityAdapter.register({ spec, object, definition, name: definition.name });
+        },
+        lookup(id) { return identityAdapter.lookup(id); },
+        getReservation(id) { return identityAdapter.getReservation(id); },
+        rollbackRegistration(id) { return identityAdapter.remove(id); },
+        markRetired(id) { return identityAdapter.retire(id); },
+        list() { return identityAdapter.list(); }
+      };
+      const journal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey: journalStorageKey });
+      const lifecycle = window.__M4CreateWorldFeatureLifecycle({ identity, resources, journal });
+      const constructed = await lifecycle.construct({ definition: featureDefinition, object: featureRoot });
+      const journalEntry = journal.get(featureId);
+      const seed = {
+        token, bodyId, featureId, bodySpec, featureSpec, bodyDefinition, featureDefinition,
+        identityStorageKey, journalStorageKey, seedStorageKey
+      };
+      window.localStorage.setItem(seedStorageKey, JSON.stringify(seed));
+      return {
+        pass: constructed.state === "active" && journalEntry && journalEntry.state === "active" &&
+          journalEntry.resourceNames.length === 5 && !!api.world.get(bodyId) && !!api.world.get(featureId),
+        ...seed, resourceNames: journalEntry && journalEntry.resourceNames
+      };
+    });
+    report.checks.productionReloadSeed = { pass: reloadSeed.pass, featureId: reloadSeed.featureId, resourceNames: reloadSeed.resourceNames };
+    assertPass(reloadSeed.pass, "Could not create a durable production-resource feature before reload.");
+
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+    await acceptCyTubeScriptPermission(page);
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 });
+    const afterReloadVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
+    if (afterReloadVersion !== RELEASE) {
+      await page.evaluate(() => {
+        if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
+      });
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
+    }
+    await page.waitForFunction(expected => {
+      const api = window.KeplerReach;
+      return !!(api && api.version === expected && api.live && api.live.session.snapshot().ready &&
+        api.world && api.world.features && typeof api.world.features.runtimePorts === "function");
+    }, RELEASE, { timeout: 180000 });
+    await page.addScriptTag({ content: browserBundle });
+
+    report.checks.productionReloadRecovery = await page.evaluate(async seed => {
+      const api = window.KeplerReach;
+      const ports = api.world.features.runtimePorts();
+      const THREE = ports.THREE;
+      const baselineWorldSize = api.world.size;
+      const baselineDiagnostics = ports.diagnostics();
+      const identityAdapter = api.world.identity.create({ storage: window.localStorage, storageKey: seed.identityStorageKey });
+      const bodyRoot = new THREE.Group();
+      bodyRoot.name = seed.bodyId;
+      ports.scene.add(bodyRoot);
+      const featureRoot = new THREE.Group();
+      featureRoot.name = seed.featureId;
+      bodyRoot.add(featureRoot);
+      const bridge = window.__M5CreateWorldFeatureRuntimeBridge(ports);
+      const resources = window.__M4CreateWorldFeatureRuntimeResources({
+        ...ports,
+        world: { remove: ports.removeWorldEntity },
+        physics: bridge.physics,
+        colliders: bridge.colliders,
+        navigation: bridge.navigation,
+        interactions: bridge.interactions,
+        createRenderObject() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createCollider() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createSupportSurface() { return new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); }
+      });
+      const specById = new Map([[seed.featureId, seed.featureSpec]]);
+      const identity = {
+        world: { remove: api.world.remove },
+        registerFeature({ definition, object }) {
+          const spec = specById.get(definition.id);
+          if (!spec) throw new Error("No durable identity spec for " + definition.id);
+          return identityAdapter.register({ spec, object, definition, name: definition.name });
+        },
+        lookup(id) { return identityAdapter.lookup(id); },
+        getReservation(id) { return identityAdapter.getReservation(id); },
+        rollbackRegistration(id) { return identityAdapter.remove(id); },
+        markRetired(id) { return identityAdapter.retire(id); },
+        list() { return identityAdapter.list(); }
+      };
+      const journal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey: seed.journalStorageKey });
+      let recovery = null, lifecycle = null, cleanupError = null;
+      try {
+        await identityAdapter.register({ spec: seed.bodySpec, object: bodyRoot, definition: seed.bodyDefinition, name: seed.bodyDefinition.name });
+        await identityAdapter.register({ spec: seed.featureSpec, object: featureRoot, definition: seed.featureDefinition, name: seed.featureDefinition.name });
+        lifecycle = window.__M4CreateWorldFeatureLifecycle({ identity, resources, journal });
+        recovery = await lifecycle.reconcile({ resolveObject() { return featureRoot; } });
+        const collisionId = seed.featureId + ":collision:r1";
+        const supportId = seed.featureId + ":support:r1";
+        const navigationId = seed.featureId + ":navigation:r1";
+        const interactionId = seed.featureId + ":interaction:r1";
+        const restored = lifecycle.get(seed.featureId);
+        const productionResourcesPresent = !!api.world.get(collisionId) &&
+          ports.solidColliders.some(object => object.userData && object.userData.krWorldId === collisionId) &&
+          !!api.world.get("support:" + supportId) &&
+          ports.walkableSurfaces.some(object => object.userData && object.userData.krWalkableSurface === supportId) &&
+          !!api.world.get(navigationId) && !!api.world.get(interactionId) &&
+          featureRoot.children.length >= 5;
+        const retired = await lifecycle.retire(seed.featureId);
+        const bodyRetired = await identityAdapter.retire(seed.bodyId);
+        if (bodyRoot.parent) bodyRoot.parent.remove(bodyRoot);
+        const finalDiagnostics = ports.diagnostics();
+        const journalRetired = journal.get(seed.featureId) && journal.get(seed.featureId).state === "retired";
+        const pass = recovery && recovery.pass && restored && restored.state === "active" &&
+          restored.resourceNames.length === 5 && productionResourcesPresent &&
+          retired.state === "retired" && bodyRetired.status === "retired" && journalRetired &&
+          api.world.size === baselineWorldSize &&
+          finalDiagnostics.colliderCount === baselineDiagnostics.colliderCount &&
+          finalDiagnostics.supportCount === baselineDiagnostics.supportCount &&
+          finalDiagnostics.worldEntityCount === baselineWorldSize;
+        window.localStorage.removeItem(seed.identityStorageKey);
+        window.localStorage.removeItem(seed.journalStorageKey);
+        window.localStorage.removeItem(seed.seedStorageKey);
+        return {
+          pass: !!pass, recovery, resourceNames: restored && restored.resourceNames,
+          productionResourcesPresent, journalRetired, baselineWorldSize,
+          worldSizeAfter: api.world.size, baselineColliderCount: baselineDiagnostics.colliderCount,
+          baselineSupportCount: baselineDiagnostics.supportCount, diagnostics: finalDiagnostics
+        };
+      } catch (error) {
+        cleanupError = String(error && error.message || error);
+        try { if (lifecycle && lifecycle.get(seed.featureId)) await lifecycle.retire(seed.featureId); } catch (_) {}
+        try { if (identityAdapter.getReservation(seed.featureId)?.status !== "retired") await identityAdapter.retire(seed.featureId); } catch (_) {}
+        try { if (identityAdapter.getReservation(seed.bodyId)?.status !== "retired") await identityAdapter.retire(seed.bodyId); } catch (_) {}
+        const owned = api.world.list({ limit: 5000 }).filter(entity =>
+          entity.id === seed.bodyId || entity.id === seed.featureId ||
+          entity.id.startsWith(seed.featureId + ":") || entity.id.startsWith("support:" + seed.featureId));
+        for (const entity of owned) { try { api.world.remove(entity.id); } catch (_) {} }
+        if (bodyRoot.parent) bodyRoot.parent.remove(bodyRoot);
+        window.localStorage.removeItem(seed.identityStorageKey);
+        window.localStorage.removeItem(seed.journalStorageKey);
+        window.localStorage.removeItem(seed.seedStorageKey);
+        return { pass: false, error: cleanupError, baselineWorldSize, worldSizeAfter: api.world.size, diagnostics: ports.diagnostics() };
+      }
+    }, reloadSeed);
+    assertPass(report.checks.productionReloadRecovery.pass,
+      "Production World Feature resources did not reconstruct from the durable identity/journal after an actual page reload.");
+
 
     report.checks.lifecycleAgainstOneWorld = await page.evaluate(async () => {
       const api = window.KeplerReach;
