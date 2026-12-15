@@ -61,9 +61,10 @@ function createWorldFeatureRuntimeResources(options) {
       const parent = context.object;
       if (!parent || typeof parent.add !== "function" || typeof parent.remove !== "function") throw new TypeError("Render resource parent must support add/remove.");
       attach(parent, object);
+      const originalVisible = object.visible !== false;
       if (context.replacement) object.visible = false;
-      const handle = { id: resourceId(context, "render"), object, parent, owned, active: !context.replacement, disposed: false };
-      handle.activate = () => { if (handle.disposed) throw new Error("Cannot activate a disposed render resource."); object.visible = true; handle.active = true; };
+      const handle = { id: resourceId(context, "render"), object, parent, owned, originalVisible, active: !context.replacement, disposed: false };
+      handle.activate = () => { if (handle.disposed) throw new Error("Cannot activate a disposed render resource."); object.visible = handle.originalVisible; handle.active = true; };
       handle.deactivate = () => { if (handle.disposed || !handle.active) return; object.visible = false; handle.active = false; };
       handle.dispose = () => {
         if (handle.disposed) return;
