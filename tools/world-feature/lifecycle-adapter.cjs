@@ -104,7 +104,11 @@ function createWorldFeatureLifecycle(options) {
         catch (error) { rollbackErrors.push({ resource: "lifecycle-journal", error }); }
         active.set(id, { id, definition: input.definition, object: input.object, entity: lookup(id), resources: created.slice(), state: "cleanup-required", context });
       } else if (journal) {
-        try { journal.remove(id); } catch (error) { rollbackErrors.push({ resource: "lifecycle-journal", error }); }
+        try { journal.remove(id); }
+        catch (error) {
+          rollbackErrors.push({ resource: "lifecycle-journal", error });
+          active.set(id, { id, definition: input.definition, object: input.object, entity: null, resources: [], state: "cleanup-required", context, journalCleanup: true });
+        }
       }
       throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
     }
