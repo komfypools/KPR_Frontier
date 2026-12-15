@@ -209,3 +209,51 @@ test("failed staged activation rolls back new resources and leaves old resources
   for (const item of previous.resources.slice().reverse()) item.resource.dispose(item.handle);
   assert.equal(root.children.length, 0);
 });
+
+
+test("failed old-resource deactivation restores the old set and deactivates the staged set", async () => {
+  const events = [];
+  let refuseOldCollisionRemoval = true;
+  const registry = {
+    register(object, options) { return { id: options.id, object }; },
+    unregister(handle) {
+      events.push("unregister:" + handle.id);
+      if (handle.id.endsWith(":collision:r1") && refuseOldCollisionRemoval) {
+        refuseOldCollisionRemoval = false;
+        throw new Error("injected old collider removal failure");
+      }
+    }
+  };
+  const f = runtimeFixture();
+  const resources = createWorldFeatureRuntimeResources({
+    THREE: { Group: function Group() { return object3D("group"); } },
+    scene: f.scene,
+    world: { remove(id) { events.push("world:remove:" + id); return true; } },
+    physics: {
+      registerSupportSurface(object, id) { object.userData.krWalkableSurface = id; object.userData.krWorldId = "support:" + id; return id; },
+      unregisterSupportSurface(id) { events.push("support:unregister:" + id); }
+    },
+    colliders: registry,
+    navigation: {
+      register(object, options) { return { id: options.id, object }; },
+      unregister(handle) { events.push("navigation:unregister:" + handle.id); }
+    },
+    interactions: {
+      register(object, options) { return { id: options.id, object }; },
+      unregister(handle) { events.push("interaction:unregister:" + handle.id); }
+    },
+    createRenderObject(context) { return object3D(context.id + "-render-r" + context.revision); },
+    createCollider(context) { return object3D(context.id + "-collider-r" + context.revision); },
+    createSupportSurface(context) { return object3D(context.id + "-support-r" + context.revision); }
+  });
+  const root = object3D("old-set-root");
+  const previous = { resources: entries(resources, { id: "haven.building.old-set", revision: 1, object: root }) };
+  const replacement = { resources: entries(resources, { id: "haven.building.old-set", revision: 2, replacement: true, object: root }) };
+  await assert.rejects(createAtomicWorldFeatureSwap()({ previous, replacement }), /old collider removal failure/);
+  assert.ok(previous.resources.every(item => item.handle.active));
+  assert.ok(replacement.resources.every(item => !item.handle.active));
+  assert.equal(root.children.filter(child => child.visible !== false).length, 3);
+  for (const item of replacement.resources.slice().reverse()) item.resource.dispose(item.handle);
+  for (const item of previous.resources.slice().reverse()) item.resource.dispose(item.handle);
+  assert.equal(root.children.length, 0);
+});
