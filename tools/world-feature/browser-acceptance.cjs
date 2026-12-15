@@ -188,15 +188,17 @@ async function main() {
       const reverse=coordinates.composeFeatureTransformChain("coord-child",new Map(features.slice().reverse().map(feature=>[feature.id,feature])));
       const actual=coordinates.transformPoint(matrix,[0,0,0]);
       const sameOrder=matrix.elements.every((value,index)=>Math.abs(value-reverse.elements[index])<1e-9);
-      const root=new THREE.Object3D(),parent=new THREE.Object3D(),child=new THREE.Object3D();
-      const apply=(object,transform)=>{
-        object.position.set(...transform.positionM);
-        object.quaternion.set(...transform.rotationQuaternion).normalize();
-        object.scale.set(...transform.scale);
+      const rotate=(q,v)=>{
+        const [x,y,z,w]=q,[vx,vy,vz]=v;
+        const tx=2*(y*vz-z*vy),ty=2*(z*vx-x*vz),tz=2*(x*vy-y*vx);
+        return [vx+w*tx+(y*tz-z*ty),vy+w*ty+(z*tx-x*tz),vz+w*tz+(x*ty-y*tx)];
       };
-      apply(root,rootTransform);apply(parent,parentTransform);apply(child,childTransform);
-      root.add(parent);parent.add(child);root.updateMatrixWorld(true);
-      const expected=child.getWorldPosition(new THREE.Vector3()).toArray();
+      const apply=(transform,point)=>{
+        const scaled=point.map((value,index)=>value*transform.scale[index]);
+        const rotated=rotate(transform.rotationQuaternion,scaled);
+        return rotated.map((value,index)=>value+transform.positionM[index]);
+      };
+      const expected=apply(rootTransform,apply(parentTransform,apply(childTransform,[0,0,0])));
       const rootPoint=[3,-4,8],worldPoint=coordinates.bodyLocalToWorld(rootTransform,rootPoint);
       const recovered=coordinates.worldToBodyLocal(rootTransform,worldPoint);
       const geographic=coordinates.geographicToBodyLocal({bodyId:"planet",latitudeDegrees:26.5,longitudeDegrees:-18.75,altitudeM:4,terrainElevationM:6,bodyRadiusM:1000});
