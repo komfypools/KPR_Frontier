@@ -7,7 +7,7 @@ const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetoo
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m4-browser-lifecycle-acceptance");
 const M3_OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
-const RELEASE = "0.6.193";
+const RELEASE = "0.6.194";
 const TARGET = validateTargetUrl(process.env.M4_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 
 function storageState() {
@@ -61,10 +61,10 @@ async function main() {
         api.geography && typeof api.geography.tangentFrame === "function");
     });
     if (loadedVersion !== RELEASE || !runtimeApiReady) {
-      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.194 release" };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
-    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
+    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.194" };
 
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -79,12 +79,15 @@ async function main() {
     const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
     const journalSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-journal.cjs"), "utf8");
     const resourceAdapterSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-resource-adapters.cjs"), "utf8");
+    const runtimeBridgeSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-bridge.cjs"), "utf8");
     const browserBundle = "(function(){var module={exports:{}};\n" + lifecycleSource +
       "\n;window.__M4CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
       "(function(){var module={exports:{}};\n" + journalSource +
       "\n;window.__M4CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
       "(function(){var module={exports:{}};\n" + resourceAdapterSource +
-      "\n;window.__M4CreateAtomicWorldFeatureSwap=module.exports.createAtomicWorldFeatureSwap;})();";
+      "\n;window.__M4CreateWorldFeatureRuntimeResources=module.exports.createWorldFeatureRuntimeResources;window.__M4CreateAtomicWorldFeatureSwap=module.exports.createAtomicWorldFeatureSwap;})();" +
+      "(function(){var module={exports:{}};\\n" + runtimeBridgeSource +
+      "\\n;window.__M5CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
     await page.addScriptTag({ content: browserBundle });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
@@ -96,8 +99,83 @@ async function main() {
     }));
     assertPass(report.checks.runtimeReady.pass && report.checks.runtimeReady.lifecycleFactory === "function" &&
       report.checks.runtimeReady.atomicSwapFactory === "function",
-      "The v0.6.193 One World runtime or M4 lifecycle adapter did not initialize.");
+      "The v0.6.194 One World runtime or M4 lifecycle adapter did not initialize.");
     const baseline = report.checks.runtimeReady.worldSizeBefore;
+
+    report.checks.runtimeBridgeAgainstProduction = await page.evaluate(() => {
+      const api = window.KeplerReach;
+      const ports = api.world.features.runtimePorts();
+      const bridge = window.__M5CreateWorldFeatureRuntimeBridge(ports);
+      const THREE = ports.THREE;
+      const token = "m5-production-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const baselineWorldSize = api.world.size;
+      const rootId = token + ":root";
+      const root = new THREE.Group();
+      root.name = rootId;
+      ports.scene.add(root);
+      api.world.register(root, { id: rootId, name: rootId, kind: "structure", persistence: "session" });
+
+      const collider = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial());
+      collider.name = token + ":wall";
+      root.add(collider);
+      const colliderHandle = bridge.colliders.register(collider, { id: token + ":collision", ownerId: rootId });
+      const colliderPublished = ports.solidColliders.includes(collider) &&
+        !!api.world.get(colliderHandle.id) &&
+        api.world.get(colliderHandle.id).tags.includes("collision");
+
+      const support = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      support.name = token + ":deck";
+      root.add(support);
+      const supportId = bridge.physics.registerSupportSurface(support, token + ":support", rootId);
+      const supportPublished = ports.walkableSurfaces.includes(support) &&
+        !!api.world.get("support:" + supportId) &&
+        api.world.get("support:" + supportId).tags.includes("walkable");
+
+      const navigation = bridge.navigation.register(root, { id: token + ":navigation", ownerId: rootId });
+      const interaction = bridge.interactions.register(root, { id: token + ":interaction", ownerId: rootId });
+      const markerPublished = !!api.world.get(navigation.id) && !!api.world.get(interaction.id);
+
+      bridge.navigation.unregister(navigation);
+      bridge.interactions.unregister(interaction);
+      bridge.colliders.unregister(colliderHandle);
+      bridge.physics.unregisterSupportSurface(supportId, support);
+
+      const resources = window.__M4CreateWorldFeatureRuntimeResources({
+        ...ports,
+        world: { remove: ports.removeWorldEntity },
+        physics: bridge.physics,
+        colliders: bridge.colliders,
+        navigation: bridge.navigation,
+        interactions: bridge.interactions,
+        createRenderObject() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createCollider() { return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); },
+        createSupportSurface() { return new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); }
+      });
+      const context = { id: token + ":feature", object: root, definition: { kind: "building" } };
+      const previous = resources.map(resource => ({ resource, handle: resource.create(context) }));
+      const replacementContext = { ...context, revision: 2, replacement: true };
+      const replacement = resources.map(resource => ({ resource, handle: resource.create(replacementContext) }));
+      const swapResult = window.__M4CreateAtomicWorldFeatureSwap()({ previous: { resources: previous }, replacement: { resources: replacement } });
+      const atomicReplacement = swapResult.state === "swapped" &&
+        replacement.every(entry => entry.handle.active) &&
+        previous.every(entry => !entry.handle.active);
+      for (const entry of previous.slice().reverse()) entry.resource.dispose(entry.handle);
+      for (const entry of replacement.slice().reverse()) entry.resource.dispose(entry.handle);
+      api.world.remove(rootId);
+      if (root.parent) root.parent.remove(root);
+      const after = ports.diagnostics();
+      return {
+        pass: colliderPublished && supportPublished && markerPublished && atomicReplacement &&
+          api.world.size === baselineWorldSize && after.colliderCount === 0 && after.supportCount === 0 &&
+          after.worldEntityCount === baselineWorldSize,
+        colliderPublished, supportPublished, markerPublished, atomicReplacement,
+        swapResult, baselineWorldSize, worldSizeAfter: api.world.size,
+        diagnostics: after
+      };
+    });
+    assertPass(report.checks.runtimeBridgeAgainstProduction.pass,
+      "M5 production runtime bridge did not register, atomically replace, and clean up actual Three.js/One World resources.");
+
 
     report.checks.lifecycleAgainstOneWorld = await page.evaluate(async () => {
       const api = window.KeplerReach;
