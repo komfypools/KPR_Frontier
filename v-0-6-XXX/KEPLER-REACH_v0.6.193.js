@@ -905,6 +905,130 @@ function validateBrowserWorldFeatureCatalog(features) {
 
   // Browser-native identity reservation adapter. It persists reservations in the
   // origin's durable storage while delegating all live entities to One World.
+  function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
+    const identity=options.identityAdapter,stages=options.stages||{};
+    if(!identity||typeof identity.reserve!=="function"||typeof identity.register!=="function"||
+      typeof identity.lookup!=="function"||typeof identity.getReservation!=="function"||
+      typeof identity.list!=="function"||typeof identity.rollbackRegistration!=="function"||
+      typeof identity.reparentFeature!=="function"||typeof identity.retire!=="function") {
+      throw new TypeError("Browser WorldFeature lifecycle requires the durable identity adapter with rollback/reparent/retire operations.");
+    }
+    if(typeof stages.allocateRender!=="function")throw new TypeError("Browser WorldFeature lifecycle requires allocateRender.");
+    const active=new Map();
+    const addResource=(ledger,rollback,dispose,metadata,phase)=>{
+      if(typeof dispose!=="function")throw new TypeError("Every allocated browser resource requires an explicit disposer.");
+      const item={kind:String(metadata&&metadata.kind||"resource"),phase:String(metadata&&metadata.phase||phase||"runtime"),
+        label:String(metadata&&metadata.label||"unnamed"),dispose,disposed:false};
+      ledger.push(item);rollback.push(item);return item;
+    };
+    const disposeStack=async stack=>{
+      const errors=[];
+      for(let index=stack.length-1;index>=0;index--){
+        const item=stack[index];if(item.disposed)continue;
+        try{await item.dispose();item.disposed=true;}
+        catch(error){errors.push(new Error("Failed to dispose "+item.kind+" resource '"+item.label+"': "+String(error&&error.message||error)));}
+      }
+      if(errors.length===1)throw errors[0];
+      if(errors.length>1)throw new AggregateError(errors,"One or more browser WorldFeature resources could not be disposed.");
+    };
+    const roleStage=(definition,role,name)=>{
+      const values=definition.physical&&definition.physical[role];
+      if(Array.isArray(values)&&values.length&&typeof stages[name]!=="function")
+        throw new Error("Feature declares "+role+" components but no "+name+" registration stage is configured.");
+    };
+    const runStage=async(name,definition,id,entity,ledger,rollback)=>{
+      if(typeof stages[name]!=="function")return null;
+      const result=await stages[name]({definition,id,entity,track(dispose,metadata){
+        return addResource(ledger,rollback,dispose,metadata,name.replace(/^register/,"").toLowerCase());
+      }});
+      if(result&&typeof result.dispose==="function")addResource(ledger,rollback,result.dispose,{kind:result.kind||name,label:result.label||id},name.replace(/^register/,"").toLowerCase());
+      if(result&&Array.isArray(result.resources))for(const resource of result.resources)
+        addResource(ledger,rollback,resource.dispose,{kind:resource.kind||name,label:resource.label||id},name.replace(/^register/,"").toLowerCase());
+      return result;
+    };
+    async function build(input) {
+      if(!input||typeof input!=="object"||!input.definition)throw new TypeError("build requires a semantic feature definition.");
+      const definition=input.definition,errors=validateBrowserWorldFeature(definition);
+      if(errors.length)throw new Error("World Feature validation failed: "+errors.map(item=>item.path+" ["+item.ruleId+"] "+item.message).join(" | "));
+      if(typeof input.authoredKey!=="string"||!input.authoredKey.trim())throw new TypeError("A stable authoredKey is required.");
+      const spec={bodyId:definition.bodyId,kind:definition.kind,authoredKey:input.authoredKey,
+        template:input.template||definition.template||"default",parentId:definition.parentId};
+      const expectedId=await identity.deterministicId(spec);
+      if(definition.id!==expectedId)throw new Error("Definition ID does not match its deterministic identity reservation.");
+      roleStage(definition,"collision","registerPhysical");roleStage(definition,"support","registerPhysical");
+      roleStage(definition,"navigation","registerNavigation");roleStage(definition,"interactions","registerInteractions");
+      if(definition.parentId!==null&&!identity.lookup(definition.parentId))throw new Error("Logical parent must already be registered in One World.");
+      if(active.has(expectedId))throw new Error("WorldFeature is already active in this lifecycle adapter: "+expectedId+".");
+      const reservation=await identity.reserve(spec),ledger=[],rollback=[];
+      try {
+        const render=await stages.allocateRender({definition,id:expectedId,track(dispose,metadata){
+          return addResource(ledger,rollback,dispose,metadata,"render");
+        }});
+        const object=render&&(render.object||render.root||render.renderObject);
+        if(!object||typeof object!=="object")throw new Error("allocateRender must return an Object3D/data object.");
+        if(render&&typeof render.dispose==="function")addResource(ledger,rollback,render.dispose,{kind:"render",label:render.label||expectedId},"render");
+        if(render&&Array.isArray(render.resources))for(const resource of render.resources)
+          addResource(ledger,rollback,resource.dispose,{kind:resource.kind||"render",label:resource.label||expectedId},"render");
+        rollback.push({kind:"logical-entity",label:expectedId,disposed:false,dispose:()=>identity.rollbackRegistration(expectedId)});
+        const registration=await identity.register({spec,object,definition});
+        const entity=registration.entity;
+        await runStage("registerPhysical",definition,expectedId,entity,ledger,rollback);
+        await runStage("registerNavigation",definition,expectedId,entity,ledger,rollback);
+        await runStage("registerInteractions",definition,expectedId,entity,ledger,rollback);
+        if(typeof stages.verify==="function"){
+          const check=await stages.verify({definition,id:expectedId,entity:identity.lookup(expectedId),resources:ledger.map(item=>({kind:item.kind,phase:item.phase,label:item.label}))});
+          if(!(check===true||(check&&check.valid===true)))throw new Error("WorldFeature postcondition verification failed: "+JSON.stringify(check));
+        }else if(!identity.lookup(expectedId))throw new Error("WorldFeature is missing from authoritative One World after construction.");
+        const entry={id:expectedId,definition,entity:identity.lookup(expectedId),reservation:identity.getReservation(expectedId),
+          resources:ledger,status:"active",createdAt:Date.now()};
+        active.set(expectedId,entry);
+        return {id:expectedId,status:"active",entity:entry.entity,reservation:entry.reservation,
+          resources:ledger.map(item=>({kind:item.kind,phase:item.phase,label:item.label})),reused:!!registration.reused};
+      }catch(error){
+        try{await disposeStack(rollback);}catch(rollbackError){
+          if(rollbackError instanceof AggregateError)throw new AggregateError([error,...rollbackError.errors],"WorldFeature construction failed and rollback was incomplete.");
+          throw new AggregateError([error,rollbackError],"WorldFeature construction failed and rollback was incomplete.");
+        }
+        throw error;
+      }
+    }
+    async function remove(id,options={}) {
+      const key=String(id),entry=active.get(key),reservation=identity.getReservation(key);
+      if(!entry){
+        if(reservation&&reservation.status==="retired")return {id:key,status:"retired",alreadyRetired:true};
+        throw new Error("Feature is not owned by this browser lifecycle adapter: "+key+".");
+      }
+      const policy=String(options.policy||entry.definition.lifecycle.removalPolicy||"reject-if-children");
+      if(!["cascade","reject-if-children","reparent"].includes(policy))throw new RangeError("Unsupported removal policy: "+policy+".");
+      const children=identity.list().filter(record=>record.parentId===key&&record.status!=="retired");
+      if(policy==="reject-if-children"&&children.length)throw new Error("Cannot retire a feature with non-retired logical children.");
+      if(policy==="cascade")for(const child of children)await remove(child.id,{policy:"cascade"});
+      else if(policy==="reparent"&&children.length){
+        if(reservation.parentId===null)throw new Error("Cannot reparent children above a canonical body root.");
+        const changed=[];
+        try{for(const child of children){identity.reparentFeature(child.id,reservation.parentId);changed.push(child.id);}}
+        catch(error){
+          const rollbackErrors=[];
+          for(let index=changed.length-1;index>=0;index--)try{identity.reparentFeature(changed[index],key);}catch(rollbackError){rollbackErrors.push(rollbackError);}
+          if(rollbackErrors.length)throw new AggregateError([error,...rollbackErrors],"Reparenting children failed and rollback was incomplete.");
+          throw error;
+        }
+      }
+      const renderResources=entry.resources.filter(resource=>resource.phase==="render");
+      const registeredResources=entry.resources.filter(resource=>resource.phase!=="render");
+      await disposeStack(registeredResources);
+      identity.retire(key); // tombstone is durable before the One World entity is removed
+      await disposeStack(renderResources);
+      entry.status="retired";active.delete(key);
+      return {id:key,status:"retired",policy,childrenAffected:children.length};
+    }
+    return Object.freeze({build,remove,
+      get(id){const item=active.get(String(id));return item?{id:item.id,status:item.status,resources:item.resources.map(r=>({kind:r.kind,phase:r.phase,label:r.label,disposed:r.disposed}))}:null;},
+      list(){return Array.from(active.values(),item=>({id:item.id,status:item.status,resourceCount:item.resources.length}));},
+      get size(){return active.size;}
+    });
+  }
+
   function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     const storage = options.storage || window.localStorage;
     const storageKey = options.storageKey || "kepler-reach-world-feature-identities-v1";
@@ -19639,6 +19763,7 @@ const GuidedCaptureService = (() => {
       get size() { return worldEntities.size; },
       register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, remove: removeWorldEntity, list: listWorldEntities,
       identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
+      lifecycle: Object.freeze({ createAdapter: createBrowserWorldFeatureLifecycleAdapter }),
       coordinates: Object.freeze({
         createSurveyOriginStore: createBrowserSurveyOriginStore,
         createAdapter: createBrowserWorldCoordinateAdapter,
