@@ -164,6 +164,7 @@ function createWorldFeatureLifecycle(options) {
       try { writeJournal(id, "cleanup-required", record && record.definition || reservation.definition || {}, { ...(record && record.context.metadata || {}), cleanupMode: "retirement" }, record && record.revision || 1, created.map(item => item.resource.name)); }
       catch (journalError) { disposalErrors.push({ resource: "lifecycle-journal", error: journalError }); }
       throw lifecycleError("Resource teardown failed for " + id + "; One World entity was retained for safe retry.", null, disposalErrors);
+    }
     if (lookup(id)) {
       await removeEntity(id);
       if (lookup(id)) throw new Error("One World entity remains after retirement removal: " + id);
