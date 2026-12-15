@@ -210,14 +210,21 @@ async function main() {
       const previous = resources.map(resource => ({ resource, handle: resource.create(context) }));
       const replacementContext = { ...context, revision: 2, replacement: true };
       const replacement = resources.map(resource => ({ resource, handle: resource.create(replacementContext) }));
+      // Capture the active revision's action name before atomic swap deactivation
+      // clears its registration handle; then read the staged revision after activation.
+      const previousInteraction = previous.find(entry => entry.resource.name === "interaction");
+      const previousActionName = previousInteraction && previousInteraction.handle.registration &&
+        previousInteraction.handle.registration.actionName;
       const swapResult = window.__M4CreateAtomicWorldFeatureSwap()({ previous: { resources: previous }, replacement: { resources: replacement } });
       const atomicReplacement = swapResult.state === "swapped" &&
         replacement.every(entry => entry.handle.active) &&
         previous.every(entry => !entry.handle.active);
-      const actionNames = [previous, replacement].map(entries => {
-        const item = entries.find(entry => entry.resource.name === "interaction");
-        return item && item.handle.registration && item.handle.registration.actionName;
-      });
+      const replacementInteraction = replacement.find(entry => entry.resource.name === "interaction");
+      const actionNames = [
+        previousActionName,
+        replacementInteraction && replacementInteraction.handle.registration &&
+          replacementInteraction.handle.registration.actionName
+      ];
       const actionDispatch = ports.actions.execute(actionNames[1], { command: "engage" });
       const executableFeatureActionPass = actionNames.every(Boolean) &&
         actionDispatch.ok === true && actionDispatch.result.featureActivated === true &&
