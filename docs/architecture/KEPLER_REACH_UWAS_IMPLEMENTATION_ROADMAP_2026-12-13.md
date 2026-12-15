@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status (updated 2026-12-15):** M1 and M2 accepted; M3 technically accepted and merged into `main` via PR #5; M4 construction/retirement, recoverable cleanup, adapter-level replacement, durable journal/reconciliation and concurrency regression tests pass; disposable browser integration against the actual One World registry and browser-localStorage journal passes. Production resource adapters remain open. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1–M2 accepted; M3 merged into `main` via PR #5; M4 core transactional lifecycle foundation accepted; M5 actual runtime bridge integration accepted with 321/321 repository tests, production collision/support/navigation/interaction checks, atomic replacement and true browser-reload resource reconstruction. PR #7 remains draft/unmerged and v0.6.194 remains unpublished. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -31,8 +31,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
-| M4 | Transactional construction and lifecycle | IN PROGRESS — CONSTRUCTION, RETIREMENT, STAGED REPLACEMENT, CLEANUP RETRIES, CONCURRENCY TESTS (294/294) AND DISPOSABLE ONE WORLD BROWSER INTEGRATION PASS; PRODUCTION RESOURCE ADAPTERS AND REAL RESOURCE RELOAD REMAIN | Atomic create/rebuild/retire with rollback and leak-free teardown |
-| M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
+| M4 | Transactional construction and lifecycle | COMPLETE — CORE FOUNDATION ACCEPTED | Transactional construction/replacement/retirement, durable journal, retryable cleanup and concurrency safeguards |
+| M5 | Physical registration and actor-context correctness | COMPLETE — ACCEPTED 2026-12-15 | Actual runtime ports, collision/support consumers, navigation/interaction discovery, atomic replacement and true reload reconstruction |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
 | M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
@@ -123,6 +123,8 @@ Existing evidence and decisions:
 
 ### M4 — Transactional construction and lifecycle
 
+**Status: COMPLETE — CORE FOUNDATION ACCEPTED (2026-12-15).** The final core suite and browser acceptance passed; runtime-private resource wiring was deliberately handed to M5.
+
 **Dependencies:** M2 and M3 accepted.
 
 **Tasks**
@@ -141,6 +143,8 @@ Existing evidence and decisions:
 - No orphan entity, collider, support surface, navigation/interaction reference, listener, timer or owned GPU resource remains.
 
 ### M5 — Physical registration and actor-context correctness
+
+**Status: COMPLETE — ACCEPTED (2026-12-15).** Final evidence: [321/321 release verification](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453127), [SpaceTool/repository validation](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453646), [production browser acceptance and true reload recovery](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453136), artifact `16912106471`. The browser run restored One World/collider/support counts to 1,790/192/706 baselines and recorded no page errors. Detailed evidence is in `KEPLER_REACH_M5_RUNTIME_BRIDGE_INTEGRATION_REPORT_2026-12-15.md`.
 
 **Dependencies:** M1, M3 and M4 accepted.
 
