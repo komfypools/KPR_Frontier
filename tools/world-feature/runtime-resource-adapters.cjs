@@ -38,6 +38,7 @@ function createWorldFeatureRuntimeResources(options) {
   if (!scene || typeof scene.add !== "function" || typeof scene.remove !== "function") throw new TypeError("scene.add/remove are required.");
   const removeWorld = requireMethod(config.world, "remove", "world");
   const registerSupport = requireMethod(config.physics, "registerSupportSurface", "physics");
+  const unregisterSupport = requireMethod(config.physics, "unregisterSupportSurface", "physics");
   const colliderRegister = requireMethod(config.colliders, "register", "colliders");
   const colliderUnregister = requireMethod(config.colliders, "unregister", "colliders");
   const navigationRegister = requireMethod(config.navigation, "register", "navigation");
@@ -59,7 +60,8 @@ function createWorldFeatureRuntimeResources(options) {
     dispose(handle) {
       if (!handle || handle.disposed) return;
       handle.disposed = true;
-      if (handle.attachedByAdapter && handle.object.parent === scene) scene.remove(handle.object);
+      disposeObject3D(handle.object, scene, false);
+      handle.disposed = true;
     }
   };
 
@@ -72,10 +74,18 @@ function createWorldFeatureRuntimeResources(options) {
       const attachedByAdapter = !object.parent;
       attach(scene, object);
       let registration;
-      try { registration = colliderRegister(object, { id: context.id + ":collision", ownerId: context.id, definition: context.definition }); }
+      const registrationId = context.id + ":collision";
+      try { registration = colliderRegister(object, { id: registrationId, ownerId: context.id, definition: context.definition }); }
       catch (error) {
-        if (attachedByAdapter && object.parent === scene) scene.remove(object);
+        const rollbackErrors = [];
+        try { colliderUnregister(registrationId, object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
         disposeObject3D(object, scene, true);
+        if (rollbackErrors.length) {
+          const failure = new Error("Collider registration failed and partial registry cleanup also failed.");
+          failure.cause = error;
+          failure.rollbackErrors = rollbackErrors;
+          throw failure;
+        }
         throw error;
       }
       return { object, registration, attachedByAdapter, disposed: false };
@@ -83,9 +93,9 @@ function createWorldFeatureRuntimeResources(options) {
     restore(context) { return this.create(context); },
     dispose(handle) {
       if (!handle || handle.disposed) return;
-      handle.disposed = true;
-      colliderUnregister(handle.registration, handle.object);
+      colliderUnregister(handle.registration || handle.id, handle.object);
       disposeObject3D(handle.object, scene, true);
+      handle.disposed = true;
     }
   };
 
@@ -102,10 +112,12 @@ function createWorldFeatureRuntimeResources(options) {
         const partialSupportId = object.userData.krWalkableSurface;
         const partialWorldId = object.userData.krWorldId || (partialSupportId ? "support:" + partialSupportId : null);
         const rollbackErrors = [];
+        if (partialSupportId) {
+          try { unregisterSupport(partialSupportId, object); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+        }
         if (partialWorldId) {
           try { removeWorld(partialWorldId); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
         }
-        if (attachedByAdapter && object.parent === scene) scene.remove(object);
         disposeObject3D(object, scene, true);
         if (rollbackErrors.length) {
           const failure = new Error("Support resource registration failed and partial publication cleanup also failed.");
@@ -121,37 +133,56 @@ function createWorldFeatureRuntimeResources(options) {
     restore(context) { return this.create(context); },
     dispose(handle) {
       if (!handle || handle.disposed) return;
-      handle.disposed = true;
+      unregisterSupport(handle.supportId, handle.object);
       removeWorld(handle.worldId);
       disposeObject3D(handle.object, scene, true);
+      handle.disposed = true;
     }
   };
 
   const navigation = {
     name: "navigation",
     create(context) {
-      const registration = navigationRegister(context.object, { id: context.id + ":navigation", ownerId: context.id, definition: context.definition });
-      return { registration, disposed: false };
+      const id = context.id + ":navigation";
+      let registration;
+      try { registration = navigationRegister(context.object, { id, ownerId: context.id, definition: context.definition }); }
+      catch (error) {
+        try { navigationUnregister(id); } catch (rollbackError) {
+          const failure = new Error("Navigation registration failed and partial cleanup also failed.");
+          failure.cause = error; failure.rollbackErrors = [rollbackError]; throw failure;
+        }
+        throw error;
+      }
+      return { id, registration: registration || id, disposed: false };
     },
     restore(context) { return this.create(context); },
     dispose(handle) {
       if (!handle || handle.disposed) return;
+      navigationUnregister(handle.registration || handle.id);
       handle.disposed = true;
-      navigationUnregister(handle.registration);
     }
   };
 
   const interaction = {
     name: "interaction",
     create(context) {
-      const registration = interactionRegister(context.object, { id: context.id + ":interaction", ownerId: context.id, definition: context.definition });
-      return { registration, disposed: false };
+      const id = context.id + ":interaction";
+      let registration;
+      try { registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition }); }
+      catch (error) {
+        try { interactionUnregister(id); } catch (rollbackError) {
+          const failure = new Error("Interaction registration failed and partial cleanup also failed.");
+          failure.cause = error; failure.rollbackErrors = [rollbackError]; throw failure;
+        }
+        throw error;
+      }
+      return { id, registration: registration || id, disposed: false };
     },
     restore(context) { return this.create(context); },
     dispose(handle) {
       if (!handle || handle.disposed) return;
+      interactionUnregister(handle.registration || handle.id);
       handle.disposed = true;
-      interactionUnregister(handle.registration);
     }
   };
 
