@@ -109,6 +109,7 @@ async function main() {
       const THREE = ports.THREE;
       const token = "m5-production-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
       const baselineWorldSize = api.world.size;
+      const baselineDiagnostics = ports.diagnostics();
       const rootId = token + ":root";
       const root = new THREE.Group();
       root.name = rootId;
@@ -139,6 +140,12 @@ async function main() {
       bridge.interactions.unregister(interaction);
       bridge.colliders.unregister(colliderHandle);
       bridge.physics.unregisterSupportSurface(supportId, support);
+      for (const object of [collider, support]) {
+        if (object.parent) object.parent.remove(object);
+        if (object.geometry && typeof object.geometry.dispose === "function") object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of materials) if (material && typeof material.dispose === "function") material.dispose();
+      }
 
       const resources = window.__M4CreateWorldFeatureRuntimeResources({
         ...ports,
@@ -166,10 +173,11 @@ async function main() {
       const after = ports.diagnostics();
       return {
         pass: colliderPublished && supportPublished && markerPublished && atomicReplacement &&
-          api.world.size === baselineWorldSize && after.colliderCount === 0 && after.supportCount === 0 &&
-          after.worldEntityCount === baselineWorldSize,
+          api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
+          after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
         colliderPublished, supportPublished, markerPublished, atomicReplacement,
-        swapResult, baselineWorldSize, worldSizeAfter: api.world.size,
+        swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
+        baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
       };
     });
