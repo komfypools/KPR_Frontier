@@ -1,0 +1,150 @@
+"use strict";
+
+function requiredFunction(target, name, label) {
+  if (!target || typeof target[name] !== "function") throw new TypeError(label + "." + name + " must be a function.");
+  return target[name].bind(target);
+}
+function lifecycleError(message, cause, rollbackErrors) {
+  const error = new Error(message + (rollbackErrors.length ? " Rollback also reported " + rollbackErrors.length + " error(s)." : ""));
+  error.name = "WorldFeatureLifecycleError";
+  error.cause = cause || null;
+  error.rollbackErrors = rollbackErrors;
+  return error;
+}
+function createWorldFeatureLifecycle(options) {
+  const config = options || {};
+  const identity = config.identity;
+  const registerFeature = requiredFunction(identity, "registerFeature", "identity");
+  const lookup = requiredFunction(identity, "lookup", "identity");
+  const getReservation = requiredFunction(identity, "getReservation", "identity");
+  const markRetired = requiredFunction(identity, "markRetired", "identity");
+  const rollbackRegistration = requiredFunction(identity, "rollbackRegistration", "identity");
+  const world = identity.world;
+  const removeEntity = config.removeEntity
+    ? config.removeEntity
+    : requiredFunction(world, "remove", "identity.world");
+  const resources = Array.isArray(config.resources) ? config.resources.slice() : [];
+  const active = new Map();
+
+  resources.forEach((resource, index) => {
+    if (!resource || typeof resource.name !== "string" || !resource.name.trim()) throw new TypeError("resources[" + index + "].name is required.");
+    if (typeof resource.create !== "function" || typeof resource.dispose !== "function") throw new TypeError("resources[" + index + "] must provide create and dispose functions.");
+  });
+
+  async function disposeCreated(created, context) {
+    const errors = [];
+    for (let index = created.length - 1; index >= 0; index--) {
+      const entry = created[index];
+      try { await entry.resource.dispose(entry.handle, context); }
+      catch (error) { errors.push({ resource: entry.resource.name, error }); }
+    }
+    return errors;
+  }
+
+  async function construct(input) {
+    if (!input || !input.definition || !input.object) throw new TypeError("construct requires definition and object.");
+    const id = String(input.definition.id || "");
+    if (!id) throw new TypeError("definition.id is required.");
+    if (active.has(id) || lookup(id)) throw new Error("World feature is already active: " + id);
+    const context = { id, definition: input.definition, object: input.object, authoredKey: input.authoredKey, template: input.template || "default", metadata: input.metadata || {} };
+    let registered = false;
+    const created = [];
+    let stage = "identity-registration";
+    try {
+      const registration = await registerFeature({ definition: input.definition, object: input.object, authoredKey: input.authoredKey, template: context.template });
+      registered = true;
+      context.entity = registration.entity;
+      context.reservation = registration.reservation;
+      for (const resource of resources) {
+        stage = "resource:" + resource.name;
+        const handle = await resource.create(context);
+        created.push({ resource, handle });
+      }
+      const record = { id, definition: input.definition, object: input.object, entity: context.entity, resources: created.slice(), state: "active" };
+      active.set(id, record);
+      return { id, entity: context.entity, state: "active", resourceNames: created.map(item => item.resource.name) };
+    } catch (cause) {
+      const rollbackErrors = await disposeCreated(created, context);
+      try {
+        if (registered || lookup(id)) {
+          if (lookup(id)) await removeEntity(id);
+          if (lookup(id)) throw new Error("One World entity remains after removal attempt: " + id);
+        }
+      } catch (error) { rollbackErrors.push({ resource: "one-world-entity", error }); }
+      try { await rollbackRegistration(id); }
+      catch (error) { rollbackErrors.push({ resource: "identity-reservation", error }); }
+      throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
+    }
+  }
+
+  function descendantsOf(id) {
+    const records = typeof identity.list === "function" ? identity.list() : [];
+    const children = records.filter(record => record.parentId === id && record.status !== "retired");
+    return children;
+  }
+  function retirementOrder(id, policy) {
+    const order = [];
+    const visiting = new Set();
+    const visited = new Set();
+    function visit(current) {
+      if (visiting.has(current)) throw new Error("Identity parent cycle detected during retirement.");
+      if (visited.has(current)) return;
+      visiting.add(current);
+      const children = descendantsOf(current);
+      if (children.length && policy === "reject-if-children") throw new Error("Cannot retire feature with active children: " + current);
+      if (children.length && policy === "reparent") {
+        if (typeof config.reparentChild !== "function") throw new Error("reparent removal requires a reparentChild callback.");
+        return;
+      }
+      for (const child of children) visit(child.id);
+      visiting.delete(current);
+      visited.add(current);
+      order.push(current);
+    }
+    visit(id);
+    return order;
+  }
+
+  async function retireOne(id) {
+    const reservation = getReservation(id);
+    if (!reservation) throw new Error("Cannot retire an unknown feature: " + id);
+    if (reservation.status === "retired") return { id, state: "retired", reused: true };
+    const record = active.get(id);
+    const context = { id, definition: record && record.definition, object: record && record.object, entity: lookup(id), reservation };
+    const created = record ? record.resources : [];
+    const disposalErrors = await disposeCreated(created, context);
+    if (disposalErrors.length) throw lifecycleError("Resource teardown failed for " + id + "; One World entity was retained for safe retry.", null, disposalErrors);
+    if (lookup(id)) {
+      await removeEntity(id);
+      if (lookup(id)) throw new Error("One World entity remains after retirement removal: " + id);
+    }
+    const retired = await markRetired(id);
+    active.delete(id);
+    return { id, state: "retired", reservation: retired };
+  }
+
+  async function retire(id, options) {
+    const policy = options && options.removalPolicy || "reject-if-children";
+    if (!["cascade", "reject-if-children", "reparent"].includes(policy)) throw new RangeError("Unsupported removalPolicy: " + policy);
+    const order = retirementOrder(String(id), policy);
+    if (policy === "reparent") {
+      const parent = getReservation(id);
+      for (const child of descendantsOf(String(id))) await config.reparentChild(child.id, parent.parentId);
+    }
+    const results = [];
+    for (const current of order) results.push(await retireOne(current));
+    return { id: String(id), state: "retired", removalPolicy: policy, retired: results };
+  }
+
+  return Object.freeze({
+    schema: "kepler-world-feature-lifecycle/1",
+    construct,
+    retire,
+    get(id) {
+      const record = active.get(String(id));
+      return record ? { id: record.id, state: record.state, resourceNames: record.resources.map(item => item.resource.name) } : null;
+    },
+    list() { return Array.from(active.keys()); }
+  });
+}
+module.exports = { createWorldFeatureLifecycle };
