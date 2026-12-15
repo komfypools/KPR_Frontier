@@ -31,7 +31,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | TECHNICAL ACCEPTANCE PASSED — PR #5 OPEN / UNMERGED | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
-| M4 | Transactional construction and lifecycle | IN PROGRESS — INITIAL ADAPTER / UNIT TESTS AUTHORED; CI PENDING | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M4 | Transactional construction and lifecycle | IN PROGRESS — INITIAL ADAPTER / UNIT TESTS PASS (285/285); INTEGRATION GAPS REMAIN | Atomic create/rebuild/retire with rollback and leak-free teardown |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -351,3 +351,8 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Rebuild/replace transactions, reload resource reconciliation, actual Three.js/physics consumer adapters, and browser integration remain incomplete.
 - Reparent retirement is deliberately rejected because the current reservation contract treats logical parentage as immutable. Do not silently bypass that invariant.
 - Full details: `KEPLER_REACH_M4_TRANSACTIONAL_WORLD_FEATURE_LIFECYCLE_REPORT_2026-12-15.md`.
+
+
+- Initial M4 CI rerun PASS: [static verification #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285 passed / 0 failed.
+- Repository and SpaceTool validation PASS: [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319); repository tests, MCP Inspector smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage passed. Manual report validation was skipped because no manual report was supplied.
+- M4 remains IN PROGRESS: rebuild/replace, reload resource reconciliation, reparent contract, actual runtime resource adapters and browser integration remain unimplemented.
