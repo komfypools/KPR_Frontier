@@ -171,6 +171,7 @@ async function main() {
       const identityStorageKey = token + ":identities";
       const journalStorageKey = token + ":journal";
       const identityAdapter = api.world.identity.create({ storage: window.localStorage, storageKey: identityStorageKey });
+      const baseline = { world: api.world.size, diagnostics: ports.diagnostics() };
       const bodySpec = { bodyId: "haven", kind: "body", authoredKey: token + ":body", template: "m7-surveyor" };
       const bodyId = await identityAdapter.deterministicId(bodySpec);
       const featureSpec = { bodyId: "haven", kind: "platform", authoredKey: token + ":platform", template: "m7-surveyor", parentId: bodyId };
@@ -220,7 +221,6 @@ async function main() {
       };
       const journal = window.__M7CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey: journalStorageKey });
       const lifecycle = window.__M7CreateWorldFeatureLifecycle({ identity, resources, journal });
-      const baseline = { world: api.world.size, diagnostics: ports.diagnostics() };
       const constructed = await lifecycle.construct({
         definition: featureDefinition, object: featureRoot,
         metadata: { actionSpec: { description: "Disposable M7 Surveyor evidence probe", params: {}, run(params) { return { inspected: true, command: params.command || "inspect" }; } } }
