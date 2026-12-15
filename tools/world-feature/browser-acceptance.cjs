@@ -370,10 +370,12 @@ async function main() {
         await identity.register({spec,object:makeObject(token+"-root-object",[100,20,-50]),definition});
         rootId=id;return id;
       };
-      const makeStages=(failure=null,disposeFailure=false)=>({
+      const makeStages=(failure=null,disposeFailure=false)=>{
+        const renderFailureState={pending:disposeFailure};
+        return {
         allocateRender({id,track}){
           events.push("render:allocate:"+id);
-          track(()=>{events.push("render:dispose:"+id);if(disposeFailure&&failure==="render-dispose")throw new Error("render disposal injection");},{kind:"render",label:id});
+          track(()=>{events.push("render:dispose:"+id);if(renderFailureState.pending&&failure==="render-dispose"){renderFailureState.pending=false;throw new Error("render disposal injection");}},{kind:"render",label:id});
           if(failure==="allocateRender")throw new Error("injected allocateRender");
           return {object:makeObject("render-"+id,[0,0,0])};
         },
@@ -381,7 +383,7 @@ async function main() {
         registerNavigation({id,track}){events.push("navigation:register:"+id);track(()=>events.push("navigation:dispose:"+id),{kind:"navigation",label:id});if(failure==="registerNavigation")throw new Error("injected registerNavigation");},
         registerInteractions({id,track}){events.push("interactions:register:"+id);track(()=>events.push("interactions:dispose:"+id),{kind:"interactions",label:id});if(failure==="registerInteractions")throw new Error("injected registerInteractions");},
         verify(){return failure==="verify"?{valid:false,reason:"injected verify"}:true;}
-      });
+      };};
       const makeLifecycle=(failure=null,disposeFailure=false)=>api.world.lifecycle.createAdapter({
         identityAdapter:identity,stages:makeStages(failure,disposeFailure)
       });
@@ -431,16 +433,8 @@ async function main() {
         const renderRetryAvailable=retryLifecycle.size===1&&retryReservationStatus==="retired"&&!api.world.get(retryFeature.id);
         // The disposer is idempotently retried after the One World entity has
         // been removed; the active ledger remains until render teardown succeeds.
-        const retryEntry=retryLifecycle.get(retryFeature.id);
-        const renderDisposer=retryEntry&&retryEntry.resources.find(item=>item.phase==="render");
-        let renderRetryPass=false;
-        if(renderDisposer){
-          // Rebuild with a fresh lifecycle whose disposer no longer fails.
-          const second=makeLifecycle(),secondSpec=makeSpec("building","retry-render-dispose-2",rootId);
-          const secondFeature=await build(second,secondSpec);
-          await second.remove(secondFeature.id);
-          renderRetryPass=identity.getReservation(secondFeature.id).status==="retired";
-        }
+        await retryLifecycle.remove(retryFeature.id);
+        const renderRetryPass=retryLifecycle.size===0&&identity.getReservation(retryFeature.id).status==="retired";
         return {pass:rejectIfChildren&&reparentCycleRejected&&reparentResult.status==="retired"&&childParentAfter===rootId&&
             childWorldParentAfter===rootId&&afterReparent&&cascadeStatuses.every(status=>status==="retired")&&
             idempotent.alreadyRetired&&failures.every(item=>item.rejected&&item.worldRestored&&item.reservationRestored&&item.noActive)&&
