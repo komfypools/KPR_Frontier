@@ -1373,6 +1373,29 @@ function validateBrowserWorldFeatureCatalog(features) {
     if(!e||!patch||typeof patch!=="object"||Array.isArray(patch))return false;
     Object.assign(e.state,patch);e.updatedAt=Date.now();worldRevision++;return true;
   }
+  function setWorldEntityParent(id,parentId) {
+    const key=String(id),e=worldEntities.get(key);
+    if(!e)return false;
+    const nextParentId=parentId===undefined?null:parentId===null?null:String(parentId);
+    if(nextParentId===null&&e.kind!=="body")throw new Error("Only body entities may be logical roots.");
+    if(nextParentId!==null){
+      const parent=worldEntities.get(nextParentId);
+      if(!parent||parent.lifecycle!=="active")throw new Error("Logical parent must be an active One World entity.");
+      const bodyId=e.metadata&&e.metadata.bodyId,parentBodyId=parent.metadata&&parent.metadata.bodyId;
+      if((bodyId||parentBodyId)&&bodyId!==parentBodyId)throw new Error("Logical reparenting cannot cross canonical body boundaries.");
+      let current=parent,seen=new Set();
+      while(current){
+        if(current.id===key)throw new Error("Logical reparenting would create a parent cycle.");
+        if(seen.has(current.id))throw new Error("Existing logical parent cycle prevents reparenting.");
+        seen.add(current.id);
+        current=current.parentId===null?null:worldEntities.get(String(current.parentId))||null;
+      }
+    }
+    e.parentId=nextParentId;e.logicalParentId=nextParentId;e.logicalParentExplicit=true;
+    e.metadata={...(e.metadata||{}),logicalParentId:nextParentId};
+    e.updatedAt=Date.now();worldRevision++;
+    return worldEntitySnapshot(e);
+  }
   function worldFiniteArray(value,length,label) {
     const a=Array.isArray(value)?value.slice(0,length):(value&&typeof value==="object"?Array.from({length},(_,i)=>value[["x","y","z","w"][i]]):null);
     if(!a||a.length!==length||!a.every(v=>Number.isFinite(Number(v))))throw new TypeError("World transform "+label+" must contain "+length+" finite numbers.");
@@ -19720,7 +19743,7 @@ const GuidedCaptureService = (() => {
         describe() { return {mode:"shared actor movement, physical observation and moving-support attachment",inputs:["actor or position","from","to","up","forward","radius","height","lookAhead","includeSupport","support","exclude","support Object3D","captured support frame","orientation up/forward"],outputs:["gravity vector","terrain/support contact","solid collision and sliding","world-boundary crossing","nearby physical entities","moving-platform position and rotation carry"],note:"Built-in and external controllers share swept-capsule collision and can attach arbitrary actors to moving supports; support deltas preserve world transforms through nested parent hierarchies."}; }
       },
       acceptanceCheck: runWorldTransformAcceptance,
-      setState: setWorldEntityState, setTransform: setWorldEntityTransform,
+      setState: setWorldEntityState, setTransform: setWorldEntityTransform, setParent: setWorldEntityParent,
       refresh: refreshWorldEntities, remove: removeWorldEntity, snapshot: worldSnapshot
     },
     creatures: CreatureActorService,
