@@ -262,7 +262,7 @@ async function main() {
         const enuMatrixAfter=coordinates.composeRegisteredFeatureTransformChain(enuId,identity);
         const originBody=origins.toBodyLocal(origin,[12,-7,5]);
         const rootWorld=identity.lookup(rootId).transform;
-        const expectedEnu=coordinates.bodyLocalToWorld(rootWorld,originBody);
+        const expectedEnu=coordinates.bodyLocalToWorld({position:rootWorld.position,rotationQuaternion:rootWorld.quaternion,scale:rootWorld.scale},originBody);
         const actualEnu=coordinates.transformPoint(enuMatrix,[0,0,0]);
         const actualEnuAfter=coordinates.transformPoint(enuMatrixAfter,[0,0,0]);
         const localBefore=coordinates.transformPoint(localMatrixBefore,[0,0,0]);
@@ -275,13 +275,13 @@ async function main() {
           enuMatrix.elements[4]*(enuMatrix.elements[1]*enuMatrix.elements[10]-enuMatrix.elements[2]*enuMatrix.elements[9])+
           enuMatrix.elements[8]*(enuMatrix.elements[1]*enuMatrix.elements[6]-enuMatrix.elements[2]*enuMatrix.elements[5]);
         let parentMismatchRejected=false;
-        const parentRecord=identity.getReservation(localId);
-        const originalParent=parentRecord.parentId;
-        parentRecord.parentId=rootId;
-        try { coordinates.composeRegisteredFeatureTransformChain(localId,identity); } catch(error) {
-          parentMismatchRejected=/logical parent differs/.test(error.message)||/durable identity/.test(error.message);
+        const tamperedCatalog=JSON.parse(localStorage.getItem(identityKey));
+        tamperedCatalog.records.find(record=>record.id===localId).parentId=rootId;
+        localStorage.setItem(identityKey,JSON.stringify(tamperedCatalog));
+        const tamperedIdentity=api.world.identity.create({storageKey:identityKey});
+        try { coordinates.composeRegisteredFeatureTransformChain(localId,tamperedIdentity); } catch(error) {
+          parentMismatchRejected=/logical parent differs/.test(error.message);
         }
-        parentRecord.parentId=originalParent;
         return {pass:enuStable&&parentAuthoritative&&Number.isFinite(determinant)&&determinant>0&&parentMismatchRejected,
           enuStableRelativeToCanonicalBody:enuStable,expectedEnu,actualEnu,actualEnuAfter,
           parentTransformReadFromOneWorld:parentAuthoritative,localBefore,localAfter,determinant,
