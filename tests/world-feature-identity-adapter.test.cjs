@@ -322,3 +322,16 @@ test("retirement is leaf-only, durable-before-publication, and idempotent", () =
   assert.equal(reloaded.getReservation(root.id).status, "retired");
   assert.equal(reloaded.getReservation(child.id).status, "retired");
 });
+
+
+test("rollbackRegistration restores only a missing One World entity to its reserved identity state", () => {
+  const storage = memoryStorage();
+  const world = fakeWorld();
+  const adapter = createWorldFeatureIdentityAdapter({ storage, world });
+  const root = reserveRoot(adapter, "haven");
+  assert.equal(adapter.rollbackRegistration(root.id).status, "reserved");
+  world.entities.set(root.id, { id: root.id });
+  assert.throws(() => adapter.rollbackRegistration(root.id), /while its One World entity still exists/);
+  world.entities.delete(root.id);
+  assert.equal(adapter.rollbackRegistration(root.id).status, "reserved");
+});
