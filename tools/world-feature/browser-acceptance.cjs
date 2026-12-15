@@ -171,6 +171,52 @@ async function main() {
     });
     if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
 
+    report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
+      const api=window.KeplerReach;
+      if(!api.world.coordinates||typeof api.world.coordinates.createAdapter!=="function")return {pass:false,reason:"Browser coordinate adapter API is unavailable."};
+      const coordinates=api.world.coordinates.createAdapter();
+      const rootTransform={frame:"body-local",positionM:[10,2,-3],rotationQuaternion:[0,0,Math.sin(Math.PI/12),Math.cos(Math.PI/12)],scale:[2,1.5,1]};
+      const parentTransform={frame:"object-local",positionM:[1,0.5,-2],rotationQuaternion:[Math.sin(Math.PI/8),0,0,Math.cos(Math.PI/8)],scale:[1,3,1]};
+      const childTransform={frame:"object-local",positionM:[1,2,3],rotationQuaternion:[0,Math.sin(Math.PI/10),0,Math.cos(Math.PI/10)],scale:[1,1,1]};
+      const features=[
+        {id:"coord-root",bodyId:"haven",parentId:null,transform:rootTransform},
+        {id:"coord-parent",bodyId:"haven",parentId:"coord-root",transform:parentTransform},
+        {id:"coord-child",bodyId:"haven",parentId:"coord-parent",transform:childTransform}
+      ];
+      const byId=new Map(features.map(feature=>[feature.id,feature]));
+      const matrix=coordinates.composeFeatureTransformChain("coord-child",byId);
+      const reverse=coordinates.composeFeatureTransformChain("coord-child",new Map(features.slice().reverse().map(feature=>[feature.id,feature])));
+      const actual=coordinates.transformPoint(matrix,[0,0,0]);
+      const sameOrder=matrix.elements.every((value,index)=>Math.abs(value-reverse.elements[index])<1e-9);
+      const root=new THREE.Object3D(),parent=new THREE.Object3D(),child=new THREE.Object3D();
+      const apply=(object,transform)=>{
+        object.position.set(...transform.positionM);
+        object.quaternion.set(...transform.rotationQuaternion).normalize();
+        object.scale.set(...transform.scale);
+      };
+      apply(root,rootTransform);apply(parent,parentTransform);apply(child,childTransform);
+      root.add(parent);parent.add(child);root.updateMatrixWorld(true);
+      const expected=child.getWorldPosition(new THREE.Vector3()).toArray();
+      const rootPoint=[3,-4,8],worldPoint=coordinates.bodyLocalToWorld(rootTransform,rootPoint);
+      const recovered=coordinates.worldToBodyLocal(rootTransform,worldPoint);
+      const geographic=coordinates.geographicToBodyLocal({bodyId:"planet",latitudeDegrees:26.5,longitudeDegrees:-18.75,altitudeM:4,terrainElevationM:6,bodyRadiusM:1000});
+      const geographicBack=coordinates.bodyLocalToGeographic({bodyId:"haven",positionM:geographic.positionM,bodyRadiusM:1000,sampleTerrain:()=>({elevationM:6})});
+      let crossBodyRejected=false;
+      try {
+        coordinates.composeFeatureTransformChain("luna-child",new Map([
+          ["luna-root",{id:"luna-root",bodyId:"luna",parentId:null,transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]}}],
+          ["luna-child",{id:"luna-child",bodyId:"haven",parentId:"luna-root",transform:{frame:"object-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]}}]
+        ]));
+      } catch(error) { crossBodyRejected=/crosses body IDs/.test(error.message); }
+      const close=(a,b)=>Math.abs(a-b)<1e-7;
+      const pass=actual.every((value,index)=>close(value,expected[index]))&&sameOrder&&
+        recovered.every((value,index)=>close(value,rootPoint[index]))&&
+        geographic.bodyId==="haven"&&close(geographicBack.latitudeDegrees,26.5)&&
+        close(geographicBack.longitudeDegrees,-18.75)&&close(geographicBack.altitudeM,4)&&crossBodyRejected;
+      return {pass,actual,expected,sameOrder,bodyLocalWorldRoundTrip:recovered,geographicRoundTrip:geographicBack,crossBodyRejected};
+    });
+    if(!report.checks.browserCoordinateTransformAdapter.pass)throw new Error("Integrated browser coordinate/transform adapter failed affine, geographic, or body-scope assertions.");
+
     const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
     const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
