@@ -402,3 +402,11 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Static regression [run #49513629293](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629293): 308/308. Browser lifecycle/journal regression [run #49513629337](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629337): PASS; reload reconciliation and One World cleanup preserved 1,790 → 1,790 entities.
 - Current v0.6.193 runtime keeps `THREE` and `scene` private and lacks public collider/navigation/interaction registration ports. The new adapters are dependency-injected contracts, not yet wired to live runtime services.
 - Remaining: expose a safe runtime resource bridge in a future versioned runtime integration, implement actual atomic render/physics swaps, and verify production-resource reload restoration. No release file was changed or deployed.
+
+
+### M4 runtime adapter cleanup hardening — 2026-12-15
+
+- Hardened runtime adapter teardown for retryable collider/support/navigation/interaction removal and caller-owned render geometry. Support registration failure now attempts cleanup of partial support-registry and One World publication.
+- Added regression tests for retryable collider teardown and partial support publication. An intermediate test run failed because its fixture omitted the new required `physics.unregisterSupportSurface` port; the fixture was corrected.
+- Latest static verification [run #49514134895](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134895): 309/309. Latest browser lifecycle/journal acceptance [run #49514134793](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134793): PASS; 1,790 → 1,790 One World entities, no page errors. SpaceTool/repository validation [run #49514134890](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134890): PASS.
+- Production runtime bridge remains open: v0.6.193 keeps Three.js and scene references private and lacks public collider/navigation/interaction registration methods. Real resource swap and production reload restoration remain unverified.
