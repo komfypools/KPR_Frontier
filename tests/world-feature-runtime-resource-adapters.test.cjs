@@ -199,7 +199,7 @@ test("failed staged activation rolls back new resources and leaves old resources
   const previous = { resources: entries(resources, { id: "haven.building.swap-fail", revision: 1, object: root }) };
   const replacement = { resources: entries(resources, { id: "haven.building.swap-fail", revision: 2, replacement: true, object: root }) };
   failNavigation = true;
-  await assert.rejects(createAtomicWorldFeatureSwap()({ previous, replacement }), /navigation activation failure/);
+  assert.throws(() => createAtomicWorldFeatureSwap()({ previous, replacement }), /navigation activation failure/);
   assert.ok(previous.resources.every(item => item.handle.active));
   assert.ok(replacement.resources.every(item => !item.handle.active));
   assert.equal(f.events.filter(event => event.startsWith("collision:register:")).length, 2);
@@ -249,7 +249,7 @@ test("failed old-resource deactivation restores the old set and deactivates the 
   const root = object3D("old-set-root");
   const previous = { resources: entries(resources, { id: "haven.building.old-set", revision: 1, object: root }) };
   const replacement = { resources: entries(resources, { id: "haven.building.old-set", revision: 2, replacement: true, object: root }) };
-  await assert.rejects(createAtomicWorldFeatureSwap()({ previous, replacement }), /old collider removal failure/);
+  assert.throws(() => createAtomicWorldFeatureSwap()({ previous, replacement }), /old collider removal failure/);
   assert.ok(previous.resources.every(item => item.handle.active));
   assert.ok(replacement.resources.every(item => !item.handle.active));
   assert.equal(root.children.filter(child => child.visible !== false).length, 3);
