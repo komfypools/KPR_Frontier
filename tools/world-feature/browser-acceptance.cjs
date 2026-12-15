@@ -120,8 +120,18 @@ async function main() {
       const api = window.KeplerReach, adapter = api.world.identity.create({ storageKey });
       const rootObject = { name: "M3 identity persistence root", uuid: storageKey + "-root" };
       const childObject = { name: "M3 identity persistence child", uuid: storageKey + "-child" };
-      const root = await adapter.register({ spec: rootSpec, object: rootObject });
-      const child = await adapter.register({ spec: childSpec, object: childObject });
+      const makeSemanticFeature = (id, kind, parentId) => ({
+  schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+  coordinateFrame: "body-local", units: "m",
+  transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+  bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+  physical: { collision: [], support: [], navigation: [], interactions: [] },
+  lifecycle: { state: "active", removalPolicy: "cascade" }
+});
+      const rootDefinition = makeSemanticFeature(expectedRootId, "body", null);
+      const childDefinition = makeSemanticFeature(expectedChildId, "district", expectedRootId);
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
+      const child = await adapter.register({ spec: childSpec, object: childObject, definition: childDefinition });
       const catalog = JSON.parse(localStorage.getItem(storageKey));
       return { pass: root.entity.id === expectedRootId && child.entity.id === expectedChildId &&
         child.entity.parentId === expectedRootId && child.entity.logicalParentId === expectedRootId &&
@@ -147,8 +157,16 @@ async function main() {
       const before = adapter.list();
       const rootObject = { name: "M3 identity persistence root after reload", uuid: storageKey + "-root-reloaded" };
       const childObject = { name: "M3 identity persistence child after reload", uuid: storageKey + "-child-reloaded" };
-      const root = await adapter.register({ spec: rootSpec, object: rootObject });
-      const child = await adapter.register({ spec: childSpec, object: childObject });
+      const makeFeature = (id, kind, parentId) => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+        coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "cascade" }
+      });
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: makeFeature(expectedRootId, "body", null) });
+      const child = await adapter.register({ spec: childSpec, object: childObject, definition: makeFeature(expectedChildId, "district", expectedRootId) });
       const rootFound = adapter.lookup(expectedRootId), childFound = adapter.lookup(expectedChildId);
       const removedChild = adapter.remove(expectedChildId), removedRoot = adapter.remove(expectedRootId);
       localStorage.removeItem(storageKey);
