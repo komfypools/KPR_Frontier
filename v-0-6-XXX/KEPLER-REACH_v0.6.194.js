@@ -19550,6 +19550,7 @@ const GuidedCaptureService = (() => {
       registerPhysicalWorldEntity,
       removeWorldEntity,
       registerWalkableSurface,
+      actions: Object.freeze({ register: ActionService.register, unregister: ActionService.unregister, execute: ActionService.execute }),
       invalidateCollision,
       evaluateActorPhysics(options = {}) { return WorldService.evaluateActorPhysics(options); },
       sampleFootSupport(position, up, options = {}) { return ActorSupportQueryService.sampleFootSupport(position, up, options); },
@@ -19940,7 +19941,7 @@ const GuidedCaptureService = (() => {
       get mode() { return ControlService.mode; },
       schema: INTENT_FIELDS
     },
-    actions: { list: ActionService.list, run: ActionService.execute, define: ActionService.register },
+    actions: { list: ActionService.list, run: ActionService.execute, define: ActionService.register, unregister: ActionService.unregister },
     agent: {
       describe: describeAgentApi,
       state: getAgentState,
