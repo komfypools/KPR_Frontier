@@ -180,9 +180,30 @@ function createWorldFeatureLifecycle(options) {
     const record = active.get(key);
     if (record && record.replacementCleanup) {
       const pending = record.replacementCleanup;
+      if (pending.mode === "swap-rollback-incomplete") {
+        const activationErrors = [];
+        for (const item of record.resources) {
+          if (!item.handle || typeof item.handle.activate !== "function") {
+            activationErrors.push({ resource: item.resource.name, error: new Error("Previous resource cannot be reactivated.") });
+            continue;
+          }
+          try { await item.handle.activate(); }
+          catch (error) { activationErrors.push({ resource: item.resource.name, error }); }
+        }
+        if (activationErrors.length) {
+          throw lifecycleError("Previous active resources could not yet be fully restored for " + key + ".", null, activationErrors);
+        }
+        record.state = "active";
+        pending.mode = "staged";
+      }
       const errors = await disposeCreated(pending.resources, pending.context);
-      if (errors.length) throw lifecycleError("Replacement resource cleanup is still pending for " + key + ".", null, errors);
+      if (errors.length) {
+        try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "staged-replacement" }, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+        throw lifecycleError("Replacement resource cleanup is still pending for " + key + ".", null, errors);
+      }
       record.replacementCleanup = null;
+      record.state = "active";
       writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name));
       return { id: key, state: "active", revision: record.revision };
     }
@@ -252,8 +273,17 @@ function createWorldFeatureLifecycle(options) {
     try {
       await config.swapResources({ id: key, previous, replacement, entity: record.entity });
     } catch (cause) {
+      const rollbackErrors = cause && Array.isArray(cause.rollbackErrors)
+        ? cause.rollbackErrors.map(error => ({ resource: "resource-swap-rollback", error }))
+        : [];
       const errors = await disposeCreated(staged, context);
-      if (errors.length) {
+      if (rollbackErrors.length) {
+        record.state = "cleanup-required";
+        record.replacementCleanup = { resources: staged, context, mode: "swap-rollback-incomplete" };
+        errors.push(...rollbackErrors);
+        try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "swap-rollback-incomplete" }, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      } else if (errors.length) {
         record.replacementCleanup = { resources: staged, context, mode: "staged" };
         try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "staged-replacement" }, record.revision, record.resources.map(item => item.resource.name)); }
         catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
@@ -261,7 +291,7 @@ function createWorldFeatureLifecycle(options) {
         try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
         catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
       }
-      throw lifecycleError("World feature replacement swap failed; the previous active feature remains authoritative.", cause, errors);
+      throw lifecycleError("World feature replacement swap failed; the previous active feature remains authoritative or requires retryable restoration.", cause, errors);
     }
     record.resources = staged;
     record.context = context;
