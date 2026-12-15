@@ -36,7 +36,7 @@ function createWorldFeatureRuntimeBridge(options) {
       if (!solidColliders.includes(object)) solidColliders.push(object);
       invalidateCollision("register", object);
       registerPhysical(object, {
-        id, kind: p.kind || "solid-collider", solid: true,
+        id, kind: p.kind || "solid-collider", solid: true, parentId: p.ownerId || null,
         tags: ["world-feature", "physical", "solid", "collision", ...(Array.isArray(p.tags) ? p.tags : [])],
         metadata: { ...(p.metadata || {}), ownerId: p.ownerId || null }
       });
@@ -70,12 +70,12 @@ function createWorldFeatureRuntimeBridge(options) {
     return true;
   }
 
-  function registerSupportSurface(object, idValue) {
+  function registerSupportSurface(object, idValue, ownerId) {
     const supportId = stableId(idValue, "Support registration");
     if (!object || object.isObject3D !== true) throw new TypeError("Support registration requires a Three.js Object3D.");
     if (supports.has(supportId)) throw new Error("Support ID is already registered: " + supportId);
     let registeredId;
-    try { registeredId = registerSupport(object, supportId); }
+    try { registeredId = registerSupport(object, supportId, ownerId || null); }
     catch (error) {
       const rollbackErrors = [];
       const worldId = object.userData && object.userData.krWorldId || "support:" + (object.userData && object.userData.krWalkableSurface || supportId);
