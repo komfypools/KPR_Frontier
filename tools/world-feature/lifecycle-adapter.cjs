@@ -26,6 +26,20 @@ function createWorldFeatureLifecycle(options) {
   const resources = Array.isArray(config.resources) ? config.resources.slice() : [];
   const active = new Map();
   const inFlight = new Map();
+  const journal = config.journal || null;
+  if (journal && (typeof journal.write !== "function" || typeof journal.get !== "function" ||
+      typeof journal.list !== "function" || typeof journal.remove !== "function")) {
+    throw new TypeError("journal must provide write, get, list and remove functions.");
+  }
+  function writeJournal(id, state, definition, metadata, revision, resourceNames) {
+    if (!journal) return null;
+    return journal.write({
+      id, state, revision: revision || 1,
+      definition: definition || {},
+      metadata: metadata || {},
+      resourceNames: resourceNames || []
+    });
+  }
 
   resources.forEach((resource, index) => {
     if (!resource || typeof resource.name !== "string" || !resource.name.trim()) throw new TypeError("resources[" + index + "].name is required.");
@@ -53,21 +67,26 @@ function createWorldFeatureLifecycle(options) {
     const created = [];
     let stage = "identity-registration";
     try {
+      writeJournal(id, "constructing", input.definition, context.metadata, 1, resources.map(resource => resource.name));
       const registration = await registerFeature({ definition: input.definition, object: input.object, authoredKey: input.authoredKey, template: context.template });
       registered = true;
       context.entity = registration.entity;
       context.reservation = registration.reservation;
+      writeJournal(id, "registered", input.definition, context.metadata, 1, resources.map(resource => resource.name));
       for (const resource of resources) {
         stage = "resource:" + resource.name;
         const handle = await resource.create(context);
         created.push({ resource, handle, disposed: false });
       }
+      writeJournal(id, "active", input.definition, context.metadata, 1, created.map(item => item.resource.name));
       const record = { id, definition: input.definition, object: input.object, entity: context.entity, resources: created.slice(), context, revision: 1, replacementCleanup: null, state: "active" };
       active.set(id, record);
       return { id, entity: context.entity, state: "active", resourceNames: created.map(item => item.resource.name) };
     } catch (cause) {
       const rollbackErrors = await disposeCreated(created, context);
       if (rollbackErrors.length) {
+        try { writeJournal(id, "cleanup-required", input.definition, { ...context.metadata, cleanupMode: "construction" }, 1, created.map(item => item.resource.name)); }
+        catch (error) { rollbackErrors.push({ resource: "lifecycle-journal", error }); }
         active.set(id, { id, definition: input.definition, object: input.object, entity: lookup(id), resources: created.slice(), state: "cleanup-required", context });
         throw lifecycleError("World feature construction failed at " + stage + "; resource cleanup remains pending for " + id + ".", cause, rollbackErrors);
       }
@@ -81,7 +100,11 @@ function createWorldFeatureLifecycle(options) {
         if (!lookup(id) && getReservation(id)) await rollbackRegistration(id);
       } catch (error) { rollbackErrors.push({ resource: "identity-reservation", error }); }
       if (rollbackErrors.length && (lookup(id) || getReservation(id))) {
+        try { writeJournal(id, "cleanup-required", input.definition, { ...context.metadata, cleanupMode: "construction" }, 1, created.map(item => item.resource.name)); }
+        catch (error) { rollbackErrors.push({ resource: "lifecycle-journal", error }); }
         active.set(id, { id, definition: input.definition, object: input.object, entity: lookup(id), resources: created.slice(), state: "cleanup-required", context });
+      } else if (journal) {
+        try { journal.remove(id); } catch (error) { rollbackErrors.push({ resource: "lifecycle-journal", error }); }
       }
       throw lifecycleError("World feature construction failed at " + stage + ": " + (cause && cause.message || String(cause)), cause, rollbackErrors);
     }
@@ -135,13 +158,18 @@ function createWorldFeatureLifecycle(options) {
     const record = active.get(id);
     const context = { id, definition: record && record.definition, object: record && record.object, entity: lookup(id), reservation };
     const created = record ? record.resources : [];
+    writeJournal(id, "retiring", record && record.definition || reservation.definition || {}, record && record.context.metadata || {}, record && record.revision || 1, created.map(item => item.resource.name));
     const disposalErrors = await disposeCreated(created, context);
-    if (disposalErrors.length) throw lifecycleError("Resource teardown failed for " + id + "; One World entity was retained for safe retry.", null, disposalErrors);
+    if (disposalErrors.length) {
+      try { writeJournal(id, "cleanup-required", record && record.definition || reservation.definition || {}, { ...(record && record.context.metadata || {}), cleanupMode: "retirement" }, record && record.revision || 1, created.map(item => item.resource.name)); }
+      catch (journalError) { disposalErrors.push({ resource: "lifecycle-journal", error: journalError }); }
+      throw lifecycleError("Resource teardown failed for " + id + "; One World entity was retained for safe retry.", null, disposalErrors);
     if (lookup(id)) {
       await removeEntity(id);
       if (lookup(id)) throw new Error("One World entity remains after retirement removal: " + id);
     }
     const retired = await markRetired(id);
+    writeJournal(id, "retired", record && record.definition || reservation.definition || {}, record && record.context.metadata || {}, record && record.revision || 1, []);
     active.delete(id);
     return { id, state: "retired", reservation: retired };
   }
@@ -154,6 +182,7 @@ function createWorldFeatureLifecycle(options) {
       const errors = await disposeCreated(pending.resources, pending.context);
       if (errors.length) throw lifecycleError("Replacement resource cleanup is still pending for " + key + ".", null, errors);
       record.replacementCleanup = null;
+      writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name));
       return { id: key, state: "active", revision: record.revision };
     }
     if (!record || record.state !== "cleanup-required") throw new Error("No pending construction cleanup exists for " + key);
@@ -164,6 +193,7 @@ function createWorldFeatureLifecycle(options) {
       if (lookup(key)) throw lifecycleError("One World entity remains after cleanup removal attempt: " + key, null, [{ resource: "one-world-entity", error: new Error("entity remains") }]);
     }
     if (getReservation(key)) await rollbackRegistration(key);
+    if (journal) journal.remove(key);
     active.delete(key);
     return { id: key, state: "reserved" };
   }
@@ -195,6 +225,7 @@ function createWorldFeatureLifecycle(options) {
     };
     const staged = [];
     let stage = "replacement-staging";
+    writeJournal(key, "replacing", record.definition, context.metadata, context.revision, resources.map(resource => resource.name));
     try {
       for (const resource of resources) {
         stage = "replacement-resource:" + resource.name;
@@ -203,7 +234,14 @@ function createWorldFeatureLifecycle(options) {
       }
     } catch (cause) {
       const errors = await disposeCreated(staged, context);
-      if (errors.length) record.replacementCleanup = { resources: staged, context, mode: "staged" };
+      if (errors.length) {
+        record.replacementCleanup = { resources: staged, context, mode: "staged" };
+        try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "staged-replacement" }, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      } else {
+        try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      }
       throw lifecycleError("World feature replacement staging failed at " + stage + "; the previous active feature was preserved.", cause, errors);
     }
     const previous = { context: record.context, resources: record.resources };
@@ -212,15 +250,40 @@ function createWorldFeatureLifecycle(options) {
       await config.swapResources({ id: key, previous, replacement, entity: record.entity });
     } catch (cause) {
       const errors = await disposeCreated(staged, context);
-      if (errors.length) record.replacementCleanup = { resources: staged, context, mode: "staged" };
+      if (errors.length) {
+        record.replacementCleanup = { resources: staged, context, mode: "staged" };
+        try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "staged-replacement" }, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      } else {
+        try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+      }
       throw lifecycleError("World feature replacement swap failed; the previous active feature remains authoritative.", cause, errors);
     }
     record.resources = staged;
     record.context = context;
     record.revision = context.revision;
+    try {
+      writeJournal(key, "active", record.definition, context.metadata, record.revision, staged.map(item => item.resource.name));
+    } catch (journalError) {
+      const rollbackErrors = [];
+      try { await config.swapResources({ id: key, previous: replacement, replacement: previous, entity: record.entity, rollback: true }); }
+      catch (error) { rollbackErrors.push({ resource: "resource-swap-rollback", error }); }
+      if (rollbackErrors.length) {
+        record.replacementCleanup = { resources: previous.resources, context: previous.context, mode: "previous" };
+        throw lifecycleError("Replacement swap committed but durable journal update failed; rollback is incomplete.", journalError, rollbackErrors);
+      }
+      record.resources = previous.resources;
+      record.context = previous.context;
+      record.revision = Math.max(1, context.revision - 1);
+      const disposeErrors = await disposeCreated(staged, context);
+      throw lifecycleError("Replacement was rolled back because its durable journal update failed.", journalError, disposeErrors);
+    }
     const cleanupErrors = await disposeCreated(previous.resources, previous.context);
     if (cleanupErrors.length) {
       record.replacementCleanup = { resources: previous.resources, context: previous.context, mode: "previous" };
+      try { writeJournal(key, "cleanup-required", record.definition, { ...context.metadata, cleanupMode: "superseded-resources" }, record.revision, staged.map(item => item.resource.name)); }
+      catch (journalError) { cleanupErrors.push({ resource: "lifecycle-journal", error: journalError }); }
       throw lifecycleError("Replacement committed for " + key + "; cleanup of superseded resources remains pending.", null, cleanupErrors);
     }
     return { id: key, state: "active", revision: record.revision, resourceNames: staged.map(item => item.resource.name) };
@@ -267,6 +330,58 @@ function createWorldFeatureLifecycle(options) {
     retire,
     retryCleanup,
     replace,
+    restore(input) {
+      if (!journal) throw new Error("restore requires a durable lifecycle journal.");
+      if (!input || !input.id || !input.object) throw new TypeError("restore requires id and a reconstructed object.");
+      const id = String(input.id), entry = journal.get(id);
+      if (!entry || entry.state !== "active") throw new Error("Only active journal entries can be restored: " + id);
+      if (active.has(id)) throw new Error("World feature is already restored: " + id);
+      const entity = lookup(id);
+      if (!entity) {
+        writeJournal(id, "orphaned", entry.definition, entry.metadata, entry.revision, entry.resourceNames);
+        throw new Error("Cannot restore feature without its registered One World entity: " + id);
+      }
+      const definition = input.definition || entry.definition;
+      const context = { id, definition, object: input.object, entity, metadata: { ...(entry.metadata || {}), ...(input.metadata || {}) }, revision: entry.revision, restored: true };
+      return (async () => {
+        const created = [];
+        try {
+          for (const resource of resources) {
+            const handle = typeof resource.restore === "function"
+              ? await resource.restore(context)
+              : await resource.create(context);
+            created.push({ resource, handle, disposed: false });
+          }
+          active.set(id, { id, definition, object: input.object, entity, resources: created, context, revision: entry.revision, replacementCleanup: null, state: "active" });
+          return { id, state: "active", revision: entry.revision, restored: true, resourceNames: created.map(item => item.resource.name) };
+        } catch (cause) {
+          const errors = await disposeCreated(created, context);
+          try { writeJournal(id, "cleanup-required", definition, { ...context.metadata, cleanupMode: "restore" }, entry.revision, entry.resourceNames); }
+          catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+          throw lifecycleError("World feature restore failed for " + id + ".", cause, errors);
+        }
+      })();
+    },
+    async reconcile(options) {
+      if (!journal) throw new Error("reconcile requires a durable lifecycle journal.");
+      const config = options || {};
+      if (typeof config.resolveObject !== "function") throw new TypeError("reconcile requires resolveObject(entry, entity).");
+      const results = [];
+      for (const entry of journal.list()) {
+        if (entry.state === "retired") { results.push({ id: entry.id, state: "retired", skipped: true }); continue; }
+        if (entry.state !== "active") { results.push({ id: entry.id, state: entry.state, unresolved: true }); continue; }
+        const entity = lookup(entry.id);
+        if (!entity) {
+          writeJournal(entry.id, "orphaned", entry.definition, entry.metadata, entry.revision, entry.resourceNames);
+          results.push({ id: entry.id, state: "orphaned", unresolved: true });
+          continue;
+        }
+        const object = await config.resolveObject(entry, entity);
+        const restored = await this.restore({ id: entry.id, object, definition: entry.definition, metadata: entry.metadata });
+        results.push(restored);
+      }
+      return { pass: results.every(item => item.state === "active" || item.state === "retired"), results };
+    },
     get(id) {
       const record = active.get(String(id));
       return record ? { id: record.id, state: record.state, revision: record.revision || 1, cleanupPending: !!record.replacementCleanup, resourceNames: record.resources.map(item => item.resource.name) } : null;
