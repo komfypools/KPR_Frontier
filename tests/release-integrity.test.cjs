@@ -90,6 +90,8 @@ test("v0.6.194 exposes private production runtime ports without creating a paral
     "registerPhysicalWorldEntity,",
     "removeWorldEntity,",
     "registerWalkableSurface,",
+    "evaluateActorPhysics(options = {})",
+    "sampleFootSupport(position, up, options = {})",
     "solidCache = new WeakMap()",
     "solidSpatialFrame = -1"
   ]) assert.ok(source.includes(marker), "Missing M5 production runtime port: " + marker);
