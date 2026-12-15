@@ -41,6 +41,7 @@ jobs:
           node --check tools/world-feature/lifecycle-browser-acceptance.cjs
           node --check tools/world-feature/lifecycle-adapter.cjs
           node --check tools/world-feature/lifecycle-journal.cjs
+          node --check tools/world-feature/runtime-resource-adapters.cjs
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
