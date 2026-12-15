@@ -734,7 +734,18 @@ function validateBrowserWorldFeatureCatalog(features) {
       const reservation = await reserve(spec);
       const recordsWithDefinition = load().map(record => record.id === reservation.id
         ? { ...record, definition } : record);
-      save(recordsWithDefinition);
+      try {
+        save(recordsWithDefinition);
+      } catch (error) {
+        // A newly created reservation must not be stranded without its semantic
+        // definition if the second durable write fails. Remove that reservation
+        // when storage recovers; reused reservations are never discarded here.
+        if (!reservation.reused) {
+          try { save(load().filter(record => record.id !== reservation.id)); }
+          catch (_) { /* Preserve the original storage error if cleanup also fails. */ }
+        }
+        throw error;
+      }
       if (spec.parentId !== null && spec.parentId !== undefined && !getWorldEntity(spec.parentId)) {
         throw new Error("Parent must be registered in One World before its child.");
       }
