@@ -140,7 +140,7 @@ test("runtime bridge ports compose with resource adapters and dispose all regist
   const interactionResource = resources.find(resource => resource.name === "interaction");
   const actionCalls = [];
   const actionContext = {
-    ...context,
+    ...context, id: "haven.ranch.action-test",
     metadata: {
       actionSpec: {
         name: "haven.ranch.test-console",
