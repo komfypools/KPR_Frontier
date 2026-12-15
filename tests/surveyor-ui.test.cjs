@@ -47,7 +47,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/3"',
+    'schema:"kepler-haven-survey-record/4"',
     "playerLocation:currentSurveySnapshot()",
     "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",
