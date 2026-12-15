@@ -241,7 +241,7 @@ async function main() {
       });
       const rootDefinition = makeFeature(guardRootId, "body", null);
       const rootObject = { name: "semantic guard root", uuid: storageKey + "-root" };
-      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
+      const root = await adapter.register({ spec: guardRootSpec, object: rootObject, definition: rootDefinition });
       const badDefinition = makeFeature(guardChildId, "district", guardRootId);
       badDefinition.transform.rotationQuaternion = [0, 0, 0, 2];
       const beforeCatalog = JSON.stringify(adapter.list());
@@ -258,7 +258,7 @@ async function main() {
       } catch (_) { mismatchRejected = true; }
       const afterMismatchCatalog = JSON.stringify(adapter.list());
       const afterMismatchWorldSize = api.world.size;
-      const rootRemoved = adapter.remove(rootId);
+      const rootRemoved = adapter.remove(guardRootId);
       localStorage.removeItem(storageKey);
       return {
         pass: root.reservation.status === "registered" && invalidRejected && mismatchRejected &&
