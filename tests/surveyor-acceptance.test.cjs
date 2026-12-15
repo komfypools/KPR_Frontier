@@ -12,6 +12,8 @@ test("live Surveyor Playwright acceptance runner parses and targets v0.6.194", (
   assert.ok(source.includes('const RELEASE = "0.6.194"'));
   assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") })'));
   assert.ok(source.includes("Always inject the checked-out candidate"));
+  assert.ok(source.includes('var module={exports:{}};\\n'), "Browser CommonJS wrappers must insert real newlines before module source.");
+  assert.ok(!source.includes('var module={exports:{}};\\\\n'), "Browser bundle must not emit literal backslash-n tokens.");
   assert.ok(!source.includes('if (existingVersion !== RELEASE)'), "Version equality must not skip candidate injection because CDN-cached code can share a version string.");
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
