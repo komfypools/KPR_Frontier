@@ -86,12 +86,15 @@ function createWorldFeatureRuntimeResources(options) {
       if (!context.object || typeof context.object.add !== "function" || typeof context.object.remove !== "function") throw new TypeError("Feature root must support add/remove.");
       attach(context.object, object);
       const id = resourceId(context, "collision");
-      const handle = { id, object, parent: context.object, registration: null, active: false, disposed: false };
+      const originalVisible = object.visible !== false;
+      if (context.replacement) object.visible = false;
+      const handle = { id, object, parent: context.object, originalVisible, registration: null, active: false, disposed: false };
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed collider.");
         if (handle.active) return;
         try {
           handle.registration = colliderRegister(object, { id, ownerId: context.id, definition: context.definition });
+          object.visible = handle.originalVisible;
           handle.active = true;
         } catch (error) {
           try { colliderUnregister(id, object); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; }
@@ -101,6 +104,7 @@ function createWorldFeatureRuntimeResources(options) {
       handle.deactivate = () => {
         if (!handle.active) return;
         colliderUnregister(handle.registration || id, object);
+        object.visible = false;
         handle.active = false;
         handle.registration = null;
       };
@@ -126,13 +130,16 @@ function createWorldFeatureRuntimeResources(options) {
       if (!context.object || typeof context.object.add !== "function" || typeof context.object.remove !== "function") throw new TypeError("Feature root must support add/remove.");
       attach(context.object, object);
       const id = resourceId(context, "support");
-      const handle = { id, object, parent: context.object, supportId: null, worldId: null, active: false, disposed: false };
+      const originalVisible = object.visible !== false;
+      if (context.replacement) object.visible = false;
+      const handle = { id, object, parent: context.object, originalVisible, supportId: null, worldId: null, active: false, disposed: false };
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed support surface.");
         if (handle.active) return;
         try {
           handle.supportId = registerSupport(object, id, context.id);
           handle.worldId = object.userData.krWorldId || "support:" + handle.supportId;
+          object.visible = handle.originalVisible;
           handle.active = true;
         } catch (error) {
           const partialId = object.userData.krWalkableSurface || id;
@@ -148,6 +155,7 @@ function createWorldFeatureRuntimeResources(options) {
         if (!handle.active) return;
         unregisterSupport(handle.supportId, object);
         if (handle.worldId) removeWorld(handle.worldId);
+        object.visible = false;
         handle.active = false;
         handle.supportId = null;
         handle.worldId = null;
