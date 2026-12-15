@@ -143,6 +143,52 @@ async function main() {
     }, { rootSpec, childSpec, storageKey: identityStorageKey, expectedRootId, expectedChildId });
     if (!report.checks.browserIdentityReload.pass) throw new Error("Browser identity adapter failed initial One World registration or durable reservation.");
 
+    report.checks.browserIdentityRetirement = await page.evaluate(async () => {
+      const api = window.KeplerReach, values = new Map();
+      let failWrites = false;
+      const storage = {
+        getItem(key) { return values.has(key) ? values.get(key) : null; },
+        setItem(key, value) { if (failWrites) throw new Error("simulated browser retirement storage failure"); values.set(key, value); }
+      };
+      const token = "m3-retirement-" + Date.now().toString(36);
+      const adapter = api.world.identity.create({ storageKey: token, storage });
+      const rootSpec = { bodyId:"haven", kind:"body", authoredKey:token+"-root", template:"world-root", parentId:null };
+      const rootId = await adapter.deterministicId(rootSpec);
+      const childSpec = { bodyId:"haven", kind:"district", authoredKey:token+"-child", template:"district-v1", parentId:rootId };
+      const childId = await adapter.deterministicId(childSpec);
+      const makeFeature = (id, kind, parentId) => ({
+        schema:"kepler-world-feature/1", id, name:id, kind, version:1, parentId, bodyId:"haven",
+        coordinateFrame:"body-local", units:"m",
+        transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"cascade"}
+      });
+      await adapter.register({spec:rootSpec,object:{name:"retirement root"},definition:makeFeature(rootId,"body",null)});
+      await adapter.register({spec:childSpec,object:{name:"retirement child"},definition:makeFeature(childId,"district",rootId)});
+      let parentRejected = false;
+      try { adapter.retire(rootId); } catch (error) { parentRejected = /non-retired logical children/.test(error.message); }
+      failWrites = true;
+      let storageRejected = false;
+      try { adapter.retire(childId); } catch (error) { storageRejected = /simulated browser retirement storage failure/.test(error.message); }
+      const afterFailure = adapter.getReservation(childId);
+      const entityAfterFailure = adapter.lookup(childId);
+      failWrites = false;
+      const retiredChild = adapter.retire(childId);
+      const childRemoved = adapter.lookup(childId) === null;
+      const retiredRoot = adapter.retire(rootId);
+      const rootRemoved = adapter.lookup(rootId) === null;
+      return {
+        pass: parentRejected && storageRejected && afterFailure.status === "registered" &&
+          !!entityAfterFailure && retiredChild.status === "retired" && childRemoved &&
+          retiredRoot.status === "retired" && rootRemoved,
+        parentRejected, storageRejected, statusAfterFailure:afterFailure.status,
+        entityPreservedAfterFailure:!!entityAfterFailure, childRemoved, rootRemoved,
+        finalStatuses:[adapter.getReservation(rootId).status,adapter.getReservation(childId).status]
+      };
+    });
+    if (!report.checks.browserIdentityRetirement.pass) throw new Error("Browser identity retirement was not leaf-safe and durable-before-removal.");
+
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const reloadedIdentityReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
