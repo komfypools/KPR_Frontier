@@ -240,7 +240,11 @@ function createWorldFeatureRuntimeResources(options) {
 }
 
 function createAtomicWorldFeatureSwap() {
-  return async function swapResources({ previous, replacement }) {
+  function invokeSync(handle, method) {
+    const result = handle[method]();
+    if (result && typeof result.then === "function") throw new TypeError("Atomic runtime resource " + method + "() hooks must be synchronous.");
+  }
+  return function swapResources({ previous, replacement }) {
     const oldEntries = previous && Array.isArray(previous.resources) ? previous.resources : [];
     const newEntries = replacement && Array.isArray(replacement.resources) ? replacement.resources : [];
     const activated = [];
@@ -248,22 +252,22 @@ function createAtomicWorldFeatureSwap() {
     try {
       for (const entry of newEntries) {
         if (!entry.handle || typeof entry.handle.activate !== "function") throw new TypeError("Replacement resource is missing activate().");
-        await entry.handle.activate();
+        invokeSync(entry.handle, "activate");
         activated.push(entry);
       }
       for (const entry of oldEntries.slice().reverse()) {
         if (!entry.handle || typeof entry.handle.deactivate !== "function") throw new TypeError("Previous resource is missing deactivate().");
-        await entry.handle.deactivate();
+        invokeSync(entry.handle, "deactivate");
         deactivated.push(entry);
       }
       return { state: "swapped", activated: activated.length, deactivated: deactivated.length };
     } catch (cause) {
       const rollbackErrors = [];
       for (const entry of deactivated.slice().reverse()) {
-        try { await entry.handle.activate(); } catch (error) { rollbackErrors.push(error); }
+        try { invokeSync(entry.handle, "activate"); } catch (error) { rollbackErrors.push(error); }
       }
       for (const entry of activated.slice().reverse()) {
-        try { await entry.handle.deactivate(); } catch (error) { rollbackErrors.push(error); }
+        try { invokeSync(entry.handle, "deactivate"); } catch (error) { rollbackErrors.push(error); }
       }
       if (rollbackErrors.length) {
         const failure = new Error("Atomic runtime resource swap failed and compensation was incomplete.");
