@@ -125,7 +125,7 @@ function createWorldFeatureRuntimeResources(options) {
       handle.activate = () => {
         if (handle.disposed) throw new Error("Cannot activate a disposed support surface.");
         if (handle.active) return;
-        handle.supportId = registerSupport(object, id);
+        handle.supportId = registerSupport(object, id, context.id);
         handle.worldId = object.userData.krWorldId || "support:" + handle.supportId;
         handle.active = true;
       };
