@@ -387,42 +387,51 @@ async function main() {
 
     report.checks.browserRegistrationRollback = await page.evaluate(async () => {
       const api = window.KeplerReach;
-      const storageKey = "__m3_registration_rollback__";
-      localStorage.removeItem(storageKey);
-      let writes = 0;
-      const failingStorage = {
-        getItem(key) { return localStorage.getItem(key); },
-        setItem(key, value) {
-          writes += 1;
-          if (writes === 3) throw new Error("simulated durable-storage quota failure");
-          localStorage.setItem(key, value);
-        }
-      };
-      const adapter = api.world.identity.create({ storageKey, storage: failingStorage });
-      const spec = { bodyId: "haven", kind: "body", authoredKey: "rollback-root", template: "world-root", parentId: null };
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(["haven", "body", "world-root", "rollback-root"])));
-      const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
-      const id = "haven.body." + hex;
-      const definition = {
-        schema: "kepler-world-feature/1", id, name: "rollback root", kind: "body", version: 1, parentId: null, bodyId: "haven",
-        coordinateFrame: "body-local", units: "m",
-        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
-        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
-        physical: { collision: [], support: [], navigation: [], interactions: [] },
-        lifecycle: { state: "active", removalPolicy: "cascade" }
-      };
-      let rejected = false, message = "";
-      try { await adapter.register({ spec, object: { name: "rollback root", uuid: storageKey + "-object" }, definition }); }
-      catch (error) { rejected = true; message = String(error && error.message || error); }
-      const records = adapter.list();
-      const reservation = records.find(record => record.id === id);
-      const worldAbsent = api.world.get(id) === null;
-      const reservationRetained = !!reservation && reservation.status === "reserved" && !!reservation.definition;
-      localStorage.removeItem(storageKey);
-      return {
-        pass: rejected && writes === 3 && worldAbsent && reservationRetained && localStorage.getItem(storageKey) === null,
-        rejected, writes, worldAbsent, reservationRetained, message
-      };
+      const scenarios = [];
+      for (const failAt of [1, 2, 3]) {
+        const storageKey = "__m3_registration_rollback_" + failAt + "__";
+        localStorage.removeItem(storageKey);
+        let writes = 0, failed = false;
+        const failingStorage = {
+          getItem(key) { return localStorage.getItem(key); },
+          setItem(key, value) {
+            writes += 1;
+            if (!failed && writes === failAt) {
+              failed = true;
+              throw new Error("simulated durable-storage quota failure at write " + failAt);
+            }
+            localStorage.setItem(key, value);
+          }
+        };
+        const authoredKey = "rollback-root-" + failAt;
+        const spec = { bodyId: "haven", kind: "body", authoredKey, template: "world-root", parentId: null };
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(["haven", "body", "world-root", authoredKey])));
+        const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+        const id = "haven.body." + hex;
+        const definition = {
+          schema: "kepler-world-feature/1", id, name: "rollback root " + failAt, kind: "body", version: 1, parentId: null, bodyId: "haven",
+          coordinateFrame: "body-local", units: "m",
+          transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+          bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+          physical: { collision: [], support: [], navigation: [], interactions: [] },
+          lifecycle: { state: "active", removalPolicy: "cascade" }
+        };
+        const adapter = api.world.identity.create({ storageKey, storage: failingStorage });
+        let rejected = false, message = "";
+        try { await adapter.register({ spec, object: { name: "rollback root " + failAt, uuid: storageKey + "-object" }, definition }); }
+        catch (error) { rejected = true; message = String(error && error.message || error); }
+        const records = adapter.list();
+        const reservation = records.find(record => record.id === id);
+        const worldAbsent = api.world.get(id) === null;
+        const reservationAbsent = !reservation;
+        const reservationRecoverable = !!reservation && reservation.status === "reserved" && !!reservation.definition;
+        const expectedState = failAt === 3 ? reservationRecoverable : reservationAbsent;
+        const expectedWrites = failAt === 1 ? 1 : 3;
+        const pass = rejected && failed && writes === expectedWrites && worldAbsent && expectedState;
+        localStorage.removeItem(storageKey);
+        scenarios.push({ failAt, pass, rejected, writes, worldAbsent, reservationAbsent, reservationRecoverable, message });
+      }
+      return { pass: scenarios.length === 3 && scenarios.every(item => item.pass), scenarios };
     });
     if (!report.checks.browserRegistrationRollback.pass) throw new Error("Browser identity registration did not roll back One World after durable status persistence failed.");
 
