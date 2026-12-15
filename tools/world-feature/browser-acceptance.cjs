@@ -112,6 +112,58 @@ async function main() {
     });
     if (!report.checks.geographicBoundaries.pass) throw new Error("Geographic pole, longitude-wrap, or latitude-range assertion failed.");
 
+    report.checks.browserSurveyOriginPersistence = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      if (!api.world.coordinates || typeof api.world.coordinates.createSurveyOriginStore !== "function" ||
+          typeof api.world.coordinates.createIdentityAdapter !== "function") {
+        return { pass:false, reason:"Browser coordinate adapter API is unavailable." };
+      }
+      const token = "m3-survey-origin-" + Date.now().toString(36);
+      const originKey = "__" + token + "-origins";
+      const identityKey = "__" + token + "-identities";
+      const store = api.world.coordinates.createSurveyOriginStore({ storageKey:originKey });
+      const originInput = { originId:token, bodyId:"haven", version:1, latitudeDegrees:0,
+        longitudeDegrees:0, altitudeM:12, bodyLocalOriginM:[1000,0,0] };
+      const origin = store.create(originInput);
+      const enu = [12.5,-7.25,3.5];
+      const bodyLocal = store.toBodyLocal(origin,enu);
+      const roundTrip = store.toEnu(origin,bodyLocal);
+      let immutableRejected=false, wrongBodyRejected=false, skippedVersionRejected=false;
+      try { store.create({...originInput,altitudeM:13}); } catch(error) { immutableRejected=/immutable/.test(error.message); }
+      try { store.create({...originInput,originId:token+"-luna",bodyId:"luna",bodyLocalOriginM:[1000,0,0]}); 
+        const luna=store.get(token+"-luna",1); wrongBodyRejected=!!luna&&luna.bodyId==="luna"; } catch(_) {}
+      try { store.create({...originInput,version:3}); } catch(error) { skippedVersionRejected=/sequentially/.test(error.message); }
+      const persisted=JSON.parse(localStorage.getItem(originKey));
+      const adapter=api.world.coordinates.createIdentityAdapter({storageKey:identityKey,originStorageKey:originKey,surveyOriginStore:store});
+      const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      const rootId=await adapter.deterministicId(rootSpec);
+      const childSpec={bodyId:"haven",kind:"district",authoredKey:token+"-enu-child",template:"district-v1",parentId:rootId};
+      const childId=await adapter.deterministicId(childSpec);
+      const makeFeature=(id,kind,parentId,frame,extra={})=>({
+        schema:"kepler-world-feature/1",id,name:id,kind,version:1,parentId,bodyId:"haven",
+        coordinateFrame:frame,units:"m",
+        transform:{frame,positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame,aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"active",removalPolicy:"reject-if-children"},...extra
+      });
+      const root=await adapter.register({spec:rootSpec,object:{name:token+" root"},definition:makeFeature(rootId,"body",null,"body-local")});
+      const childDefinition=makeFeature(childId,"district",rootId,"local-enu",{surveyOrigin:{originId:token,version:1}});
+      const child=await adapter.register({spec:childSpec,object:{name:token+" child"},definition:childDefinition});
+      const childOrigin=store.get(token,1);
+      const registered=child.entity.id===childId && child.reservation.status==="registered" &&
+        child.entity.parentId===rootId && childOrigin.bodyId==="haven";
+      adapter.remove(childId); adapter.remove(rootId);
+      localStorage.removeItem(identityKey);
+      const close=(a,b)=>Math.abs(a-b)<1e-8;
+      const pass=bodyLocal.every(Number.isFinite)&&roundTrip.every((value,index)=>close(value,enu[index]))&&
+        immutableRejected&&wrongBodyRejected&&skippedVersionRejected&&persisted.records.length===2&&registered;
+      return {pass,originId:origin.originId,bodyId:origin.bodyId,roundTrip,expectedEnu:enu,
+        immutableRejected,wrongBodyRejected,skippedVersionRejected,persistedCount:persisted.records.length,
+        localEnuRegistration:registered,originStorageKey:originKey,identityStorageKey:identityKey};
+    });
+    if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
+
     const identityToken = "m3-browser-identity-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const identityStorageKey = "__m3_identity_acceptance_" + identityToken;
     const rootSpec = { bodyId: "haven", kind: "body", authoredKey: identityToken + "-root", template: "world-root", parentId: null };
