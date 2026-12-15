@@ -1,6 +1,14 @@
 name: M4 browser World Feature lifecycle acceptance
 
 on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "tools/world-feature/lifecycle-browser-acceptance.cjs"
+      - "tools/world-feature/runtime-bridge.cjs"
+      - "tools/world-feature/runtime-resource-adapters.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
   pull_request:
     branches: [main]
     paths:
