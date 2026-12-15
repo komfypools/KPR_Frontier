@@ -34,7 +34,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M4 | Transactional construction and lifecycle | COMPLETE — CORE FOUNDATION ACCEPTED | Transactional construction/replacement/retirement, durable journal, retryable cleanup and concurrency safeguards |
 | M5 | Physical registration and actor-context correctness | COMPLETE — ACCEPTED 2026-12-15 | Actual runtime ports, collision/support consumers, navigation/interaction discovery, atomic replacement and true reload reconstruction |
 | M6 | Survey, evidence and performance acceptance | ACCEPTED — FUNCTIONAL SCOPE (LIMITATIONS RECORDED) | Stable Surveyor export identity/frame metadata, validated coverage safeguards, browser acceptance and preliminary frame-pacing comparison; spatial audit remains incomplete and representative device profiling remains outstanding |
-| M7 | Complete vertical-slice feature | IN PROGRESS — PRODUCTION BROWSER LIFECYCLE PASSED; SURVEYOR LINKAGE + PERFORMANCE OPEN | Disposable Haven platform fixture with deterministic tests and production-browser traversal/interaction/replacement/reload/retirement evidence; exact-fixture Surveyor export and representative performance profile remain required |
+| M7 | Complete vertical-slice feature | IN PROGRESS — FUNCTIONAL / EXACT-FIXTURE SURVEYOR GATES PASS; PERFORMANCE OPEN | Disposable Haven platform fixture with deterministic tests and production-browser traversal/interaction/replacement/reload/retirement evidence; exact-fixture Surveyor export is now verified; representative performance profile remains required |
 | M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
 | M9 | Clean-slate built-environment reset and rebuild | BLOCKED BY M7 + M8 + RESET PLAN | Retire existing built structures as a controlled batch; rebuild from approved new content packages |
 
@@ -243,7 +243,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-M1, M2 and M3 are accepted; M3 is merged to `main`. M4 transactional lifecycle work is in progress on PR #7 targeting `main`. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1, M2 and M3 are accepted; M3 is merged to `main`. M4 transactional lifecycle work is in progress on PR #7 targeting `main`. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`. M7 exact-fixture Surveyor evidence passed on 2026-12-15; representative performance profiling remains the active M7 exit gate.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -442,3 +442,12 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - The Surveyor functional browser and six-viewpoint coverage checks passed, but no evidence yet ties a Surveyor export to the exact M7 disposable feature. Representative unthrottled device performance profiling also remains NOT RUN; prior headless frame-pacing data is not a substitute.
 - M7 therefore remains IN PROGRESS. Detailed gate-by-gate evidence and limits: `KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md`.
 - PR #7 remains draft/unmerged and v0.6.194 unpublished. No live Admin Settings change or permanent Haven content change is claimed.
+
+
+### M7 exact-fixture Surveyor integration — 2026-12-15
+
+- Fixed the Surveyor browser harness's escaped-newline bundle construction and corrected a contradictory multiline-status assertion; the first defect prevented the runtime bridge from loading, and the second made its assertion unconditionally fail. Both fixes were committed on the PR branch and verified by clean reruns.
+- Updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4`; merge-workflow checkout `de142d55ac55d714f7635d4959669d90ef2e8dff`.
+- Exact disposable M7 fixture `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54` (`M7 Surveyor Probe`) was created through the production runtime bridge, selected by Surveyor with `nearby-registered-entity` / `high` confidence, exported with the exact stable ID, then retired. One World/collider/support counts returned to 1,790/192/706 and browser page errors were zero. Evidence: [Surveyor browser acceptance #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175).
+- Clean reruns passed: [SpaceTool report validation #49677262903](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262903), [M4 production-browser lifecycle #49677263061](https://github.com/komfypools/KPR_Frontier/actions/runs/49677263061), and [release integrity #49677263067](https://github.com/komfypools/KPR_Frontier/actions/runs/49677263067). Surveyor browser also passed with no page errors.
+- M7 is not yet accepted: representative performance/regression profiling with explicit environment metadata, warm-up, repeatable baseline and multiple samples remains open. Live user-session verification remains separate and NOT RUN. No merge, release publication, live setting change or permanent Haven content modification occurred.
