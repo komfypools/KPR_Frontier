@@ -24,6 +24,25 @@ function createWorldFeatureRuntimeBridge(options) {
   if (!Array.isArray(solidColliders) || !Array.isArray(walkableSurfaces)) throw new TypeError("Runtime bridge requires the authoritative solidColliders and walkableSurfaces arrays.");
   const invalidateCollision = typeof config.invalidateCollision === "function" ? config.invalidateCollision : () => {};
   const supports = new Map(), colliders = new Map(), navigation = new Map(), interactions = new Map();
+  const actionRegistry = config.actions || null;
+  function registerInteractionAction(profile, interactionId) {
+    const spec = profile && profile.actionSpec;
+    if (!spec) return null;
+    if (!actionRegistry || typeof actionRegistry.register !== "function" ||
+        typeof actionRegistry.unregister !== "function" || typeof actionRegistry.execute !== "function") {
+      throw new TypeError("Executable interactions require actions.register/unregister/execute.");
+    }
+    if (typeof spec.run !== "function") throw new TypeError("Interaction actionSpec.run must be a function.");
+    const name = stableId(spec.name || interactionId + ".activate", "Interaction action");
+    actionRegistry.register(name, {
+      description: spec.description || "Activate world feature interaction",
+      params: spec.params || {},
+      available: typeof spec.available === "function" ? spec.available : () => true,
+      run: spec.run,
+      source: "world-feature:" + String(profile.ownerId || "unknown")
+    });
+    return name;
+  }
 
   function registerCollider(object, profile) {
     const p = profile || {};
@@ -120,7 +139,17 @@ function createWorldFeatureRuntimeBridge(options) {
         tags: ["world-feature", tag],
         metadata: { ...(p.metadata || {}), ownerId: p.ownerId || null }
       });
-      const handle = Object.freeze({ id, object, marker });
+      let actionName = null;
+      try {
+        if (kind === "interaction") actionName = registerInteractionAction(p, id);
+      } catch (error) {
+        const rollbackErrors = [];
+        try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+        try { if (marker.parent) marker.parent.remove(marker); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
+        if (rollbackErrors.length) { error.rollbackErrors = rollbackErrors; }
+        throw error;
+      }
+      const handle = Object.freeze({ id, object, marker, actionName });
       registry.set(id, handle);
       return handle;
     } catch (error) {
@@ -138,6 +167,7 @@ function createWorldFeatureRuntimeBridge(options) {
     const id = stableId(typeof handleOrId === "string" ? handleOrId : handleOrId && handleOrId.id, kind + " removal");
     const handle = registry.get(id);
     if (!handle) return false;
+    if (kind === "interaction" && handle.actionName && actionRegistry) actionRegistry.unregister(handle.actionName);
     removeWorld(id);
     if (handle.marker.parent) handle.marker.parent.remove(handle.marker);
     registry.delete(id);
@@ -151,7 +181,11 @@ function createWorldFeatureRuntimeBridge(options) {
   const interactionApi = Object.freeze({
     register(object, profile) { return registerMarker(interactions, object, profile, "interactable", "interactable"); },
     unregister(handle) { return unregisterMarker(interactions, handle, "interaction"); },
-    list() { return Array.from(interactions.values()).map(handle => ({ id: handle.id })); }
+    list() { return Array.from(interactions.values()).map(handle => ({ id: handle.id, actionName: handle.actionName })); },
+    executeAction(actionName, params) {
+      if (!actionRegistry || typeof actionRegistry.execute !== "function") throw new Error("Executable interaction action registry is unavailable.");
+      return actionRegistry.execute(actionName, params || {});
+    }
   });
 
   return Object.freeze({
