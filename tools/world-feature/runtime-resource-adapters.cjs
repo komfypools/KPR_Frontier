@@ -215,7 +215,7 @@ function createWorldFeatureRuntimeResources(options) {
         if (handle.disposed) throw new Error("Cannot activate a disposed interaction resource.");
         if (handle.active) return;
         try {
-          handle.registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition });
+          handle.registration = interactionRegister(context.object, { id, ownerId: context.id, definition: context.definition, actionSpec: context.metadata && context.metadata.actionSpec });
           handle.active = true;
         } catch (error) {
           try { interactionUnregister(id); } catch (rollbackError) { error.rollbackErrors = [rollbackError]; }
