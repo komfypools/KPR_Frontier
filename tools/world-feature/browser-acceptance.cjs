@@ -222,6 +222,60 @@ async function main() {
     });
     if (!report.checks.browserSemanticValidator.pass) throw new Error("Browser semantic validator accepted an invalid feature catalog or rejected a valid root/child catalog.");
 
+    report.checks.browserSemanticRegistrationGuard = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const storageKey = "__m3_semantic_registration_guard__";
+      localStorage.removeItem(storageKey);
+      const adapter = api.world.identity.create({ storageKey });
+      const rootSpec = { bodyId: "haven", kind: "body", authoredKey: "guard-root", template: "world-root", parentId: null };
+      const rootId = "haven.body.guard-root";
+      const makeFeature = (id, kind, parentId) => ({
+        schema: "kepler-world-feature/1", id, name: id, kind, version: 1, parentId, bodyId: "haven",
+        coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM: [0,0,0], rotationQuaternion: [0,0,0,1], scale: [1,1,1] },
+        bounds: { frame: "body-local", aabb: { min: [-1,-1,-1], max: [1,1,1] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "active", removalPolicy: "cascade" }
+      });
+      const rootDefinition = makeFeature(rootId, "body", null);
+      const rootObject = { name: "semantic guard root", uuid: storageKey + "-root" };
+      const root = await adapter.register({ spec: rootSpec, object: rootObject, definition: rootDefinition });
+      const childSpec = { bodyId: "haven", kind: "district", authoredKey: "guard-child", template: "district-v1", parentId: rootId };
+      const childId = "haven.district.guard-child";
+      const badDefinition = makeFeature(childId, "district", rootId);
+      badDefinition.transform.rotationQuaternion = [0, 0, 0, 2];
+      const beforeCatalog = JSON.stringify(adapter.list());
+      const beforeWorldSize = api.world.size;
+      let invalidRejected = false, mismatchRejected = false;
+      try {
+        await adapter.register({ spec: childSpec, object: { name: "invalid child", uuid: storageKey + "-invalid" }, definition: badDefinition });
+      } catch (_) { invalidRejected = true; }
+      const afterInvalidCatalog = JSON.stringify(adapter.list());
+      const afterInvalidWorldSize = api.world.size;
+      const mismatchDefinition = makeFeature("haven.district.wrong-id", "district", rootId);
+      try {
+        await adapter.register({ spec: childSpec, object: { name: "mismatched child", uuid: storageKey + "-mismatch" }, definition: mismatchDefinition });
+      } catch (_) { mismatchRejected = true; }
+      const afterMismatchCatalog = JSON.stringify(adapter.list());
+      const afterMismatchWorldSize = api.world.size;
+      const rootRemoved = adapter.remove(rootId);
+      localStorage.removeItem(storageKey);
+      return {
+        pass: root.reservation.status === "registered" && invalidRejected && mismatchRejected &&
+          beforeCatalog === afterInvalidCatalog && afterInvalidCatalog === afterMismatchCatalog &&
+          beforeWorldSize === afterInvalidWorldSize && afterInvalidWorldSize === afterMismatchWorldSize &&
+          adapter.lookup(childId) === null && rootRemoved && localStorage.getItem(storageKey) === null,
+        invalidRejected, mismatchRejected,
+        invalidCatalogUnchanged: beforeCatalog === afterInvalidCatalog,
+        mismatchCatalogUnchanged: afterInvalidCatalog === afterMismatchCatalog,
+        invalidWorldUnchanged: beforeWorldSize === afterInvalidWorldSize,
+        mismatchWorldUnchanged: afterInvalidWorldSize === afterMismatchWorldSize,
+        childAbsent: adapter.lookup(childId) === null, rootRemoved,
+        storageClean: localStorage.getItem(storageKey) === null
+      };
+    });
+    if (!report.checks.browserSemanticRegistrationGuard.pass) throw new Error("Invalid semantic registration mutated persistent identity state or One World.");
+    
     const fixture = await page.evaluate(() => {
       const api = window.KeplerReach;
       const token = "m3-browser-acceptance-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
