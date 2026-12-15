@@ -80,3 +80,13 @@ test("current release exposes durable browser survey origins and integrated loca
   assert.ok(source.includes("Referenced survey origin does not exist:"));
   assert.ok(source.includes("coordinates: Object.freeze({"));
 });
+
+test("current release exposes the integrated browser body-frame and affine transform adapter", () => {
+  assert.ok(source.includes("function createBrowserWorldCoordinateAdapter(options = {})"));
+  assert.ok(source.includes("createAdapter: createBrowserWorldCoordinateAdapter"));
+  assert.ok(source.includes("composeFeatureTransformChain"));
+  assert.ok(source.includes("geographicToBodyLocal"));
+  assert.ok(source.includes("bodyLocalToGeographic"));
+  assert.ok(source.includes("bodyLocalToWorld"));
+  assert.ok(source.includes("worldToBodyLocal"));
+});
