@@ -257,7 +257,7 @@ async function main() {
     report.checks.m7FixtureSelected = { pass: true, featureId: m7Fixture.featureId, status: m7SelectionStatus };
     await page.waitForFunction(() => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("NEARBY REGISTERED ENTITY"), undefined, { timeout: 5000 });
     const nearbySelectionStatus = await page.locator("#kr-surveyor-identify-status").innerText();
-    if (!nearbySelectionStatus.includes("\nIDENTITY:") || nearbySelectionStatus.includes("\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
+    if (!nearbySelectionStatus.includes("\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
     report.checks.nearbyObjectSelection = { pass: true, status: nearbySelectionStatus };
     await page.locator("#kr-surveyor-measure").click();
     await page.waitForFunction(() => document.pointerLockElement === null, undefined, { timeout: 5000 });
