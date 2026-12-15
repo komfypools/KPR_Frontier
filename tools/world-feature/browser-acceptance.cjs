@@ -239,6 +239,69 @@ async function main() {
       { name: "missing-body-root", features: [parityChild("haven.district.orphan-root", { parentId: null })] },
       { name: "duplicate-body-root", features: [parityRoot(), parityFeature("haven.body.second", "body", null)] }
     ];
+    const ruleCase = (name, mutate) => {
+      const features = [parityRoot(), parityChild("haven.district.rule-" + name)];
+      mutate(features[1], features);
+      return { name: "rule-" + name, features };
+    };
+    const localEnu = (feature, origin = { originId: "haven.survey.origin.2", version: 1 }) => {
+      feature.coordinateFrame = "local-enu";
+      feature.surveyOrigin = origin;
+      feature.transform.frame = "local-enu";
+      feature.bounds.frame = "local-enu";
+    };
+    parityCases.push(
+      { name: "catalog-not-array", features: null },
+      { name: "feature-not-object", features: [null] },
+      ruleCase("required-field", feature => { delete feature.name; }),
+      ruleCase("unknown-field", feature => { feature.extraField = true; }),
+      ruleCase("schema-version", feature => { feature.schema = "kepler-world-feature/99"; }),
+      ruleCase("template-string", feature => { feature.template = "  "; }),
+      ruleCase("seed-integer", feature => { feature.seed = 1.5; }),
+      ruleCase("metadata-object", feature => { feature.metadata = []; }),
+      ruleCase("stable-id-format", feature => { feature.id = "X"; }),
+      ruleCase("name-required", feature => { feature.name = " "; }),
+      ruleCase("kind-allowed", feature => { feature.kind = "spaceship"; }),
+      ruleCase("version-positive-integer", feature => { feature.version = 0; }),
+      ruleCase("parent-id-format", feature => { feature.parentId = "x"; }),
+      { name: "body-id-allowed", features: [
+        parityFeature("haven.body.rule-body", "body", null, { bodyId: "mars" }),
+        parityFeature("haven.district.rule-body-child", "district", "haven.body.rule-body", { bodyId: "mars" })
+      ] },
+      ruleCase("frame-allowed", feature => { feature.coordinateFrame = "galactic"; }),
+      ruleCase("units-meters", feature => { feature.units = "feet"; }),
+      ruleCase("survey-origin-id", feature => { localEnu(feature, { originId: "bad id", version: 1 }); }),
+      ruleCase("survey-origin-version", feature => { localEnu(feature, { originId: "haven.survey.origin.2", version: 0 }); }),
+      ruleCase("transform-object", feature => { feature.transform = null; }),
+      ruleCase("transform-frame", feature => { feature.transform.frame = "galactic"; }),
+      ruleCase("frame-mismatch", feature => { feature.coordinateFrame = "world"; }),
+      ruleCase("finite-position", feature => { feature.transform.positionM = [0, Infinity, 0]; }),
+      ruleCase("normalized-quaternion", feature => { feature.transform.rotationQuaternion = [0, 0, 0, 2]; }),
+      ruleCase("positive-scale", feature => { feature.transform.scale = [1, 0, 1]; }),
+      ruleCase("bounds-object", feature => { feature.bounds = null; }),
+      ruleCase("bounds-frame", feature => { feature.bounds.frame = "galactic"; }),
+      ruleCase("bounds-frame-mismatch", feature => { feature.bounds.frame = "world"; }),
+      ruleCase("finite-aabb", feature => { feature.bounds.aabb = { min: [0, 0], max: [1, 1, 1] }; }),
+      ruleCase("ordered-aabb", feature => { feature.bounds.aabb = { min: [2, 0, 0], max: [1, 1, 1] }; }),
+      ruleCase("physical-object", feature => { feature.physical = null; }),
+      ruleCase("component-object", feature => { feature.physical.collision = [null]; }),
+      ruleCase("component-id-format", feature => { feature.physical.collision = [{ id: "x", role: "solid", ownerId: feature.id }]; }),
+      ruleCase("component-role", feature => { feature.physical.collision = [{ id: "haven.component.role", role: " ", ownerId: feature.id }]; }),
+      ruleCase("component-owner-id", feature => { feature.physical.collision = [{ id: "haven.component.owner", role: "solid", ownerId: "x" }]; }),
+      ruleCase("component-required-boolean", feature => { feature.physical.collision = [{ id: "haven.component.required", role: "solid", ownerId: feature.id, required: "yes" }]; }),
+      ruleCase("lifecycle-object", feature => { feature.lifecycle = null; }),
+      ruleCase("lifecycle-state", feature => { feature.lifecycle.state = "deleted"; }),
+      ruleCase("removal-policy", feature => { feature.lifecycle.removalPolicy = "teleport"; }),
+      ruleCase("transaction-id", feature => { feature.lifecycle.transactionId = " "; }),
+      { name: "duplicate-feature-id", features: [parityRoot(), parityChild("haven.district.duplicate"), parityChild("haven.district.duplicate")] },
+      { name: "root-kind", features: [parityFeature("haven.region.bad-root", "region", null), parityChild("haven.district.under-bad-root", { parentId: "haven.region.bad-root" })] },
+      { name: "body-parent", features: [parityRoot("unused"), parityChild()] },
+      { name: "self-parent", features: [parityRoot(), parityChild("haven.district.self", { parentId: "haven.district.self" })] },
+      { name: "missing-parent", features: [parityRoot(), parityChild("haven.district.missing", { parentId: "haven.region.absent" })] }
+    );
+    parityCases[parityCases.length - 4].features[0].parentId = "haven.district.child";
+    parityCases[parityCases.length - 4].features[0].id = "haven.body.root";
+    parityCases[parityCases.length - 4].features[1].parentId = "haven.body.root";
     const parityExpected = parityCases.map(testCase => ({
       name: testCase.name,
       valid: validateNodeFeatureCatalog(testCase.features).valid,
