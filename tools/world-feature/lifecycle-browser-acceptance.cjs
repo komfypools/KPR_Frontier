@@ -116,7 +116,7 @@ async function main() {
       ports.scene.add(root);
       api.world.register(root, { id: rootId, name: rootId, kind: "structure", persistence: "session" });
 
-      const collider = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial());
+      const collider = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial());
       collider.name = token + ":wall";
       root.add(collider);
       const colliderHandle = bridge.colliders.register(collider, { id: token + ":collision", ownerId: rootId });
@@ -126,11 +126,22 @@ async function main() {
 
       const support = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
       support.name = token + ":deck";
+      support.rotation.x = -Math.PI / 2;
       root.add(support);
       const supportId = bridge.physics.registerSupportSurface(support, token + ":support", rootId);
+      root.updateWorldMatrix(true, true);
       const supportPublished = ports.walkableSurfaces.includes(support) &&
         !!api.world.get("support:" + supportId) &&
         api.world.get("support:" + supportId).tags.includes("walkable");
+      const supportProbe = ports.sampleFootSupport(
+        new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0), { maxRise: 2, maxDrop: 2 }
+      );
+      const supportConsumerPass = !!supportProbe && supportProbe.supportObject === support;
+      const movementProbe = ports.evaluateActorPhysics({
+        position: [-5, 0, 0], forward: [1, 0, 0], up: [0, 1, 0],
+        height: 2, lookAhead: 10, includeSupport: false
+      });
+      const movementCollisionPass = !!(movementProbe.obstacle && movementProbe.obstacle.id === colliderHandle.id);
 
       const navigation = bridge.navigation.register(root, { id: token + ":navigation", ownerId: rootId });
       const interaction = bridge.interactions.register(root, { id: token + ":interaction", ownerId: rootId });
@@ -184,10 +195,10 @@ async function main() {
       if (root.parent) root.parent.remove(root);
       const after = ports.diagnostics();
       return {
-        pass: colliderPublished && supportPublished && markerPublished && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
+        pass: colliderPublished && supportPublished && supportConsumerPass && movementCollisionPass && markerPublished && navigationConsumerPass && interactionConsumerPass && navigationMarkerPass && atomicReplacement &&
           api.world.size === baselineWorldSize && after.colliderCount === baselineDiagnostics.colliderCount &&
           after.supportCount === baselineDiagnostics.supportCount && after.worldEntityCount === baselineWorldSize,
-        colliderPublished, supportPublished, markerPublished, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
+        colliderPublished, supportPublished, supportConsumerPass, movementCollisionPass, markerPublished, navigationConsumerPass, interactionConsumerPass, navigationMarkerPass, atomicReplacement,
         swapResult, baselineWorldSize, baselineColliderCount: baselineDiagnostics.colliderCount,
         baselineSupportCount: baselineDiagnostics.supportCount, worldSizeAfter: api.world.size,
         diagnostics: after
