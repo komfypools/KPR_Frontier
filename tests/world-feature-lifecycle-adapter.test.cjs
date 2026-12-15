@@ -236,3 +236,24 @@ test("committed replacement remains active while superseded-resource cleanup is 
   assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").revision, 2);
   assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").cleanupPending, false);
 });
+
+
+test("parent cascade retirement is blocked while a child replacement is in flight", async () => {
+  let finishSwap;
+  const f = fixture({
+    swapResources() { return new Promise(resolve => { finishSwap = resolve; }); }
+  });
+  await f.lifecycle.construct({ definition: definition("haven.building.concurrent-parent"), object: {} });
+  await f.lifecycle.construct({ definition: definition("haven.room.concurrent-child", "haven.building.concurrent-parent"), object: {} });
+  const replacement = f.lifecycle.replace("haven.room.concurrent-child");
+  for (let i = 0; i < 12 && !finishSwap; i++) await Promise.resolve();
+  assert.equal(typeof finishSwap, "function");
+  await assert.rejects(
+    f.lifecycle.retire("haven.building.concurrent-parent", { removalPolicy: "cascade" }),
+    /already in progress for this retirement tree/
+  );
+  finishSwap();
+  await replacement;
+  const retired = await f.lifecycle.retire("haven.building.concurrent-parent", { removalPolicy: "cascade" });
+  assert.deepEqual(retired.retired.map(item => item.id), ["haven.room.concurrent-child", "haven.building.concurrent-parent"]);
+});
