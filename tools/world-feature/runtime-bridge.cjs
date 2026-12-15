@@ -141,7 +141,7 @@ function createWorldFeatureRuntimeBridge(options) {
       });
       let actionName = null;
       try {
-        if (kind === "interaction") actionName = registerInteractionAction(p, id);
+        if (kind === "interactable") actionName = registerInteractionAction(p, id);
       } catch (error) {
         const rollbackErrors = [];
         try { removeWorld(id); } catch (rollbackError) { rollbackErrors.push(rollbackError); }
