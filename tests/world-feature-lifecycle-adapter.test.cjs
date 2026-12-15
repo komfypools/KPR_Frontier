@@ -38,7 +38,7 @@ function fixture(options) {
       dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
     };
   });
-  return { lifecycle: createWorldFeatureLifecycle({ identity, resources }), identity, entities, reservations, events, config };
+  return { lifecycle: createWorldFeatureLifecycle({ identity, resources, swapResources: config.swapResources }), identity, entities, reservations, events, config };
 }
 function definition(id, parentId) {
   return { id, parentId: parentId === undefined ? null : parentId, bodyId: "haven", kind: "building", version: 1 };
@@ -178,4 +178,61 @@ test("concurrent duplicate construction is rejected before duplicate resources c
   const result = await first;
   assert.equal(result.state, "active");
   assert.equal(f.events.filter(event => event === "register:haven.building.concurrent").length, 1);
+});
+
+
+test("replacement stages all resources before atomic swap and disposes old resources afterward", async () => {
+  const f = fixture({ swapResources({ id }) { f.events.push("swap:" + id); } });
+  await f.lifecycle.construct({ definition: definition("haven.building.replace"), object: {} });
+  const result = await f.lifecycle.replace("haven.building.replace", { metadata: { rebuilt: true } });
+  const swapIndex = f.events.indexOf("swap:haven.building.replace");
+  const firstOldDispose = f.events.findIndex(event => event.startsWith("dispose:"));
+  assert.ok(swapIndex >= 0);
+  assert.ok(firstOldDispose > swapIndex);
+  assert.equal(result.revision, 2);
+  assert.equal(f.lifecycle.get("haven.building.replace").revision, 2);
+  assert.equal(f.identity.lookup("haven.building.replace").id, "haven.building.replace");
+});
+
+test("replacement staging failure preserves the previous active feature", async () => {
+  const f = fixture({ swapResources() { f.events.push("swap"); } });
+  await f.lifecycle.construct({ definition: definition("haven.building.replace-stage-fail"), object: {} });
+  const originalEntity = f.identity.lookup("haven.building.replace-stage-fail");
+  f.config.failAt = "collision";
+  await assert.rejects(f.lifecycle.replace("haven.building.replace-stage-fail"), /staging failed/);
+  assert.equal(f.identity.lookup("haven.building.replace-stage-fail"), originalEntity);
+  assert.equal(f.lifecycle.get("haven.building.replace-stage-fail").revision, 1);
+  assert.equal(f.events.includes("swap"), false);
+});
+
+test("swap failure preserves old active resources and retries staged cleanup", async () => {
+  const f = fixture({
+    failDispose: "render",
+    swapResources() { throw new Error("injected atomic swap failure"); }
+  });
+  await f.lifecycle.construct({ definition: definition("haven.building.replace-swap-fail"), object: {} });
+  await assert.rejects(f.lifecycle.replace("haven.building.replace-swap-fail"), error => error.name === "WorldFeatureLifecycleError" && error.rollbackErrors.length === 1);
+  assert.equal(f.lifecycle.get("haven.building.replace-swap-fail").revision, 1);
+  assert.equal(f.lifecycle.get("haven.building.replace-swap-fail").cleanupPending, true);
+  f.config.failDispose = null;
+  const cleanup = await f.lifecycle.retryCleanup("haven.building.replace-swap-fail");
+  assert.equal(cleanup.state, "active");
+  assert.equal(f.lifecycle.get("haven.building.replace-swap-fail").cleanupPending, false);
+  assert.ok(f.identity.lookup("haven.building.replace-swap-fail"));
+});
+
+test("committed replacement remains active while superseded-resource cleanup is retried", async () => {
+  const f = fixture({
+    failDispose: "render",
+    swapResources() { f.events.push("swap-committed"); }
+  });
+  await f.lifecycle.construct({ definition: definition("haven.building.replace-old-cleanup"), object: {} });
+  await assert.rejects(f.lifecycle.replace("haven.building.replace-old-cleanup"), /Replacement committed/);
+  assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").revision, 2);
+  assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").cleanupPending, true);
+  f.config.failDispose = null;
+  const cleanup = await f.lifecycle.retryCleanup("haven.building.replace-old-cleanup");
+  assert.equal(cleanup.state, "active");
+  assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").revision, 2);
+  assert.equal(f.lifecycle.get("haven.building.replace-old-cleanup").cleanupPending, false);
 });
