@@ -43,6 +43,19 @@ async function main() {
       return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
     }, RELEASE, { timeout: 180000 });
     report.checks.runtimeLoaded = { pass: true, version: await page.evaluate(() => window.KeplerReach.version) };
+    const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
+    const journalSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-journal.cjs"), "utf8");
+    const resourceAdapterSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-resource-adapters.cjs"), "utf8");
+    const runtimeBridgeSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "runtime-bridge.cjs"), "utf8");
+    const browserBundle = "(function(){var module={exports:{}};\\n" + lifecycleSource +
+      "\\n;window.__M7CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
+      "(function(){var module={exports:{}};\\n" + journalSource +
+      "\\n;window.__M7CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();" +
+      "(function(){var module={exports:{}};\\n" + resourceAdapterSource +
+      "\\n;window.__M7CreateWorldFeatureRuntimeResources=module.exports.createWorldFeatureRuntimeResources;})();" +
+      "(function(){var module={exports:{}};\\n" + runtimeBridgeSource +
+      "\\n;window.__M7CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
+    await page.addScriptTag({ content: browserBundle });
     const toggleSelector = 'button[aria-label="Open SpaceTool navigation and spatial inspection"]';
     // The top-bar button is created early, but remains hidden until the renderer
     // and world initialization finish and createWorldInfoPanel() attaches the panel.
@@ -145,10 +158,90 @@ async function main() {
       return value.includes("NO PICKABLE OBJECT") || value.includes("ID: ");
     }, undefined, { timeout: 10000 });
     report.checks.identifyClick = { pass: true, status: await page.locator("#kr-surveyor-identify-status").innerText() };
+    const m7Fixture = await page.evaluate(async () => {
+      const api = window.KeplerReach;
+      const ports = api.world.features.runtimePorts();
+      const THREE = ports.THREE;
+      const playerEntity = api.world.get("player");
+      const playerObject = playerEntity && (playerEntity.object || playerEntity.spatialRoot);
+      if (!playerObject || playerObject.isObject3D !== true) throw new Error("Could not resolve the live player Object3D for the disposable M7 Surveyor fixture.");
+      playerObject.updateWorldMatrix(true, false);
+      const anchor = playerObject.getWorldPosition(new THREE.Vector3());
+      const token = "m7-surveyor-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      const identityStorageKey = token + ":identities";
+      const journalStorageKey = token + ":journal";
+      const identityAdapter = api.world.identity.create({ storage: window.localStorage, storageKey: identityStorageKey });
+      const bodySpec = { bodyId: "haven", kind: "body", authoredKey: token + ":body", template: "m7-surveyor" };
+      const bodyId = await identityAdapter.deterministicId(bodySpec);
+      const featureSpec = { bodyId: "haven", kind: "platform", authoredKey: token + ":platform", template: "m7-surveyor", parentId: bodyId };
+      const featureId = await identityAdapter.deterministicId(featureSpec);
+      const definition = (id, name, kind, parentId, positionM) => ({
+        schema: "kepler-world-feature/1", id, name, kind, version: 1, parentId,
+        bodyId: "haven", coordinateFrame: "body-local", units: "m",
+        transform: { frame: "body-local", positionM, rotationQuaternion: [0, 0, 0, 1], scale: [1, 1, 1] },
+        bounds: { frame: "body-local", aabb: { min: [-2, -0.2, -2], max: [2, 0.2, 2] } },
+        physical: { collision: [], support: [], navigation: [], interactions: [] },
+        lifecycle: { state: "defined", removalPolicy: "reject-if-children" }
+      });
+      const bodyDefinition = definition(bodyId, "M7 Surveyor Fixture Body Root", "body", null, [0, 0, 0]);
+      const featureDefinition = definition(featureId, "M7 Surveyor Probe", "platform", bodyId, [4, 0, 0]);
+      const bodyRoot = new THREE.Group();
+      bodyRoot.name = bodyId;
+      bodyRoot.position.copy(anchor);
+      ports.scene.add(bodyRoot);
+      await identityAdapter.register({ spec: bodySpec, object: bodyRoot, definition: bodyDefinition, name: bodyDefinition.name });
+      const featureRoot = new THREE.Group();
+      featureRoot.name = featureId;
+      featureRoot.position.set(4, 0, 0);
+      bodyRoot.add(featureRoot);
+      const bridge = window.__M7CreateWorldFeatureRuntimeBridge(ports);
+      const resources = window.__M7CreateWorldFeatureRuntimeResources({
+        ...ports,
+        world: { remove: ports.removeWorldEntity },
+        physics: bridge.physics,
+        colliders: bridge.colliders,
+        navigation: bridge.navigation,
+        interactions: bridge.interactions,
+        createRenderObject() { return new THREE.Mesh(new THREE.BoxGeometry(4, 0.4, 4), new THREE.MeshBasicMaterial()); },
+        createCollider() { return new THREE.Mesh(new THREE.BoxGeometry(4, 0.4, 4), new THREE.MeshBasicMaterial()); },
+        createSupportSurface() { return new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); }
+      });
+      const identity = {
+        world: { remove: api.world.remove },
+        registerFeature({ definition, object }) {
+          if (definition.id !== featureId) throw new Error("Unexpected M7 fixture identity.");
+          return identityAdapter.register({ spec: featureSpec, object, definition, name: definition.name });
+        },
+        lookup(id) { return identityAdapter.lookup(id); },
+        getReservation(id) { return identityAdapter.getReservation(id); },
+        rollbackRegistration(id) { return identityAdapter.remove(id); },
+        markRetired(id) { return identityAdapter.retire(id); },
+        list() { return identityAdapter.list(); }
+      };
+      const journal = window.__M7CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey: journalStorageKey });
+      const lifecycle = window.__M7CreateWorldFeatureLifecycle({ identity, resources, journal });
+      const baseline = { world: api.world.size, diagnostics: ports.diagnostics() };
+      const constructed = await lifecycle.construct({
+        definition: featureDefinition, object: featureRoot,
+        metadata: { actionSpec: { description: "Disposable M7 Surveyor evidence probe", params: {}, run(params) { return { inspected: true, command: params.command || "inspect" }; } } }
+      });
+      if (constructed.state !== "active" || !api.world.get(featureId)) throw new Error("M7 Surveyor fixture did not become an active One World feature.");
+      window.__M7SurveyorFixture = { token, bodyId, featureId, bodyRoot, featureRoot, identityAdapter, lifecycle, identityStorageKey, journalStorageKey, baseline };
+      return { pass: true, featureId, bodyId, name: featureDefinition.name, worldBaseline: baseline.world, colliderBaseline: baseline.diagnostics.colliderCount, supportBaseline: baseline.diagnostics.supportCount };
+    });
+    report.checks.m7DisposableFixtureCreated = m7Fixture;
     const nearbyButtonsAfterIdentify = page.locator("#kr-surveyor-nearby button");
     const nearbyCountAfterIdentify = await nearbyButtonsAfterIdentify.count();
     if (nearbyCountAfterIdentify < 1) throw new Error("No registered nearby objects were available to select at the inspection coordinate.");
     await nearbyButtonsAfterIdentify.first().click();
+    const m7ProbeButton = page.locator("#kr-surveyor-nearby button").filter({ hasText: "M7 Surveyor Probe" });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("#kr-surveyor-nearby button")).some(button => button.textContent.includes("M7 Surveyor Probe")), undefined, { timeout: 10000 });
+    if (await m7ProbeButton.count() !== 1) throw new Error("The exact disposable M7 feature was not discoverable in Surveyor's nearby registered-object list.");
+    await m7ProbeButton.click();
+    await page.waitForFunction(expected => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("ID: " + expected), m7Fixture.featureId, { timeout: 5000 });
+    const m7SelectionStatus = await page.locator("#kr-surveyor-identify-status").innerText();
+    if (!m7SelectionStatus.includes(m7Fixture.featureId) || !m7SelectionStatus.includes("M7 Surveyor Probe")) throw new Error("Surveyor did not select the exact M7 fixture identity: " + m7SelectionStatus);
+    report.checks.m7FixtureSelected = { pass: true, featureId: m7Fixture.featureId, status: m7SelectionStatus };
     await page.waitForFunction(() => (document.querySelector("#kr-surveyor-identify-status")?.textContent || "").includes("NEARBY REGISTERED ENTITY"), undefined, { timeout: 5000 });
     const nearbySelectionStatus = await page.locator("#kr-surveyor-identify-status").innerText();
     if (!nearbySelectionStatus.includes("\nIDENTITY:") || nearbySelectionStatus.includes("\\nIDENTITY:")) throw new Error("Nearby registered-object status is not formatted as multiline text.");
@@ -251,6 +344,30 @@ async function main() {
     if (!exported.inspectionTarget || !exported.cameraPose) throw new Error("Survey export is missing target coordinates or camera pose.");
     if (exported.inspectionTarget.body !== destination.body || exported.inspectionTarget.latitudeDegrees !== destination.latitudeDegrees || exported.inspectionTarget.longitudeDegrees !== destination.longitudeDegrees || exported.inspectionTarget.altitudeM !== destination.altitudeM) throw new Error("Inspection target coordinates do not match the live USE MY LOCATION inputs: " + JSON.stringify({ expected: destination, actual: exported.inspectionTarget }));
     if (exported.selectedObject && (!exported.selectedObject.identityResolution || !Object.prototype.hasOwnProperty.call(exported.selectedObject, "identityConfidence"))) throw new Error("Selected object export is missing identity resolution/confidence.");
+    if (!exported.selectedObject || exported.selectedObject.stableId !== m7Fixture.featureId) throw new Error("Surveyor export does not reference the exact disposable M7 feature: " + JSON.stringify(exported.selectedObject));
+    if (exported.selectedObject.identityStatus !== "registered-world-entity" || exported.selectedObject.identityConfidence !== "high") throw new Error("M7 feature export lacks high-confidence registered identity evidence.");
+    report.checks.m7FixtureSurveyExport = { pass: true, featureId: exported.selectedObject.stableId, identityResolution: exported.selectedObject.identityResolution, identityConfidence: exported.selectedObject.identityConfidence, bodyId: exported.coordinateFrame.bodyId, measurements: exported.measurements.length, notesPreserved: exported.notes === acceptanceNote };
+    const m7Cleanup = await page.evaluate(async () => {
+      const fixture = window.__M7SurveyorFixture;
+      if (!fixture) throw new Error("Disposable M7 Surveyor fixture handle was lost before cleanup.");
+      const retired = await fixture.lifecycle.retire(fixture.featureId);
+      const bodyRetired = await fixture.identityAdapter.retire(fixture.bodyId);
+      if (fixture.featureRoot.parent) fixture.featureRoot.parent.remove(fixture.featureRoot);
+      if (fixture.bodyRoot.parent) fixture.bodyRoot.parent.remove(fixture.bodyRoot);
+      window.localStorage.removeItem(fixture.identityStorageKey);
+      window.localStorage.removeItem(fixture.journalStorageKey);
+      const api = window.KeplerReach;
+      const diagnostics = api.world.features.runtimePorts().diagnostics();
+      const pass = retired.state === "retired" && bodyRetired.status === "retired" &&
+        !api.world.get(fixture.featureId) && !api.world.get(fixture.bodyId) &&
+        api.world.size === fixture.baseline.world &&
+        diagnostics.colliderCount === fixture.baseline.diagnostics.colliderCount &&
+        diagnostics.supportCount === fixture.baseline.diagnostics.supportCount;
+      delete window.__M7SurveyorFixture;
+      return { pass, featureId: fixture.featureId, featureState: retired.state, bodyState: bodyRetired.status, worldBaseline: fixture.baseline.world, worldAfter: api.world.size, colliderBaseline: fixture.baseline.diagnostics.colliderCount, colliderAfter: diagnostics.colliderCount, supportBaseline: fixture.baseline.diagnostics.supportCount, supportAfter: diagnostics.supportCount };
+    });
+    if (!m7Cleanup.pass) throw new Error("M7 Surveyor fixture did not retire and restore runtime baselines: " + JSON.stringify(m7Cleanup));
+    report.checks.m7FixtureRetiredAfterExport = m7Cleanup;
     report.checks.jsonExport = { pass: true, schema: exported.schema, featureIdentity: exported.featureIdentity, coordinateFrame: exported.coordinateFrame, hasPlayerLocation: true, hasSelectedObjectField: true, notesPreserved: true, accuracyMetadata: true, measurements: exported.measurements.length, targetCoordinates: true, cameraPose: true, selectedIdentityResolution: exported.selectedObject && exported.selectedObject.identityResolution || null, selectedStableId: exported.selectedObject && exported.selectedObject.stableId || null, nearbyEntities: exported.nearbyEntities.length, bytes: fs.statSync(jsonPath).size };
     page.once("dialog", dialog => dialog.accept());
     await page.locator("#kr-surveyor-reset").click();
