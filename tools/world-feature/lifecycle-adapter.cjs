@@ -280,7 +280,11 @@ function createWorldFeatureLifecycle(options) {
         catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
       } else {
         try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
-        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+        catch (journalError) {
+          record.state = "cleanup-required";
+          record.replacementCleanup = { resources: [], context: record.context, mode: "journal-finalize" };
+          errors.push({ resource: "lifecycle-journal", error: journalError });
+        }
       }
       throw lifecycleError("World feature replacement staging failed at " + stage + "; the previous active feature was preserved.", cause, errors);
     }
@@ -305,7 +309,11 @@ function createWorldFeatureLifecycle(options) {
         catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
       } else {
         try { writeJournal(key, "active", record.definition, record.context.metadata, record.revision, record.resources.map(item => item.resource.name)); }
-        catch (journalError) { errors.push({ resource: "lifecycle-journal", error: journalError }); }
+        catch (journalError) {
+          record.state = "cleanup-required";
+          record.replacementCleanup = { resources: [], context: record.context, mode: "journal-finalize" };
+          errors.push({ resource: "lifecycle-journal", error: journalError });
+        }
       }
       throw lifecycleError("World feature replacement swap failed; the previous active feature remains authoritative or requires retryable restoration.", cause, errors);
     }
@@ -319,13 +327,25 @@ function createWorldFeatureLifecycle(options) {
       try { await config.swapResources({ id: key, previous: replacement, replacement: previous, entity: record.entity, rollback: true }); }
       catch (error) { rollbackErrors.push({ resource: "resource-swap-rollback", error }); }
       if (rollbackErrors.length) {
-        record.replacementCleanup = { resources: previous.resources, context: previous.context, mode: "previous" };
-        throw lifecycleError("Replacement swap committed but durable journal update failed; rollback is incomplete.", journalError, rollbackErrors);
+        record.resources = previous.resources;
+        record.context = previous.context;
+        record.revision = Math.max(1, context.revision - 1);
+        record.state = "cleanup-required";
+        record.replacementCleanup = { resources: staged, context, mode: "swap-rollback-incomplete" };
+        throw lifecycleError("Replacement swap committed but durable journal update failed; previous resources require retryable restoration.", journalError, rollbackErrors);
       }
       record.resources = previous.resources;
       record.context = previous.context;
       record.revision = Math.max(1, context.revision - 1);
       const disposeErrors = await disposeCreated(staged, context);
+      if (disposeErrors.length) {
+        record.replacementCleanup = { resources: staged, context, mode: "staged" };
+        try { writeJournal(key, "cleanup-required", record.definition, { ...record.context.metadata, cleanupMode: "staged-replacement" }, record.revision, record.resources.map(item => item.resource.name)); }
+        catch (error) { disposeErrors.push({ resource: "lifecycle-journal", error }); }
+      } else {
+        record.state = "cleanup-required";
+        record.replacementCleanup = { resources: [], context: record.context, mode: "journal-finalize" };
+      }
       throw lifecycleError("Replacement was rolled back because its durable journal update failed.", journalError, disposeErrors);
     }
     const cleanupErrors = await disposeCreated(previous.resources, previous.context);
