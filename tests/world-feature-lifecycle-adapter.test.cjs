@@ -34,7 +34,7 @@ function fixture(options) {
     },
     dispose(handle) { events.push("dispose:" + handle.name + ":" + handle.id); if (config.failDispose === handle.name) throw new Error("injected dispose failure"); }
   }));
-  return { lifecycle: createWorldFeatureLifecycle({ identity, resources }), identity, entities, reservations, events };
+  return { lifecycle: createWorldFeatureLifecycle({ identity, resources }), identity, entities, reservations, events, config };
 }
 function definition(id, parentId) {
   return { id, parentId: parentId === undefined ? null : parentId, bodyId: "haven", kind: "building", version: 1 };
@@ -111,4 +111,21 @@ test("retirement attempts child-first cascade and preserves parent when child te
   await assert.rejects(f.lifecycle.retire("haven.building.parent", { removalPolicy: "cascade" }), /Resource teardown failed/);
   assert.ok(f.identity.lookup("haven.building.parent"));
   assert.ok(f.identity.lookup("haven.room.child"));
+});
+
+test("failed compensation preserves handles and identity until retryCleanup completes", async () => {
+  const f = fixture({ failAt: "collision", failDispose: "render" });
+  await assert.rejects(
+    f.lifecycle.construct({ definition: definition("haven.building.cleanup-pending"), object: {} }),
+    error => error.name === "WorldFeatureLifecycleError" && error.rollbackErrors.length === 1
+  );
+  assert.ok(f.identity.lookup("haven.building.cleanup-pending"));
+  assert.equal(f.reservations.get("haven.building.cleanup-pending").status, "registered");
+  assert.equal(f.lifecycle.get("haven.building.cleanup-pending").state, "cleanup-required");
+  f.config.failDispose = null;
+  const result = await f.lifecycle.retryCleanup("haven.building.cleanup-pending");
+  assert.equal(result.state, "reserved");
+  assert.equal(f.identity.lookup("haven.building.cleanup-pending"), null);
+  assert.equal(f.reservations.get("haven.building.cleanup-pending").status, "reserved");
+  assert.equal(f.lifecycle.get("haven.building.cleanup-pending"), null);
 });
