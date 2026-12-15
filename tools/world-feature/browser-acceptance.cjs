@@ -225,7 +225,7 @@ async function main() {
       const origins=api.world.coordinates.createSurveyOriginStore({storageKey:originKey});
       const origin=origins.create({originId:token,bodyId:"haven",version:1,latitudeDegrees:0,longitudeDegrees:0,
         altitudeM:0,bodyLocalOriginM:[1000,0,0]});
-      const identity=api.world.identity.create({storageKey:identityKey});
+      const identity=api.world.coordinates.createIdentityAdapter({storageKey:identityKey,surveyOriginStore:origins});
       const coordinates=api.world.coordinates.createAdapter({surveyOriginStore:origins});
       const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
       const rootId=await identity.deterministicId(rootSpec);
