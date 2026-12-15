@@ -77,8 +77,11 @@ async function main() {
     }, RELEASE, { timeout: 180000 });
 
     const lifecycleSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-adapter.cjs"), "utf8");
+    const journalSource = fs.readFileSync(path.join(ROOT, "tools", "world-feature", "lifecycle-journal.cjs"), "utf8");
     const browserBundle = "(function(){var module={exports:{}};\n" + lifecycleSource +
-      "\n;window.__M4CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();";
+      "\n;window.__M4CreateWorldFeatureLifecycle=module.exports.createWorldFeatureLifecycle;})();" +
+      "(function(){var module={exports:{}};\n" + journalSource +
+      "\n;window.__M4CreateWorldFeatureLifecycleJournal=module.exports.createWorldFeatureLifecycleJournal;})();";
     await page.addScriptTag({ content: browserBundle });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
@@ -157,8 +160,10 @@ async function main() {
           if (failDispose === handle.name) throw new Error("injected resource disposal failure: " + handle.name);
         }
       }));
+      const storageKey = "m4-browser-lifecycle-journal-" + token;
+      const journal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey });
       const lifecycle = window.__M4CreateWorldFeatureLifecycle({
-        identity, resources,
+        identity, resources, journal,
         swapResources({ id }) {
           events.push("swap:" + id);
           swapCount += 1;
@@ -193,7 +198,8 @@ async function main() {
         const swapIndex = events.indexOf("swap:" + ids.root);
         const firstDispose = events.findIndex(event => event.startsWith("dispose:"));
         const replacementPass = replacement.revision === 2 && swapIndex >= 0 && firstDispose > swapIndex &&
-          api.world.get(ids.root) !== null;
+          api.world.get(ids.root) !== null && journal.get(ids.root)?.state === "active" &&
+          journal.get(ids.root)?.revision === 2;
 
         failAt = "collision";
         let stageFailure = false;
@@ -238,16 +244,33 @@ async function main() {
         let parentReject = false;
         try { await lifecycle.retire(ids.root); } catch (error) { parentReject = /active children/.test(error.message); }
         const cascade = await lifecycle.retire(ids.root, { removalPolicy: "cascade" });
+        const reloadedJournal = window.__M4CreateWorldFeatureLifecycleJournal({ storage: window.localStorage, storageKey });
+        const restoredLifecycle = window.__M4CreateWorldFeatureLifecycle({
+          identity, resources, journal: reloadedJournal,
+          swapResources({ id }) { events.push("restore-swap:" + id); }
+        });
+        const recovery = await restoredLifecycle.reconcile({
+          resolveObject(entry) { return { name: entry.id, restoredAfterReload: true }; }
+        });
+        const reloadRecoveryPass = recovery.pass &&
+          restoredLifecycle.get(ids.root)?.revision === 2 &&
+          restoredLifecycle.get(ids.child)?.state === "active" &&
+          reloadedJournal.get(ids.root)?.state === "active";
+
+        let parentReject = false;
+        try { await restoredLifecycle.retire(ids.root); } catch (error) { parentReject = /active children/.test(error.message); }
+        const cascade = await restoredLifecycle.retire(ids.root, { removalPolicy: "cascade" });
         const retirementPass = parentReject && cascade.state === "retired" &&
           cascade.retired.map(item => item.id).join(",") === ids.child + "," + ids.root &&
           api.world.get(ids.root) === null && api.world.get(ids.child) === null &&
-          records.get(ids.root).status === "retired" && records.get(ids.child).status === "retired";
+          records.get(ids.root).status === "retired" && records.get(ids.child).status === "retired" &&
+          reloadedJournal.get(ids.root)?.state === "retired" && reloadedJournal.get(ids.child)?.state === "retired";
 
         return {
           pass: registrationPass && replacementPass && stageRollbackPass && swapRollbackPass &&
-            removalRetryPass && compensationRetryPass && retirementPass,
+            removalRetryPass && compensationRetryPass && reloadRecoveryPass && retirementPass,
           ids, registrationPass, replacementPass, stageRollbackPass, swapRollbackPass,
-          removalRetryPass, compensationRetryPass, retirementPass, swapCount,
+          removalRetryPass, compensationRetryPass, reloadRecoveryPass, retirementPass, swapCount,
           events, remainingOwnedEntities: [ids.root,ids.child,ids.failed,ids.cleanup,ids.removal].filter(id => !!api.world.get(id))
         };
       } finally {
