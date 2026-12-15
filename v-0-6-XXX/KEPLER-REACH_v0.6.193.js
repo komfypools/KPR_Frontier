@@ -590,6 +590,128 @@ function validateBrowserWorldFeatureCatalog(features) {
 }
 
 
+  // Browser coordinate/transform adapter. Matrices remain affine through composition so
+  // nested non-uniform scales and child rotations are not lossy TRS decompositions.
+  function createBrowserWorldCoordinateAdapter(options = {}) {
+    const originStore = options.surveyOriginStore || createBrowserSurveyOriginStore({
+      storage: options.storage || window.localStorage,
+      storageKey: options.originStorageKey || "kepler-reach-survey-origins-v1"
+    });
+    const finite = (value,label) => {
+      const number=Number(value);
+      if(!Number.isFinite(number))throw new TypeError(label+" must be finite.");
+      return number;
+    };
+    const vector3 = (value,label) => {
+      if(!Array.isArray(value)||value.length!==3)throw new TypeError(label+" must be a three-element array.");
+      return value.map((entry,index)=>finite(entry,label+"["+index+"]"));
+    };
+    const normalizeBodyId = value => {
+      const key=String(value||"").trim().toLowerCase();
+      const aliases={haven:"haven",planet:"haven",luna:"luna",moon:"luna"};
+      if(!aliases[key])throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const matrixFromTransform = transform => {
+      if(!transform||typeof transform!=="object")throw new TypeError("A feature transform is required.");
+      const position=vector3(transform.positionM||transform.position||[0,0,0],"transform.positionM");
+      const scale=vector3(transform.scale||[1,1,1],"transform.scale");
+      if(scale.some(value=>value<=0))throw new RangeError("transform.scale must be positive.");
+      const q=transform.rotationQuaternion||[0,0,0,1];
+      if(!Array.isArray(q)||q.length!==4||!q.every(Number.isFinite))throw new TypeError("rotationQuaternion must contain four finite numbers.");
+      const quaternion=new THREE.Quaternion(q[0],q[1],q[2],q[3]);
+      if(quaternion.lengthSq()<1e-20)throw new RangeError("rotationQuaternion must be non-zero.");
+      quaternion.normalize();
+      const matrix=new THREE.Matrix4();
+      matrix.compose(new THREE.Vector3(...position),quaternion,new THREE.Vector3(...scale));
+      return matrix;
+    };
+    const matrixFromInput = value => {
+      if(value&&value.isMatrix4)return value.clone();
+      if(Array.isArray(value)&&value.length===16&&value.every(Number.isFinite)){
+        const matrix=new THREE.Matrix4();matrix.fromArray(value);return matrix;
+      }
+      return matrixFromTransform(value);
+    };
+    const transformPoint = (matrix,point) => {
+      const p=new THREE.Vector3(...vector3(point,"point"));
+      p.applyMatrix4(matrixFromInput(matrix));
+      return [p.x,p.y,p.z];
+    };
+    const bodyLocalToWorld = (bodyRootTransform,bodyLocalM) => transformPoint(bodyRootTransform,bodyLocalM);
+    const worldToBodyLocal = (bodyRootTransform,worldPositionM) => {
+      const inverse=matrixFromInput(bodyRootTransform).invert();
+      if(!Number.isFinite(inverse.determinant()))throw new RangeError("Body-root transform is singular.");
+      return transformPoint(inverse,worldPositionM);
+    };
+    const composeFeatureTransformChain = (featureId,featureById,chainOptions={}) => {
+      if(!(featureById instanceof Map))throw new TypeError("featureById must be a Map keyed by stable feature ID.");
+      const resolver=chainOptions.resolveTransform;
+      if(resolver!==undefined&&typeof resolver!=="function")throw new TypeError("resolveTransform must be a function.");
+      const chain=[],seen=new Set();let current=String(featureId),bodyId=null;
+      while(current){
+        if(seen.has(current))throw new Error("Logical parent cycle detected at "+current+".");
+        seen.add(current);
+        const feature=featureById.get(current);
+        if(!feature)throw new Error("Missing logical feature in transform chain: "+current+".");
+        if(feature.bodyId){
+          const canonical=normalizeBodyId(feature.bodyId);
+          if(bodyId&&canonical!==bodyId)throw new Error("Logical transform chain crosses body IDs.");
+          bodyId=canonical;
+        }
+        chain.push(feature);
+        current=feature.parentId===null?null:String(feature.parentId);
+      }
+      const result=new THREE.Matrix4();
+      for(let index=chain.length-1;index>=0;index--){
+        const feature=chain[index],parent=index===chain.length-1?null:chain[index+1];
+        let transform=feature.transform;
+        const frame=transform&&transform.frame;
+        const expected=parent?"object-local":"body-local";
+        if(frame&&frame!==expected){
+          if(!resolver)throw new Error("Transform frame "+frame+" for "+feature.id+" requires an explicit frame resolver; expected "+expected+".");
+          transform=resolver(feature,parent);
+        }
+        result.multiply(matrixFromTransform(transform));
+      }
+      return result;
+    };
+    const geographicToBodyLocal = input => {
+      const bodyId=normalizeBodyId(input&&input.bodyId);
+      const direction=HavenCoordinateModel.directionFromLatLon(input.latitudeDegrees,input.longitudeDegrees);
+      const radius=finite(input.bodyRadiusM,"bodyRadiusM");
+      const terrain=finite(input.terrainElevationM,"terrainElevationM");
+      const altitude=finite(input.altitudeM===undefined?0:input.altitudeM,"altitudeM");
+      if(radius<=0)throw new RangeError("bodyRadiusM must be positive.");
+      const radial=radius+terrain+altitude;
+      if(radial<=0)throw new RangeError("Terrain-relative placement resolves at or below the body centre.");
+      return {bodyId,frame:"body-local",units:"m",latitudeDegrees:finite(input.latitudeDegrees,"latitudeDegrees"),
+        longitudeDegrees:HavenCoordinateModel.wrapLongitude(input.longitudeDegrees),altitudeM:altitude,
+        terrainElevationM:terrain,positionM:direction.map(value=>value*radial)};
+    };
+    const bodyLocalToGeographic = input => {
+      const bodyId=normalizeBodyId(input&&input.bodyId),positionM=vector3(input.positionM,"positionM");
+      const radius=finite(input.bodyRadiusM,"bodyRadiusM"),radial=Math.hypot(...positionM);
+      if(radius<=0||radial<1e-10)throw new RangeError("Body radius and body-local position must be non-zero.");
+      if(typeof input.sampleTerrain!=="function")throw new TypeError("sampleTerrain is required to recover terrain-relative altitude.");
+      const direction=positionM.map(value=>value/radial);
+      const coordinate=HavenCoordinateModel.latLonFromDirection(direction);
+      const sample=input.sampleTerrain({bodyId,direction:direction.slice(),...coordinate});
+      const terrain=finite(sample&&(sample.elevationM===undefined?sample.elevation:sample.elevationM),"sampleTerrain.elevationM");
+      return {bodyId,frame:"body-geographic",units:"m",...coordinate,altitudeM:radial-radius-terrain,terrainElevationM:terrain,bodyRadiusM:radius};
+    };
+    const resolveFeatureSurveyOrigin = feature => {
+      if(!feature||feature.coordinateFrame!=="local-enu"||!feature.surveyOrigin)throw new TypeError("Feature must declare local-enu and a surveyOrigin reference.");
+      if(!originStore||originStore.persistent!==true||typeof originStore.get!=="function")throw new TypeError("A persistent survey-origin store is required.");
+      const origin=originStore.get(feature.surveyOrigin.originId,feature.surveyOrigin.version);
+      if(!origin)throw new Error("Referenced survey origin does not exist: "+feature.surveyOrigin.originId+"#"+feature.surveyOrigin.version+".");
+      if(origin.bodyId!==normalizeBodyId(feature.bodyId))throw new Error("Survey origin and feature must belong to the same canonical body.");
+      return origin;
+    };
+    return Object.freeze({originStore,geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,
+      composeFeatureTransformChain,transformPoint,resolveFeatureSurveyOrigin,matrixFromTransform});
+  }
+
   // Browser-native durable survey-origin service. Origins are immutable and versioned;
   // local-ENU features resolve these records by origin ID/version before registration.
   function createBrowserSurveyOriginStore(options = {}) {
@@ -19383,6 +19505,7 @@ const GuidedCaptureService = (() => {
       identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
       coordinates: Object.freeze({
         createSurveyOriginStore: createBrowserSurveyOriginStore,
+        createAdapter: createBrowserWorldCoordinateAdapter,
         createIdentityAdapter(options = {}) {
           const originStore = options.surveyOriginStore || createBrowserSurveyOriginStore({
             storage: options.storage || window.localStorage,
