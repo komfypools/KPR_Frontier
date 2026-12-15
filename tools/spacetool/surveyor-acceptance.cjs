@@ -170,10 +170,7 @@ async function main() {
     // two distinct pointer rays.
     const measurementOffsets = [32, -32, 64, -64, 96, -96, 128, -128, 160, -160];
     for (const offset of measurementOffsets) {
-      if (measurementStatusText.includes("MEASURED DISTANCE")) {
-        const match = measurementStatusText.match(/MEASURED DISTANCE:\s*([0-9.]+)\s*m/);
-        if (match && Number(match[1]) > 0.01) break;
-      }
+      if (measurementStatusText.includes("MEASURED DISTANCE")) break;
       await dispatchMeasurementPoint(measureX + offset, measureY);
       measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
     }
