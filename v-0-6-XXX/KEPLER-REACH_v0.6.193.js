@@ -590,6 +590,123 @@ function validateBrowserWorldFeatureCatalog(features) {
 }
 
 
+  // Browser-native durable survey-origin service. Origins are immutable and versioned;
+  // local-ENU features resolve these records by origin ID/version before registration.
+  function createBrowserSurveyOriginStore(options = {}) {
+    const storage = options.storage || window.localStorage;
+    const storageKey = options.storageKey || "kepler-reach-survey-origins-v1";
+    const schema = "kepler-survey-origin-store/1";
+    if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+      throw new TypeError("Survey-origin storage requires getItem/setItem.");
+    }
+    const normalizeBody = value => {
+      const key = String(value || "").trim().toLowerCase();
+      const aliases = { haven:"haven", planet:"haven", luna:"luna", moon:"luna" };
+      if (!aliases[key]) throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");
+      return aliases[key];
+    };
+    const finite = (value, label) => {
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new TypeError(label + " must be finite.");
+      return number;
+    };
+    const vector = (value, label) => {
+      if (!Array.isArray(value) || value.length !== 3) throw new TypeError(label + " must be a three-element array.");
+      return value.map((entry,index)=>finite(entry,label+"["+index+"]"));
+    };
+    const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const norm = a => Math.hypot(a[0],a[1],a[2]);
+    const unit = (a,label) => { const n=norm(a); if(n<1e-10)throw new RangeError(label+" must be non-zero."); return a.map(v=>v/n); };
+    const wrapLongitude = value => { const n=((finite(value,"longitudeDegrees")+180)%360+360)%360-180; return Object.is(n,-0)?0:n; };
+    const direction = (lat,lon) => {
+      const latitude=finite(lat,"latitudeDegrees");
+      if(latitude < -90 || latitude > 90)throw new RangeError("latitudeDegrees must be in [-90, 90].");
+      const p=latitude*Math.PI/180,l=wrapLongitude(lon)*Math.PI/180,c=Math.cos(p);
+      return [c*Math.cos(l),Math.sin(p),c*Math.sin(l)];
+    };
+    const freeze = value => {
+      if(value && typeof value==="object" && !Object.isFrozen(value)){
+        Object.keys(value).forEach(key=>freeze(value[key]));
+        Object.freeze(value);
+      }
+      return value;
+    };
+    const makeOrigin = input => {
+      if(!input || typeof input!=="object")throw new TypeError("Survey origin definition is required.");
+      const bodyId=normalizeBody(input.bodyId),originId=String(input.originId||"").trim(),version=Number(input.version);
+      if(!originId)throw new TypeError("originId is required.");
+      if(!Number.isInteger(version)||version<1)throw new RangeError("Survey-origin version must be a positive integer.");
+      const latitudeDegrees=finite(input.latitudeDegrees,"latitudeDegrees"),longitudeDegrees=wrapLongitude(input.longitudeDegrees);
+      if(latitudeDegrees < -90 || latitudeDegrees > 90)throw new RangeError("latitudeDegrees must be in [-90, 90].");
+      const altitudeM=finite(input.altitudeM,"altitudeM"),bodyLocalOriginM=vector(input.bodyLocalOriginM,"bodyLocalOriginM");
+      const radial=unit(bodyLocalOriginM,"bodyLocalOriginM"),expected=unit(direction(latitudeDegrees,longitudeDegrees),"geographic direction");
+      if(dot(radial,expected)<1-1e-6)throw new RangeError("bodyLocalOriginM must agree with persisted latitude/longitude.");
+      const up=unit(input.terrainNormalM?vector(input.terrainNormalM,"terrainNormalM"):radial,"terrainNormalM");
+      if(dot(up,radial)<=0)throw new RangeError("terrainNormalM must point outward.");
+      const lon=longitudeDegrees*Math.PI/180;
+      let east=unit([-Math.sin(lon),0,Math.cos(lon)],"east");
+      east=unit(east.map((v,i)=>v-up[i]*dot(east,up)),"east tangent");
+      const north=unit(cross(east,up),"north tangent");
+      east=unit(cross(up,north),"east tangent");
+      const handedness=dot(cross(east,north),up);
+      if(Math.abs(handedness+1)>1e-6)throw new Error("ENU basis handedness invariant failed.");
+      return freeze({schema:"kepler-survey-origin/1",originId,bodyId,version,latitudeDegrees,longitudeDegrees,altitudeM,
+        bodyLocalOriginM,basisBodyLocal:{east,north,up},basisHandedness:"left-handed-relative-to-current-body-local-axes",
+        createdAt:input.createdAt===undefined?null:String(input.createdAt)});
+    };
+    let records=[];
+    const load=()=>{
+      const raw=storage.getItem(storageKey);
+      if(!raw){records=[];return records;}
+      let parsed; try{parsed=JSON.parse(raw);}catch(error){throw new Error("Survey-origin storage contains malformed JSON: "+error.message);}
+      if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Survey-origin storage has an unsupported schema or shape.");
+      const seen=new Set(),validated=parsed.records.map(record=>{
+        const origin=makeOrigin(record),key=origin.originId+"#"+origin.version;
+        if(seen.has(key))throw new Error("Duplicate survey origin/version."); seen.add(key); return origin;
+      });
+      const groups=new Map();
+      validated.forEach(origin=>{
+        const group=groups.get(origin.originId)||[];
+        if(group.length&&group[0].bodyId!==origin.bodyId)throw new Error("Survey-origin body cannot change between versions.");
+        group.push(origin);groups.set(origin.originId,group);
+      });
+      for(const [id,group] of groups){group.sort((a,b)=>a.version-b.version);group.forEach((item,index)=>{
+        if(item.version!==index+1)throw new Error("Survey-origin versions for "+id+" must be sequential.");
+      });}
+      records=validated;return records;
+    };
+    const persist=next=>{storage.setItem(storageKey,JSON.stringify({schema,records:next}));records=next;};
+    const create=input=>{
+      load();const origin=makeOrigin(input),key=origin.originId+"#"+origin.version;
+      const existing=records.find(item=>item.originId+"#"+item.version===key);
+      if(existing){if(JSON.stringify(existing)!==JSON.stringify(origin))throw new Error("Survey origins are immutable; append a new version.");return existing;}
+      const prior=records.filter(item=>item.originId===origin.originId);
+      if(prior.some(item=>item.bodyId!==origin.bodyId))throw new Error("Survey-origin body cannot change between versions.");
+      const expected=prior.length?Math.max(...prior.map(item=>item.version))+1:1;
+      if(origin.version!==expected)throw new Error("Survey-origin versions must be appended sequentially; expected "+expected+".");
+      persist(records.concat(origin));return origin;
+    };
+    const get=(originId,version)=>{
+      load();const matches=records.filter(item=>item.originId===String(originId));
+      return version===undefined?(matches.sort((a,b)=>b.version-a.version)[0]||null):(matches.find(item=>item.version===Number(version))||null);
+    };
+    const list=()=>{load();return records.slice().sort((a,b)=>a.originId.localeCompare(b.originId)||a.version-b.version);};
+    const toBodyLocal=(origin,enu)=>{
+      const value=vector(enu,"enuM"),b=origin&&origin.basisBodyLocal;
+      if(!b||!origin.bodyLocalOriginM)throw new TypeError("A versioned survey origin is required.");
+      return origin.bodyLocalOriginM.map((v,i)=>v+b.east[i]*value[0]+b.north[i]*value[1]+b.up[i]*value[2]);
+    };
+    const toEnu=(origin,bodyLocal)=>{
+      const point=vector(bodyLocal,"bodyLocalM"),b=origin&&origin.basisBodyLocal;
+      if(!b||!origin.bodyLocalOriginM)throw new TypeError("A versioned survey origin is required.");
+      const delta=point.map((v,i)=>v-origin.bodyLocalOriginM[i]);
+      return [dot(delta,b.east),dot(delta,b.north),dot(delta,b.up)];
+    };
+    load();
+    return Object.freeze({schema,create,get,list,toBodyLocal,toEnu,get persistent(){return true;},get storageKey(){return storageKey;}});
+  }
+
   // Browser-native identity reservation adapter. It persists reservations in the
   // origin's durable storage while delegating all live entities to One World.
   function createBrowserWorldFeatureIdentityAdapter(options = {}) {
@@ -19251,6 +19368,16 @@ const GuidedCaptureService = (() => {
       get size() { return worldEntities.size; },
       register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, remove: removeWorldEntity, list: listWorldEntities,
       identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
+      coordinates: Object.freeze({
+        createSurveyOriginStore: createBrowserSurveyOriginStore,
+        createIdentityAdapter(options = {}) {
+          const originStore = options.surveyOriginStore || createBrowserSurveyOriginStore({
+            storage: options.storage || window.localStorage,
+            storageKey: options.originStorageKey || "kepler-reach-survey-origins-v1"
+          });
+          return createBrowserWorldFeatureIdentityAdapter({ ...options, surveyOriginStore: originStore });
+        }
+      }),
       query: queryWorldEntities,
       colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
       supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
