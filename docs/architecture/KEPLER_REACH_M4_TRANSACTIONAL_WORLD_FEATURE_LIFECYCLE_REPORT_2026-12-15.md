@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Work branch:** `m4-transactional-world-feature-lifecycle`  
 **Base:** `main` (M3 merged at `8308133acfe2c3c986fefe3edd97846ae7c15c7d`)  
-**Status:** IN PROGRESS — transactional construction/retirement, recoverable cleanup, concurrency guards, and adapter-level staged replacement implemented; acceptance not yet met
+**Status:** IN PROGRESS — transactional construction/retirement, recoverable cleanup, concurrency guards, adapter-level staged replacement, and browser integration against the actual One World registry pass; production adapters and reload recovery remain open
 
 ## 1. Objective
 
@@ -22,7 +22,10 @@ No production structures, live room settings, or deployed release files were cha
 - Added `rollbackRegistration(id)` to the M3 identity adapter. It returns a registered identity to `reserved` only after One World confirms the entity is absent. It refuses to reset retired identities or identities with registered children.
 - Strengthened `markRetired(id)` so an identity cannot be tombstoned while its One World entity still exists.
 - Added lifecycle tests to the `test:world-feature` package script and a focused `test:world-feature-lifecycle` script.
-- Extended static verification workflow triggers to cover the stacked M4 pull request against the M3 integration branch.
+- M4 now targets `main` directly after M3 was merged.
+- Added `tools/world-feature/lifecycle-browser-acceptance.cjs` and `.github/workflows/m4-browser-lifecycle-acceptance.yml` for disposable browser integration against the real CyTube-hosted One World registry.
+- Corrected the M4 browser preflight to require the full canonical runtime API (including `world.acceptanceCheck`, `world.identity.create`, and `geography.tangentFrame`), matching the M3 harness. A version string alone is not sufficient to establish API readiness.
+- Kept M3 and M4 browser acceptance workflows independently scoped to avoid duplicate runs.
 
 ## 3. Transaction behavior
 
@@ -101,8 +104,9 @@ The first CI run exposed two fixture defects (captured method binding and a tear
 | Adapter-level staged replacement transaction | PASS | lifecycle tests on head `20a8e8d`; static run #49509433713 |
 | Production runtime rebuild/swap integration | NOT RUN | real Three.js/physics consumers not wired |
 | Durable lifecycle/resource recovery | NOT IMPLEMENTED | — |
-| Actual One World/browser integration | NOT RUN | — |
-| Full static regression | PASS | [run #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285/285 |
+| One World browser registry integration (disposable resource adapters) | PASS | [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997) |
+| Production Three.js/physics resource integration | NOT IMPLEMENTED | real consumers not wired |
+| Full static regression | PASS | [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294 |
 | Production world unchanged | PASS BY SCOPE | no runtime release or live content modified |
 
 **M4 decision:** remain IN PROGRESS. Do not promote this increment to acceptance until rebuild, reload reconciliation, all failure-injection cases, real One World integration, and full static/browser regression pass.
@@ -137,3 +141,23 @@ M4 remains IN PROGRESS. This increment closes one compensation-loss defect only;
 - Earlier CI iteration [run #49508812220](https://github.com/komfypools/KPR_Frontier/actions/runs/49508812220) found a test-fixture construction error (custom async resource fixture passed through a name-only helper); the fixture was corrected. The corrected suite passed 289/289 on [run #49508964438](https://github.com/komfypools/KPR_Frontier/actions/runs/49508964438), then 293/293 on [run #49509284320](https://github.com/komfypools/KPR_Frontier/actions/runs/49509284320), and 294/294 on the latest head.
 - M3 prerequisite PR #5 was marked ready and merged into `main` at `8308133acfe2c3c986fefe3edd97846ae7c15c7d`; M4 PR #7 now targets `main`.
 - Remaining acceptance gaps: production swap integration, durable resource manifest/journal and reload reconstruction, production resource adapters, actual One World browser integration, storage-write failures, deeper partial-allocation tests, and complete live-session evidence.
+
+
+## 9. Browser integration correction and successful rerun — 2026-12-15
+
+The first browser integration attempt [run #49510644735](https://github.com/komfypools/KPR_Frontier/actions/runs/49510644735) timed out before creating fixtures. The harness treated a matching runtime version (`0.6.193`) as sufficient, but the already-loaded page did not expose the full expected API surface. Its cleanup reporter also assumed runtime readiness had been reached, producing a secondary diagnostic error. No test entities were created and the registry remained at 1,790 entities.
+
+The harness was corrected to use the same full API readiness contract as M3 (`world.acceptanceCheck`, `world.identity.create`, and `geography.tangentFrame` in addition to One World register/get/remove). If the page has the correct version but an incomplete API surface, it now injects the checked-out canonical release. Cleanup reporting now tolerates failure before runtime initialization and still verifies no fixture remains.
+
+Successful browser integration [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997):
+- Permission prompt accepted and remembered in the isolated browser context.
+- Canonical v0.6.193 runtime injected because the room-loaded API was incomplete.
+- Runtime initialized; M4 lifecycle factory available.
+- Actual One World registry integration passed for parent/child registration, staged replacement, staging failure rollback, swap failure rollback, One World removal retry, failed compensation retry, and child-first retirement.
+- No page errors.
+- Disposable feature IDs removed; One World registry returned exactly to baseline: 1,790 before and 1,790 after.
+- Browser evidence artifact: `m4-browser-lifecycle-acceptance-49511683997` (artifact ID `16863943982`).
+
+Static release verification [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059): 294 passed, 0 failed. SpaceTool/repository validation [run #49511683901](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683901): repository tests, MCP Inspector interoperability, accepted-condition register, committed spatial reports, guided-viewpoint coverage, and evidence upload passed; manual report validation was skipped because no manual report was supplied.
+
+M4 remains IN PROGRESS. The browser integration uses disposable resource adapters and a test identity bridge; it does not yet constitute production resource-adapter integration or reload recovery. Durable lifecycle/resource journal, restore/reconcile behavior, real Three.js/collision/support/navigation/interaction adapters, storage-write fault injection, partial-allocation coverage, and full production browser acceptance remain open.
