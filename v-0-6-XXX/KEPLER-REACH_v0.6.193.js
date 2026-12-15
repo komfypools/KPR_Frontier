@@ -833,6 +833,19 @@ function validateBrowserWorldFeatureCatalog(features) {
           definition.parentId !== (spec.parentId === undefined ? null : spec.parentId)) {
         throw new Error("Semantic feature definition must match the deterministic identity, kind, body, and parent.");
       }
+      if (definition.coordinateFrame === "local-enu") {
+        const originStore = options.surveyOriginStore;
+        if (!originStore || originStore.persistent !== true || typeof originStore.get !== "function") {
+          throw new Error("local-enu registration requires a persistent surveyOriginStore.");
+        }
+        const reference = definition.surveyOrigin;
+        const origin = reference && originStore.get(reference.originId, reference.version);
+        if (!origin) throw new Error("Referenced survey origin does not exist: " +
+          (reference ? String(reference.originId) + "#" + String(reference.version) : "missing reference") + ".");
+        if (origin.bodyId !== normalized.bodyId) {
+          throw new Error("Survey origin and feature must belong to the same canonical body.");
+        }
+      }
       const before = load();
       const prior = before.find(record => record.id === id);
       if (prior && prior.definition && JSON.stringify(prior.definition) !== JSON.stringify(definition)) {
