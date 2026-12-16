@@ -82,7 +82,18 @@
         "land": true,
         "landform": "rolling-hills",
         "slopeDegrees": 0.29,
-        "elevationM": 1.45
+        "elevationM": 1.45,
+        "lowestSlopeSample": {
+          "latitudeDegrees": 3.145916,
+          "longitudeDegrees": 101.017614,
+          "land": true,
+          "landform": "rolling-hills",
+          "slopeDegrees": 0.23,
+          "elevationM": 3.54,
+          "status": "SEARCH_RESULT_ONLY_NOT_A_PARCEL",
+          "note": "Lowest-slope land sample in the 289-point 4-degree coastal search grid. It is not a parcel reservation, port siting decision or construction authorization."
+        },
+        "searchCenterNote": "The legacy-port local probe selected a search center at 1.645916°N, 101.767614°E (0.29° slope); the broader 289-point grid found a lower-slope land sample at 3.145916°N, 101.017614°E (0.23° slope)."
       },
       "waterSceneInventory": {
         "oceanMeshes": 1,
