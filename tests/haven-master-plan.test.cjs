@@ -201,7 +201,7 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   const audit=plan.evidence.transportTopologyAudit;
   assert.equal(audit.runtime,"0.6.195");
   assert.equal(audit.runtimeSha256,candidateCapture.capture.runtimeSha256);
-  assert.equal(audit.runtimeSha256,plan.evidence.transportGeometryAudit.runtimeSha256);
+  assert.equal(audit.runtimeSha256,plan.evidence.transportGeometryAudit.sourceReleaseSha256);
   assert.equal(audit.inventory.transportFeatureRecords,candidateCapture.transportFeatures.length);
   assert.equal(audit.inventory.transportOwnedSupportSurfaces,candidateCapture.transportSupportCoverage.capturedTransportSupportCount);
   assert.equal(audit.inventory.railwayStations,candidateCapture.transportFeatures.filter(x=>x.kind==="railway-station").length);
