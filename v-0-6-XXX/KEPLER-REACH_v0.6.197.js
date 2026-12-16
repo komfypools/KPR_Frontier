@@ -12769,7 +12769,7 @@ const HAVEN_DEM_EMBED = {
     // already published; a support role must not create a second world entity.
     const worldId=worldObjectIds.get(mesh)||mesh.userData.krWorldId||("support:"+mesh.userData.krWalkableSurface);
     const existing=worldEntities.get(worldId);
-    WorldService.registerEntity(mesh,{id:worldId,kind:existing&&existing.kind||"support-surface",tags:["support","walkable"],persistence:"session"});
+    WorldService.registerEntity(mesh,{id:worldId,kind:existing&&existing.kind||"support-surface",tags:["support","walkable"],persistence:existing&&existing.persistence||"session"});
     mesh.userData.krWorldId=worldId;
     return mesh.userData.krWalkableSurface;
   }
