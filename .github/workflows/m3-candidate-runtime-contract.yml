@@ -8,6 +8,12 @@ on:
       - "tests/world-feature-runtime-contract.test.cjs"
       - ".github/workflows/m3-candidate-runtime-contract.yml"
   workflow_dispatch:
+    inputs:
+      run_reason:
+        description: Validation request identifier
+        required: false
+        default: manual
+        type: string
 
 permissions:
   contents: read
