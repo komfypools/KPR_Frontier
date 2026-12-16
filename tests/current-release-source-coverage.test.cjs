@@ -33,7 +33,7 @@ test("core runtime model tests target the package's current release", () => {
     const source = fs.readFileSync(testPath, "utf8");
     const targetsCurrentRelease =
       source.includes(currentReleaseFile) ||
-      (/packageJson\\.version/.test(source) && /KEPLER-REACH_v/.test(source));
+      (/packageJson\.version/.test(source) && /KEPLER-REACH_v/.test(source));
     assert.ok(
       targetsCurrentRelease,
       file + " must test " + currentReleaseFile + " or resolve it from package.json rather than a historical runtime"
