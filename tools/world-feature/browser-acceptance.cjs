@@ -78,6 +78,41 @@ async function main() {
       const records = [];
       const nativeAdd = window.addEventListener;
       const nativeRemove = window.removeEventListener;
+      const nativeSetTimeout = window.setTimeout;
+      const nativeClearTimeout = window.clearTimeout;
+      const nativeSetInterval = window.setInterval;
+      const nativeClearInterval = window.clearInterval;
+      const timerRecords = [];
+      window.setTimeout = function(callback, delay, ...args) {
+        const record = { kind: "timeout", delay: Number(delay) || 0, handle: null, cleared: false, fired: false };
+        const wrapped = typeof callback === "function" ? function(...callbackArgs) {
+          record.fired = true;
+          return callback.apply(this, callbackArgs);
+        } : callback;
+        record.handle = nativeSetTimeout.call(this, wrapped, delay, ...args);
+        timerRecords.push(record);
+        return record.handle;
+      };
+      window.clearTimeout = function(handle) {
+        const record = timerRecords.findLast(item => item.kind === "timeout" && item.handle === handle && !item.cleared && !item.fired);
+        if (record) record.cleared = true;
+        return nativeClearTimeout.call(this, handle);
+      };
+      window.setInterval = function(callback, delay, ...args) {
+        const record = { kind: "interval", delay: Number(delay) || 0, handle: null, cleared: false, fired: false };
+        const wrapped = typeof callback === "function" ? function(...callbackArgs) {
+          record.fired = true;
+          return callback.apply(this, callbackArgs);
+        } : callback;
+        record.handle = nativeSetInterval.call(this, wrapped, delay, ...args);
+        timerRecords.push(record);
+        return record.handle;
+      };
+      window.clearInterval = function(handle) {
+        const record = timerRecords.findLast(item => item.kind === "interval" && item.handle === handle && !item.cleared);
+        if (record) record.cleared = true;
+        return nativeClearInterval.call(this, handle);
+      };
       window.addEventListener = function(type, listener, options) {
         if (type === "resize" || type === "orientationchange") records.push({ type, listener, name: listener && listener.name || "", removed: false });
         return nativeAdd.call(this, type, listener, options);
@@ -88,8 +123,15 @@ async function main() {
         return nativeRemove.call(this, type, listener, options);
       };
       window.__KR_M4_TEARDOWN_PROBE__ = {
-        records,
-        restore() { window.addEventListener = nativeAdd; window.removeEventListener = nativeRemove; }
+        records, timerRecords,
+        restore() {
+          window.addEventListener = nativeAdd;
+          window.removeEventListener = nativeRemove;
+          window.setTimeout = nativeSetTimeout;
+          window.clearTimeout = nativeClearTimeout;
+          window.setInterval = nativeSetInterval;
+          window.clearInterval = nativeClearInterval;
+        }
       };
     });
     await page.addScriptTag({ path: RELEASE_PATH });
@@ -644,6 +686,41 @@ async function main() {
       const records = [];
       const nativeAdd = window.addEventListener;
       const nativeRemove = window.removeEventListener;
+      const nativeSetTimeout = window.setTimeout;
+      const nativeClearTimeout = window.clearTimeout;
+      const nativeSetInterval = window.setInterval;
+      const nativeClearInterval = window.clearInterval;
+      const timerRecords = [];
+      window.setTimeout = function(callback, delay, ...args) {
+        const record = { kind: "timeout", delay: Number(delay) || 0, handle: null, cleared: false, fired: false };
+        const wrapped = typeof callback === "function" ? function(...callbackArgs) {
+          record.fired = true;
+          return callback.apply(this, callbackArgs);
+        } : callback;
+        record.handle = nativeSetTimeout.call(this, wrapped, delay, ...args);
+        timerRecords.push(record);
+        return record.handle;
+      };
+      window.clearTimeout = function(handle) {
+        const record = timerRecords.findLast(item => item.kind === "timeout" && item.handle === handle && !item.cleared && !item.fired);
+        if (record) record.cleared = true;
+        return nativeClearTimeout.call(this, handle);
+      };
+      window.setInterval = function(callback, delay, ...args) {
+        const record = { kind: "interval", delay: Number(delay) || 0, handle: null, cleared: false, fired: false };
+        const wrapped = typeof callback === "function" ? function(...callbackArgs) {
+          record.fired = true;
+          return callback.apply(this, callbackArgs);
+        } : callback;
+        record.handle = nativeSetInterval.call(this, wrapped, delay, ...args);
+        timerRecords.push(record);
+        return record.handle;
+      };
+      window.clearInterval = function(handle) {
+        const record = timerRecords.findLast(item => item.kind === "interval" && item.handle === handle && !item.cleared);
+        if (record) record.cleared = true;
+        return nativeClearInterval.call(this, handle);
+      };
       window.addEventListener = function(type, listener, options) {
         if (type === "resize" || type === "orientationchange") records.push({ type, listener, name: listener && listener.name || "", removed: false });
         return nativeAdd.call(this, type, listener, options);
@@ -654,8 +731,15 @@ async function main() {
         return nativeRemove.call(this, type, listener, options);
       };
       window.__KR_M4_TEARDOWN_PROBE__ = {
-        records,
-        restore() { window.addEventListener = nativeAdd; window.removeEventListener = nativeRemove; }
+        records, timerRecords,
+        restore() {
+          window.addEventListener = nativeAdd;
+          window.removeEventListener = nativeRemove;
+          window.setTimeout = nativeSetTimeout;
+          window.clearTimeout = nativeClearTimeout;
+          window.setInterval = nativeSetInterval;
+          window.clearInterval = nativeClearInterval;
+        }
       };
     });
     await page.addScriptTag({ path: RELEASE_PATH });
@@ -1131,12 +1215,18 @@ async function main() {
           const byName = Object.fromEntries(requiredNames.map(name => [name, expected.filter(item => item.name === name)]));
           const listenersRemoved = requiredNames.every(name => byName[name].length > 0 && byName[name].every(item => item.removed));
           const after = timeClient.status();
+          const timerRecords = probe.timerRecords || [];
+          const pendingTimers = timerRecords.filter(item => item.kind === "interval" ? !item.cleared : !item.cleared && !item.fired);
+          const timersCleared = pendingTimers.length === 0;
           probe.restore();
           return {
-            pass: !destroyError && before.running === true && after.running === false && listenersRemoved,
+            pass: !destroyError && before.running === true && after.running === false && listenersRemoved && timersCleared,
             beforeRunning: before.running, afterRunning: after.running, destroyError,
             listenerCounts: Object.fromEntries(requiredNames.map(name => [name, byName[name].length])),
-            allOwnedListenersRemoved: listenersRemoved
+            allOwnedListenersRemoved: listenersRemoved,
+            timerCount: timerRecords.length, pendingTimerCount: pendingTimers.length,
+            allOwnedTimersCleared: timersCleared,
+            pendingTimerDelays: pendingTimers.map(item => ({ kind: item.kind, delay: item.delay }))
           };
         });
       } catch (error) { report.checks.runtimeTeardown = { pass:false, error:String(error && error.message || error) }; }
