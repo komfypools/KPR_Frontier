@@ -31,9 +31,12 @@ test("core runtime model tests target the package's current release", () => {
   for (const file of currentReleaseTests) {
     const testPath = path.join(__dirname, file);
     const source = fs.readFileSync(testPath, "utf8");
+    const targetsCurrentRelease =
+      source.includes(currentReleaseFile) ||
+      (/packageJson\\.version/.test(source) && /KEPLER-REACH_v/.test(source));
     assert.ok(
-      source.includes(currentReleaseFile),
-      file + " must test " + currentReleaseFile + " rather than a historical runtime"
+      targetsCurrentRelease,
+      file + " must test " + currentReleaseFile + " or resolve it from package.json rather than a historical runtime"
     );
   }
 });
