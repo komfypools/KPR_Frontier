@@ -337,12 +337,12 @@ async function main() {
     // CyTube may not reload its external script for this fresh browser page. Give the room a short opportunity to load it, then inject the exact checked-out candidate if absent or stale.
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 15000 }).catch(() => {});
     const afterReloadVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
-    if (afterReloadVersion !== RELEASE) {
-      await page.evaluate(() => {
-        if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
-      });
-      await page.addScriptTag({ path: RELEASE_FILE });
-    }
+    report.runtimeInjection.afterReloadReplacedVersion = afterReloadVersion;
+    report.runtimeInjection.afterReloadSource = "exact checked-out candidate file; re-injected unconditionally after reload";
+    await page.evaluate(() => {
+      if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
+    });
+    await page.addScriptTag({ path: RELEASE_FILE });
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.live && api.live.session.snapshot().ready &&
