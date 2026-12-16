@@ -325,6 +325,47 @@ async function main() {
       const failureReservation=identity.getReservation(failureId);
       const failureAbsent=!api.world.get(failureId);
       const noSceneOrphan=renderObjects.every(object=>!api.world.render.contains(object));
+      const reparentKey="__"+token+"-reparent-identities";
+      const identity2=api.world.identity.create({storageKey:reparentKey,surveyOriginStore:originStore});
+      const reparentObjects=new Map();
+      const reparentStages={render:{
+        create(def){const object=new THREE.Group();object.name=def.name;api.world.render.add(object);reparentObjects.set(def.id,object);return object;},
+        remove(object){api.world.render.remove(object);},
+        rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
+      }};
+      const lifecycle2=api.world.features.createLifecycleAdapter({identityAdapter:identity2,stages:reparentStages});
+      const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-reparent-root",template:"world-root",parentId:null};
+      const rootId=await identity2.deterministicId(rootSpec);
+      const childSpec=(kind,key,parentId)=>({bodyId:"haven",kind,authoredKey:token+"-"+key,template:kind+"-v1",parentId});
+      const districtASpec=childSpec("district","district-a",rootId),districtBSpec=childSpec("district","district-b",rootId);
+      const districtAId=await identity2.deterministicId(districtASpec),districtBId=await identity2.deterministicId(districtBSpec);
+      const buildingSpec=childSpec("building","building-a",districtAId),buildingId=await identity2.deterministicId(buildingSpec);
+      const makeRoleFeature=(id,kind,parentId,name)=>({
+        schema:"kepler-world-feature/1",id,name,kind,version:1,parentId,bodyId:"haven",coordinateFrame:"body-local",units:"m",
+        transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},lifecycle:{state:"defined",removalPolicy:"cascade"}
+      });
+      const beforeReparent=api.world.size;
+      await lifecycle2.build({spec:rootSpec,definition:makeRoleFeature(rootId,"body",null,"M4 reparent root")});
+      await lifecycle2.build({spec:districtASpec,definition:makeRoleFeature(districtAId,"district",rootId,"M4 district A")});
+      await lifecycle2.build({spec:districtBSpec,definition:makeRoleFeature(districtBId,"district",rootId,"M4 district B")});
+      await lifecycle2.build({spec:buildingSpec,definition:makeRoleFeature(buildingId,"building",districtAId,"M4 building A")});
+      let rejectChildrenBlocked=false;
+      try{await lifecycle2.retire(districtAId,{policy:"reject-if-children"});}catch(error){rejectChildrenBlocked=/children remain active/.test(error.message);}
+      const reparented=await lifecycle2.retire(districtAId,{
+        policy:"reparent",newParentId:districtBId,
+        reparentFeature(childId,newParentId){
+          const object=reparentObjects.get(childId),newParent=reparentObjects.get(newParentId),oldParent=object.parent,oldPosition=object.position.clone();
+          if(oldParent)oldParent.remove(object);newParent.add(object);
+          return()=>{if(object.parent)object.parent.remove(object);if(oldParent)oldParent.add(object);object.position.copy(oldPosition);};
+        }
+      });
+      const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId);
+      const reparentGraphConsistent=childReservation.parentId===districtBId&&childEntity.parentId===districtBId&&reparentObjects.get(buildingId).parent===reparentObjects.get(districtBId);
+      await lifecycle2.retire(rootId,{policy:"cascade"});
+      const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>!api.world.render.contains(object));
+      localStorage.removeItem(reparentKey);
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
       const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
@@ -337,12 +378,12 @@ async function main() {
         counters.timerCreated===2&&counters.timerRemoved===2&&
         counters.gpuCreated===2&&counters.gpuRemoved===2&&
         counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
-        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&api.world.size===before&&
+        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentWorldRestored&&api.world.size===before&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
         !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
       return {pass,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
-        failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,counters};
+        failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentWorldRestored,counters};
     });
     if(!report.checks.transactionalWorldFeatureLifecycle.pass)throw new Error("Browser transactional WorldFeature construction/rebuild/rollback/retirement did not restore the live world.");
     report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
