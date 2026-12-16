@@ -18,6 +18,8 @@ test("M8 master plan defines all required Haven districts and networks", () => {
   assert.equal(plan.adjacency.length,12);
   assert.equal(plan.interfaceContracts.length,5);
   assert.equal(plan.separationRules.length,5);
+  assert.equal(plan.evidence.candidateSurvey.runtime,plan.candidateRuntime);
+  assert.ok(plan.evidence.candidateSurvey.outputs.includes("global terrain and slope grid"));
 });
 
 test("M8 does not promote rotating world-space legacy measurements into parcel coordinates", () => {
