@@ -275,5 +275,163 @@
   "parcelReservations": [],
   "coordinateAssignmentsApproved": false,
   "liveWorldChangesAuthorized": false,
-  "resetExecutionAuthorized": false
+  "resetExecutionAuthorized": false,
+  "adjacency": [
+    {
+      "from": "haven-civic-heart",
+      "to": "haven-commercial-core",
+      "relationship": "direct-pedestrian-frontage",
+      "priority": "primary"
+    },
+    {
+      "from": "haven-civic-heart",
+      "to": "haven-arrival-interchange",
+      "relationship": "legible-accessible-passenger-link",
+      "priority": "primary"
+    },
+    {
+      "from": "haven-civic-heart",
+      "to": "haven-green-ecological",
+      "relationship": "public-realm-and-landscape-edge",
+      "priority": "secondary"
+    },
+    {
+      "from": "haven-commercial-core",
+      "to": "haven-culture-recreation",
+      "relationship": "walkable-visitor-district-link",
+      "priority": "secondary"
+    },
+    {
+      "from": "haven-commercial-core",
+      "to": "haven-residential-reservation",
+      "relationship": "local-street-transition",
+      "priority": "secondary"
+    },
+    {
+      "from": "haven-commercial-core",
+      "to": "haven-arrival-interchange",
+      "relationship": "visitor-wayfinding-link",
+      "priority": "primary"
+    },
+    {
+      "from": "haven-culture-recreation",
+      "to": "haven-green-ecological",
+      "relationship": "buffered-outdoor-recreation-edge",
+      "priority": "secondary"
+    },
+    {
+      "from": "haven-residential-reservation",
+      "to": "haven-green-ecological",
+      "relationship": "low-impact-neighborhood-edge",
+      "priority": "secondary"
+    },
+    {
+      "from": "haven-workshop-logistics",
+      "to": "haven-equatorial-rail-corridor",
+      "relationship": "freight-and-maintenance-interface",
+      "priority": "operational"
+    },
+    {
+      "from": "haven-workshop-logistics",
+      "to": "haven-port-spaceport",
+      "relationship": "controlled-service-and-cargo-interface",
+      "priority": "operational"
+    },
+    {
+      "from": "haven-arrival-interchange",
+      "to": "haven-equatorial-rail-corridor",
+      "relationship": "passenger-station-precinct",
+      "priority": "primary"
+    },
+    {
+      "from": "haven-port-spaceport",
+      "to": "haven-water-crossings",
+      "relationship": "maritime-navigation-and-rail-crossing-coordination",
+      "priority": "operational"
+    }
+  ],
+  "interfaceContracts": [
+    {
+      "id": "rail-settlement",
+      "participants": [
+        "haven-equatorial-rail-corridor",
+        "haven-arrival-interchange",
+        "haven-civic-heart"
+      ],
+      "mustResolve": [
+        "station approach",
+        "train clearance",
+        "accessible boarding",
+        "passenger egress",
+        "service access"
+      ]
+    },
+    {
+      "id": "rail-water",
+      "participants": [
+        "haven-equatorial-rail-corridor",
+        "haven-water-crossings"
+      ],
+      "mustResolve": [
+        "vessel air-draft",
+        "vessel beam",
+        "navigation channel",
+        "bridge type",
+        "train interlock",
+        "structural supports",
+        "maintenance access"
+      ]
+    },
+    {
+      "id": "port-shore",
+      "participants": [
+        "haven-port-spaceport",
+        "haven-service-emergency-network",
+        "haven-pedestrian-public-realm"
+      ],
+      "mustResolve": [
+        "passenger terminal",
+        "freight handling",
+        "berths",
+        "gangway",
+        "emergency egress",
+        "shore interchange"
+      ]
+    },
+    {
+      "id": "spaceport-maritime",
+      "participants": [
+        "haven-port-spaceport"
+      ],
+      "mustResolve": [
+        "spacecraft landing exclusion",
+        "fuel/service hazards",
+        "vessel berthing envelope",
+        "cargo transfer",
+        "independent passenger routes"
+      ]
+    },
+    {
+      "id": "ecology-settlement",
+      "participants": [
+        "haven-green-ecological",
+        "haven-pedestrian-public-realm",
+        "haven-service-emergency-network"
+      ],
+      "mustResolve": [
+        "habitat exclusions",
+        "waterways",
+        "drainage",
+        "wildlife movement",
+        "low-impact access"
+      ]
+    }
+  ],
+  "separationRules": [
+    "No building parcel may overlap the rail operating or moving-train envelope.",
+    "Passenger routes must not cross active rail or freight movement without a designed and validated crossing.",
+    "Port cargo and maintenance circulation must not pass through public passenger boarding space.",
+    "Heavy logistics traffic must not use the civic heart as a through-route.",
+    "Ecological exclusions and natural waterways are mapped before parcel reservations."
+  ]
 }
