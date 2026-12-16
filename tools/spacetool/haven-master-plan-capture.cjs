@@ -242,6 +242,8 @@ async function main(){
     result.gameplayDependencies=gameplayDependencies;
     result.transportFeatures=transportFeatures;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
+    if(terrainAtlas.summary.candidateSiteSamples!==289)throw new Error("Provisional coastal candidate-site search did not produce all 289 terrain samples.");
+    if(!terrainAtlas.provisionalCoastalCandidateSiteSearch.probeCenter)throw new Error("No land-based provisional coastal search center was identified; no parcel has been selected or approved.");
     if(waterSceneInventory.summary.oceanMeshes<1||waterSceneInventory.summary.lakeMeshes!==10||waterSceneInventory.summary.riverMeshes!==16||waterSceneInventory.summary.meshesWithPlanetLocalBounds!==waterSceneInventory.meshes.length)throw new Error("Rendered Haven water/shoreline mesh inventory is incomplete.");
     if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
