@@ -49,6 +49,29 @@ test("M8-C source audit separates legacy labels from persistent feature identity
   assert.equal(audit.npcScheduleAudit.trainRouteScheduleTagFound,true);
 });
 
+test("M8-A reconciles the historical three buildings as absent from the identified 0.6.195 candidate inventory", () => {
+  const capturePath=path.join(root,"docs/reports/spatial/m8/haven-m8-geospatial-latest.json");
+  if(!fs.existsSync(capturePath)) return;
+  const capture=JSON.parse(fs.readFileSync(capturePath,"utf8"));
+  assert.equal(capture.spatialReport.counts.buildings,0);
+  const owners=new Set(capture.spatialReport.meshInventory.meshes.map(x=>x.stableOwnerId));
+  for(const legacyId of ["haven:building:moon-man-s-rx","haven:building:sancho-s-armory","haven:building:whizz-dance-house"]){
+    assert.equal(owners.has(legacyId),false);
+  }
+});
+test("M8-C records clean-slate physical dispositions without retiring gameplay before replacement acceptance", () => {
+  const audit=plan.evidence.gameplayDependencyRegister.sourceAudit;
+  assert.equal(audit.migrationPolicy.physicalStructures,"REDESIGN_FROM_SCRATCH");
+  assert.equal(audit.migrationPolicy.gameplay,"PRESERVE_AND_REMAP_VALID_FUNCTIONS");
+  assert.equal(audit.migrationDispositions.length,4);
+  for(const item of audit.migrationDispositions){
+    assert.equal(item.physicalDisposition,"REDESIGN");
+    assert.equal(item.gameplayDisposition,"PRESERVE_AND_REMAP");
+    assert.match(item.newFeatureIdPolicy,/new immutable World Feature ID/);
+    assert.match(item.retirementPolicy,/only after its replacement passes acceptance/);
+  }
+});
+
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {
   const result = validatePlan(plan,survey);
   assert.equal(result.status,"IN_PROGRESS");

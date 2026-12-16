@@ -51,7 +51,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 
 ## Material findings and limitations
 
-1. **Settlement/building inventory mismatch:** the latest capture reports zero registered settlement/building entities, while the historical inventory recorded three registered buildings. This must be reconciled; it is not safe to infer that the buildings are absent from the rendered scene.
+1. **Historical building reconciliation:** the 0.6.179 register's three buildings are Moon Man's Rx, Sancho's Armory and Whizz's Dance House. The 0.6.195 capture has zero registered building entities and no matching render-mesh owner IDs for those legacy names/IDs. They are therefore treated as absent from the candidate's identified building inventory and retained only as legacy reference records; unclassified anonymous geometry is not assigned to them.
 2. **Coverage boundary:** the capture inspects active registered world entities, registered colliders and walkable surfaces. It does not prove every rendered mesh or every physical instance has correct collision/support behavior.
 3. **Waterfront design:** 16 dock meshes are present, but no dedicated shoreline render meshes were observed. Shoreline treatment and the port interface need explicit design review.
 4. **Transport engineering:** bridge passage lifecycle behavior passed, but that does not prove vessel hull clearance, passenger/freight route separation, accessible boarding, or dock berthing geometry.
@@ -125,4 +125,4 @@ A static scan of the unchanged 0.6.195 candidate adds this verified inventory:
 - Candidate source names “Whizz's Dance House”; the literal legacy name “Whiz Waffle Hut” is not present in the candidate source.
 - The latest spatial capture has no registered settlement/building entities and does not reconcile these named shop/venue references as registered building entities.
 
-This is a preliminary source inventory, not a complete dependency disposition. M8-C remains IN PROGRESS until quest/economy/NPC schedules and interactions are mapped to stable world-feature IDs and each legacy feature receives a reviewed retain/redesign/relocate/retire decision.
+This source audit now records planning dispositions for the four named Haven structures: redesign physical structures from scratch, preserve and remap valid gameplay functions, allocate new immutable IDs at implementation, and retire old representations only after replacement acceptance. These are planning dispositions only, not construction authorization. M8-C remains IN PROGRESS until persistent feature identity, NPC schedules/bodies, full quest/economy/crafting/boarding dependencies, and remaining action/vehicle/destination dispositions are mapped.

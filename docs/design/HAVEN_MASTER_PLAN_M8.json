@@ -1152,6 +1152,96 @@
           "trainRouteScheduleTagFound": true,
           "trainRouteTagMeaning": "train-route is used for carriage passenger behavior; it is not an NPC daily work/home schedule.",
           "caveat": "The schedule evaluator exists, but the 0.6.195 candidate does not expose a populated NPC schedule register or bind schedule IDs to the captured character records."
+        },
+        "migrationDispositions": [
+          {
+            "legacyId": "haven:building:moon-man-s-rx",
+            "sourceIdentifier": "moonman-rx",
+            "name": "Moon Man's Rx",
+            "kind": "building",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "PRESERVE_AND_REMAP",
+            "dependencies": [
+              "four-item shop catalog",
+              "shared credits/inventory purchase path",
+              "Moon Man proprietor character"
+            ],
+            "physicalFindings": [
+              "historical building metadata had no walls, floor, doors, windows or interior",
+              "current candidate object reference is null",
+              "Moon Man getBody returns null"
+            ],
+            "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+          },
+          {
+            "legacyId": "haven:building:sancho-s-armory",
+            "sourceIdentifier": "sanchos-armory",
+            "name": "Sancho's Armory",
+            "kind": "building",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "PRESERVE_AND_REMAP",
+            "dependencies": [
+              "three-item shop catalog",
+              "shared credits/inventory purchase path",
+              "Sancho proprietor character"
+            ],
+            "physicalFindings": [
+              "historical building metadata had no walls, floor, doors, windows or interior",
+              "current candidate object reference is null",
+              "Sancho getBody returns null"
+            ],
+            "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+          },
+          {
+            "legacyId": "haven:building:whizz-dance-house",
+            "sourceIdentifier": "whizz-dance-house",
+            "name": "Whizz's Dance House",
+            "kind": "building",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "PRESERVE_AND_REMAP",
+            "dependencies": [
+              "dance-house venue panel and venue function"
+            ],
+            "physicalFindings": [
+              "historical building metadata had an open front but no doors or windows",
+              "current candidate object reference is null",
+              "Whiz Waffle Hut alias remains unconfirmed"
+            ],
+            "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+          },
+          {
+            "legacyId": null,
+            "sourceIdentifier": "southSaloonRef",
+            "name": "Lemmy's Ranch",
+            "kind": "site-and-building",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "PRESERVE_AND_REMAP",
+            "dependencies": [
+              "four-item shop catalog",
+              "ranch cultivation plots",
+              "ranch market and resource pricing",
+              "ranch supply delivery",
+              "observatory-run quest and 75-credit reward",
+              "wildlife gate interaction"
+            ],
+            "physicalFindings": [
+              "candidate creates a pole-site group",
+              "no registered settlement/building entity was captured",
+              "the source has no matching persistent building ID in the historical three-building register"
+            ],
+            "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; do not promote source-local object references to persistent IDs.",
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+          }
+        ],
+        "migrationPolicy": {
+          "physicalStructures": "REDESIGN_FROM_SCRATCH",
+          "gameplay": "PRESERVE_AND_REMAP_VALID_FUNCTIONS",
+          "identity": "Every replacement receives a new immutable stable ID; legacy IDs are never reused.",
+          "sequencing": "Do not retire legacy content until the corresponding replacement passes acceptance.",
+          "scope": "These are planning dispositions only; they do not authorize live-world edits, parcel assignment or construction."
         }
       }
     }
@@ -1362,7 +1452,8 @@
         "Latest inventory reconciles 1,796 active entity records: 1,790 Object3D entries inspected and six non-Object3D records explicitly accounted for; accounting complete.",
         "612 global terrain samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
         "Water-scene inventory and rendered mesh bounds archived; capture completed without page errors.",
-        "The archived 0.6.195 render-scene inventory contains 4,967/4,967 meshes with verified finite world-space and Haven planet-local bounds; the validator now enforces this per-mesh contract."
+        "The archived 0.6.195 render-scene inventory contains 4,967/4,967 meshes with verified finite world-space and Haven planet-local bounds; the validator now enforces this per-mesh contract.",
+        "Cross-check of the historical three-building register against the 0.6.195 capture reconciles all three legacy IDs: none appears as a current registered building and no matching render-mesh owner ID is present; they remain reference-only legacy records."
       ],
       "openIssues": [
         "Unregistered/non-Object3D scene content and triangle-level intersection, collision parity and support behavior remain unverified; complete AABB coverage is not proof of physical correctness.",
@@ -1416,13 +1507,14 @@
         "Static 0.6.195 source audit records the three shop catalogs (11 items total), the observatory-run quest and its 75-credit return dependency, and nearby-entity source identifiers.",
         "Static source audit confirms moonRxRef, sanchosArmoryRef and whizzDanceRef remain null with no assignment in the candidate; Moon Man and Sancho character getBody callbacks return null.",
         "The source audit distinguishes legacy nearby-entity labels from persistent immutable World Feature IDs and does not claim the identity mapping is complete.",
-        "Candidate source contains a pure HavenScheduleModel, but no NPC-specific schedule registry or character schedule binding was found; train-route passenger behavior is not an NPC daily routine."
+        "Candidate source contains a pure HavenScheduleModel, but no NPC-specific schedule registry or character schedule binding was found; train-route passenger behavior is not an NPC daily routine.",
+        "Per-feature planning dispositions are recorded for Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House: redesign physical structures, preserve and remap valid gameplay functions, allocate new immutable IDs at implementation, and retire old representations only after replacement acceptance."
       ],
       "openIssues": [
         "Mission and quest progression dependencies need mapping to the district plan.",
         "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
-        "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition.",
+        "Per-feature physical/gameplay dispositions are recorded for the four named Haven structures; remaining destination, vehicle, action, NPC and infrastructure dependencies still need complete identity mapping and disposition.",
         "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
         "Determine physical NPC/body and building identity for Moon Man and Sancho; both getBody callbacks return null, and Moon Man's Rx, Sancho's Armory and Whizz's Dance House object references are unassigned.",
         "NPC daily schedules, home/work locations and interaction ranges remain unimplemented or unverified; the candidate exposes a pure schedule evaluator but no populated NPC schedule register."
