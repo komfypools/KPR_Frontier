@@ -7,9 +7,6 @@ on:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - "tools/spacetool/haven-master-plan-capture.cjs"
       - "tests/haven-master-plan-capture.test.cjs"
-      - "tools/world-feature/haven-master-plan-validator.cjs"
-      - "docs/design/HAVEN_MASTER_PLAN_M8.json"
-      - ".github/workflows/m8-geospatial-survey.yml"
   workflow_dispatch:
     inputs:
       target_url:

@@ -54,7 +54,7 @@
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
       "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "captureRuntime": "0.6.195",
-      "capturedAt": "2026-12-16T05:57:12.503Z",
+      "capturedAt": "2026-12-16T06:37:06.844Z",
       "spatialInventory": {
         "activeWorldEntities": 1796,
         "inspectedEntities": 1790,
@@ -115,7 +115,7 @@
         "railwayBridges": 203,
         "coastalPorts": 1,
         "offshoreSpaceports": 1,
-        "vehicles": 6,
+        "vehicles": 5,
         "transportFeatureRecords": 977
       },
       "bridgePassageAcceptance": {
@@ -129,8 +129,8 @@
         "No dedicated shoreline render meshes were observed; coastlines are represented by terrain and water systems and require explicit design treatment.",
         "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
       ],
-      "captureRunId": 49730475334,
-      "sourceCommit": "e01adf5d9eb7eb7462eee14b3e591d92d291820d",
+      "captureRunId": 49736259768,
+      "sourceCommit": "50123935ca1f9b8ec4dccc21a98c86e6f71a6371",
       "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
       "renderMeshBoundsCoverage": {
         "renderMeshes": 4967,
