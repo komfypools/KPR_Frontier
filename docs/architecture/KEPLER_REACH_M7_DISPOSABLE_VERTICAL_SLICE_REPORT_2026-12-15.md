@@ -14,8 +14,8 @@ The disposable vertical-slice foundation, production-runtime lifecycle checks, a
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Repository/static suite | PASS — 329/329 tests | Release verification [run #49665134001](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134001); SpaceTool report validation [run #49665134100](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134100) |
-| M7 deterministic disposable feature | PASS | `tests/m7-vertical-slice.test.cjs` in candidate commit; included in 329-test suite |
+| Repository/static suite | PASS — 341/341 tests | M7 validation [run #49697313569](https://github.com/komfypools/KPR_Frontier/actions/runs/49697313569); all tests passed on the report-updated commit |
+| M7 deterministic disposable feature and parent/child retirement safety | PASS — 7/7 focused tests | [M7 validation run #49697313569](https://github.com/komfypools/KPR_Frontier/actions/runs/49697313569); focused suite 7/7 and full suite 341/341 |
 | Production runtime lifecycle browser | PASS | [M4 browser lifecycle run #49665134009](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009); artifact [16937999841](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009/artifacts/16937999841) |
 | Surveyor functional browser | PASS — separate workflow | [Run #49665134107](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134107) |
 | Release integrity | PASS | [Run #49665134001](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134001) |
@@ -65,7 +65,7 @@ The probe is not a full CPU/GPU profiler and does not measure input latency. Lon
 
 1. PASS: exact-fixture Surveyor export, stable identity, high-confidence selection, export/reset preservation, retirement and baseline restoration — run #49677262895.
 2. PASS: representative device baseline/regression comparison — documented in `docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md`; no material collapsed/expanded regression observed.
-3. PASS: parent/child retirement safety and complete hierarchy cleanup — dedicated M7 run #49697200704; 7/7 focused tests and 341/341 complete repository tests.
+3. PASS: parent/child retirement safety and complete hierarchy cleanup — dedicated M7 run #49697313569; 7/7 focused tests and 341/341 complete repository tests.
 4. PASS: READ-ONLY live-session access verification — authenticated CyTube probe reached Admin Settings and opened External Javascript controls. Actual saving/changing the External Javascript URL remains NOT RUN and requires separate explicit approval.
 5. NOT RUN: live user-session gameplay acceptance on the user's actual deployed runtime. CI injects the exact candidate into a public-room browser context; it is not a claim that the live room's configured script was changed.
 6. FOLLOW-UP, NON-BLOCKING: finer-grained attribution of intermittent long animation frames to inner render/update subsystems.
