@@ -144,10 +144,10 @@ Existing evidence and decisions:
 - Approved package baseline remains v0.6.195; v0.6.196 remains the accepted M3 candidate; v0.6.197 is the M4 development candidate. No production room URL has been changed.
 - The browser runtime now exposes one transactional WorldFeature lifecycle adapter backed by the existing identity adapter and One World registry. It owns render, collider, support, navigation, interaction, listener, timer, GPU and resource stages.
 - Construction rollback restores identity reservations; rebuild updates persistent identity definitions and One World metadata; retirement is idempotent and reverse-ordered.
-- Deterministic M4/identity/time-client CI: PASS 51/51 (run 49926172651).
-- Full release verification: PASS 302/302 (run 49926172629).
-- SpaceTool report validation: PASS (run 49926172671).
-- Live CyTube browser acceptance of the integrated M4 lifecycle, including real role registration, injected rollback, reparenting and repeated teardown, is pending (run 49926172775); M4 remains IN PROGRESS until this and any required follow-up fixes pass.
+- Deterministic M4/identity/time-client CI: PASS 52/52 (run 49929582702).
+- Full release verification against candidate v0.6.197: PASS 303/303 (run 49929582786).
+- Runtime teardown now owns delayed UI/spawn timers, cancels pending agent waits, stops the public time client, removes mobile/global listeners and cancels the animation frame; the browser-facing runtime snapshot exposes pending owned timers/waits for acceptance.
+- Live CyTube browser acceptance of the integrated M4 lifecycle, including real role registration, injected rollback, reparenting, repeated teardown and pending async-wait cancellation, is running (run 49929582657); M4 remains IN PROGRESS until this acceptance and any required follow-up fixes pass.
 
 ### M5 — Physical registration and actor-context correctness
 
