@@ -2023,7 +2023,8 @@
         "movingActorSupportAvailable": true,
         "supportRegistrationFailures": 0
       },
-      "sourceCaptureCommitMeaning": "Workflow commit that produced the archived survey; this may change when capture tooling is improved and is not the runtime baseline identity."
+      "sourceCaptureCommitMeaning": "Workflow commit that produced the archived survey; this may change when capture tooling is improved and is not the runtime baseline identity.",
+      "runtimeSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84"
     }
   },
   "districts": [
