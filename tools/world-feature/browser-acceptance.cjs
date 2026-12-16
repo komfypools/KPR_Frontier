@@ -87,12 +87,21 @@ async function main() {
         typeof api.world.identity.create === "function");
     }, RELEASE, { timeout: 180000 });
 
-    report.checks.runtimeReady = await page.evaluate(() => ({
-      pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
-      version: window.KeplerReach.version,
-      worldSizeBefore: window.KeplerReach.world.size,
-      publicRemove: typeof window.KeplerReach.world.remove
-    }));
+    await page.waitForFunction(() => {
+      const live=window.KeplerReach&&window.KeplerReach.live&&window.KeplerReach.live.session;
+      return !!(live&&typeof live.snapshot==="function"&&live.snapshot().ready);
+    }, undefined, { timeout: 120000 }).catch(() => {});
+    report.checks.runtimeReady = await page.evaluate(() => {
+      const live=window.KeplerReach&&window.KeplerReach.live&&window.KeplerReach.live.session;
+      const liveSession=live&&typeof live.snapshot==="function"?live.snapshot():null;
+      return {
+        pass: !!(liveSession&&liveSession.ready),
+        version: window.KeplerReach.version,
+        worldSizeBefore: window.KeplerReach.world.size,
+        publicRemove: typeof window.KeplerReach.world.remove,
+        liveSession
+      };
+    });
     if (!report.checks.runtimeReady.pass) throw new Error("Runtime API exists but the live game session is not ready.");
 
     report.checks.threeObjectTransformHierarchy = await page.evaluate(() => window.KeplerReach.world.acceptanceCheck());
