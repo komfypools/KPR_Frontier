@@ -1848,8 +1848,10 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
       return {entity:confirmed,reservation:{...registered.find(x=>x.id===reservation.id)},reused:false};
     }catch(error){
       if(entity||WorldService.getEntity(reservation.id))removeWorldEntity(reservation.id);
-      // A failed final durable write intentionally retains the reserved definition
-      // so a later browser session can safely retry the same immutable identity.
+      // Restore the durable reservation after rolling One World back. This makes
+      // a quota/interruption failure recoverable after a full page reload.
+      const recoverable=identityRecords.map(x=>x.id===reservation.id?{...x,status:"reserved",definition:clone(d)}:x);
+      try{persist(recoverable);}catch(recoveryError){error.recoveryError=String(recoveryError&&recoveryError.message||recoveryError);}
       throw error;
     }
   }
