@@ -28,7 +28,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ inputs.confirm_live_deployment == 'DEPLOY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,7 +41,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.release_version }}
           CONFIRMATION: ${{ inputs.confirm_live_deployment }}
         run: |
-          node -e 'if (!/^0\\.6\\.\\d{3}$/.test(process.env.RELEASE_VERSION || "")) { console.error("Invalid release version; expected 0.6.xxx."); process.exit(1); } if (process.env.CONFIRMATION !== "DEPLOY") { console.error("Live deployment was not explicitly confirmed."); process.exit(1); }'
+          node -e 'if (!/^0\.6\.\d{3}$/.test(process.env.RELEASE_VERSION || "")) { console.error("Invalid release version; expected 0.6.xxx."); process.exit(1); } if (process.env.CONFIRMATION !== "DEPLOY") { console.error("Live deployment was not explicitly confirmed."); process.exit(1); }'
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
