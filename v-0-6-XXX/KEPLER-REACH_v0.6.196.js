@@ -1858,9 +1858,9 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   function lookup(id){return WorldService.getEntity(String(id));}
   function getReservation(id){const x=identityRecords.find(r=>r.id===String(id));return x?clone(x):null;}
   function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(records.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
-  function remove(id){const key=String(id),entity=getWorldEntity(key);if(!entity)return false;if(identityRecords.some(r=>r.parentId===key&&r.status!=="retired"&&getWorldEntity(r.id)))throw new Error("Cannot remove an identity with active logical children.");const removed=removeWorldEntity(key);if(removed){const record=getReservation(key);if(record&&record.status!=="retired")markRetired(key);}return !!removed;}
+  function retire(id){const record=getReservation(id);if(!record)return null;const retired=markRetired(id);removeWorldEntity(String(id));return retired;}\n  function remove(id){return !!retire(id);}
   function list(){return records.map(x=>clone(x));}
-  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
+  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
 }
 function createBrowserWorldCoordinateAdapter(options = {}) {
   const originStore=options.surveyOriginStore||null;
@@ -1903,6 +1903,18 @@ function createBrowserWorldCoordinateAdapter(options = {}) {
   const toEnu=(origin,point)=>{if(!originStore)throw new Error("Survey-origin store is required.");return originStore.toEnu(origin,point);};
   return Object.freeze({geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,matrix4:matrixFromTransform,matrixFromTransform,transformPoint,composeMatrix4,composeFeatureTransformChain,composeRegisteredFeatureTransformChain,toBodyLocal,toEnu});
 }
+function worldFeatureTangentFrame(direction) {
+  const values=Array.isArray(direction)?direction:[direction&&direction.x,direction&&direction.y,direction&&direction.z];
+  if(values.length!==3||!values.every(Number.isFinite))throw new TypeError("Tangent-frame direction must contain three finite numbers.");
+  const up=new THREE.Vector3(...values);
+  if(up.lengthSq()<1e-20)throw new RangeError("Tangent-frame direction must be non-zero.");
+  up.normalize();
+  let east=up.clone().cross(new THREE.Vector3(0,1,0));
+  if(east.lengthSq()<1e-12)east=up.clone().cross(new THREE.Vector3(1,0,0));
+  east.normalize();
+  const north=east.clone().cross(up).normalize();
+  return {east:east.toArray(),north:north.toArray(),up:up.toArray()};
+}
 const WorldFeatureRuntimeService = Object.freeze({
   surveyOriginStore: createBrowserSurveyOriginStore(),
   createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
@@ -1912,7 +1924,7 @@ const WorldFeatureRuntimeService = Object.freeze({
     createAdapter: createBrowserWorldCoordinateAdapter,
     createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
     createIdentityAdapter(options = {}) { const store=options.surveyOriginStore || createBrowserSurveyOriginStore({storage:options.storage,storageKey:options.originStorageKey}); return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:store}); },
-    tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return {east:frame.east.toArray(),north:frame.north.toArray(),up:frame.up.toArray()}; }
+    tangentFrame(direction) { return worldFeatureTangentFrame(direction); }
   })
 });
 // Owns the physical-body ledger while publishing each body into the
@@ -19576,7 +19588,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
-      tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return {east:frame.east.toArray(),north:frame.north.toArray(),up:frame.up.toArray()}; },
+      tangentFrame(direction) { return worldFeatureTangentFrame(direction); },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
