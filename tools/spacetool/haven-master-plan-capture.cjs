@@ -168,6 +168,13 @@ async function main(){
       };
       const settlement={latitude:0.12*180/Math.PI,longitude:0.08*180/Math.PI};
       const port={latitude:0.02*180/Math.PI,longitude:1.75*180/Math.PI};
+      const settlementProbes=local(settlement,"legacy-settlement-terrain-probe");
+      const portProbes=local(port,"legacy-port-terrain-probe");
+      const candidateProbeCenter=portProbes.filter(item=>item.land===true).sort((a,b)=>a.slopeDegrees-b.slopeDegrees)[0]||null;
+      const candidateSiteSamples=[];
+      if(candidateProbeCenter){
+        for(let lat=-2;lat<=2.0001;lat+=0.25)for(let lon=-2;lon<=2.0001;lon+=0.25)candidateSiteSamples.push(sample(candidateProbeCenter.latitudeDegrees+lat,candidateProbeCenter.longitudeDegrees+lon,"provisional-coastal-candidate-site-probe"));
+      }
       const equator=[];
       for(let lon=-180;lon<180;lon+=5)equator.push(sample(0,lon,"equatorial-corridor-context"));
       let shorelineTransitions=0;
@@ -182,14 +189,26 @@ async function main(){
         globalGrid:{latitudeStepDegrees:10,longitudeStepDegrees:10,samples:global},
         legacyAnchorProbes:{
           note:"These probes use source-derived legacy anchor centers solely to inspect local terrain; they do not reserve or approve parcels.",
-          settlement:local(settlement,"legacy-settlement-terrain-probe"),
-          offshorePort:local(port,"legacy-port-terrain-probe")
+          settlement:settlementProbes,
+          offshorePort:portProbes
+        },
+        provisionalCoastalCandidateSiteSearch:{
+          status:candidateProbeCenter?"PROBE_CENTER_SELECTED_NOT_A_PARCEL":"NO_LAND_CANDIDATE_IN_LEGACY_PORT_PROBE",
+          selectionRule:"Choose the lowest-slope land sample in the legacy-port 0.5-degree probe grid, then inspect a 4-degree square at 0.25-degree spacing. This is a search heuristic only, not an approved location.",
+          probeCenter:candidateProbeCenter,
+          latitudeStepDegrees:0.25,
+          longitudeStepDegrees:0.25,
+          samples:candidateSiteSamples
         },
         equatorialCorridorContext:{latitudeDegrees:0,longitudeStepDegrees:5,samples:equator},
         summary:{
           globalSamples:global.length,
-          settlementSamples:81,
-          portSamples:81,
+          settlementSamples:settlementProbes.length,
+          portSamples:portProbes.length,
+          candidateSiteSamples:candidateSiteSamples.length,
+          candidateSiteLandSamples:candidateSiteSamples.filter(x=>x.land).length,
+          candidateSiteOceanSamples:candidateSiteSamples.filter(x=>!x.land).length,
+          candidateSiteMinimumSlopeDegrees:candidateSiteSamples.filter(x=>x.land).reduce((min,x)=>Math.min(min,x.slopeDegrees),Infinity),
           equatorialSamples:equator.length,
           landSamples:global.filter(x=>x.land).length,
           oceanSamples:global.filter(x=>!x.land).length,
