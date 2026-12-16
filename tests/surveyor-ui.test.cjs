@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.193.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.194.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -47,7 +47,7 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/3"',
+    'schema:"kepler-haven-survey-record/4"',
     "playerLocation:currentSurveySnapshot()",
     "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",

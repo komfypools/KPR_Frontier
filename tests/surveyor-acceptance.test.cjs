@@ -6,11 +6,15 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.192", () => {
+test("live Surveyor Playwright acceptance runner parses and targets v0.6.194", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.192"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.192.js") })'));
+  assert.ok(source.includes('const RELEASE = "0.6.194"'));
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") })'));
+  assert.ok(source.includes("Always inject the checked-out candidate"));
+  assert.ok(source.includes('var module={exports:{}};\\n'), "Browser CommonJS wrappers must insert real newlines before module source.");
+  assert.ok(!source.includes('var module={exports:{}};\\\\n'), "Browser bundle must not emit literal backslash-n tokens.");
+  assert.ok(!source.includes('if (existingVersion !== RELEASE)'), "Version equality must not skip candidate injection because CDN-cached code can share a version string.");
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
@@ -26,7 +30,13 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("accuracyMetadata: true"));
   assert.ok(source.includes("NO PICKABLE OBJECT"));
   assert.ok(source.includes("twoPointMeasurement"));
-  assert.ok(source.includes("kepler-haven-survey-record/3"));
+  assert.ok(source.includes("m7DisposableFixtureCreated"), "Browser acceptance must construct a disposable M7 feature in the production runtime.");
+  assert.ok(source.includes('ports.scene.getObjectByProperty("uuid", playerEntity.objectUuid)'), "Fixture placement must resolve the live player from the One World snapshot without assuming get() exposes its private Object3D.");
+  assert.ok(source.includes("playerEntity.transform.position"), "Fixture placement must fall back to the authoritative One World world transform.");
+  assert.ok(source.includes("m7FixtureSelected"), "Surveyor must select the exact M7 feature by stable identity.");
+  assert.ok(source.includes("exported.selectedObject.stableId !== m7Fixture.featureId"), "The exported record must reference the exact M7 fixture.");
+  assert.ok(source.includes("m7FixtureRetiredAfterExport"), "The disposable M7 fixture must be retired and runtime baselines restored.");
+  assert.ok(source.includes("kepler-haven-survey-record/4"));
   assert.ok(source.includes("exported.measurements.length !== 1"));
   assert.ok(source.includes("exported.measurements[0].distanceM <= 0.01"));
   assert.ok(source.includes("pointA.normalizedScreenPoint"));
@@ -38,7 +48,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2)"));
   assert.ok(source.includes("new PointerEvent(\"pointerdown\""));
   assert.ok(source.includes("clientX:x,clientY:y"));
-  assert.ok(source.includes("for (const offset of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10])"));
+  assert.ok(source.includes("const measurementOffsets = [32, -32, 64, -64, 96, -96, 128, -128, 160, -160]"));
   assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
@@ -50,7 +60,19 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("haven-spatial-inspection.json"));
   assert.ok(source.includes("fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);"));
   assert.ok(source.includes("inventoryReconciliation.accountingComplete !== true"));
-  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.192.js"), "utf8");
+  assert.ok(source.includes('exported.schema !== "kepler-haven-survey-record/4"'));
+  assert.ok(source.includes('exported.featureIdentity.id !== "kepler.feature.haven-surveyor"'));
+  assert.ok(source.includes('exported.coordinateFrame.schema !== "kepler-coordinate-frame/1"'));
+  assert.ok(source.includes('exported.coordinateFrame.geographic.longitudeConvention !== "east-positive"'));
+  assert.ok(source.includes("performanceComparison"));
+  assert.ok(source.includes("panelCollapsedFps"));
+  assert.ok(source.includes("panelExpandedFps"));
+  assert.ok(source.includes("same-session requestAnimationFrame pacing proxy"));
+  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.194.js"), "utf8");
+  assert.ok(runtime.includes('schema:"kepler-haven-survey-record/4"'));
+  assert.ok(runtime.includes('id:"kepler.feature.haven-surveyor"'));
+  assert.ok(runtime.includes('schema:"kepler-coordinate-frame/1"'));
+  assert.ok(runtime.includes('longitudeConvention:"east-positive"'));
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
 
@@ -58,6 +80,8 @@ test("GitHub Actions live acceptance workflow installs Chromium and preserves ev
   const workflow = fs.readFileSync(workflowPath, "utf8");
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("push:"));
+  assert.ok(workflow.includes("pull_request:"), "Surveyor browser acceptance must run on pull requests targeting main");
+  assert.ok(workflow.includes('v-0-6-XXX/KEPLER-REACH_v0.6.194.js'), "Browser acceptance must track the current candidate release");
   assert.ok(workflow.includes("npx playwright install --with-deps chromium"));
   assert.ok(workflow.includes("SPACETOOL_STORAGE_STATE_B64"));
   assert.ok(workflow.includes("actions/upload-artifact@v4"));

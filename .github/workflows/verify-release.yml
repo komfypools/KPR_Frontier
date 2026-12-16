@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, m3-browser-runtime-acceptance]
+  schedule:
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,9 @@ jobs:
 
       - name: Report Node.js version
         run: node --version
+
+      - name: Syntax-check CyTube deployment automation
+        run: node --check tools/spacetool/cytube-deploy-release.cjs
 
       - name: Run release integrity and syntax tests
         run: npm test

@@ -1,0 +1,73 @@
+name: M4 browser World Feature lifecycle acceptance
+
+on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "tools/world-feature/lifecycle-browser-acceptance.cjs"
+      - "tools/world-feature/runtime-bridge.cjs"
+      - "tools/world-feature/runtime-resource-adapters.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/world-feature/lifecycle-adapter.cjs"
+      - "tools/world-feature/lifecycle-browser-acceptance.cjs"
+      - "tools/world-feature/runtime-resource-adapters.cjs"
+      - "tools/world-feature/runtime-bridge.cjs"
+      - "tests/world-feature-runtime-resource-adapters.test.cjs"
+      - "tests/world-feature-runtime-bridge.test.cjs"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "CyTube room URL running KEPLER REACH"
+        required: true
+        default: "https://cytu.be/r/Kepler-Frontier"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m4-browser-lifecycle-acceptance
+  cancel-in-progress: false
+
+jobs:
+  browser-lifecycle-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out pull request commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check M4 browser harness syntax
+        run: |
+          node --check tools/world-feature/lifecycle-browser-acceptance.cjs
+          node --check tools/world-feature/lifecycle-adapter.cjs
+          node --check tools/world-feature/lifecycle-journal.cjs
+          node --check tools/world-feature/runtime-resource-adapters.cjs
+          node --check tools/world-feature/runtime-bridge.cjs
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.194.js
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run M4 browser lifecycle acceptance
+        env:
+          M4_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
+          M4_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+        run: node tools/world-feature/lifecycle-browser-acceptance.cjs
+      - name: Upload M4 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m4-browser-lifecycle-acceptance-${{ github.run_id }}
+          path: artifacts/m4-browser-lifecycle-acceptance/
+          if-no-files-found: warn
+          retention-days: 30

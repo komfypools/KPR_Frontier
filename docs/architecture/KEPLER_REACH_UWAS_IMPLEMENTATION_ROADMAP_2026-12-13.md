@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified (270/270); browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
+**Status (updated 2026-12-15):** M1–M2 accepted; M3 merged into `main` via PR #5; M4 core transactional lifecycle foundation accepted; M5 actual runtime bridge integration accepted with 321/321 repository tests, production collision/support/navigation/interaction checks, atomic replacement and true browser-reload resource reconstruction. PR #7 remains draft/unmerged and v0.6.194 remains unpublished. Runtime content changes remain milestone-gated.
 
 ## 1. Mission
 
@@ -30,11 +30,11 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS — ISOLATED FOUNDATION VERIFIED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
-| M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
-| M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
-| M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
-| M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
+| M3 | Identity graph and coordinate/transform adapter | COMPLETE — MERGED TO MAIN (PR #5) | Stable ID, parent graph, body/frame conversion and browser/static acceptance evidence |
+| M4 | Transactional construction and lifecycle | COMPLETE — CORE FOUNDATION ACCEPTED | Transactional construction/replacement/retirement, durable journal, retryable cleanup and concurrency safeguards |
+| M5 | Physical registration and actor-context correctness | COMPLETE — ACCEPTED 2026-12-15 | Actual runtime ports, collision/support consumers, navigation/interaction discovery, atomic replacement and true reload reconstruction |
+| M6 | Survey, evidence and performance acceptance | ACCEPTED — FUNCTIONAL SCOPE (LIMITATIONS RECORDED) | Stable Surveyor export identity/frame metadata, validated coverage safeguards, browser acceptance and preliminary frame-pacing comparison; spatial audit remains incomplete and representative device profiling remains outstanding |
+| M7 | Complete vertical-slice feature | IN PROGRESS — FUNCTIONAL / EXACT-FIXTURE SURVEYOR GATES PASS; PERFORMANCE OPEN | Disposable Haven platform fixture with deterministic tests and production-browser traversal/interaction/replacement/reload/retirement evidence; exact-fixture Surveyor export is now verified; representative performance profile remains required |
 | M8 | Haven master plan and content packages | PLANNED | Approved district/parcel/infrastructure plan and schema-valid content definitions |
 | M9 | Clean-slate built-environment reset and rebuild | BLOCKED BY M7 + M8 + RESET PLAN | Retire existing built structures as a controlled batch; rebuild from approved new content packages |
 
@@ -123,6 +123,8 @@ Existing evidence and decisions:
 
 ### M4 — Transactional construction and lifecycle
 
+**Status: COMPLETE — CORE FOUNDATION ACCEPTED (2026-12-15).** The final core suite and browser acceptance passed; runtime-private resource wiring was deliberately handed to M5.
+
 **Dependencies:** M2 and M3 accepted.
 
 **Tasks**
@@ -141,6 +143,8 @@ Existing evidence and decisions:
 - No orphan entity, collider, support surface, navigation/interaction reference, listener, timer or owned GPU resource remains.
 
 ### M5 — Physical registration and actor-context correctness
+
+**Status: COMPLETE — ACCEPTED (2026-12-15).** Final evidence: [321/321 release verification](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453127), [SpaceTool/repository validation](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453646), [production browser acceptance and true reload recovery](https://github.com/komfypools/KPR_Frontier/actions/runs/49607453136), artifact `16912106471`. The browser run restored One World/collider/support counts to 1,790/192/706 baselines and recorded no page errors. Detailed evidence is in `KEPLER_REACH_M5_RUNTIME_BRIDGE_INTEGRATION_REPORT_2026-12-15.md`.
 
 **Dependencies:** M1, M3 and M4 accepted.
 
@@ -239,7 +243,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work is authorized and in progress. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1, M2 and M3 are accepted; M3 is merged to `main`. M4 transactional lifecycle work is in progress on PR #7 targeting `main`. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`. M7 exact-fixture Surveyor evidence passed on 2026-12-15; representative performance profiling remains the active M7 exit gate.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -333,3 +337,124 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Added regression tests for mismatched IDs and unregistered parents; the existing test suite now passes 270/270 in static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824).
 - Corrected the M3 report's ENU handedness wording: the left-handed basis itself is not a quaternion, while proper feature rotations are converted by basis conjugation and tested for round-trip/determinant invariants.
 - Browser-runtime integration and live-session verification remain NOT RUN; M3 is not accepted.
+
+
+### M3 technical acceptance update — 2026-12-15
+
+- M3 technical acceptance passed on PR #5, head `4c038602717f61c3948fc3200d7e3e47b5614404`; PR #5 was subsequently marked ready and merged into `main`.
+- Browser runtime acceptance PASS: [run #49503661697](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661697).
+- Static release verification PASS: [run #49503661845](https://github.com/komfypools/KPR_Frontier/actions/runs/49503661845).
+- Merge commit: `8308133acfe2c3c986fefe3edd97846ae7c15c7d`. The M3 work has not been deployed to the live CyTube room.
+
+### M4 initial implementation update — 2026-12-15
+
+- M4 work is isolated on `m4-transactional-world-feature-lifecycle`; after M3 merged, PR #7 was retargeted to `main`.
+- Added `tools/world-feature/lifecycle-adapter.cjs` with ordered construction, reverse-order compensation, One World removal verification, reservation reset, child-first cascade and idempotent retirement.
+- Added `rollbackRegistration(id)` to the identity adapter; it only resets a reservation after One World confirms the entity is absent. `markRetired` now also refuses to tombstone a still-registered entity.
+- Added lifecycle failure-injection tests and package scripts. CI has not yet verified this increment.
+- Adapter-level staged replacement now exists with an atomic `swapResources` callback contract and failure compensation; production Three.js/physics swap integration, reload resource reconciliation and browser integration remain incomplete.
+- Reparent retirement is deliberately rejected because the current reservation contract treats logical parentage as immutable. Do not silently bypass that invariant.
+- Full details: `KEPLER_REACH_M4_TRANSACTIONAL_WORLD_FEATURE_LIFECYCLE_REPORT_2026-12-15.md`.
+
+
+- Initial M4 CI rerun PASS: [static verification #49505697534](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697534), 285 passed / 0 failed.
+- Repository and SpaceTool validation PASS: [run #49505697319](https://github.com/komfypools/KPR_Frontier/actions/runs/49505697319); repository tests, MCP Inspector smoke test, accepted-condition register, committed spatial reports and guided-viewpoint coverage passed. Manual report validation was skipped because no manual report was supplied.
+- M4 remains IN PROGRESS: adapter-level rebuild/replace is implemented, but production swap integration, reload resource reconciliation, reparent contract, actual runtime resource adapters and browser integration remain open.
+
+### M4 recoverable-compensation hardening — 2026-12-15
+
+- Audited the construction rollback path and found that a failed resource disposal could be followed by entity removal and reservation reset, losing the handle needed for cleanup.
+- Added a `cleanup-required` record and `retryCleanup(id)`; One World entity and identity reservation remain intact until all owned resources are disposed and entity absence is verified.
+- Added regression test for simultaneous construction and disposal failure, followed by successful cleanup retry.
+- Static release verification PASS: [run #49506920578](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920578).
+- SpaceTool/repository validation [run #49506920538](https://github.com/komfypools/KPR_Frontier/actions/runs/49506920538): repository suite, MCP Inspector, accepted-condition, spatial-report and guided-viewpoint steps passed; manual report validation skipped because none was supplied; evidence upload completed successfully. Static suite passed 286/286.
+- M4 remains IN PROGRESS. Rebuild/replace, reload reconciliation, real resource adapters, browser integration, storage/removal failure injection and concurrency remain open.
+
+### M4 staged replacement and concurrency update — 2026-12-15
+
+- Added `replace(id, input)` to the lifecycle adapter. It stages the full new resource set while preserving the existing feature, calls a required atomic `swapResources` handoff only after staging succeeds, and disposes the old resource set after the swap.
+- Staging/swap failure preserves the previous active feature. Failed staged cleanup and post-swap old-resource teardown retain handles for `retryCleanup(id)`; completed disposals are not repeated.
+- Per-feature operation guards prevent duplicate construction/replacement/cleanup. Parent cascade retirement locks its descendant tree to prevent races with child replacement.
+- Regression suite covers replacement success, stage failure, swap failure, retry cleanup, failed One World removal, duplicate concurrent construction and parent/child concurrency.
+- Latest static release verification PASS: [run #49509433713](https://github.com/komfypools/KPR_Frontier/actions/runs/49509433713), 294 passed / 0 failed.
+- The first new concurrency test run exposed a test-fixture helper mismatch; fixed and rerun successfully. No runtime release, production feature or live CyTube setting was changed.
+- M4 remains IN PROGRESS. Remaining: production One World/Three.js/collision/support/navigation/interaction adapters, browser integration, durable resource manifest/journal and reload reconstruction, storage-write failure injection, broader partial-allocation/concurrency tests, and live-session verification.
+
+
+### M4 browser acceptance update — 2026-12-15
+
+- Initial browser harness failure was traced to an incomplete API readiness predicate: the room exposed version `0.6.193` but not the full canonical API. The harness now validates `world.acceptanceCheck`, `world.identity.create`, `geography.tangentFrame`, and One World registry methods before accepting the loaded runtime; otherwise it injects the checked-out canonical release.
+- Successful disposable browser integration: [run #49511683997](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683997). Parent/child registration, staged replacement, staging/swap rollback, One World removal retry, failed compensation retry, child-first retirement, and complete cleanup passed. Registry size remained 1,790 before and after; no page errors.
+- Static verification: [run #49511684059](https://github.com/komfypools/KPR_Frontier/actions/runs/49511684059), 294/294. Repository/SpaceTool validation: [run #49511683901](https://github.com/komfypools/KPR_Frontier/actions/runs/49511683901), all required steps passed; manual report validation skipped because no manual report was supplied.
+- Browser resources were test doubles and identity registration used a test bridge. This is actual One World registry integration, not production Three.js/physics resource integration.
+- Remaining M4: durable resource journal/manifest and reload reconciliation, production resource adapters and real atomic swap, storage-write fault injection, partial-allocation tests, and final full regression/browser acceptance. M4 is not yet accepted.
+
+
+### M4 durable journal and reload-reconciliation update — 2026-12-15
+
+- Added `tools/world-feature/lifecycle-journal.cjs` with versioned/validated manifests, monotonic sequence numbers, atomic storage-write behavior and lifecycle-state records.
+- Lifecycle adapter journals construction, registration, active state, replacement, cleanup and retirement. Added `restore(input)` and `reconcile({resolveObject})` to reconstruct resources for active One World identities from durable manifests.
+- Added storage failure compensation, journal persistence, adapter recreation and reconciliation tests. Static regression [run #49512779422](https://github.com/komfypools/KPR_Frontier/actions/runs/49512779422): 302/302.
+- Browser integration [run #49512853213](https://github.com/komfypools/KPR_Frontier/actions/runs/49512853213): PASS; durable journal reload reconciliation, lifecycle replacement/failure paths and child-first retirement passed. No page errors; One World entity count restored 1,790 → 1,790.
+- The browser uses disposable resource test doubles and a test identity bridge. It does not yet prove production Three.js/physics resource restoration after an actual page reload.
+- Remaining M4: production render/collider/support/navigation/interaction adapters, real atomic physical/render replacement, production reload restoration and deeper partial-allocation/recovery tests.
+
+
+### M4 runtime resource adapter update — 2026-12-15
+
+- Added dependency-injected runtime resource adapter factory `tools/world-feature/runtime-resource-adapters.cjs` for render, collision, support, navigation and interaction resources, with ownership-aware cleanup and support-publication compensation.
+- Static regression [run #49513629293](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629293): 308/308. Browser lifecycle/journal regression [run #49513629337](https://github.com/komfypools/KPR_Frontier/actions/runs/49513629337): PASS; reload reconciliation and One World cleanup preserved 1,790 → 1,790 entities.
+- Current v0.6.193 runtime keeps `THREE` and `scene` private and lacks public collider/navigation/interaction registration ports. The new adapters are dependency-injected contracts, not yet wired to live runtime services.
+- Remaining: expose a safe runtime resource bridge in a future versioned runtime integration, implement actual atomic render/physics swaps, and verify production-resource reload restoration. No release file was changed or deployed.
+
+
+### M4 runtime adapter cleanup hardening — 2026-12-15
+
+- Hardened runtime adapter teardown for retryable collider/support/navigation/interaction removal and caller-owned render geometry. Support registration failure now attempts cleanup of partial support-registry and One World publication.
+- Added regression tests for retryable collider teardown and partial support publication. An intermediate test run failed because its fixture omitted the new required `physics.unregisterSupportSurface` port; the fixture was corrected.
+- Latest static verification [run #49514134895](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134895): 309/309. Latest browser lifecycle/journal acceptance [run #49514134793](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134793): PASS; 1,790 → 1,790 One World entities, no page errors. SpaceTool/repository validation [run #49514134890](https://github.com/komfypools/KPR_Frontier/actions/runs/49514134890): PASS.
+- Production runtime bridge remains open: v0.6.193 keeps Three.js and scene references private and lacks public collider/navigation/interaction registration methods. Real resource swap and production reload restoration remain unverified.
+
+
+### M4 core foundation milestone closure — 2026-12-15
+
+- M4 core acceptance passed: [static/repository suite #49516414857](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414857), 320/320; [release verification #49516414936](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414936), PASS; [M4 browser acceptance #49516414819](https://github.com/komfypools/KPR_Frontier/actions/runs/49516414819), PASS.
+- Browser proof includes actual One World registry operations, atomic staged resource activation/deactivation, compensation retries, journal-backed adapter recreation, child-first retirement, no page errors and entity baseline restoration 1,790 → 1,790.
+- M4 delivers generic transactional lifecycle, durable journal/reconcile, resource adapter contracts, runtime bridge ports, and regression coverage. It does not alter runtime release or live world.
+- M5 now owns runtime-specific wiring of the bridge to the private v0.6.193 Three.js scene and physics registries, plus true production-resource reload and rendered/physical replacement verification. This split preserves M4 as a reusable lifecycle foundation without claiming the production runtime bridge is already deployed.
+- PR #7 remains draft and unmerged; no merge or release publication was performed.
+
+
+### M6 acceptance and M7 vertical-slice start — 2026-12-15
+
+- M6 functional/browser scope accepted and recorded in `KEPLER_REACH_M6_HAVEN_SURVEYOR_REPORT_2026-12-15.md`. Acceptance is limited: spatial inventory has 637 findings across 1,479 inspected objects and incomplete coverage; frame-pacing numbers are a low-rate headless requestAnimationFrame proxy, not representative device profiling.
+- M7 started with a disposable Haven platform feature definition. New test file: `tests/m7-vertical-slice.test.cjs`.
+- The new deterministic integration tests validate the feature definition, register its stable deterministic identity beneath the Haven body root, create render/collision/support/navigation/interaction lifecycle resources, replace the resource set at revision 2 while retaining the stable identity, and retire/tombstone the feature.
+- Failure injection covers each of the five construction resource stages and asserts compensation leaves only the pre-existing body root registered.
+- First candidate verification on commit `0afacf6dcf2b0e253b97b50e404008987364a41a`: release/static suite PASS, **327 passed / 0 failed**. This is deterministic test evidence only; M7 is not yet accepted.
+- Production-browser lifecycle acceptance subsequently passed on candidate commit `141a4a4f067cca3e197902a14cd9ff225e6bdea0`: five runtime resource roles, actor collision blocking, executable interaction/action dispatch and cleanup, atomic five-resource replacement, production reload reconstruction, rollback/retry/retirement, baseline restoration (One World 1,790; colliders 192; supports 706), no remaining owned entities and zero page errors. See `KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md` and [browser run #49665134009](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009).
+
+
+### M7 production-browser evidence update — 2026-12-15
+
+- Candidate commit `141a4a4f067cca3e197902a14cd9ff225e6bdea0` passed release verification, SpaceTool report validation, Surveyor live-browser acceptance and M4 production-browser lifecycle acceptance: runs [#49665134001](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134001), [#49665134100](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134100), [#49665134107](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134107), and [#49665134009](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009).
+- Repository suite: 329/329. Production-browser lifecycle proved actor collision blocking, executable interactions/actions, five-resource atomic replacement, actual reload reconstruction, rollback/retry/retirement, baseline restoration (1,790 One World entities / 192 colliders / 706 support surfaces) and zero page errors.
+- The Surveyor functional browser and six-viewpoint coverage checks passed, but no evidence yet ties a Surveyor export to the exact M7 disposable feature. Representative unthrottled device performance profiling also remains NOT RUN; prior headless frame-pacing data is not a substitute.
+- M7 therefore remains IN PROGRESS. Detailed gate-by-gate evidence and limits: `KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md`.
+- PR #7 remains draft/unmerged and v0.6.194 unpublished. No live Admin Settings change or permanent Haven content change is claimed.
+
+
+### M7 exact-fixture Surveyor integration — 2026-12-15
+
+- Fixed the Surveyor browser harness's escaped-newline bundle construction and corrected a contradictory multiline-status assertion; the first defect prevented the runtime bridge from loading, and the second made its assertion unconditionally fail. Both fixes were committed on the PR branch and verified by clean reruns.
+- Updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4`; merge-workflow checkout `de142d55ac55d714f7635d4959669d90ef2e8dff`.
+- Exact disposable M7 fixture `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54` (`M7 Surveyor Probe`) was created through the production runtime bridge, selected by Surveyor with `nearby-registered-entity` / `high` confidence, exported with the exact stable ID, then retired. One World/collider/support counts returned to 1,790/192/706 and browser page errors were zero. Evidence: [Surveyor browser acceptance #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175).
+- Clean reruns passed: [SpaceTool report validation #49677262903](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262903), [M4 production-browser lifecycle #49677263061](https://github.com/komfypools/KPR_Frontier/actions/runs/49677263061), and [release integrity #49677263067](https://github.com/komfypools/KPR_Frontier/actions/runs/49677263067). Surveyor browser also passed with no page errors.
+- M7 is not yet accepted: representative performance/regression profiling with explicit environment metadata, warm-up, repeatable baseline and multiple samples remains open. Live user-session verification remains separate and NOT RUN. No merge, release publication, live setting change or permanent Haven content modification occurred.
+
+
+### CyTube authenticated read-only access verification — 2026-12-15
+
+- User-dispatched workflow [#49678116704](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704) completed successfully; artifact [16945052951](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704/artifacts/16945052951).
+- Sanitized probe result: authentication `true`; target room loaded; Account/Login navigation, Channel Settings, Admin Settings and External Javascript panel all opened; `cs-externaljs` input was present and had a value; zero page errors.
+- This was a read-only inspection. The probe did not type, save or change the External Javascript URL, publish v0.6.194, or alter any room setting. Actual live deployment remains separately approval-gated.
