@@ -44,8 +44,8 @@ test("core runtime model tests target the package's current release", () => {
 test("M3 browser acceptance resolves the package's current runtime release", () => {
   const runnerPath = path.join(root, "tools", "world-feature", "browser-acceptance.cjs");
   const runner = fs.readFileSync(runnerPath, "utf8");
-  assert.match(runner, /const RELEASE = PACKAGE\\.version/);
-  assert.match(runner, /const RELEASE_FILE = "KEPLER-REACH_v" \\+ RELEASE \\+ "\\.js"/);
-  assert.match(runner, /const RELEASE_PATH = path\\.join\\(ROOT, "v-0-6-XXX", RELEASE_FILE\\)/);
-  assert.doesNotMatch(runner, /0\\.6\\.193/);
+  assert.ok(runner.includes("const RELEASE = PACKAGE.version"));
+  assert.ok(runner.includes('const RELEASE_FILE = "KEPLER-REACH_v" + RELEASE + ".js"'));
+  assert.ok(runner.includes('const RELEASE_PATH = path.join(ROOT, "v-0-6-XXX", RELEASE_FILE)'));
+  assert.ok(!runner.includes("0.6.193"), "browser acceptance must not pin a historical runtime");
 });
