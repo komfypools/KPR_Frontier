@@ -6632,7 +6632,7 @@ const FaunaBehaviorService = (() => {
   function digTouchEnd(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     digButton.style.filter = "none";
-    if (digHoldTimer) { clearTimeout(digHoldTimer); digHoldTimer = null; }
+    if (digHoldTimer) { clearRuntimeTimeout(digHoldTimer); digHoldTimer = null; }
   }
   digButton.addEventListener("pointerdown", digTouchStart, { passive: false });
   digButton.addEventListener("pointerup", digTouchEnd, { passive: false });
@@ -6707,7 +6707,7 @@ const FaunaBehaviorService = (() => {
   cleanup.push(() => {
     window.removeEventListener("orientationchange", handleMobileOrientationChange);
     window.removeEventListener("resize", handleMobileControlResize);
-    if (mobileControlLayoutTimer !== null) clearTimeout(mobileControlLayoutTimer);
+    if (mobileControlLayoutTimer !== null) clearRuntimeTimeout(mobileControlLayoutTimer);
     mobileControlLayoutTimer = null;
   });
   applyMobileControlLayout();
