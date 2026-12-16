@@ -7,6 +7,7 @@ on:
       - "docs/design/HAVEN_MASTER_PLAN_M8.json"
       - "docs/design/HAVEN_MASTER_SITE_PLAN_2026-12-12.md"
       - "docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json"
+      - "docs/reports/spatial/m8/**"
       - "tools/world-feature/haven-master-plan-validator.cjs"
       - "package.json"
       - "tests/release-integrity.test.cjs"
