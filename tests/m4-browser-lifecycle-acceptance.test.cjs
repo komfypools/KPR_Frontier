@@ -21,6 +21,8 @@ test("M4 browser acceptance targets the current package release and can reinject
   assert.ok(source.includes("report.runtimeInjection.afterReloadSource = \"exact checked-out candidate file; re-injected unconditionally after reload\";"));
   assert.ok(!source.includes("if (afterReloadVersion !== RELEASE)"), "Reload acceptance must not trust a same-version CDN runtime instead of the checked-out candidate.");
   assert.ok(source.includes("await page.addScriptTag({ path: RELEASE_FILE });"));
+  assert.ok(source.includes("snapshot.ready !== true || !Number.isFinite(size) || size < 1000"), "M4 must wait for a populated, ready One World registry before recording its baseline.");
+  assert.ok(source.includes("now - previous.since >= 2000"), "M4 must require a stable population window, not merely the first registered entity.");
   assert.ok(workflow.includes('KEPLER_RELEASE_VERSION: "0.6.195"'));
   assert.ok(workflow.includes("Automatic testing target: YES"));
 });
