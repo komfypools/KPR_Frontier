@@ -867,7 +867,11 @@
       if(p&&(["boat","personal-watercraft"].includes(String(p.kind))))VehicleWorldIdentityService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid),role:p.kind,controllable:true});
       else if(p&&String(p.kind)==="animal") { /* FaunaWorldPublicationService already owns this world identity. */ }
       else if(p)PhysicalBodyRegistryService.register(node,{...p,id:p.id||node.name||("entity-"+node.uuid)});
-      else if(node.isGroup&&(node.userData.characterName||node.userData.krNpc||node.name.startsWith("KR_NPC_")||node.name.startsWith("KR_SOLAR_COMMONS_NPC_")||node.name.startsWith("KR_DINER_PATRON_")))PhysicalBodyRegistryService.register(node,{id:node.name||("npc-"+node.uuid),kind:"npc",massKg:78,densityKgM3:985,material:"living"});
+      else if(node.isGroup&&(node.userData.characterName||node.userData.krNpc||node.name.startsWith("KR_NPC_")||node.name.startsWith("KR_SOLAR_COMMONS_NPC_")||node.name.startsWith("KR_DINER_PATRON_"))) {
+        const authoredNpcId=node.userData.krNpc&&typeof node.userData.krNpc==="object"&&node.userData.krNpc.id
+          ? "haven:npc:"+String(node.userData.krNpc.id) : (node.name||("npc-"+node.uuid));
+        PhysicalBodyRegistryService.register(node,{id:authoredNpcId,kind:"npc",massKg:78,densityKgM3:985,material:"living"});
+      }
       else if(node.name==="KR_HAVEN_UTILITY_ROVER")VehicleWorldIdentityService.register(node,{id:"haven-rover",kind:"rover",role:"lunar-utility-rover",controllable:true,massKg:3500,densityKgM3:1100,material:"aluminium-steel"});
       else if(node.name==="KR_WINGED_SPACE_SEMI")VehicleLifecycleService.register(node,{id:"winged-space-semi",kind:"hauler",role:"space-semi",controllable:true,massKg:26000,densityKgM3:1200,material:"steel-composite",worldMetadata:{vehicleClass:"heavy-hauler",controlArchitecture:"shared-intent",autonomyTargets:["human","npc","script","llm-agent"]},worldState:{occupied:false,occupantCount:0,occupants:[],operator:null,controller:null,claimedBy:null,occupancyMode:"unoccupied"}});
     });
