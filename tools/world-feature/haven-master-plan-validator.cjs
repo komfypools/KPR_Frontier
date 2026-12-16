@@ -103,8 +103,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
       const affectedIds=new Set();
       const affectedStations=new Set();
       for(const finding of findings)for(const id of [finding.evidence?.a?.id,finding.evidence?.b?.id]){
-        if(/^haven-water-rail-bridge-\\d+$/.test(String(id||"")))affectedIds.add(id);
-        if(/^haven-station-\\d+$/.test(String(id||"")))affectedStations.add(id);
+        if(/^haven-water-rail-bridge-\d+$/.test(String(id||"")))affectedIds.add(id);
+        if(/^haven-station-\d+$/.test(String(id||"")))affectedStations.add(id);
       }
       const expectedBridgeIds=(topology.spaceportInterface?.affectedBridgeIds||[]).slice().sort();
       const actualBridgeIds=[...affectedIds].sort();
