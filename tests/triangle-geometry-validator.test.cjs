@@ -26,6 +26,14 @@ test("triangle validator rejects missing Three.js and malformed mesh inputs",()=
   assert.throws(()=>validateMeshTriangleIntersection(THREE,{},{}),/position attributes/);
 });
 
+test("triangle validator explicitly rejects unsupported instance, skinning, and active morph transforms",()=>{
+  const base=mesh([[0,0,0],[1,0,0],[0,1,0]],{min:[0,0,0],max:[1,1,0]});
+  const other=mesh([[0,0,1],[1,0,1],[0,1,1]],{min:[0,0,1],max:[1,1,1]});
+  assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,isInstancedMesh:true},other),/InstancedMesh/);
+  assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,isSkinnedMesh:true},other),/SkinnedMesh/);
+  assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,morphTargetInfluences:[0,1]},other),/active morph targets/);
+});
+
 test("triangle validator uses world AABB as broad phase before exact triangle work",()=>{
   const a=mesh([[0,0,0],[1,0,0],[0,1,0]],{min:[0,0,0],max:[1,1,0]});
   const b=mesh([[5,5,5],[6,5,5],[5,6,5]],{min:[5,5,5],max:[6,6,5]});
