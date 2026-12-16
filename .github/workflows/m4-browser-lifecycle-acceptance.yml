@@ -7,7 +7,7 @@ on:
       - "tools/world-feature/lifecycle-browser-acceptance.cjs"
       - "tools/world-feature/runtime-bridge.cjs"
       - "tools/world-feature/runtime-resource-adapters.cjs"
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
   pull_request:
     branches: [main]
@@ -18,7 +18,7 @@ on:
       - "tools/world-feature/runtime-bridge.cjs"
       - "tests/world-feature-runtime-resource-adapters.test.cjs"
       - "tests/world-feature-runtime-bridge.test.cjs"
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m4-browser-lifecycle-acceptance.yml"
   workflow_dispatch:
     inputs:
@@ -46,6 +46,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Record and verify current automatic test target
+        env:
+          KEPLER_RELEASE_VERSION: "0.6.195"
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = require('./package.json');
+          const expected = process.env.KEPLER_RELEASE_VERSION;
+          const release = `v-0-6-XXX/KEPLER-REACH_v${expected}.js`;
+          if (pkg.version !== expected) throw new Error(`package.json is ${pkg.version}; expected ${expected}`);
+          if (!fs.existsSync(release)) throw new Error(`Missing current release: ${release}`);
+          console.log(`Current KEPLER REACH version: ${pkg.version}`);
+          console.log('Automatic testing target: YES (M4 browser lifecycle candidate)');
+          console.log(`Branch: ${process.env.GITHUB_REF_NAME}`);
+          console.log(`Release file: ${release}`);
+          NODE
       - name: Check M4 browser harness syntax
         run: |
           node --check tools/world-feature/lifecycle-browser-acceptance.cjs
@@ -53,7 +69,7 @@ jobs:
           node --check tools/world-feature/lifecycle-journal.cjs
           node --check tools/world-feature/runtime-resource-adapters.cjs
           node --check tools/world-feature/runtime-bridge.cjs
-          node --check v-0-6-XXX/KEPLER-REACH_v0.6.194.js
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.195.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
