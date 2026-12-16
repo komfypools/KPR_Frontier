@@ -119,6 +119,870 @@
         "No dedicated dock render meshes were observed.",
         "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
       ]
+    },
+    "transportTopology": {
+      "status": "CAPTURED_REQUIRES_ENGINEERING_REVIEW",
+      "source": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
+      "runtime": "0.6.195",
+      "railway": {
+        "routeLengthUnits": 2073.45,
+        "speedUnitsPerSecond": 8.5,
+        "stations": [
+          {
+            "id": "haven-station-0",
+            "name": "IRON JUNCTION",
+            "position": [
+              336.6000000000001,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "haven-station-1",
+            "name": "RED DUST",
+            "position": [
+              291.4055336766136,
+              0,
+              168.2430633115394
+            ]
+          },
+          {
+            "id": "haven-station-2",
+            "name": "CATTLE CROSS",
+            "position": [
+              168.30000000000004,
+              0,
+              291.5041509138421
+            ]
+          },
+          {
+            "id": "haven-station-3",
+            "name": "BADLANDS",
+            "position": [
+              2.0610249618080445e-14,
+              0,
+              336.6
+            ]
+          },
+          {
+            "id": "haven-station-4",
+            "name": "NEON MILE",
+            "position": [
+              -168.29999999999995,
+              0,
+              291.504150913842
+            ]
+          },
+          {
+            "id": "haven-station-5",
+            "name": "BLACKWATER",
+            "position": [
+              -291.5041509138421,
+              0,
+              168.29999999999995
+            ]
+          },
+          {
+            "id": "haven-station-6",
+            "name": "COPPER RUN",
+            "position": [
+              -336.6,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "haven-station-7",
+            "name": "SUNDOWN",
+            "position": [
+              -291.50415091384207,
+              0,
+              -168.30000000000007
+            ]
+          },
+          {
+            "id": "haven-station-8",
+            "name": "SALT FLATS",
+            "position": [
+              -168.30000000000015,
+              0,
+              -291.50415091384195
+            ]
+          },
+          {
+            "id": "haven-station-9",
+            "name": "GHOST ROCK",
+            "position": [
+              -6.312138312036808e-14,
+              0,
+              -343.6147172564728
+            ]
+          },
+          {
+            "id": "haven-station-10",
+            "name": "HIGH NOON",
+            "position": [
+              168.30000000000007,
+              0,
+              -291.50415091384207
+            ]
+          },
+          {
+            "id": "haven-station-11",
+            "name": "LAST CHANCE",
+            "position": [
+              291.504150913842,
+              0,
+              -168.30000000000007
+            ]
+          }
+        ],
+        "bridgeCount": 203,
+        "clearanceUnits": 5.8,
+        "navigationChannelWidthUnits": 18,
+        "bridgeSpanLengthUnits": 7.9,
+        "railCountPerBridge": 2
+      },
+      "portNodes": [
+        {
+          "id": "l-astrolabe",
+          "name": "KR_L_ASTROLABE_OFFSHORE_SPACEPORT",
+          "kind": "offshore-spaceport",
+          "planetLocalPositionM": [
+            -58.747060874126284,
+            6.592560475457249,
+            324.30609535596017
+          ],
+          "planetLocalBoundsM": {
+            "min": [
+              -100.90281251128654,
+              -27.70253292202412,
+              302.64466167513376
+            ],
+            "max": [
+              -17.321979952751178,
+              111.31012401469945,
+              350.55263261235706
+            ]
+          }
+        },
+        {
+          "id": "haven-shipping-dock",
+          "name": "KR_HAVEN_MAINLAND_SHIPPING_DOCK",
+          "kind": "coastal-port",
+          "planetLocalPositionM": [
+            -72.61861073245363,
+            96.38680653506565,
+            309.39704410556385
+          ],
+          "planetLocalBoundsM": {
+            "min": [
+              -89.81311411070739,
+              42.12283158858946,
+              302.6448234120094
+            ],
+            "max": [
+              -55.035935482586055,
+              111.31012401469945,
+              330.40325931414293
+            ]
+          }
+        }
+      ],
+      "featureCounts": {
+        "support-surface": 634,
+        "railway-bridge": 203,
+        "railway-station": 12,
+        "npc": 13,
+        "train-locomotive": 1,
+        "train-tender": 1,
+        "train-carriage": 6,
+        "spacecraft": 1,
+        "water-body": 10,
+        "watercourse": 16,
+        "space-station": 2,
+        "vehicle": 5,
+        "offshore-spaceport": 1,
+        "coastal-port": 1
+      },
+      "bridgePassageAcceptance": {
+        "passed": true,
+        "temporaryPassageCleanedUp": true,
+        "activePassagesAfterTest": 0,
+        "allSpansClosedAfterTest": true
+      },
+      "openIssues": [
+        "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
+        "No dedicated dock or shoreline render meshes were observed in the current scene inventory.",
+        "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
+        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance."
+      ]
+    },
+    "gameplayDependencyRegister": {
+      "status": "CAPTURED_REQUIRES_CONTENT_MAPPING",
+      "source": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
+      "runtime": "0.6.195",
+      "actions": [
+        {
+          "name": "board_ship",
+          "available": false,
+          "reason": "walk closer to your ship or its landing pad"
+        },
+        {
+          "name": "disembark",
+          "available": false,
+          "reason": "the ship must be landed"
+        },
+        {
+          "name": "landing_assist",
+          "available": false,
+          "reason": "fly the ship near a landing beacon"
+        },
+        {
+          "name": "vehicle_toggle",
+          "available": false,
+          "reason": "no rover within reach"
+        },
+        {
+          "name": "winged_space_semi_toggle",
+          "available": false,
+          "reason": "approach the Winged Space Semi"
+        },
+        {
+          "name": "maritime_action",
+          "available": false,
+          "reason": "no boat or watercraft prompt here"
+        },
+        {
+          "name": "go_home",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "toggle_view",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "set_view",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "recenter_camera",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "brake",
+          "available": false,
+          "reason": "you must be flying the ship"
+        },
+        {
+          "name": "park",
+          "available": false,
+          "reason": "you must be flying the ship"
+        },
+        {
+          "name": "fire_ray_gun",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "mine_belt",
+          "available": false,
+          "reason": "board the ship and fly the belt"
+        },
+        {
+          "name": "observe_frontier_railway",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "load_frontier_freight",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "open_frontier_bridge",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "close_frontier_bridge",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "request_frontier_bridge_passage",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "complete_frontier_bridge_passage",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "test_frontier_bridge_passage",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "deliver_frontier_freight",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "sell_ore",
+          "available": false,
+          "reason": "mine ore first"
+        },
+        {
+          "name": "sell_harvested_resources",
+          "available": false,
+          "reason": "you must be at Lemmy's Ranch"
+        },
+        {
+          "name": "deliver_ranch_supply",
+          "available": false,
+          "reason": "you must be at Lemmy's Ranch"
+        },
+        {
+          "name": "advance_ranch_production",
+          "available": false,
+          "reason": "must be at Lemmy's Ranch on foot"
+        },
+        {
+          "name": "compost_ranch_plots",
+          "available": false,
+          "reason": "must be at Lemmy Ranch on foot"
+        },
+        {
+          "name": "observe_ranch_cultivation",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "observe_ranch_market",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "advance_ranch_market",
+          "available": false,
+          "reason": "must be at Lemmy's Ranch on foot"
+        },
+        {
+          "name": "open_wildlife_gates",
+          "available": false,
+          "reason": "not at the habitat gate"
+        },
+        {
+          "name": "buy",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "accept_quest",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "talk_nearest",
+          "available": false,
+          "reason": "nobody to talk to nearby"
+        },
+        {
+          "name": "talk_resident",
+          "available": false,
+          "reason": "target resident is not nearby in Solar Commons"
+        },
+        {
+          "name": "advance_resident_dialogue",
+          "available": false,
+          "reason": "target resident is not nearby in Solar Commons"
+        },
+        {
+          "name": "end_resident_dialogue",
+          "available": false,
+          "reason": "no resident conversation is open"
+        },
+        {
+          "name": "observe_solar_commons",
+          "available": false,
+          "reason": "not inside Solar Commons"
+        },
+        {
+          "name": "ecology.harvest_nearest",
+          "available": true,
+          "reason": null
+        },
+        {
+          "name": "ecology.harvest",
+          "available": true,
+          "reason": null
+        }
+      ],
+      "characters": [
+        {
+          "id": "explorer",
+          "name": "Explorer",
+          "role": "Explorer",
+          "description": "The default traveller. Anyone can play this one.",
+          "usernames": [],
+          "claim": null
+        },
+        {
+          "id": "benis",
+          "name": "Benis",
+          "role": "Sheriff",
+          "description": "Frog-like humanoid sheriff of The Last Stop. Patrols the jail until someone plays him.",
+          "usernames": [],
+          "claim": null
+        },
+        {
+          "id": "moonman",
+          "name": "Moon Man",
+          "role": "Proprietor, Moon Man's Rx",
+          "description": "Runs the apothecary and exploration-gear shop on Haven.",
+          "usernames": [],
+          "claim": null
+        },
+        {
+          "id": "sancho",
+          "name": "Sancho",
+          "role": "Proprietor, Sancho's Armory",
+          "description": "Sells frontier sidearms and practical hardware on Haven.",
+          "usernames": [],
+          "claim": null
+        }
+      ],
+      "controllables": [
+        {
+          "id": "winged-space-semi",
+          "label": "Winged Space Semi",
+          "mode": "winged-space-semi",
+          "help": "",
+          "actions": []
+        }
+      ],
+      "destinations": [
+        {
+          "id": "last-stop-dock",
+          "name": "The Last Stop space dock",
+          "kind": "station-dock",
+          "body": null,
+          "latitudeDegrees": null,
+          "longitudeDegrees": null
+        },
+        {
+          "id": "haven-landing-site",
+          "name": "Haven landing site",
+          "kind": "planet-pad",
+          "body": "haven",
+          "latitudeDegrees": 6.875604,
+          "longitudeDegrees": -12.905388
+        },
+        {
+          "id": "l-astrolabe",
+          "name": "L'Astrolabe offshore spaceport",
+          "kind": "offshore-spaceport",
+          "body": "haven",
+          "latitudeDegrees": 0.807835,
+          "longitudeDegrees": 100.205635
+        },
+        {
+          "id": "quai-de-haven",
+          "name": "Quai de Haven shore dock",
+          "kind": "shore-dock",
+          "body": "haven",
+          "latitudeDegrees": 16.872464,
+          "longitudeDegrees": 103.208339
+        },
+        {
+          "id": "solar-commons-dock",
+          "name": "Solar Commons orbital dock",
+          "kind": "station-dock",
+          "body": null,
+          "latitudeDegrees": null,
+          "longitudeDegrees": null
+        },
+        {
+          "id": "luna-landing-site",
+          "name": "Luna landing site",
+          "kind": "moon-pad",
+          "body": "luna",
+          "latitudeDegrees": 11.521603,
+          "longitudeDegrees": 16.582361
+        }
+      ],
+      "vehicles": [
+        {
+          "id": "space-rv",
+          "name": "KR_SPACE_RV",
+          "kind": "vehicle",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": null,
+          "logicalParentId": null,
+          "renderParentId": null,
+          "objectUuid": "dca08902-89ff-4097-bd22-b6035b01d8b0",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              -898,
+              47.3,
+              -650
+            ],
+            "quaternion": [
+              0,
+              0.7071067811865475,
+              0,
+              0.7071067811865476
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "localPosition": [
+              -898,
+              47.3,
+              -650
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 18000,
+            "densityKgM3": 950,
+            "structuralStrength": 1,
+            "material": "aluminium-composite"
+          },
+          "tags": [
+            "physical",
+            "vehicle",
+            "actor",
+            "controllable",
+            "vehicle:spacecraft"
+          ],
+          "state": {
+            "operational": true,
+            "controllable": true,
+            "occupied": false,
+            "occupantCount": 0,
+            "occupants": [],
+            "operator": null,
+            "controller": null,
+            "claimedBy": null,
+            "occupancyMode": "unoccupied"
+          },
+          "metadata": {
+            "vehicleType": "spacecraft",
+            "role": "spacecraft",
+            "controllable": true
+          },
+          "createdAt": 1797388594065,
+          "updatedAt": 1797388594071
+        },
+        {
+          "id": "haven-passenger-launch",
+          "name": "KR_HAVEN_EIGHT_PERSON_PASSENGER_LAUNCH",
+          "kind": "vehicle",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": "l-astrolabe",
+          "logicalParentId": null,
+          "renderParentId": "l-astrolabe",
+          "objectUuid": "771967dd-e7b1-4a4d-afb3-092cf38b85e2",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              476.37152130257664,
+              -91.8688992015335,
+              -697.9714550931775
+            ],
+            "quaternion": [
+              0.7897845555040869,
+              0.3394236102465396,
+              -0.21275107308228053,
+              0.464509364380047
+            ],
+            "scale": [
+              0.9999999999999999,
+              1.0000000000000002,
+              1
+            ],
+            "localPosition": [
+              0,
+              -0.7349311752348626,
+              -22
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 14500,
+            "densityKgM3": 680,
+            "structuralStrength": 3.5,
+            "material": "aluminium-composite"
+          },
+          "tags": [
+            "physical",
+            "vehicle",
+            "actor",
+            "controllable",
+            "vehicle:boat"
+          ],
+          "state": {
+            "operational": true,
+            "controllable": true,
+            "occupied": false,
+            "occupantCount": 0,
+            "occupants": [],
+            "operator": null,
+            "controller": null,
+            "claimedBy": null,
+            "occupancyMode": "unoccupied"
+          },
+          "metadata": {
+            "vehicleType": "boat",
+            "role": "boat",
+            "controllable": true
+          },
+          "createdAt": 1797388594070,
+          "updatedAt": 1797388594071
+        },
+        {
+          "id": "haven-personal-watercraft",
+          "name": "KR_HAVEN_PERSONAL_WATERCRAFT",
+          "kind": "vehicle",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": "l-astrolabe",
+          "logicalParentId": null,
+          "renderParentId": "l-astrolabe",
+          "objectUuid": "5678dcc0-da38-48a0-b256-6db487c7d684",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              486.79758087727464,
+              -112.88175395050109,
+              -722.584852313033
+            ],
+            "quaternion": [
+              0.7897845555040869,
+              0.3394236102465396,
+              -0.21275107308228053,
+              0.464509364380047
+            ],
+            "scale": [
+              0.9999999999999999,
+              1.0000000000000002,
+              1
+            ],
+            "localPosition": [
+              16,
+              -0.4857211057068298,
+              8
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 420,
+            "densityKgM3": 720,
+            "structuralStrength": 1.8,
+            "material": "fibreglass-composite"
+          },
+          "tags": [
+            "physical",
+            "vehicle",
+            "actor",
+            "controllable",
+            "vehicle:personal-watercraft"
+          ],
+          "state": {
+            "operational": true,
+            "controllable": true,
+            "occupied": false,
+            "occupantCount": 0,
+            "occupants": [],
+            "operator": null,
+            "controller": null,
+            "claimedBy": null,
+            "occupancyMode": "unoccupied"
+          },
+          "metadata": {
+            "vehicleType": "personal-watercraft",
+            "role": "personal-watercraft",
+            "controllable": true
+          },
+          "createdAt": 1797388594070,
+          "updatedAt": 1797388594071
+        },
+        {
+          "id": "haven-rover",
+          "name": "KR_HAVEN_UTILITY_ROVER",
+          "kind": "vehicle",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": "luna",
+          "logicalParentId": null,
+          "renderParentId": "luna",
+          "objectUuid": "2cb7de3e-6d10-4fc4-a098-d2e62561ef19",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              771.7630899761313,
+              21.54770788447029,
+              50.22005981988777
+            ],
+            "quaternion": [
+              0.49436312030005736,
+              -0.3854475109587015,
+              -0.3943220847621971,
+              0.6719712903478298
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "localPosition": [
+              43.44207087433983,
+              9.547707884470292,
+              17.185874192046526
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 3500,
+            "densityKgM3": 1100,
+            "structuralStrength": 1,
+            "material": "aluminium-steel"
+          },
+          "tags": [
+            "physical",
+            "vehicle",
+            "actor",
+            "controllable",
+            "vehicle:rover"
+          ],
+          "state": {
+            "operational": true,
+            "controllable": true,
+            "occupied": false,
+            "occupantCount": 0,
+            "occupants": [],
+            "operator": null,
+            "controller": null,
+            "claimedBy": null,
+            "occupancyMode": "unoccupied"
+          },
+          "metadata": {
+            "vehicleType": "rover",
+            "role": "lunar-utility-rover",
+            "controllable": true
+          },
+          "createdAt": 1797388594070,
+          "updatedAt": 1797388594071
+        },
+        {
+          "id": "winged-space-semi",
+          "name": "KR_WINGED_SPACE_SEMI",
+          "kind": "vehicle",
+          "representation": "three-object3d",
+          "owner": null,
+          "persistence": "session",
+          "lifecycle": "active",
+          "parentId": null,
+          "logicalParentId": null,
+          "renderParentId": null,
+          "objectUuid": "df6bd8a1-30fa-4e1c-b742-5e6ab552e585",
+          "instanceId": null,
+          "localPosition": null,
+          "transform": {
+            "position": [
+              864.4378543369669,
+              45.62,
+              -1489.8109557031662
+            ],
+            "quaternion": [
+              0,
+              0.911437031101742,
+              0,
+              0.41143959257276436
+            ],
+            "scale": [
+              0.9999999999999999,
+              1,
+              0.9999999999999999
+            ],
+            "localPosition": [
+              119,
+              5.62,
+              24
+            ],
+            "coordinateSpace": "world"
+          },
+          "physical": {
+            "massKg": 26000,
+            "densityKgM3": 1200,
+            "structuralStrength": 1,
+            "material": "steel-composite"
+          },
+          "tags": [
+            "physical",
+            "vehicle",
+            "actor",
+            "controllable",
+            "vehicle:hauler"
+          ],
+          "state": {
+            "operational": true,
+            "controllable": true,
+            "occupied": false,
+            "occupantCount": 0,
+            "occupants": [],
+            "operator": null,
+            "controller": null,
+            "claimedBy": null,
+            "occupancyMode": "unoccupied"
+          },
+          "metadata": {
+            "vehicleType": "hauler",
+            "role": "space-semi",
+            "controllable": true,
+            "vehicleClass": "heavy-hauler",
+            "controlArchitecture": "shared-intent",
+            "autonomyTargets": [
+              "human",
+              "npc",
+              "script",
+              "llm-agent"
+            ]
+          },
+          "createdAt": 1797388594070,
+          "updatedAt": 1797388594071
+        }
+      ],
+      "openIssues": [
+        "Mission and quest progression dependencies need mapping to the district plan.",
+        "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
+        "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
+        "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition."
+      ]
     }
   },
   "districts": [
@@ -337,25 +1201,46 @@
     {
       "id": "M8-B",
       "name": "Transport and civil topology",
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "requiredEvidence": [
         "rail centerline and station approach envelopes with stable IDs and body-local positions",
         "bridge and water-crossing inventory with span geometry and supports",
         "vessel air-draft and beam requirements grounded in actual moving-asset geometry",
         "port/spaceport passenger, freight and emergency interfaces",
         "pedestrian, freight, maintenance and emergency route separation"
+      ],
+      "completedEvidence": [
+        "Current runtime spatial capture contains stable IDs and Haven planet-local positions for 12 railway stations and 203 railway bridges.",
+        "Current runtime records one coastal port, one offshore spaceport and five vehicles.",
+        "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed."
+      ],
+      "openIssues": [
+        "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
+        "No dedicated dock or shoreline render meshes were observed in the current scene inventory.",
+        "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
+        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance."
       ]
     },
     {
       "id": "M8-C",
       "name": "Gameplay dependency register",
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "requiredEvidence": [
         "stable IDs for destinations and legacy content",
         "runtime action registry, characters, controllables, destinations and vehicle inventories",
         "missions, shops, economy, NPC schedules and interactions references",
         "boarding, spawn, arrival and transport dependencies",
         "retain, redesign, relocate or retire disposition for each dependency"
+      ],
+      "completedEvidence": [
+        "Current runtime action registry (40 actions), four characters, one controllable, six destinations and five vehicles captured.",
+        "Stable IDs and action availability/reasons archived in the dependency register."
+      ],
+      "openIssues": [
+        "Mission and quest progression dependencies need mapping to the district plan.",
+        "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
+        "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
+        "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition."
       ]
     },
     {
