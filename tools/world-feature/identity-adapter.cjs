@@ -232,6 +232,26 @@ function createWorldFeatureIdentityAdapter(options) {
     }
     return getReservation(id);
   }
+  function reparent(id,newParentId) {
+    ensureLoaded();
+    const record=records.find(item=>item.id===String(id));
+    const parent=records.find(item=>item.id===String(newParentId));
+    if(!record||record.status==="retired")throw new Error("Cannot reparent an unknown or retired feature identity.");
+    if(!parent||parent.status==="retired"||parent.bodyId!==record.bodyId)throw new Error("New logical parent must be an active reservation on the same body.");
+    if(!world.get(record.id)||!world.get(parent.id))throw new Error("Reparent requires both child and new parent to be registered in One World.");
+    const oldParentId=record.parentId;
+    if(oldParentId===parent.id)return ()=>{};
+    const seen=new Set([record.id]);let cursor=parent;
+    while(cursor){if(seen.has(cursor.id))throw new Error("Reparent would create a logical parent cycle.");seen.add(cursor.id);cursor=cursor.parentId?records.find(item=>item.id===cursor.parentId):null;}
+    const next=records.map(item=>item.id===record.id?{...item,parentId:parent.id,...(item.definition?{definition:{...item.definition,parentId:parent.id}}:{})}:item);
+    const errors=validateReservationCatalog(next);
+    if(errors.length)throw new Error("Reparented identity catalog is invalid: "+errors.join(" "));
+    persist(next);
+    const entity=world.get(record.id);
+    if(entity&&entity.object)world.register(entity.object,{id:record.id,name:entity.name,kind:record.kind,parentId:parent.id,persistence:entity.persistence||"persistent",
+      metadata:{...(entity.metadata||{}),logicalParentId:parent.id,...(entity.metadata&&entity.metadata.worldFeatureDefinition?{worldFeatureDefinition:{...entity.metadata.worldFeatureDefinition,parentId:parent.id}}:{})}});
+    return ()=>reparent(record.id,oldParentId);
+  }
   function markRetired(id) {
     ensureLoaded();
     const record = records.find(item => item.id === String(id));
@@ -246,7 +266,7 @@ function createWorldFeatureIdentityAdapter(options) {
   load();
   return Object.freeze({
     schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
-    reserve, registerFeature, lookup, getReservation, updateDefinition, markReserved, markRetired, list,
+    reserve, registerFeature, lookup, getReservation, updateDefinition, reparent, markReserved, markRetired, list,
     get persistent() { return true; },
     get world() { return world; }
   });
