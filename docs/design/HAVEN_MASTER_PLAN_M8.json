@@ -34,7 +34,22 @@
       "The initial survey contains world-space coordinates captured while Haven rotates; these are not approved parcel coordinates.",
       "Registered inventory does not establish complete render-scene inventory or mesh-level correctness.",
       "Legacy bridge clearances, channel widths, deck widths and station locations are not approved new standards."
-    ]
+    ],
+    "candidateSurvey": {
+      "path": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
+      "runtime": "0.6.195",
+      "status": "AUTOMATED_CAPTURE_PENDING",
+      "outputs": [
+        "authoritative Haven planet-local transform",
+        "registered entity local positions and conservative local bounds",
+        "global terrain and slope grid",
+        "legacy settlement and port terrain probe grids",
+        "equatorial terrain context samples",
+        "transport feature identity and geographic positions",
+        "runtime action, character, controllable, destination and vehicle inventories"
+      ],
+      "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review."
+    }
   },
   "districts": [
     {
@@ -230,10 +245,10 @@
       "name": "Current-runtime geospatial atlas",
       "status": "BLOCKED",
       "requiredEvidence": [
-        "capture on candidate runtime 0.6.194",
-        "planet transform or stable planet-local/geodetic coordinates",
-        "terrain elevation and slope samples",
-        "water/shoreline context",
+        "capture on candidate runtime 0.6.195",
+        "planet transform or stable planet-local/geodetic coordinates with matrix round-trip validation",
+        "global terrain elevation and slope samples plus higher-resolution local site probes",
+        "water/shoreline context and land/ocean classification",
         "registered and render-scene inventory coverage"
       ]
     },
@@ -242,10 +257,11 @@
       "name": "Transport and civil topology",
       "status": "BLOCKED",
       "requiredEvidence": [
-        "rail centerline and station approach envelopes",
-        "bridge and water-crossing inventory",
-        "vessel air-draft and beam requirements",
-        "port/spaceport passenger, freight and emergency interfaces"
+        "rail centerline and station approach envelopes with stable IDs and body-local positions",
+        "bridge and water-crossing inventory with span geometry and supports",
+        "vessel air-draft and beam requirements grounded in actual moving-asset geometry",
+        "port/spaceport passenger, freight and emergency interfaces",
+        "pedestrian, freight, maintenance and emergency route separation"
       ]
     },
     {
@@ -254,6 +270,7 @@
       "status": "BLOCKED",
       "requiredEvidence": [
         "stable IDs for destinations and legacy content",
+        "runtime action registry, characters, controllables, destinations and vehicle inventories",
         "missions, shops, economy, NPC schedules and interactions references",
         "boarding, spawn, arrival and transport dependencies",
         "retain, redesign, relocate or retire disposition for each dependency"
