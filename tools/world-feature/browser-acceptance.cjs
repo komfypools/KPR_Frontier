@@ -1133,7 +1133,8 @@ async function main() {
           const after = timeClient.status();
           const runtimeAfter = api.runtime.snapshot();
           const ownedTimersCleared = runtimeAfter.destroyed && runtimeAfter.pendingOwnedTimeouts === 0 &&
-            runtimeAfter.animationFramePending === false && runtimeAfter.timeAuthorityRunning === false;
+            runtimeAfter.pendingAsyncWaits === 0 && runtimeAfter.animationFramePending === false &&
+            runtimeAfter.timeAuthorityRunning === false;
           probe.restore();
           return {
             pass: !destroyError && before.running === true && after.running === false && listenersRemoved && ownedTimersCleared,
