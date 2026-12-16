@@ -1,13 +1,13 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateMeshTriangleIntersection } = require("../tools/spatial/triangle-geometry-validator.cjs");
+const { validateMeshTriangleIntersection, trianglesIntersect3D } = require("../tools/spatial/triangle-geometry-validator.cjs");
 
 class Vector3 {
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
   fromBufferAttribute(attribute,index){const p=attribute.points[index];this.x=p[0];this.y=p[1];this.z=p[2];return this;}
   applyMatrix4(){return this;}
-  clone(){return new Vector3(this.x,this.y,this.z);}
+  clone(){return new Vector3(this.x,this.y,this.z);}\n  toArray(){return [this.x,this.y,this.z];}
 }
 class Box3 {
   constructor(min,max){this.min=min;this.max=max;}
@@ -37,13 +37,26 @@ test("triangle validator uses world AABB as broad phase before exact triangle wo
   assert.equal(result.trianglePairsTested,0);
 });
 
-test("triangle validator tests transformed triangle pairs after overlapping broad phase",()=>{
-  const a=mesh([[1,0,0],[0,1,0],[0,0,1]],{min:[0,0,0],max:[1,1,1]});
-  const b=mesh([[2,0,0],[0,2,0],[0,0,2]],{min:[0,0,0],max:[2,2,2]});
+test("triangle validator detects a non-coplanar triangle crossing after overlapping broad phase",()=>{
+  const a=mesh([[0,0,0],[2,0,0],[0,2,0]],{min:[0,0,0],max:[2,2,0]});
+  const b=mesh([[.5,.5,-1],[.5,.5,1],[1.5,.5,0]],{min:[.5,.5,-1],max:[1.5,.5,1]});
   const result=validateMeshTriangleIntersection(THREE,a,b);
   assert.equal(result.status,"intersecting");
   assert.equal(result.boundsOverlap,true);
   assert.equal(result.trianglePairsTested,1);
+});
+
+test("triangle math detects coplanar overlap and rejects AABB-overlapping disjoint triangles",()=>{
+  const a=[[0,0,0],[2,0,0],[0,2,0]];
+  const overlapping=[[.25,.25,0],[1,.25,0],[.25,1,0]];
+  const separated=[[2,2,0],[1,2,0],[2,1,0]];
+  assert.equal(trianglesIntersect3D(a,overlapping),true);
+  assert.equal(trianglesIntersect3D(a,separated),false);
+});
+
+test("triangle math rejects separated planes and degenerate triangles",()=>{
+  assert.equal(trianglesIntersect3D([[0,0,0],[1,0,0],[0,1,0]],[[0,0,2],[1,0,2],[0,1,2]]),false);
+  assert.equal(trianglesIntersect3D([[0,0,0],[1,0,0],[2,0,0]],[[0,0,0],[0,1,0],[0,0,1]]),false);
 });
 
 test("triangle validator reports bounded work as inconclusive rather than a false negative",()=>{
