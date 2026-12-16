@@ -112,7 +112,11 @@ async function main(){
     candidates.sort((a,b)=>a.estimatedWork-b.estimatedWork||String(a.a.uuid).localeCompare(String(b.a.uuid))||String(a.b.uuid).localeCompare(String(b.b.uuid)));
     const sample=candidates.slice(0,8).map(pair=>{
      const result=window.__m7Triangle.validateMeshTriangleIntersection(THREE,pair.a,pair.b,{maxTrianglePairTests:50000});
-     const identity=mesh=>{const item=inventoryByUuid.get(mesh.uuid)||{};return{uuid:mesh.uuid,stableOwnerId:ownerByUuid.get(mesh.uuid)||null,ownerName:item.ownerName||null,meshName:item.name||mesh.name||null,parentName:item.parentName||null,triangles:geometryTriangleCount(mesh)};};
+     const identity=mesh=>{
+      const item=inventoryByUuid.get(mesh.uuid)||{},ancestorNames=[];
+      for(let node=mesh;node&&ancestorNames.length<8;node=node.parent)if(String(node.name||"").trim())ancestorNames.push(String(node.name).trim());
+      return{uuid:mesh.uuid,stableOwnerId:ownerByUuid.get(mesh.uuid)||null,ownerName:item.ownerName||ancestorNames[1]||ancestorNames[0]||null,meshName:item.name||mesh.name||null,parentName:item.parentName||mesh.parent?.name||null,ancestorNames,triangles:geometryTriangleCount(mesh)};
+     };
      return{a:identity(pair.a),b:identity(pair.b),estimatedWork:pair.estimatedWork,result};
     });
     return{label,leftMeshCount:leftMeshes.length,rightMeshCount:rightMeshes.length,broadphasePairs,eligiblePairCount:candidates.length,unsupportedPairs,sampledPairCount:sample.length,sample};
