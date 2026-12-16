@@ -250,11 +250,12 @@ async function main() {
         lifecycle:{state:"defined",removalPolicy:"cascade"}
       });
       const counters={renderCreated:0,renderRemoved:0,physicalCreated:0,physicalRemoved:0,supportCreated:0,supportRemoved:0,navigationCreated:0,navigationRemoved:0,interactionCreated:0,interactionRemoved:0,listenerCreated:0,listenerRemoved:0,timerCreated:0,timerRemoved:0,gpuCreated:0,gpuRemoved:0,resourcesCreated:0,resourcesRemoved:0};
+      const renderObjects=[];
       const noopRebuild=()=>()=>{};
       const stages={
         render:{
-          create(def){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);object.name=def.name;object.userData.m4LifecycleFixture=true;scene.add(object);counters.renderCreated++;return object;},
-          remove(object){if(object.parent)object.parent.remove(object);counters.renderRemoved++;},
+          create(def){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);object.name=def.name;object.userData.m4LifecycleFixture=true;api.world.render.add(object);renderObjects.push(object);counters.renderCreated++;return object;},
+          remove(object){api.world.render.remove(object);counters.renderRemoved++;},
           rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
         },
         physical:{
@@ -322,7 +323,7 @@ async function main() {
       try{await failing.build({spec:failureSpec,definition:{...makeDefinition("M4 rollback feature"),id:failureId}});}catch(error){failureObserved=/injected browser resource failure/.test(error.message);}
       const failureReservation=identity.getReservation(failureId);
       const failureAbsent=!api.world.get(failureId);
-      const noSceneOrphan=!scene.children.some(object=>object.userData&&object.userData.m4LifecycleFixture&&object.name==="M4 rollback feature");
+      const noSceneOrphan=renderObjects.every(object=>!api.world.render.contains(object));
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
       const pass=!!built.entity&&!!registered&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
