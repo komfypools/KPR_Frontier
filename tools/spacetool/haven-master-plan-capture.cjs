@@ -16,6 +16,35 @@ function storageState(){
   return value;
 }
 function finiteVector(v,n){return Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);}
+async function clickExactText(page,text){
+  const candidates=[page.getByRole("link",{name:text,exact:true}),page.getByRole("button",{name:text,exact:true}),page.getByText(text,{exact:true})];
+  for(const locator of candidates){if(await locator.first().isVisible().catch(()=>false)){await locator.first().click();await page.waitForTimeout(700);return true;}}
+  return false;
+}
+async function authenticateCyTube(page){
+  const already=await page.evaluate(()=>/\\blog ?out\\b/i.test(document.body&&document.body.innerText||""));
+  if(already)return {attempted:false,authenticated:true,method:"existing-session"};
+  const username=process.env.CYTUBE_USERNAME,password=process.env.CYTUBE_PASSWORD;
+  if(!username||!password)return {attempted:false,authenticated:false,method:"no-authentication-secret"};
+  const account=await clickExactText(page,"Account");
+  const login=account&&await clickExactText(page,"Login");
+  const userCandidates=[page.locator('input[name="username"]'),page.locator('input[name="login"]'),page.locator('input#login'),page.locator('input#username'),page.locator('input[autocomplete="username"]'),page.locator('input[type="text"]')];
+  const passCandidates=[page.locator('input[name="password"]'),page.locator('input#password'),page.locator('input[autocomplete="current-password"]'),page.locator('input[type="password"]')];
+  let user=null,pass=null;
+  for(const candidate of userCandidates)if(await candidate.first().isVisible().catch(()=>false)){user=candidate.first();break;}
+  for(const candidate of passCandidates)if(await candidate.first().isVisible().catch(()=>false)){pass=candidate.first();break;}
+  if(!user||!pass)throw new Error("CyTube login was required but credential fields were not found.");
+  await user.fill(username);await pass.fill(password);
+  const form=pass.locator("xpath=ancestor::form[1]");
+  let submit=form.getByRole("button",{name:/^log ?in$/i}).first();
+  if(!await submit.isVisible().catch(()=>false))submit=form.locator('button[type="submit"],input[type="submit"]').first();
+  if(!await submit.isVisible().catch(()=>false))throw new Error("CyTube login form has no visible submit control.");
+  await submit.click();await page.waitForTimeout(3000);
+  await page.goto(TARGET,{waitUntil:"domcontentloaded",timeout:120000});await page.waitForTimeout(7000);
+  const authenticated=await page.evaluate(()=>/\\blog ?out\\b/i.test(document.body&&document.body.innerText||""));
+  if(!authenticated)throw new Error("CyTube login was submitted but authenticated state was not confirmed.");
+  return {attempted:true,authenticated:true,method:"stored-GitHub-secrets"};
+}
 function applyMatrix(elements,p){
   const x=p[0],y=p[1],z=p[2],w=1;
   const d=1/(elements[3]*x+elements[7]*y+elements[11]*z+elements[15]*w||1);
@@ -61,6 +90,7 @@ async function main(){
     page.on("pageerror",e=>result.pageErrors.push(String(e&&e.message||e).slice(0,400)));
     const response=await page.goto(TARGET,{waitUntil:"domcontentloaded",timeout:120000});
     if(response&&response.status()>=400)throw new Error("CyTube returned HTTP "+response.status());
+    result.authentication=await authenticateCyTube(page);
     result.permission=await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(()=>!!(window.KeplerReach&&window.KeplerReach.spatialInspection),undefined,{timeout:120000});
     result.previousRuntime=await page.evaluate(()=>window.KeplerReach&&window.KeplerReach.version||null);
