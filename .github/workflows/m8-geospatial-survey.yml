@@ -51,6 +51,8 @@ jobs:
           CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
           SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
         run: node tools/spacetool/haven-master-plan-capture.cjs
+      - name: Validate captured M8 evidence against the master plan
+        run: node tools/world-feature/haven-master-plan-validator.cjs docs/design/HAVEN_MASTER_PLAN_M8.json docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json artifacts/m8-geospatial-capture/latest.json
       - name: Archive survey report on the development branch
         if: success()
         env:
