@@ -34,11 +34,12 @@ function runProbe(supported) {
     __KR_PHONE_PERF_RUNNING: false,
     addEventListener(name, callback) { listeners.set(name, callback); },
     removeEventListener(name) { listeners.delete(name); },
-    requestAnimationFrame(callback) { rafQueue.push(callback); return rafQueue.length; },
     cancelAnimationFrame() {}
   };
   const context = {
     window,
+    requestAnimationFrame(callback) { rafQueue.push(callback); return rafQueue.length; },
+    cancelAnimationFrame() {},
     document: { createElement() { return { getContext() { return null; } }; } },
     navigator: {
       userAgent: "test-agent", language: "en-US", platform: "Android",
