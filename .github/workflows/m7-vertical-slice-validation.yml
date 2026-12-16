@@ -1,0 +1,48 @@
+name: M7 disposable vertical-slice validation
+
+on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "tests/m7-vertical-slice.test.cjs"
+      - "tools/world-feature/**"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - ".github/workflows/m7-vertical-slice-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/m7-vertical-slice.test.cjs"
+      - "tools/world-feature/**"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - ".github/workflows/m7-vertical-slice-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m7-vertical-slice-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-m7:
+    name: M7 lifecycle and rollback tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check world feature modules
+        run: |
+          node --check tools/world-feature/identity-adapter.cjs
+          node --check tools/world-feature/semantic-validator.cjs
+          node --check tools/world-feature/lifecycle-adapter.cjs
+          node --check tools/world-feature/lifecycle-journal.cjs
+          node --check tools/world-feature/runtime-resource-adapters.cjs
+          node --check tools/world-feature/runtime-bridge.cjs
+      - name: Run dedicated M7 disposable vertical-slice tests
+        run: node --test tests/m7-vertical-slice.test.cjs
+      - name: Run complete repository test suite
+        run: npm test
