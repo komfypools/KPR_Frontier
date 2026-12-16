@@ -11,6 +11,7 @@ on:
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
       - "tests/surveyor-acceptance.test.cjs"
+      - "tests/m4-browser-lifecycle-acceptance.test.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - "package.json"
       - ".github/workflows/spacetool-report-validation.yml"
