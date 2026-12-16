@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.193";
+const expectedVersion = "0.6.195";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.193 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.195 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +49,7 @@ test("v0.6.193 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.193 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.195 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -107,4 +107,12 @@ test("versioned JavaScript files use the canonical filename convention", () => {
     .map(entry => entry.name)
     .filter(name => !["KEPLER-REACH_v0_6_136.js", "KEPLER-REACH_v0.6.190 (1).js"].includes(name));
   assert.deepEqual(malformed, []);
+});
+
+ 
+test("v0.6.195 includes the Sancho Armory rebuild and stable One World identities", () => {
+  const source = fs.readFileSync(releasePath, "utf8");
+  for (const marker of ["haven:building:sanchos-armory", "haven:npc:sancho", "SANCHOS_ROOF", "__SANCHOS_ARMORY_BUILT__", "__SANCHOS_SPAWN_WORLD__"]) {
+    assert.ok(source.includes(marker), "Missing v0.6.195 Sancho rebuild marker: " + marker);
+  }
 });

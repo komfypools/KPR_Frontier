@@ -2,7 +2,7 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.192
+  // KEPLER REACH 0.6.195
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
