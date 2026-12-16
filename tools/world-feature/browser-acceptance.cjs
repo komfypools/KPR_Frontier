@@ -428,7 +428,7 @@ async function main() {
       window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"));
     if (!reloadedIdentityReady) {
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
+      await page.addScriptTag({ path: RELEASE_PATH });
     }
     await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
       window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
