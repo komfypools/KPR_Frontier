@@ -15,6 +15,9 @@ test("M8 master plan defines all required Haven districts and networks", () => {
   assert.equal(result.inventory.bridges,203);
   assert.equal(result.inventory.buildings,3);
   assert.equal(result.inventory.portNodes,2);
+  assert.equal(plan.adjacency.length,12);
+  assert.equal(plan.interfaceContracts.length,5);
+  assert.equal(plan.separationRules.length,5);
 });
 
 test("M8 does not promote rotating world-space legacy measurements into parcel coordinates", () => {
@@ -52,4 +55,14 @@ test("M8 validator detects inconsistent station and bridge evidence", () => {
   assert.equal(result.valid,false);
   assert.ok(result.errors.some(x=>x.includes("Station inventory")));
   assert.ok(result.errors.some(x=>x.includes("Bridge inventory")));
+});
+
+test("M8 validator rejects missing critical district adjacency and infrastructure interface",()=>{
+  const broken=structuredClone(plan);
+  broken.adjacency=broken.adjacency.filter(x=>!(x.from==="haven-arrival-interchange"&&x.to==="haven-equatorial-rail-corridor"));
+  broken.interfaceContracts=broken.interfaceContracts.filter(x=>x.id!=="rail-water");
+  const result=validatePlan(broken,survey);
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(x=>x.includes("haven-arrival-interchange -> haven-equatorial-rail-corridor")));
+  assert.ok(result.errors.some(x=>x.includes("rail-water")));
 });
