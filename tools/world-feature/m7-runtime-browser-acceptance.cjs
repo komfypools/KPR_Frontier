@@ -69,6 +69,10 @@ async function main(){
    try{
     const first=await lifecycle.construct({definition,object:featureObject,authoredKey,template,metadata:{actionSpec:{name:"m7.runtime.activate.r1",description:"Temporary M7 acceptance interaction",run:()=>({ok:true})}}});active=true;
     const survey=api.spatialInspection.inspect(),identified=survey.objects.find(x=>x.id===featureId),diag=bridge.diagnostics();
+    const ownedMeshes=survey.meshInventory?.meshes?.filter(mesh=>mesh.stableOwnerId===featureId)||[];
+    if(!survey.meshInventory?.available||!survey.meshInventory.inspectionCoverage?.complete)throw Error("Mesh-level inspection inventory is unavailable or incomplete: "+JSON.stringify(survey.meshInventory?.inspectionCoverage));
+    if(!ownedMeshes.length||ownedMeshes.some(mesh=>!mesh.boundsVerified||!mesh.worldBoundsM||!mesh.geometry?.triangles))throw Error("Disposable feature meshes lack stable owner identity, verified world bounds, or triangle metadata: "+JSON.stringify(ownedMeshes));
+    const meshInspection={meshCount:ownedMeshes.length,meshes:ownedMeshes.map(mesh=>({name:mesh.name,stableOwnerId:mesh.stableOwnerId,identityResolution:mesh.identityResolution,worldBoundsM:mesh.worldBoundsM,geometry:mesh.geometry}))};
     if(first.state!=="active"||!api.world.get(featureId))throw Error("Feature not registered in One World.");
     if(!identified)throw Error("Surveyor failed to identify disposable feature.");
     if(!identified.planetLocalPositionM||Math.hypot(identified.planetLocalPositionM[0]-12,identified.planetLocalPositionM[1],identified.planetLocalPositionM[2]+8)>.05)throw Error("Surveyor body-local position mismatch: "+JSON.stringify(identified.planetLocalPositionM));
@@ -83,6 +87,8 @@ async function main(){
     const exported={schema:"kepler-m7-surveyor-export/1",exportedAt:new Date().toISOString(),runtime:api.version,feature:{id:featureId,name:definition.name,kind:definition.kind,bodyId:"haven",parentId:rootId,expectedPlanetLocalPositionM:[12,0,-8]},surveyorObject:identified,surveyorCoverage:survey.coverage,checks:{stableIdentity:true,oneWorldRegistration:true,surveyorIdentification:true,planetLocalPositionVerified:true,colliderRegistered:true,supportRegistered:true,navigationRegistered:true,interactionRegistered:true,deterministicReplacement:true,replacementNoResourceLeak:true}};
     const retired=await lifecycle.retire(featureId);active=false;
     const afterRetire=bridge.diagnostics();
+    const postRetirementMeshes=api.spatialInspection.inspect().meshInventory.meshes.filter(mesh=>mesh.stableOwnerId===featureId);
+    if(postRetirementMeshes.length)throw Error("Retired feature meshes remain in scene inventory: "+JSON.stringify(postRetirementMeshes.map(mesh=>mesh.name)));
     if(retired.state!=="retired"||api.world.get(featureId))throw Error("Feature did not retire from One World.");
     if(browserIdentity.getReservation(featureId)?.status!=="retired")throw Error("Feature ID was not tombstoned.");
     if(afterRetire.colliders.length||afterRetire.supports.length||afterRetire.navigation.length||afterRetire.interactions.length)throw Error("Runtime bridge registry leaked resources.");
@@ -93,6 +99,7 @@ async function main(){
     if(api.world.get(rootId))throw Error("Disposable parent root remained after explicit retirement.");
     ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
     exported.checks.completeCleanup=true;exported.cleanup={worldEntitiesBefore:baseline.worldEntities,worldEntitiesAfter:api.world.size,collidersBefore:baseline.colliders,collidersAfter:ports.solidColliders.length,supportsBefore:baseline.supports,supportsAfter:ports.walkableSurfaces.length,bridgeDiagnostics:afterRetire};
+    exported.checks.meshLevelInspection=true;exported.meshInspection=meshInspection;exported.checks.meshInventoryCleanup=true;
     return exported;
    }catch(error){
     try{if(active)await lifecycle.retire(featureId);}catch(e){error.cleanupError=String(e.message||e);}
