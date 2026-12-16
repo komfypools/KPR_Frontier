@@ -42,6 +42,9 @@ test("M8 passenger-launch capture measures render geometry against the spherical
   assert.ok(captureSource.includes("hullWaterlineValidated:false"));
   assert.ok(captureSource.includes("loadedDraftVerified:false"));
   assert.ok(captureSource.includes("airDraftVerified:false"));
+  assert.ok(captureSource.includes('stableOwnerId==="haven-passenger-launch"'));
+  assert.ok(captureSource.includes("worldToPlanetMatrixElements"));
+  assert.ok(captureSource.includes("matrixPositionMismatchCount"));
   assert.ok(captureSource.includes("renderOffsets"));
   assert.ok(captureSource.includes("hullOffsets"));
 });

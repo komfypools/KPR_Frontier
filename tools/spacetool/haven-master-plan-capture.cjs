@@ -403,41 +403,56 @@ async function main(){
     },orientedOverlapAudit.overlappingBridgePairs);
     const triangleOverlapAudit=auditTriangleOverlaps(orientedOverlapAudit,overlapTriangleMeshes,orientedBounds);
 
-    const vesselGeometryRaw=await page.evaluate(frame=>{
+    
+    const vesselMeshRecords=report.meshInventory.meshes.filter(item=>item.stableOwnerId==="haven-passenger-launch"&&item.uuid&&Array.isArray(item.worldPositionM));
+    const vesselGeometryRaw=await page.evaluate(({frame,expectedMeshes})=>{
       const api=window.KeplerReach,scene=api.world.features.runtimePorts().scene;
       scene.updateMatrixWorld(true);
-      let boat=null;scene.traverse(object=>{if(object&&object.name==="KR_HAVEN_EIGHT_PERSON_PASSENGER_LAUNCH")boat=object;});
-      if(!boat)return {available:false,reason:"PASSENGER_LAUNCH_NOT_FOUND",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
-      boat.updateWorldMatrix(true,true);
+      const objects=new Map();scene.traverse(object=>{if(object&&object.uuid)objects.set(object.uuid,object);});
+      const worldToPlanet=frame.worldToPlanetMatrixElements;
+      if(!Array.isArray(worldToPlanet)||worldToPlanet.length!==16)return {available:false,reason:"HAVEN_WORLD_TO_PLANET_MATRIX_MISSING",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
       const renderOffsets=[],hullOffsets=[],hullComponents=[];
-      let renderMeshCount=0;
-      boat.traverse(object=>{
-        const geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
-        if(!geometry||!position||!object.matrixWorld)return;
-        const e=object.matrixWorld.elements,parameters=geometry.parameters||{};
+      let renderMeshCount=0,missingMeshCount=0,matrixPositionMismatchCount=0,maxMatrixPositionMismatchM=0;
+      for(const expected of expectedMeshes||[]){
+        const object=objects.get(expected.uuid),geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
+        if(!object||!geometry||!position){missingMeshCount++;continue;}
+        const e=object.matrixWorld.elements;
+        const dx=e[12]-expected.worldPositionM[0],dy=e[13]-expected.worldPositionM[1],dz=e[14]-expected.worldPositionM[2];
+        const mismatch=Math.hypot(dx,dy,dz);
+        maxMatrixPositionMismatchM=Math.max(maxMatrixPositionMismatchM,mismatch);
+        if(mismatch>.05){matrixPositionMismatchCount++;continue;}
+        const parameters=geometry.parameters||{};
         const isHullBox=geometry.type==="BoxGeometry"&&Math.abs(Number(parameters.width)-7.8)<1e-6&&Math.abs(Number(parameters.height)-2.3)<1e-6&&Math.abs(Number(parameters.depth)-24)<1e-6;
         const isBowCone=geometry.type==="ConeGeometry"&&Math.abs(Number(parameters.radius)-4)<1e-6&&Math.abs(Number(parameters.height)-5.8)<1e-6;
-        const isHull=isHullBox||isBowCone;
-        const offsets=[];
+        const isHull=isHullBox||isBowCone,offsets=[];
         for(let i=0;i<position.count;i++){
           const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
           const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
-          const offset=Math.hypot(wx-frame.originWorldM[0],wy-frame.originWorldM[1],wz-frame.originWorldM[2])-(frame.radiusM-.85);
+          const px=worldToPlanet[0]*wx+worldToPlanet[4]*wy+worldToPlanet[8]*wz+worldToPlanet[12];
+          const py=worldToPlanet[1]*wx+worldToPlanet[5]*wy+worldToPlanet[9]*wz+worldToPlanet[13];
+          const pz=worldToPlanet[2]*wx+worldToPlanet[6]*wy+worldToPlanet[10]*wz+worldToPlanet[14];
+          const offset=Math.hypot(px,py,pz)-(frame.radiusM-.85);
           if(Number.isFinite(offset)){offsets.push(offset);renderOffsets.push(offset);if(isHull)hullOffsets.push(offset);}
         }
         renderMeshCount++;
         if(isHull&&offsets.length){
           const min=Math.min(...offsets),max=Math.max(...offsets);
-          hullComponents.push({geometryType:geometry.type,parameters:{...parameters},localPositionM:object.position?object.position.toArray():null,vertexCount:offsets.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3))});
+          hullComponents.push({uuid:expected.uuid,geometryType:geometry.type,parameters:{...parameters},localPositionM:object.position?object.position.toArray():null,vertexCount:offsets.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3))});
         }
-      });
-      return {available:renderOffsets.length>0,renderMeshCount,renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
-    },report.coordinateFrames.havenPlanet);
+      }
+      const complete=renderMeshCount===expectedMeshes.length&&missingMeshCount===0&&matrixPositionMismatchCount===0&&renderOffsets.length>0;
+      return {available:complete,reason:complete?null:"REGISTERED_VEHICLE_MESH_SET_INCOMPLETE_OR_FRAME_MISMATCH",renderMeshCount,expectedMeshCount:expectedMeshes.length,missingMeshCount,matrixPositionMismatchCount,maxMatrixPositionMismatchM:Number(maxMatrixPositionMismatchM.toFixed(4)),renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,worldToPlanetTransformApplied:true};
+    },{frame:report.coordinateFrames.havenPlanet,expectedMeshes:vesselMeshRecords});
     const vesselGeometryAudit={
       schema:"kepler-vessel-geometry-audit/1",
-      method:"World-space mesh vertex radial offsets from Haven's rendered spherical ocean surface; the hull subset is selected from the source BoxGeometry and ConeGeometry dimensions.",
+      method:"Select registered passenger-launch mesh UUIDs from the spatial inventory, verify each live matrixWorld position against its captured worldPositionM, transform every vertex through Haven worldToPlanetMatrixElements, then measure radial offset from the rendered ocean sphere; hull subset is selected by source geometry dimensions.",
       candidateRuntime:RELEASE,
       available:vesselGeometryRaw.available===true,
+      expectedMeshCount:vesselGeometryRaw.expectedMeshCount||0,
+      missingMeshCount:vesselGeometryRaw.missingMeshCount||0,
+      matrixPositionMismatchCount:vesselGeometryRaw.matrixPositionMismatchCount||0,
+      maxMatrixPositionMismatchM:vesselGeometryRaw.maxMatrixPositionMismatchM||0,
+      worldToPlanetTransformApplied:vesselGeometryRaw.worldToPlanetTransformApplied===true,
       reason:vesselGeometryRaw.reason||null,
       waterSurfaceRadiusM:Number(vesselGeometryRaw.waterSurfaceRadiusM.toFixed(3)),
       centerWorldM:vesselGeometryRaw.centerWorldM,
