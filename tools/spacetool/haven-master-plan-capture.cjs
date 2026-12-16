@@ -23,7 +23,7 @@ function selectTransportObjects(report){
   return objects.filter(item=>{
     if(TRANSPORT_ENTITY_KINDS.has(item.kind))return true;
     const ancestors=Array.isArray(item.ancestorIds)?item.ancestorIds:[];
-    if(item.kind==="support-surface"&&ancestors.some(id=>transportEntityIds.has(String(id))))return true;
+    if(item.kind==="support-surface")return ancestors.some(id=>transportEntityIds.has(String(id)));
     return /station|bridge|rail|platform|spaceport|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" "));
   });
 }
