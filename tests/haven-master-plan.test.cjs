@@ -92,7 +92,7 @@ function validCandidateCapture(){
       equatorialCorridorContext:{samples:Array(72).fill({})}
     },
     gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
-    waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(27).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,shorelineMeshes:25,dockMeshes:16,meshesWithPlanetLocalBounds:27}},
+    waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(27).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,shorelineMeshes:0,dockMeshes:0,meshesWithPlanetLocalBounds:27}},
     transportFeatures:[{id:"haven-station-0",kind:"railway-station"},{id:"haven-bridge-0",kind:"railway-bridge"},{id:"haven-port",kind:"coastal-port"},{id:"haven-spaceport",kind:"offshore-spaceport"},{id:"haven-vehicle",kind:"vehicle"}]
   };
 }
