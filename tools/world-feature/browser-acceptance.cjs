@@ -254,7 +254,7 @@ async function main() {
       const noopRebuild=()=>()=>{};
       const stages={
         render:{
-          create(def){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);object.name=def.name;object.userData.m4LifecycleFixture=true;api.world.render.add(object);renderObjects.push(object);counters.renderCreated++;return object;},
+          create(def){const object=api.world.render.createBoxMesh(def.name);object.userData.m4LifecycleFixture=true;api.world.render.add(object);renderObjects.push(object);counters.renderCreated++;return object;},
           remove(object){api.world.render.remove(object);counters.renderRemoved++;},
           rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
         },
@@ -330,7 +330,7 @@ async function main() {
       const identity2=api.world.identity.create({storageKey:reparentKey,surveyOriginStore:originStore});
       const reparentObjects=new Map();
       const reparentStages={render:{
-        create(def){const object=new THREE.Group();object.name=def.name;api.world.render.add(object);reparentObjects.set(def.id,object);return object;},
+        create(def){const object=api.world.render.createGroup(def.name);api.world.render.add(object);reparentObjects.set(def.id,object);return object;},
         remove(object){api.world.render.remove(object);},
         rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
       }};
@@ -1091,7 +1091,7 @@ async function main() {
           const api = window.KeplerReach;
           const probe = window.__KR_M4_TEARDOWN_PROBE__;
           if (!api || typeof api.destroy !== "function" || !probe) return { pass:false, reason:"Runtime or listener probe unavailable." };
-          const timeClient = api.world && api.world.time && api.world.time.authorityClient;
+          const timeClient = api.physics && api.physics.time && api.physics.time.authorityClient;
           if (!timeClient || typeof timeClient.status !== "function") return { pass:false, reason:"Public time client status API unavailable." };
           const before = timeClient.status();
           let destroyError = null;

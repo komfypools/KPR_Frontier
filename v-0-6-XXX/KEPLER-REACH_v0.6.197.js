@@ -19717,6 +19717,8 @@ const GuidedCaptureService = (() => {
       remove: removeWorldEntity,
       refresh: refreshWorldEntities,
       render: Object.freeze({
+        createGroup(name){const object=new THREE.Group();if(name)object.name=String(name);return object;},
+        createBoxMesh(name){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);if(name)object.name=String(name);return object;},
         add(object){if(!object||!object.isObject3D)throw new TypeError("The render facade accepts Three.js Object3D instances only.");scene.add(object);return object;},
         remove(object){if(object&&object.parent)object.parent.remove(object);return true;},
         contains(object){return !!(object&&object.parent===scene);}
