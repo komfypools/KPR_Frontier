@@ -2150,6 +2150,23 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     if(entity){entity.metadata={...(entity.metadata||{}),worldFeatureDefinition:clone(definition),featureVersion:definition.version};entity.updatedAt=Date.now();worldRevision++;}
     return getReservation(id);
   }
+  function reparent(id,newParentId){
+    const record=getReservation(id),parent=getReservation(newParentId);
+    if(!record||record.status==="retired")throw new Error("Cannot reparent an unknown or retired feature identity.");
+    if(!parent||parent.status==="retired"||parent.bodyId!==record.bodyId)throw new Error("New logical parent must be an active reservation on the same body.");
+    if(!getWorldEntity(record.id)||!getWorldEntity(parent.id))throw new Error("Reparent requires both child and new parent to be registered in One World.");
+    const oldParentId=record.parentId;
+    if(oldParentId===parent.id)return ()=>{};
+    const seen=new Set([record.id]);let cursor=parent;
+    while(cursor){if(seen.has(cursor.id))throw new Error("Reparent would create a logical parent cycle.");seen.add(cursor.id);cursor=cursor.parentId?getReservation(cursor.parentId):null;}
+    const next=identityRecords.map(r=>r.id===record.id?{...r,parentId:parent.id,...(r.definition?{definition:{...r.definition,parentId:parent.id}}:{})}:r);
+    const semantic=WorldFeatureSemanticValidator.validateCatalog(next.filter(r=>r.status!=="retired"&&r.definition).map(r=>clone(r.definition)));
+    if(!semantic.valid)throw new Error("Reparented WorldFeature catalog rejected: "+semantic.errors.map(x=>x.ruleId+" at "+x.path).join("; "));
+    persist(next);
+    const entity=worldEntities.get(record.id);
+    if(entity){entity.parentId=parent.id;entity.logicalParentId=parent.id;entity.logicalParentExplicit=true;entity.metadata={...(entity.metadata||{}),logicalParentId:parent.id};if(entity.metadata.worldFeatureDefinition)entity.metadata.worldFeatureDefinition={...entity.metadata.worldFeatureDefinition,parentId:parent.id};entity.updatedAt=Date.now();worldRevision++;}
+    return ()=>reparent(record.id,oldParentId);
+  }
   function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(identityRecords.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
   function retire(id){const record=getReservation(id);if(!record)return null;const retired=markRetired(id);removeWorldEntity(String(id));return retired;}
   function remove(id){return !!retire(id);}
@@ -2162,7 +2179,7 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     persist(identityRecords.map(r=>r.id===String(id)?{...r,status:"reserved"}:r));
     return getReservation(id);
   }
-  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,updateDefinition,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
+  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,updateDefinition,reparent,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
 }
 function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
   const identity=options.identityAdapter,world=options.world||WorldService,stages=options.stages||{},journal=options.journal||null;
@@ -2268,8 +2285,14 @@ function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
     if(policy==="reparent"&&children.length){
       if(!options.newParentId||typeof options.reparentFeature!=="function")throw new Error("Reparent removal requires newParentId and reparentFeature.");
       const undo=[];
-      try{for(const child of children){const rollback=await options.reparentFeature(child.id,options.newParentId);if(typeof rollback!=="function")throw new Error("Each reparent operation must return a rollback function.");undo.push(rollback);}}
-      catch(error){const failures=[];for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){failures.push(String(e&&e.message||e));}}if(failures.length)error.message+=" Reparent rollback incomplete: "+failures.join("; ");throw error;}
+      try{
+        for(const child of children){
+          const externalRollback=await options.reparentFeature(child.id,options.newParentId);
+          if(typeof externalRollback!=="function")throw new Error("Each reparent operation must return a rollback function.");
+          try{const identityRollback=identity.reparent(child.id,options.newParentId);undo.push(async()=>{await identityRollback();await externalRollback();});}
+          catch(error){await externalRollback();throw error;}
+        }
+      }catch(error){const failures=[];for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){failures.push(String(e&&e.message||e));}}if(failures.length)error.message+=" Reparent rollback incomplete: "+failures.join("; ");throw error;}
       for(const child of children){child.definition.parentId=options.newParentId;child.fingerprint=stable(child.definition);}
     }else if(policy==="cascade"){for(const child of children)await retire(child.id,{policy:"cascade"});}
     else if(policy!=="reject-if-children"&&policy!=="reparent"&&policy!=="cascade")throw new RangeError("Unsupported removal policy: "+String(policy));
