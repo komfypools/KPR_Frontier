@@ -92,7 +92,16 @@ async function main() {
     // Capture the acceptance baseline only after the production One World registry is populated.
     await page.waitForFunction(() => {
       const api = window.KeplerReach;
-      return !!(api && api.world && Number.isFinite(api.world.size) && api.world.size > 0);
+      const snapshot = api && api.live && api.live.session && api.live.session.snapshot();
+      const size = api && api.world && api.world.size;
+      if (!snapshot || snapshot.ready !== true || !Number.isFinite(size) || size < 1000) return false;
+      const now = Date.now();
+      const previous = window.__m4WorldPopulationStability;
+      if (!previous || previous.size !== size) {
+        window.__m4WorldPopulationStability = { size, since: now };
+        return false;
+      }
+      return now - previous.since >= 2000;
     }, undefined, { timeout: 120000 });
 
     report.checks.runtimeReady = await page.evaluate(() => ({
