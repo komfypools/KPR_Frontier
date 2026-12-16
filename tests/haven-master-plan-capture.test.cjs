@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage}=require("../tools/spacetool/haven-master-plan-capture.cjs");
+const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps}=require("../tools/spacetool/haven-master-plan-capture.cjs");
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function report(overrides={}){
   return {
@@ -11,6 +11,25 @@ function report(overrides={}){
     ...overrides
   };
 }
+test("oriented bounding-box SAT distinguishes overlapping and separated rotated mesh bounds",()=>{
+  const axes=[[1,0,0],[0,1,0],[0,0,1]];
+  const box=(center,role,ownerId)=>({centerWorldM:center,axes,halfExtentsM:[1,1,1],valid:true,role,ownerId,uuid:ownerId,geometryType:"BoxGeometry"});
+  const a=box([0,0,0],"spaceport","l-astrolabe");
+  const overlapping=box([1.5,0,0],"bridge","haven-water-rail-bridge-80");
+  const separated=box([3.1,0,0],"bridge","haven-water-rail-bridge-81");
+  assert.equal(obbIntersects(a,overlapping),true);
+  assert.equal(obbIntersects(a,separated),false);
+  const audit=auditOrientedOverlaps([a,overlapping,separated]);
+  assert.equal(audit.result,"POTENTIAL_OBB_OVERLAP");
+  assert.equal(audit.testedPortBridgePairs,2);
+  assert.equal(audit.overlappingBridgePairs.length,1);
+});
+test("oriented overlap audit fails closed when live mesh transforms are missing or sheared",()=>{
+  const audit=auditOrientedOverlaps([{role:"spaceport",valid:false,unsupportedShear:true,uuid:"missing"}]);
+  assert.equal(audit.result,"INCOMPLETE");
+  assert.equal(audit.missingObjectCount,1);
+  assert.equal(audit.unsupportedShearCount,1);
+});
 test("M8 transport capture includes every support surface owned by a station, bridge or train entity",()=>{
   const data=report({objects:[
     {id:"haven-station-0",kind:"railway-station"},
