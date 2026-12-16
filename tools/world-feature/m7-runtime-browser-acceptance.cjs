@@ -71,6 +71,8 @@ async function main(){
     const survey=api.spatialInspection.inspect(),identified=survey.objects.find(x=>x.id===featureId),diag=bridge.diagnostics();
     const ownedMeshes=survey.meshInventory?.meshes?.filter(mesh=>mesh.stableOwnerId===featureId)||[];
     if(!survey.meshInventory?.available||!survey.meshInventory.inspectionCoverage?.complete)throw Error("Mesh-level inspection inventory is unavailable or incomplete: "+JSON.stringify(survey.meshInventory?.inspectionCoverage));
+    const identityCoverage=survey.meshInventory.inspectionCoverage;
+    if(identityCoverage.unresolvedMeshCount!==0||identityCoverage.stableOwnerCoverage!==1)throw Error("Surveyor scene identity milestone failed: "+JSON.stringify(identityCoverage));
     if(!ownedMeshes.length||ownedMeshes.some(mesh=>!mesh.boundsVerified||!mesh.worldBoundsM||!mesh.geometry?.triangles))throw Error("Disposable feature meshes lack stable owner identity, verified world bounds, or triangle metadata: "+JSON.stringify(ownedMeshes));
     const meshInspection={meshCount:ownedMeshes.length,meshes:ownedMeshes.map(mesh=>({name:mesh.name,stableOwnerId:mesh.stableOwnerId,identityResolution:mesh.identityResolution,worldBoundsM:mesh.worldBoundsM,geometry:mesh.geometry}))};
     if(first.state!=="active"||!api.world.get(featureId))throw Error("Feature not registered in One World.");
