@@ -121,7 +121,7 @@ function createWorldFeatureIdentityAdapter(options) {
     const record = records.find(item => item.id === String(id));
     return record ? { ...record } : null;
   }
-  function reserve(spec) {
+  function reserve(spec, definition) {
     ensureLoaded();
     const normalized = identityKey(spec);
     const id = deterministicFeatureId(spec);
@@ -129,6 +129,11 @@ function createWorldFeatureIdentityAdapter(options) {
     if (existing) {
       if (existing.id !== id || existing.bodyId !== normalized.bodyId || existing.kind !== normalized.kind || existing.parentId !== (spec.parentId === undefined ? null : spec.parentId)) throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");
       if (existing.status === "retired") throw new Error("Retired feature IDs are tombstoned and may never be reused.");
+      if (definition && !existing.definition) {
+        const next = records.map(item => item.id === existing.id ? { ...item, definition: JSON.parse(JSON.stringify(definition)) } : item);
+        persist(next);
+        return { ...records.find(item => item.id === existing.id), reused: true };
+      }
       return { ...existing, reused: true };
     }
     if (records.some(item => item.id === id && item.key !== normalized.key)) throw new Error("Deterministic feature ID collision detected.");
@@ -145,7 +150,8 @@ function createWorldFeatureIdentityAdapter(options) {
     const record = {
       id, key: normalized.key, bodyId: normalized.bodyId, kind: normalized.kind,
       template: normalized.template, authoredKey: normalized.authoredKey,
-      parentId, status: "reserved", createdAt: typeof config.now === "function" ? config.now() : Date.now()
+      parentId, status: "reserved", createdAt: typeof config.now === "function" ? config.now() : Date.now(),
+      ...(definition ? { definition: JSON.parse(JSON.stringify(definition)) } : {})
     };
     persist(records.concat(record));
     return { ...record, reused: false };
@@ -178,7 +184,7 @@ function createWorldFeatureIdentityAdapter(options) {
     const expectedId = deterministicFeatureId(identitySpec);
     if (definition.id !== expectedId) throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
     if (definition.parentId !== null && !world.get(definition.parentId)) throw new Error("Parent must be registered in One World before its child.");
-    const reservation = reserve(identitySpec);
+    const reservation = reserve(identitySpec, definition);
     const existing = world.get(reservation.id);
     if (existing) {
       const metadata = existing.metadata || {};
@@ -190,7 +196,7 @@ function createWorldFeatureIdentityAdapter(options) {
     const entity = world.register(object, {
       id: reservation.id, name: String(definition.name), kind: definition.kind,
       parentId: definition.parentId, persistence: "persistent",
-      metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId, featureVersion: definition.version, logicalParentId: definition.parentId }
+      metadata: { worldFeatureIdentityKey: reservation.key, bodyId: reservation.bodyId, featureVersion: definition.version, logicalParentId: definition.parentId, worldFeatureDefinition: JSON.parse(JSON.stringify(definition)) }
     });
     const confirmed = world.get(reservation.id);
     if (!entity || !confirmed || confirmed.id !== reservation.id) throw new Error("One World registration did not satisfy the identity postcondition.");
@@ -199,6 +205,33 @@ function createWorldFeatureIdentityAdapter(options) {
     return { entity: normalizeWorldSnapshot(confirmed), reservation: getReservation(reservation.id), reused: false };
   }
   function lookup(id) { ensureLoaded(); return normalizeWorldSnapshot(world.get(String(id))); }
+  function markReserved(id) {
+    ensureLoaded();
+    const record=records.find(item=>item.id===String(id));
+    if(!record)throw new Error("Cannot restore an unknown feature identity reservation.");
+    if(record.status==="retired")throw new Error("A retired feature identity cannot be restored to reserved.");
+    if(world.get(String(id)))throw new Error("Cannot mark a feature reserved while its One World entity remains registered.");
+    persist(records.map(item=>item.id===record.id?{...item,status:"reserved"}:item));
+    return getReservation(id);
+  }
+  function updateDefinition(id,definition) {
+    ensureLoaded();
+    const record=records.find(item=>item.id===String(id));
+    if(!record)throw new Error("Cannot update an unknown feature identity.");
+    if(record.status==="retired")throw new Error("A retired feature definition is immutable.");
+    const errors=validateFeature(definition);
+    if(errors.length)throw new Error("Rebuilt WorldFeature definition rejected: "+errors.map(item=>item.path+" ["+item.ruleId+"] "+item.message).join(" | "));
+    if(definition.id!==record.id||normalizeBodyId(definition.bodyId)!==record.bodyId||definition.kind!==record.kind||
+      (definition.parentId===undefined?null:definition.parentId)!==record.parentId)throw new Error("Feature rebuild cannot change immutable identity, body, kind or logical parentage.");
+    const next=records.map(item=>item.id===record.id?{...item,definition:JSON.parse(JSON.stringify(definition))}:item);
+    persist(next);
+    const entity=world.get(record.id);
+    if(entity&&entity.object){
+      world.register(entity.object,{id:record.id,name:String(definition.name),kind:record.kind,parentId:record.parentId,persistence:"persistent",
+        metadata:{worldFeatureIdentityKey:record.key,bodyId:record.bodyId,featureVersion:definition.version,logicalParentId:record.parentId,worldFeatureDefinition:JSON.parse(JSON.stringify(definition))}});
+    }
+    return getReservation(id);
+  }
   function markRetired(id) {
     ensureLoaded();
     const record = records.find(item => item.id === String(id));
@@ -213,7 +246,7 @@ function createWorldFeatureIdentityAdapter(options) {
   load();
   return Object.freeze({
     schema: STORE_SCHEMA, normalizeBodyId, deterministicId: deterministicFeatureId,
-    reserve, registerFeature, lookup, getReservation, markRetired, list,
+    reserve, registerFeature, lookup, getReservation, updateDefinition, markReserved, markRetired, list,
     get persistent() { return true; },
     get world() { return world; }
   });
