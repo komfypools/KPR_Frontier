@@ -1822,11 +1822,11 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   }
   async function registerFeature(input){
     if(!input||!input.definition||!input.object)throw new TypeError("register requires spec, definition, and object.");
-    const d=input.definition,spec=input.spec||{bodyId:d.bodyId,kind:d.kind,authoredKey:input.authoredKey||d.authoredKey,template:input.template||d.template||"default",parentId:d.parentId};
+    const d=input.definition,definition=d,spec=input.spec||{bodyId:d.bodyId,kind:d.kind,authoredKey:input.authoredKey||d.authoredKey,template:input.template||d.template||"default",parentId:d.parentId};
     const bodyId=normalizeBodyId(d.bodyId),specBody=normalizeBodyId(spec.bodyId);
     if(bodyId!==specBody||String(spec.kind)!==String(d.kind)||((spec.parentId===undefined?null:spec.parentId)!==(d.parentId===undefined?null:d.parentId)))throw new Error("Feature definition identity, body, kind, or logical parent differs from its stable reservation specification.");
     if(!d.id||!d.name||!d.kind||!d.transform||!Array.isArray(d.transform.positionM)||d.transform.positionM.length!==3||!d.transform.positionM.every(Number.isFinite))throw new Error("World Feature definition is invalid: required identity and finite transform fields are missing.");
-    if(d.coordinateFrame==="local-enu"){if(!originStore||originStore.persistent!==true)throw new Error("local-enu registration requires a persistent surveyOriginStore.");const origin=originStore.get(d.surveyOrigin&&d.surveyOrigin.originId,d.surveyOrigin&&d.surveyOrigin.version);if(!origin)throw new Error("Referenced survey origin does not exist: "+d.surveyOrigin.originId+"#"+d.surveyOrigin.version+".");if(origin.bodyId!==bodyId)throw new Error("Survey origin and feature must belong to the same canonical body.");}
+    if (definition.coordinateFrame === "local-enu") {if(!originStore||originStore.persistent!==true)throw new Error("local-enu registration requires a persistent surveyOriginStore.");const origin=originStore.get(d.surveyOrigin&&d.surveyOrigin.originId,d.surveyOrigin&&d.surveyOrigin.version);if(!origin)throw new Error("Referenced survey origin does not exist: "+d.surveyOrigin.originId+"#"+d.surveyOrigin.version+".");if(origin.bodyId!==bodyId)throw new Error("Survey origin and feature must belong to the same canonical body.");}
     const reservation=await reserve(spec,d);
     if(d.id!==reservation.id)throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
     const existing=getWorldEntity(reservation.id);
