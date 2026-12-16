@@ -345,3 +345,26 @@ test("a failed construction can restore a registered reservation only after One 
   world.entities.delete(id);
   assert.equal(adapter.markReserved(id).status,"reserved");
 });
+
+test("identity reparent updates the durable graph and One World metadata with a compensating rollback",()=>{
+  const world=fakeWorld(),adapter=createWorldFeatureIdentityAdapter({storage:memoryStorage(),world});
+  const rootSpec={bodyId:"haven",kind:"body",authoredKey:"reparent-root",template:"world-root",parentId:null};
+  const rootId=deterministicFeatureId(rootSpec),rootObject={uuid:"reparent-root"};
+  adapter.registerFeature({definition:definition(rootId,"haven","body","Root",null),object:rootObject,authoredKey:rootSpec.authoredKey,template:rootSpec.template});
+  const parentSpec=(key)=>({bodyId:"haven",kind:"district",authoredKey:key,template:"district-v1",parentId:rootId});
+  const parentA=parentSpec("reparent-parent-a"),parentB=parentSpec("reparent-parent-b");
+  const parentAId=deterministicFeatureId(parentA),parentBId=deterministicFeatureId(parentB);
+  adapter.registerFeature({definition:definition(parentAId,"haven","district","Parent A",rootId),object:{uuid:"reparent-a"},authoredKey:parentA.authoredKey,template:parentA.template});
+  adapter.registerFeature({definition:definition(parentBId,"haven","district","Parent B",rootId),object:{uuid:"reparent-b"},authoredKey:parentB.authoredKey,template:parentB.template});
+  const childSpec={bodyId:"haven",kind:"building",authoredKey:"reparent-child",template:"building-v1",parentId:parentAId};
+  const childId=deterministicFeatureId(childSpec);
+  adapter.registerFeature({definition:definition(childId,"haven","building","Child",parentAId),object:{uuid:"reparent-child"},authoredKey:childSpec.authoredKey,template:childSpec.template});
+  const rollback=adapter.reparent(childId,parentBId);
+  assert.equal(adapter.getReservation(childId).parentId,parentBId);
+  assert.equal(world.get(childId).parentId,parentBId);
+  assert.equal(world.get(childId).metadata.logicalParentId,parentBId);
+  assert.throws(()=>adapter.reparent(parentAId,childId),/cycle/);
+  rollback();
+  assert.equal(adapter.getReservation(childId).parentId,parentAId);
+  assert.equal(world.get(childId).parentId,parentAId);
+});
