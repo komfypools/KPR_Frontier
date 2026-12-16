@@ -68,3 +68,50 @@ test("M8 validator rejects missing critical district adjacency and infrastructur
   assert.ok(result.errors.some(x=>x.includes("haven-arrival-interchange -> haven-equatorial-rail-corridor")));
   assert.ok(result.errors.some(x=>x.includes("rail-water")));
 });
+
+function validCandidateCapture(){
+  const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  return {
+    schema:"kepler-haven-m8-geospatial-capture/1",
+    runtimeLoaded:"0.6.195",
+    capture:{candidateRuntime:"0.6.195"},
+    pageErrors:[],
+    spatialReport:{
+      schema:"kepler-spatial-inspection/3",
+      coordinateFrames:{havenPlanet:{bodyId:"haven",coordinateFrame:"haven-planet-local",worldMatrixElements:identity}},
+      inventoryReconciliation:{accountingComplete:true},
+      meshInventory:{available:true,totals:{meshes:20}},
+      objects:[{id:"haven.fixture",planetLocalPositionM:[1,2,3]}]
+    },
+    terrainAtlas:{
+      schema:"kepler-haven-terrain-atlas/1",
+      summary:{globalSamples:612},
+      globalGrid:{samples:Array(612).fill({land:true})},
+      legacyAnchorProbes:{settlement:Array(81).fill({}),offshorePort:Array(81).fill({})},
+      equatorialCorridorContext:{samples:Array(72).fill({})}
+    },
+    gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[]},
+    transportFeatures:[{id:"haven-station-0"}]
+  };
+}
+test("M8 candidate capture is accepted only when frame, terrain, transport and gameplay evidence are complete",()=>{
+  const result=validatePlan(plan,survey,validCandidateCapture());
+  assert.equal(result.candidateCapture.available,true);
+  assert.equal(result.candidateCapture.valid,true,result.candidateCapture.errors.join("; "));
+  assert.equal(result.candidateCapture.globalTerrainSamples,612);
+  assert.equal(result.candidateCapture.transportFeatures,1);
+});
+test("M8 candidate capture fails closed when planet-local coordinates or terrain atlas are incomplete",()=>{
+  const broken=validCandidateCapture();
+  broken.spatialReport.objects[0].planetLocalPositionM=null;
+  broken.terrainAtlas.globalGrid.samples=[];
+  const result=validatePlan(plan,survey,broken);
+  assert.equal(result.candidateCapture.valid,false);
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("lack finite planet-local coordinates")));
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("Global terrain/slope atlas")));
+});
+test("M8 reports candidate capture as unavailable until a real browser report exists",()=>{
+  const result=validatePlan(plan,survey,null);
+  assert.equal(result.candidateCapture.available,false);
+  assert.equal(result.candidateCapture.valid,false);
+});
