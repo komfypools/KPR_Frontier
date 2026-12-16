@@ -8,13 +8,13 @@
 
 ## Executive result
 
-The disposable vertical-slice foundation, production-runtime lifecycle checks, and exact-fixture Surveyor export now pass on the updated PR head `73b114037990a75fced42e2f8d99ff7889e576a4` (browser workflow checked out merge commit `de142d55ac55d714f7635d4959669d90ef2e8dff`). The exact M7 fixture was created, selected by stable ID, exported with high-confidence identity, then retired with all runtime counts restored. M7 remains IN PROGRESS because representative performance profiling is outstanding. Read-only authenticated Admin Settings access is now verified; no live setting was changed or saved.
+The disposable vertical-slice foundation, production-runtime lifecycle checks, and exact-fixture Surveyor export pass on the candidate release. The exact M7 fixture was created, selected by stable ID, exported with high-confidence identity, then retired with all runtime counts restored. Parent/child retirement safety and hierarchy cleanup are now explicitly tested. The representative device baseline/regression gate is accepted: collapsed-versus-expanded results show no material penalty, entity growth, or page errors. M7 technical acceptance is PASS WITH LIMITATIONS; fine-grained long-frame source attribution remains a non-blocking follow-up. Read-only authenticated Admin Settings access is verified; no live setting was changed or saved.
 
 ## Verified evidence
 
 | Gate | Result | Evidence |
 |---|---|---|
-| Repository/static suite | PASS — 341/341 tests | M7 validation [run #49697313569](https://github.com/komfypools/KPR_Frontier/actions/runs/49697313569); all tests passed on the report-updated commit |
+| Repository/static suite | PASS — 341/341 tests | M7 validation [run #49697390069](https://github.com/komfypools/KPR_Frontier/actions/runs/49697313569); all tests passed on the report-updated commit |
 | M7 deterministic disposable feature and parent/child retirement safety | PASS — 7/7 focused tests | [M7 validation run #49697313569](https://github.com/komfypools/KPR_Frontier/actions/runs/49697313569); focused suite 7/7 and full suite 341/341 |
 | Production runtime lifecycle browser | PASS | [M4 browser lifecycle run #49665134009](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009); artifact [16937999841](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134009/artifacts/16937999841) |
 | Surveyor functional browser | PASS — separate workflow | [Run #49665134107](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134107) |
