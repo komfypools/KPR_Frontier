@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Syntax-check candidate survey harness and runtime
+        run: |
+          node --check tools/spacetool/haven-master-plan-capture.cjs
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.195.js
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
@@ -52,8 +56,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p docs/reports/spatial/m8
           cp artifacts/m8-geospatial-capture/latest.json docs/reports/spatial/m8/haven-m8-geospatial-latest.json
-          git add artifacts/m8-geospatial-capture/*.json
-          git add artifacts/m8-geospatial-capture/*.png
           git add docs/reports/spatial/m8/haven-m8-geospatial-latest.json
           git commit -m "Archive M8 candidate geospatial survey"
           git push "https://x-access-token:${GH_TOKEN}@github.com/komfypools/KPR_Frontier.git" "HEAD:${BRANCH_NAME}"
