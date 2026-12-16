@@ -2022,7 +2022,8 @@
         "playerMovingSupportCarryAvailable": true,
         "movingActorSupportAvailable": true,
         "supportRegistrationFailures": 0
-      }
+      },
+      "sourceCaptureCommitMeaning": "Workflow commit that produced the archived survey; this may change when capture tooling is improved and is not the runtime baseline identity."
     }
   },
   "districts": [
