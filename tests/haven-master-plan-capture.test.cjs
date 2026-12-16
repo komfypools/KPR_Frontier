@@ -33,6 +33,18 @@ test("oriented overlap audit fails closed when live mesh transforms are missing 
 });
 
 
+
+test("M8 passenger-launch capture measures render geometry against the spherical ocean without claiming physical draft",()=>{
+  const captureSource=fs.readFileSync(require("node:path").join(__dirname,"../tools/spacetool/haven-master-plan-capture.cjs"),"utf8");
+  assert.ok(captureSource.includes('schema:"kepler-vessel-geometry-audit/1"'));
+  assert.ok(captureSource.includes("waterSurfaceRadiusM:frame.radiusM-.85"));
+  assert.ok(captureSource.includes("hullWaterlineValidated:false"));
+  assert.ok(captureSource.includes("loadedDraftVerified:false"));
+  assert.ok(captureSource.includes("airDraftVerified:false"));
+  assert.ok(captureSource.includes("renderOffsets"));
+  assert.ok(captureSource.includes("hullOffsets"));
+});
+
 test("vessel render-waterline summary distinguishes above-surface and submerged geometry",()=>{
   assert.equal(radialOffsetFromSphere([0,0,12],[0,0,10],1),1);
   assert.equal(radialOffsetFromSphere([0,0,8],[0,0,10],1),1);
