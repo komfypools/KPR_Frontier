@@ -236,10 +236,10 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   assert.equal(bridge.checks.closureBlockedDuringPassage,true);
   assert.equal(bridge.checks.temporaryPassageCleanedUp,true);
   assert.equal(audit.bridgePassageAcceptance.pass,true);
-  assert.equal(observations.railway.result.acceptance.ok,true);
-  assert.equal(observations.railway.result.acceptance.checks.stationPlatformsHaveWalkableDecks,true);
-  assert.equal(observations.railway.result.acceptance.checks.gangwaysHaveWalkableDecks,true);
-  const post=observations.railwayAfterBridgeTest.result.result;
+  assert.equal(observations.railway.result.result.acceptance.ok,true);
+  assert.equal(observations.railway.result.result.acceptance.checks.stationPlatformsHaveWalkableDecks,true);
+  assert.equal(observations.railway.result.result.acceptance.checks.gangwaysHaveWalkableDecks,true);
+  const post=observations.railwayAfterBridgeTest.result;
   assert.equal(post.bridges.activePassages.length,0);
   assert.equal(post.bridges.bridges.some(item=>item.open),false);
   assert.equal(audit.bridgePassageAcceptance.postTestState.activePassages,0);
