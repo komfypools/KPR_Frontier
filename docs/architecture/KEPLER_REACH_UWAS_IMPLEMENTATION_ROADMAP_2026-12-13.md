@@ -140,6 +140,15 @@ Existing evidence and decisions:
 - Repeated teardown is safe.
 - No orphan entity, collider, support surface, navigation/interaction reference, listener, timer or owned GPU resource remains.
 
+**Current implementation and evidence (2026-12-16):**
+- Approved package baseline remains v0.6.195; v0.6.196 remains the accepted M3 candidate; v0.6.197 is the M4 development candidate. No production room URL has been changed.
+- The browser runtime now exposes one transactional WorldFeature lifecycle adapter backed by the existing identity adapter and One World registry. It owns render, collider, support, navigation, interaction, listener, timer, GPU and resource stages.
+- Construction rollback restores identity reservations; rebuild updates persistent identity definitions and One World metadata; retirement is idempotent and reverse-ordered.
+- Deterministic M4/identity/time-client CI: PASS 50/50 (run 49923914937).
+- Full release verification: PASS 301/301 (run 49923914992).
+- SpaceTool report validation: PASS (run 49923914918).
+- Live CyTube browser acceptance of the integrated M4 lifecycle is pending (run 49923855950); M4 remains IN PROGRESS until this and any required follow-up fixes pass.
+
 ### M5 — Physical registration and actor-context correctness
 
 **Dependencies:** M1, M3 and M4 accepted.
