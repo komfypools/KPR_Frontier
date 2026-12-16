@@ -1250,13 +1250,19 @@
       ],
       "completedEvidence": [
         "Latest candidate capture inventories 40 runtime actions, four characters, one controllable, six destinations and five vehicles; stable IDs and action availability/reasons archived.",
-        "Stable IDs and action availability/reasons archived in the dependency register."
+        "Stable IDs and action availability/reasons archived in the dependency register.",
+        "Static source inventory identifies three shop catalogs: Lemmy's Ranch (4 items), Moon Man's Rx (4 items) and Sancho's Armory (3 items), with a shared credits/inventory purchase path.",
+        "Static source inventory identifies one explicit observatory delivery quest (observatory-run / A Message from Lemmy), with a North Pole Observatory visit and return-to-Lemmy completion step.",
+        "Character registry defines explorer, Benis, Moon Man and Sancho; Moon Man and Sancho currently declare getBody: () => null, so their character entries do not provide physical NPC bodies.",
+        "Spatial capture contains no registered settlement/building entities; the source references Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House, but none reconcile as registered building entities in the captured spatial object list."
       ],
       "openIssues": [
         "Mission and quest progression dependencies need mapping to the district plan.",
         "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
-        "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition."
+        "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition.",
+        "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
+        "Determine physical NPC/body and building identity for Moon Man and Sancho; their character registry getBody callbacks currently return null."
       ]
     },
     {
