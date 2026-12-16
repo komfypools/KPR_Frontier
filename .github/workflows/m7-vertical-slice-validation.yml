@@ -21,6 +21,9 @@ on:
     branches: [main]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
+      - "tests/surveyor-ui.test.cjs"
+      - "tests/triangle-geometry-validator.test.cjs"
+      - "tools/spatial/triangle-geometry-validator.cjs"
       - "tools/world-feature/**"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m7-vertical-slice-validation.yml"
