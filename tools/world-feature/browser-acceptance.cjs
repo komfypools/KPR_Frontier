@@ -7,7 +7,11 @@ const { deterministicFeatureId } = require("./identity-adapter.cjs");
 const { validateCatalog: validateNodeFeatureCatalog } = require("./semantic-validator.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
-const RELEASE = "0.6.193";
+const PACKAGE = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+const RELEASE = PACKAGE.version;
+const RELEASE_FILE = "KEPLER-REACH_v" + RELEASE + ".js";
+const RELEASE_PATH = path.join(ROOT, "v-0-6-XXX", RELEASE_FILE);
+if (!fs.existsSync(RELEASE_PATH)) throw new Error("Current package release file is missing: " + RELEASE_PATH);
 const TARGET = validateTargetUrl(process.env.M3_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 function storageState() {
   const encoded = process.env.M3_STORAGE_STATE_B64;
@@ -37,10 +41,10 @@ async function main() {
       typeof window.KeplerReach.geography.tangentFrame === "function" && window.KeplerReach.world.identity &&
       typeof window.KeplerReach.world.identity.create === "function"));
     if (loadedVersion !== RELEASE || !acceptanceApiReady) {
-      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical v0.6.193 release" };
+      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical " + RELEASE_FILE };
       await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.193.js") });
-    } else report.runtimeInjection = { required: false, source: "room already loaded v0.6.193" };
+      await page.addScriptTag({ path: RELEASE_PATH });
+    } else report.runtimeInjection = { required: false, source: "room already loaded " + RELEASE_FILE };
 
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
