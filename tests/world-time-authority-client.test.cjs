@@ -6,7 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releaseVersion = process.env.KEPLER_RELEASE_UNDER_TEST || "0.6.197";
+const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
+const releaseVersion = process.env.KEPLER_RELEASE_UNDER_TEST || packageJson.version;
 const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v" + releaseVersion + ".js");
 const source = fs.readFileSync(releasePath, "utf8");
 

@@ -38,4 +38,6 @@ jobs:
       - name: Parse lifecycle adapter
         run: node --check tools/world-feature/transactional-lifecycle.cjs
       - name: Run transactional lifecycle failure-injection tests
+        env:
+          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
         run: node --test tests/world-feature-transactional-lifecycle.test.cjs tests/world-time-authority-client.test.cjs
