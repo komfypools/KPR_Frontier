@@ -179,7 +179,7 @@ async function main(){
         }
       };
     });
-    const transportObjects=(report.objects||[]).filter(item=>/station|bridge|rail|platform|spaceport|port|dock|terminal|harbour|harbor/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
+    const transportObjects=(report.objects||[]).filter(item=>/station|bridge|rail|platform|spaceport|port|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
     const transportFeatures=await page.evaluate(items=>items.map(item=>{
       try{return {id:item.id,name:item.name,kind:item.kind,tags:item.tags,planetLocalPositionM:item.planetLocalPositionM,planetLocalBoundsM:item.planetLocalBoundsM,geography:window.KeplerReach.geography.at({body:"haven",position:item.worldPositionM})};}
       catch(error){return {id:item.id,name:item.name,error:String(error&&error.message||error)};}
