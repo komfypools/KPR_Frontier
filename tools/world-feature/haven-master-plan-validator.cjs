@@ -49,6 +49,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
     const atlas=candidateCapture.terrainAtlas;
     if(atlas?.schema!=="kepler-haven-terrain-atlas/1"||atlas.summary?.globalSamples<600||atlas.globalGrid?.samples?.length<600)captureErrors.push("Global terrain/slope atlas is incomplete.");
     if(atlas?.legacyAnchorProbes?.settlement?.length!==81||atlas?.legacyAnchorProbes?.offshorePort?.length!==81)captureErrors.push("Higher-resolution local terrain probes are incomplete.");
+    if(atlas?.provisionalCoastalCandidateSiteSearch?.samples?.length!==289||atlas?.summary?.candidateSiteSamples!==289)captureErrors.push("Provisional coastal candidate-site terrain grid is incomplete.");
     if(atlas?.equatorialCorridorContext?.samples?.length!==72)captureErrors.push("Equatorial corridor terrain context is incomplete.");
     const gameplay=candidateCapture.gameplayDependencies;
     if(!Array.isArray(gameplay?.actions)||gameplay.actions.length===0)captureErrors.push("Runtime gameplay action registry is missing.");
