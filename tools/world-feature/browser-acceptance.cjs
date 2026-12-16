@@ -249,17 +249,48 @@ async function main() {
         physical:{collision:[],support:[],navigation:[],interactions:[]},
         lifecycle:{state:"defined",removalPolicy:"cascade"}
       });
-      const counters={renderCreated:0,renderRemoved:0,physicalCreated:0,physicalRemoved:0,resourcesCreated:0,resourcesRemoved:0};
+      const counters={renderCreated:0,renderRemoved:0,physicalCreated:0,physicalRemoved:0,supportCreated:0,supportRemoved:0,navigationCreated:0,navigationRemoved:0,interactionCreated:0,interactionRemoved:0,listenerCreated:0,listenerRemoved:0,timerCreated:0,timerRemoved:0,gpuCreated:0,gpuRemoved:0,resourcesCreated:0,resourcesRemoved:0};
+      const noopRebuild=()=>()=>{};
       const stages={
         render:{
-          create(def){const object=new THREE.Group();object.name=def.name;object.userData.m4LifecycleFixture=true;scene.add(object);counters.renderCreated++;return object;},
+          create(def){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);object.name=def.name;object.userData.m4LifecycleFixture=true;scene.add(object);counters.renderCreated++;return object;},
           remove(object){if(object.parent)object.parent.remove(object);counters.renderRemoved++;},
           rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
         },
         physical:{
-          create(){counters.physicalCreated++;return {active:true};},
-          remove(handle){handle.active=false;counters.physicalRemoved++;},
-          rebuild(handle){const old=handle.active;handle.active=true;return()=>{handle.active=old;};}
+          create(def,context){api.world.roles.collider.register(context.handles.render,{id:def.id});counters.physicalCreated++;return context.handles.render;},
+          remove(){counters.physicalRemoved++;},
+          rebuild:noopRebuild
+        },
+        support:{
+          create(def,context){api.world.roles.support.register(context.handles.render,def.id+"-support");counters.supportCreated++;return context.handles.render;},
+          remove(){counters.supportRemoved++;},
+          rebuild:noopRebuild
+        },
+        navigation:{
+          create(def,context){api.world.roles.navigation.register(context.handles.render,{id:def.id});counters.navigationCreated++;return context.handles.render;},
+          remove(){counters.navigationRemoved++;},
+          rebuild:noopRebuild
+        },
+        interactions:{
+          create(def,context){api.world.roles.interaction.register(context.handles.render,{id:def.id});counters.interactionCreated++;return context.handles.render;},
+          remove(){counters.interactionRemoved++;},
+          rebuild:noopRebuild
+        },
+        listeners:{
+          create(){const handler=()=>{};window.addEventListener("m4-feature-lifecycle-probe",handler);counters.listenerCreated++;return handler;},
+          remove(handler){window.removeEventListener("m4-feature-lifecycle-probe",handler);counters.listenerRemoved++;},
+          rebuild:noopRebuild
+        },
+        timers:{
+          create(){const timer=setInterval(()=>{},60000);counters.timerCreated++;return timer;},
+          remove(timer){clearInterval(timer);counters.timerRemoved++;},
+          rebuild:noopRebuild
+        },
+        gpu:{
+          create(def,context){counters.gpuCreated++;return {geometry:context.handles.render.geometry,material:context.handles.render.material};},
+          remove(handle){handle.geometry.dispose();handle.material.dispose();counters.gpuRemoved++;},
+          rebuild:noopRebuild
         },
         resources:{
           create(){counters.resourcesCreated++;return {active:true};},
@@ -279,8 +310,8 @@ async function main() {
       const failureSpec={...spec,authoredKey:token+"-rollback"};
       const failureId=await identity.deterministicId(failureSpec);
       const failureStages={
-        render:stages.render,
-        physical:stages.physical,
+        render:stages.render,physical:stages.physical,support:stages.support,navigation:stages.navigation,
+        interactions:stages.interactions,listeners:stages.listeners,timers:stages.timers,gpu:stages.gpu,
         resources:{create(){throw new Error("injected browser resource failure");},remove(){}}
       };
       const failing=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages:failureStages});
@@ -294,8 +325,16 @@ async function main() {
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
+        counters.supportCreated===2&&counters.supportRemoved===2&&
+        counters.navigationCreated===2&&counters.navigationRemoved===2&&
+        counters.interactionCreated===2&&counters.interactionRemoved===2&&
+        counters.listenerCreated===2&&counters.listenerRemoved===2&&
+        counters.timerCreated===2&&counters.timerRemoved===2&&
+        counters.gpuCreated===2&&counters.gpuRemoved===2&&
         counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
-        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&api.world.size===before;
+        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&api.world.size===before&&
+        !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
+        !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
       return {pass,built:!!built.entity,registered:!!registered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,retired:retired.retired,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,counters};
