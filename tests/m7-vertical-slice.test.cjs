@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   deterministicFeatureId,
   createWorldFeatureIdentityAdapter
@@ -195,4 +197,12 @@ test("M7 parent retirement is blocked until its disposable child is retired", as
   assert.equal(f.world.get(f.bodyId), null);
   assert.equal(f.identity.getReservation(f.bodyId).status, "retired");
   assert.equal(f.entities.size, 0, "complete hierarchy cleanup must leave no One World entities");
+});
+
+
+test("M7 live browser acceptance measures and restores the pre-fixture One World entity baseline", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../tools/world-feature/m7-runtime-browser-acceptance.cjs"), "utf8");
+  assert.ok(source.includes("const worldEntitiesBefore = api.world.size;"));
+  assert.ok(source.includes("worldEntities:worldEntitiesBefore"));
+  assert.ok(source.includes("if(api.world.size!==baseline.worldEntities)throw Error"));
 });
