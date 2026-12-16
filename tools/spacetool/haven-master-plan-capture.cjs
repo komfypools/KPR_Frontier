@@ -219,18 +219,34 @@ async function main(){
     });
     const transportKinds=new Set(["railway-bridge","railway-station","train-locomotive","train-tender","train-carriage","offshore-spaceport","coastal-port","space-station","vehicle","spacecraft","water-body","watercourse"]);
     const transportObjects=(report.objects||[]).filter(item=>transportKinds.has(item.kind)||/station|bridge|rail|platform|spaceport|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
+    const waterMeshes=(report.meshInventory?.meshes||[]).filter(item=>/KR_HAVEN_GLOBAL_OCEAN|KR_HAVEN_LAKE_|KR_HAVEN_RIVER_|KR_HAVEN_SHORE|KR_HAVEN_DOCK/i.test([item.id,item.name,item.parentName].join(" ")));
+    const waterSceneInventory={
+      schema:"kepler-haven-water-scene-inventory/1",
+      note:"Render-mesh geometry bounds in Haven planet-local coordinates; logical water records are reported separately and are not treated as placed geometry unless a mesh is present.",
+      meshes:waterMeshes.map(item=>({id:item.id,name:item.name,parentName:item.parentName,planetLocalBoundsM:item.planetLocalBoundsM,worldBoundsM:item.worldBoundsM,geometry:item.geometry,visible:item.visible,registeredCollider:item.registeredCollider,registeredWalkable:item.registeredWalkable})),
+      summary:{
+        oceanMeshes:waterMeshes.filter(x=>/KR_HAVEN_GLOBAL_OCEAN/i.test(x.name)).length,
+        lakeMeshes:waterMeshes.filter(x=>/KR_HAVEN_LAKE_/i.test(x.name)).length,
+        riverMeshes:waterMeshes.filter(x=>/KR_HAVEN_RIVER_/i.test(x.name)).length,
+        shorelineMeshes:waterMeshes.filter(x=>/KR_HAVEN_SHORE/i.test([x.id,x.name,x.parentName].join(" "))).length,
+        dockMeshes:waterMeshes.filter(x=>/KR_HAVEN_DOCK/i.test([x.id,x.name,x.parentName].join(" "))).length,
+        meshesWithPlanetLocalBounds:waterMeshes.filter(x=>finiteVector(x.planetLocalBoundsM?.min,3)&&finiteVector(x.planetLocalBoundsM?.max,3)).length
+      }
+    };
     const transportFeatures=await page.evaluate(items=>items.map(item=>{
       try{return {id:item.id,name:item.name,kind:item.kind,tags:item.tags,planetLocalPositionM:item.planetLocalPositionM,planetLocalBoundsM:item.planetLocalBoundsM,geography:window.KeplerReach.geography.at({body:"haven",position:item.worldPositionM})};}
       catch(error){return {id:item.id,name:item.name,error:String(error&&error.message||error)};}
     }),transportObjects);
     result.terrainAtlas=terrainAtlas;
+    result.waterSceneInventory=waterSceneInventory;
     result.gameplayDependencies=gameplayDependencies;
     result.transportFeatures=transportFeatures;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
+    if(waterSceneInventory.summary.oceanMeshes<1||waterSceneInventory.summary.lakeMeshes!==10||waterSceneInventory.summary.riverMeshes!==16||waterSceneInventory.summary.meshesWithPlanetLocalBounds!==waterSceneInventory.meshes.length)throw new Error("Rendered Haven water/shoreline mesh inventory is incomplete.");
     if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
     result.finishedAt=new Date().toISOString();
-    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,limitations:report.limitations};
+    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
