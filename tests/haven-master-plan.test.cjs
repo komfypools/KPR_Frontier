@@ -116,7 +116,7 @@ test("M8 candidate capture fails closed when planet-local coordinates or terrain
   assert.equal(result.valid,false);
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("lack finite planet-local coordinates")));
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("Global terrain/slope atlas")));
-  assert.ok(result.candidateCapture.errors.some(x=>x.includes("Rendered ocean, lake, river")));
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("Rendered water-scene geometry")));
 });
 test("M8 reports candidate capture as unavailable until a real browser report exists",()=>{
   const result=validatePlan(plan,survey,null);
