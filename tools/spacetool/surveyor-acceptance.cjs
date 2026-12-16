@@ -5,7 +5,8 @@ const path = require("node:path");
 const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-runner.cjs");
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "surveyor-acceptance");
-const RELEASE = "0.6.194";
+const RELEASE = require(path.join(ROOT, "package.json")).version;
+const RELEASE_FILE = path.join(ROOT, "v-0-6-XXX", `KEPLER-REACH_v${RELEASE}.js`);
 const NAVIGATION_TIMEOUT_MS = Math.max(30000, Number(process.env.SPACETOOL_NAVIGATION_TIMEOUT_MS) || 90000);
 const RECOVERY_NAVIGATION_TIMEOUT_MS = Math.max(NAVIGATION_TIMEOUT_MS, Number(process.env.SPACETOOL_RECOVERY_TIMEOUT_MS) || 180000);
 const targetUrl = validateTargetUrl(process.env.SPACETOOL_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
@@ -35,9 +36,9 @@ async function main() {
     // Always inject the checked-out candidate, even when the room reports the
     // same version string. A CDN-cached or manually deployed build can share the
     // version while containing older code; version equality is not source identity.
-    report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v0.6.194 release file forcibly injected into the live CyTube page by Playwright" };
+    report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: `checked-out v${RELEASE} release file forcibly injected into the live CyTube page by Playwright` };
     await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-    await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
+    await page.addScriptTag({ path: RELEASE_FILE });
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
