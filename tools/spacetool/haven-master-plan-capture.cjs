@@ -35,6 +35,49 @@ function validateTransportFeatureCoverage(report,selected=selectTransportObjects
   const capturedSupports=(selected||[]).filter(item=>item.kind==="support-surface");
   return {pass:missing.length===0,expectedCount:expected.length,capturedCount:(selected||[]).length,expectedTransportSupportCount:expectedSupports.length,capturedTransportSupportCount:capturedSupports.length,missingIds:missing.map(item=>item.id||item.name||"unknown")};
 }
+function obbIntersects(a,b){
+  const R=[[0,0,0],[0,0,0],[0,0,0]],AbsR=[[0,0,0],[0,0,0],[0,0,0]],EPS=1e-8;
+  const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){R[i][j]=dot(a.axes[i],b.axes[j]);AbsR[i][j]=Math.abs(R[i][j])+EPS;}
+  const delta=[b.centerWorldM[0]-a.centerWorldM[0],b.centerWorldM[1]-a.centerWorldM[1],b.centerWorldM[2]-a.centerWorldM[2]];
+  const t=a.axes.map(axis=>dot(delta,axis));
+  for(let i=0;i<3;i++){const radiusB=b.halfExtentsM.reduce((sum,extent,j)=>sum+extent*AbsR[i][j],0);if(Math.abs(t[i])>a.halfExtentsM[i]+radiusB)return false;}
+  for(let j=0;j<3;j++){const distance=Math.abs(t[0]*R[0][j]+t[1]*R[1][j]+t[2]*R[2][j]);const radiusA=a.halfExtentsM.reduce((sum,extent,i)=>sum+extent*AbsR[i][j],0);if(distance>b.halfExtentsM[j]+radiusA)return false;}
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    const i1=(i+1)%3,i2=(i+2)%3,j1=(j+1)%3,j2=(j+2)%3;
+    const radiusA=a.halfExtentsM[i1]*AbsR[i2][j]+a.halfExtentsM[i2]*AbsR[i1][j];
+    const radiusB=b.halfExtentsM[j1]*AbsR[i][j2]+b.halfExtentsM[j2]*AbsR[i][j1];
+    const distance=Math.abs(t[i2]*R[i1][j]-t[i1]*R[i2][j]);
+    if(distance>radiusA+radiusB)return false;
+  }
+  return true;
+}
+function auditOrientedOverlaps(records){
+  const items=Array.isArray(records)?records:[];
+  const port=items.filter(x=>x.role==="spaceport"&&x.valid);
+  const bridge=items.filter(x=>x.role==="bridge"&&x.valid);
+  const station=items.filter(x=>x.role==="station"&&x.valid);
+  const missingObjectCount=items.filter(x=>!x.valid).length;
+  const unsupportedShearCount=items.filter(x=>x.unsupportedShear).length;
+  const overlappingBridgePairs=[],overlappingStationPairs=[];
+  for(const p of port)for(const b of bridge)if(obbIntersects(p,b))overlappingBridgePairs.push({portUuid:p.uuid,bridgeId:b.ownerId,bridgeUuid:b.uuid,portGeometry:p.geometryType,bridgeGeometry:b.geometryType});
+  for(const p of port)for(const st of station)if(obbIntersects(p,st))overlappingStationPairs.push({portUuid:p.uuid,stationId:st.ownerId,stationUuid:st.uuid,portGeometry:p.geometryType,stationGeometry:st.geometryType});
+  return {
+    schema:"kepler-oriented-overlap-audit/1",
+    method:"15-axis oriented bounding-box separating-axis test using live Three.js matrixWorld and each mesh geometry's local bounding box; conservative OBB test, not triangle-level intersection.",
+    spaceportMeshCount:port.length,
+    bridgeMeshCount:bridge.length,
+    stationMeshCount:station.length,
+    testedPortBridgePairs:port.length*bridge.length,
+    testedPortStationPairs:port.length*station.length,
+    missingObjectCount,
+    unsupportedShearCount,
+    overlappingBridgePairs,
+    overlappingStationPairs,
+    result:missingObjectCount||unsupportedShearCount?"INCOMPLETE":overlappingBridgePairs.length||overlappingStationPairs.length?"POTENTIAL_OBB_OVERLAP":"NO_OBB_OVERLAP",
+    exactTriangleIntersection:"NOT_PERFORMED"
+  };
+}
 async function clickExactText(page,text){
   const candidates=[page.getByRole("link",{name:text,exact:true}),page.getByRole("button",{name:text,exact:true}),page.getByText(text,{exact:true})];
   for(const locator of candidates){if(await locator.first().isVisible().catch(()=>false)){await locator.first().click();await page.waitForTimeout(700);return true;}}
@@ -286,4 +329,4 @@ async function main(){
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
-module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage};
+module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps};
