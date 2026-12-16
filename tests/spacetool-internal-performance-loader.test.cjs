@@ -11,7 +11,7 @@ const source = fs.readFileSync(
   "utf8"
 );
 const pinnedProbe =
-  "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@351bb735ba8f692d4a4f9a7431b54702cf71b507/tools/spacetool/phone-performance-probe.js";
+  "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@b95f0dce9d38bbd91224da4d1788ab347e796ffe/tools/spacetool/phone-performance-diagnostic.js";
 
 function harness(initial = {}) {
   const appended = [];
@@ -42,13 +42,13 @@ function harness(initial = {}) {
   return { window, appended, alerts, intervals };
 }
 
-test("waits for the populated External JS world, then loads pinned jsDelivr probe", () => {
+test("waits for the populated External JS world, then loads pinned diagnostic", () => {
   const result = harness();
   assert.equal(result.appended.length, 0, "must not race the External JS runtime");
   assert.equal(result.intervals.length, 1);
   assert.equal(result.intervals[0].delay, 250);
 
-  result.window.KeplerReach = { world: { size: 1790 } };
+  result.window.KeplerReach = { world: { size: 1791 } };
   result.intervals[0].callback();
 
   assert.equal(result.intervals[0].cleared, true);
@@ -66,7 +66,7 @@ test("does not start a second loader in the same page", () => {
 
 test("allows retry after a CDN script-load failure", () => {
   const result = harness();
-  result.window.KeplerReach = { world: { size: 1790 } };
+  result.window.KeplerReach = { world: { size: 1791 } };
   result.intervals[0].callback();
   result.appended[0].onerror();
   assert.equal(result.window.__KR_PHONE_PERF_LOADER, false);
@@ -83,10 +83,11 @@ test("times out clearly if the External JS world never becomes ready", () => {
   assert.match(result.alerts[0], /still initializing/i);
 });
 
-test("uses only read-only runtime readiness checks and a pinned probe URL", () => {
+test("uses only read-only readiness checks and an immutable diagnostic URL", () => {
   assert.match(source, /window\.KeplerReach/);
   assert.match(source, /api\.world\.size > 0/);
   assert.match(source, /cdn\.jsdelivr\.net/);
-  assert.match(source, /351bb735ba8f692d4a4f9a7431b54702cf71b507/);
+  assert.match(source, /b95f0dce9d38bbd91224da4d1788ab347e796ffe/);
+  assert.match(source, /phone-performance-diagnostic\.js/);
   assert.doesNotMatch(source, /External.?JavaScript|channelSettings|\.world\.add|\.world\.remove/i);
 });
