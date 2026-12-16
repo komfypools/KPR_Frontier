@@ -6,6 +6,7 @@ on:
     paths:
       - "tests/m7-vertical-slice.test.cjs"
       - "tests/surveyor-ui.test.cjs"
+      - "tests/triangle-geometry-validator.test.cjs"
       - "tests/haven-master-plan.test.cjs"
       - "tests/haven-master-plan-capture.test.cjs"
       - "tools/world-feature/haven-master-plan-validator.cjs"
@@ -13,6 +14,7 @@ on:
       - "docs/architecture/KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md"
       - "docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md"
       - "tools/world-feature/**"
+      - "tools/spatial/triangle-geometry-validator.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m7-vertical-slice-validation.yml"
   pull_request:
@@ -50,9 +52,10 @@ jobs:
           node --check tools/world-feature/runtime-resource-adapters.cjs
           node --check tools/world-feature/runtime-bridge.cjs
           node --check tools/world-feature/m7-runtime-browser-acceptance.cjs
+          node --check tools/spatial/triangle-geometry-validator.cjs
           node --check v-0-6-XXX/KEPLER-REACH_v0.6.195.js
       - name: Run dedicated M7 disposable vertical-slice tests
-        run: node --test tests/m7-vertical-slice.test.cjs
+        run: node --test tests/m7-vertical-slice.test.cjs tests/triangle-geometry-validator.test.cjs
       - name: Run complete repository test suite
         run: npm test
       - name: Install Playwright and Chromium
