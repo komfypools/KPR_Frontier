@@ -16,6 +16,25 @@ function storageState(){
   return value;
 }
 function finiteVector(v,n){return Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);}
+const TRANSPORT_ENTITY_KINDS=new Set(["railway-bridge","railway-station","train-locomotive","train-tender","train-carriage","offshore-spaceport","coastal-port","space-station","vehicle","spacecraft","water-body","watercourse"]);
+function selectTransportObjects(report){
+  const objects=Array.isArray(report&&report.objects)?report.objects:[];
+  const transportEntityIds=new Set(objects.filter(item=>TRANSPORT_ENTITY_KINDS.has(item.kind)).map(item=>String(item.id||"")));
+  return objects.filter(item=>{
+    if(TRANSPORT_ENTITY_KINDS.has(item.kind))return true;
+    const ancestors=Array.isArray(item.ancestorIds)?item.ancestorIds:[];
+    if(item.kind==="support-surface"&&ancestors.some(id=>transportEntityIds.has(String(id))))return true;
+    return /station|bridge|rail|platform|spaceport|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" "));
+  });
+}
+function validateTransportFeatureCoverage(report,selected=selectTransportObjects(report)){
+  const expected=selectTransportObjects(report);
+  const selectedIds=new Set((selected||[]).map(item=>String(item.id||"")).filter(Boolean));
+  const missing=expected.filter(item=>!item.id||!selectedIds.has(String(item.id)));
+  const expectedSupports=expected.filter(item=>item.kind==="support-surface");
+  const capturedSupports=(selected||[]).filter(item=>item.kind==="support-surface");
+  return {pass:missing.length===0,expectedCount:expected.length,capturedCount:(selected||[]).length,expectedTransportSupportCount:expectedSupports.length,capturedTransportSupportCount:capturedSupports.length,missingIds:missing.map(item=>item.id||item.name||"unknown")};
+}
 async function clickExactText(page,text){
   const candidates=[page.getByRole("link",{name:text,exact:true}),page.getByRole("button",{name:text,exact:true}),page.getByText(text,{exact:true})];
   for(const locator of candidates){if(await locator.first().isVisible().catch(()=>false)){await locator.first().click();await page.waitForTimeout(700);return true;}}
@@ -217,8 +236,9 @@ async function main(){
         }
       };
     });
-    const transportKinds=new Set(["railway-bridge","railway-station","train-locomotive","train-tender","train-carriage","offshore-spaceport","coastal-port","space-station","vehicle","spacecraft","water-body","watercourse"]);
-    const transportObjects=(report.objects||[]).filter(item=>transportKinds.has(item.kind)||/station|bridge|rail|platform|spaceport|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
+    const transportObjects=selectTransportObjects(report);
+    const transportCoverage=validateTransportFeatureCoverage(report,transportObjects);
+    if(!transportCoverage.pass)throw new Error("Transport feature inventory omitted registered transport support surfaces: "+transportCoverage.missingIds.join(", "));
     const waterMeshes=(report.meshInventory?.meshes||[]).filter(item=>/KR_HAVEN_GLOBAL_OCEAN|KR_HAVEN_LAKE_|KR_HAVEN_RIVER_|KR_HAVEN_SHORE|DOCK/i.test([item.id,item.name,item.parentName].join(" ")));
     const waterSceneInventory={
       schema:"kepler-haven-water-scene-inventory/1",
@@ -241,6 +261,7 @@ async function main(){
     result.waterSceneInventory=waterSceneInventory;
     result.gameplayDependencies=gameplayDependencies;
     result.transportFeatures=transportFeatures;
+    result.transportSupportCoverage=transportCoverage;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
     if(terrainAtlas.summary.candidateSiteSamples!==289)throw new Error("Provisional coastal candidate-site search did not produce all 289 terrain samples.");
     if(!terrainAtlas.provisionalCoastalCandidateSiteSearch.probeCenter)throw new Error("No land-based provisional coastal search center was identified; no parcel has been selected or approved.");
@@ -248,7 +269,7 @@ async function main(){
     if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
     result.finishedAt=new Date().toISOString();
-    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,limitations:report.limitations};
+    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,transportSupportCoverage:transportCoverage,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
@@ -259,4 +280,4 @@ async function main(){
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
-module.exports={validateCapture,applyMatrix,finiteVector};
+module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage};
