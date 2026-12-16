@@ -250,7 +250,7 @@ test("live spatial inspector builds ancestry and logical-root metadata without R
   };
   const inspect=vm.runInNewContext("("+fnSource+")",context);
   const report=inspect();
-  assert.equal(report.schema,"kepler-spatial-inspection/2");
+  assert.equal(report.schema,"kepler-spatial-inspection/3");
   assert.equal(entries.length,2);
   const rootEntry=entries.find(x=>x.id===entity.id);
   const childEntry=entries.find(x=>x.id==="wall-uuid");
