@@ -17896,7 +17896,7 @@ function createSpatialInventoryReconciliationCounter() {
     // Snapshot Haven's authoritative root transform once per inspection. This
     // expresses positions in a stable body-local frame, not the rotating world frame.
     const havenPlanetFrame=(()=>{
-      if(!planetWorld||planetWorld.isObject3D!==true)return null;
+      if(typeof planetWorld==="undefined"||!planetWorld||planetWorld.isObject3D!==true)return null;
       planetWorld.updateWorldMatrix(true,false);
       const worldMatrix=planetWorld.matrixWorld.clone();
       const worldToPlanet=worldMatrix.clone().invert();
