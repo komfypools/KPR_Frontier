@@ -15,6 +15,8 @@ on:
       - "tools/world-feature/transactional-lifecycle.cjs"
       - "tests/world-feature-transactional-lifecycle.test.cjs"
       - ".github/workflows/m4-transactional-lifecycle.yml"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
+      - "tests/world-time-authority-client.test.cjs"
   workflow_dispatch:
 
 permissions:
