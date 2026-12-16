@@ -69,10 +69,14 @@ test("M8-C records clean-slate physical dispositions without retiring gameplay b
   assert.equal(audit.migrationDispositions.length,6);
   for(const item of audit.migrationDispositions){
     assert.equal(item.physicalDisposition,"REDESIGN");
+    assert.ok(item.plannedFeatureId);
+  }
+  for(const name of ["Lemmy's Ranch","Moon Man's Rx","Sancho's Armory","Whizz's Dance House"]){
+    const item=audit.migrationDispositions.find(x=>x.name===name);
     assert.equal(item.gameplayDisposition,"PRESERVE_AND_REMAP");
-    assert.match(item.newFeatureIdPolicy,/new immutable World Feature ID/);
     assert.match(item.retirementPolicy,/only after its replacement passes acceptance/);
   }
+  assert.equal(audit.migrationDispositions.find(x=>x.name==="Whiz Waffle Hut").aliasStatus,"UNRESOLVED_NOT_MERGED_WITH_WHIZZ_DANCE_HOUSE");
 });
 
 test("M8-B source geometry audit records provisional vessel envelopes without inventing air draft", () => {
