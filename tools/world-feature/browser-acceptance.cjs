@@ -33,7 +33,7 @@ async function authenticateCyTube(page) {
   await clickExact("Account");
   await clickExact("Login");
   const visible=locator=>locator.first().isVisible().catch(()=>false);
-  const userCandidates=[page.locator('input[name="username"]'),page.locator('input[name="login"]'),page.locator("#login"),page.locator("#username"),page.locator('input[autocomplete="username"]'),page.locator('input[type="text"]')];
+  const userCandidates=[page.locator('input[name="username"]'),page.locator('input[name="login"]'),page.locator("input#login"),page.locator("input#username"),page.locator('input[autocomplete="username"]'),page.locator('input[type="text"]')];
   const passCandidates=[page.locator('input[name="password"]'),page.locator("#password"),page.locator('input[autocomplete="current-password"]'),page.locator('input[type="password"]')];
   let user=null,pass=null;
   for(const candidate of userCandidates){if(await visible(candidate)){user=candidate.first();break;}}
