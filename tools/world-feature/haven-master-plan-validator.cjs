@@ -81,8 +81,18 @@ function validatePlan(plan, survey, candidateCapture = null) {
     const postBridge=gameplay?.observations?.railwayAfterBridgeTest?.result;
     if(!gameplay?.observations?.railwayAfterBridgeTest?.ok||postBridge?.bridges?.activePassages?.length!==0||postBridge?.bridges?.bridges?.some(item=>item.open))captureErrors.push("Railway state was not restored after the bridge-passage test.");
     if(!Array.isArray(candidateCapture.transportFeatures)||candidateCapture.transportFeatures.length===0)captureErrors.push("No transport/port feature identities were captured.");
+    const transportCoverage=candidateCapture.transportSupportCoverage;
+    const capturedSupportCount=Array.isArray(candidateCapture.transportFeatures)?candidateCapture.transportFeatures.filter(item=>item.kind==="support-surface").length:0;
+    if(!transportCoverage||transportCoverage.pass!==true||
+      transportCoverage.expectedCount!==candidateCapture.transportFeatures?.length||
+      transportCoverage.capturedCount!==candidateCapture.transportFeatures?.length||
+      transportCoverage.expectedTransportSupportCount!==transportCoverage.capturedTransportSupportCount||
+      transportCoverage.capturedTransportSupportCount!==capturedSupportCount||
+      !Array.isArray(transportCoverage.missingIds)||transportCoverage.missingIds.length>0){
+      captureErrors.push("Transport-owned support-surface inventory is incomplete or internally inconsistent.");
+    }
   }
-  const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,warnings:captureWarnings,missingWaterGeometry:candidateCapture?{shorelineMeshes:candidateCapture.waterSceneInventory?.summary?.shorelineMeshes??null,dockMeshes:candidateCapture.waterSceneInventory?.summary?.dockMeshes??null}:null,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:Array.isArray(renderMeshes)?renderMeshes.length:0,renderMeshBoundsVerified:Array.isArray(renderMeshes)&&renderMeshBoundsMissing===0?renderMeshes.length:null,renderMeshBoundsMissing,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
+  const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,warnings:captureWarnings,missingWaterGeometry:candidateCapture?{shorelineMeshes:candidateCapture.waterSceneInventory?.summary?.shorelineMeshes??null,dockMeshes:candidateCapture.waterSceneInventory?.summary?.dockMeshes??null}:null,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:Array.isArray(renderMeshes)?renderMeshes.length:0,renderMeshBoundsVerified:Array.isArray(renderMeshes)&&renderMeshBoundsMissing===0?renderMeshes.length:null,renderMeshBoundsMissing,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0,transportSupportSurfaces:candidateCapture?.transportSupportCoverage?.capturedTransportSupportCount||0};
   if(candidateCapture&&captureErrors.length)errors.push(...captureErrors.map(message=>"Candidate capture: "+message));
   if(candidateCapture&&captureWarnings.length)warnings.push(...captureWarnings);
   const gateA=(plan?.planningGates||[]).find(x=>x.id==="M8-A");
