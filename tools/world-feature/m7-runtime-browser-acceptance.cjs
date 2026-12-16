@@ -195,6 +195,7 @@ async function main(){
     await browserIdentity.retire(rootId);
     if(api.world.get(rootId))throw Error("Disposable parent root remained after explicit retirement.");
     ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
+    if(api.world.size!==baseline.worldEntities)throw Error("One World entity count did not return to its pre-fixture baseline: "+JSON.stringify({before:baseline.worldEntities,after:api.world.size}));
     exported.checks.completeCleanup=true;exported.cleanup={worldEntitiesBefore:baseline.worldEntities,worldEntitiesAfter:api.world.size,collidersBefore:baseline.colliders,collidersAfter:ports.solidColliders.length,supportsBefore:baseline.supports,supportsAfter:ports.walkableSurfaces.length,bridgeDiagnostics:afterRetire};
     exported.checks.meshLevelInspection=true;exported.meshInspection=meshInspection;exported.checks.meshInventoryCleanup=true;
     exported.checks.triangleLevelGeometryValidation=true;exported.triangleGeometryValidation={intersectingPair:triangleHit,nonIntersectingAabbOverlapPair:triangleMiss,method:"world-transformed BufferGeometry triangles; segment/triangle plane intersection with coplanar 2D separating-axis test; mesh AABB broad phase"};
