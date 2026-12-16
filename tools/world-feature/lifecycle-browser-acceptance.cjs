@@ -7,7 +7,8 @@ const { acceptCyTubeScriptPermission, validateTargetUrl } = require("../spacetoo
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m4-browser-lifecycle-acceptance");
 const M3_OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
-const RELEASE = "0.6.194";
+const RELEASE = require(path.join(ROOT, "package.json")).version;
+const RELEASE_FILE = path.join(ROOT, "v-0-6-XXX", `KEPLER-REACH_v${RELEASE}.js`);
 const TARGET = validateTargetUrl(process.env.M4_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 
 function storageState() {
@@ -61,7 +62,7 @@ async function main() {
     await page.evaluate(() => {
       if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
     });
-    await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
+    await page.addScriptTag({ path: RELEASE_FILE });
 
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -103,7 +104,7 @@ async function main() {
     }));
     assertPass(report.checks.runtimeReady.pass && report.checks.runtimeReady.lifecycleFactory === "function" &&
       report.checks.runtimeReady.atomicSwapFactory === "function",
-      "The v0.6.194 One World runtime or M4 lifecycle adapter did not initialize.");
+      "The current One World runtime or M4 lifecycle adapter did not initialize.");
     const baseline = report.checks.runtimeReady.worldSizeBefore;
 
     report.checks.runtimeBridgeAgainstProduction = await page.evaluate(() => {
@@ -339,7 +340,7 @@ async function main() {
       await page.evaluate(() => {
         if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy();
       });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") });
+      await page.addScriptTag({ path: RELEASE_FILE });
     }
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
