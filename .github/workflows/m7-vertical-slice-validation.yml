@@ -5,6 +5,7 @@ on:
     branches: [m4-transactional-world-feature-lifecycle]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
+      - "tests/surveyor-ui.test.cjs"
       - "tests/haven-master-plan.test.cjs"
       - "tests/haven-master-plan-capture.test.cjs"
       - "tools/world-feature/haven-master-plan-validator.cjs"
