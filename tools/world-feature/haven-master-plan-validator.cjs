@@ -7,7 +7,9 @@ function validatePlan(plan, survey) {
   const requiredDistricts = ["haven-civic-heart","haven-commercial-core","haven-culture-recreation","haven-residential-reservation","haven-workshop-logistics","haven-green-ecological","haven-arrival-interchange","haven-port-spaceport"];
   const requiredNetworks = ["haven-equatorial-rail-corridor","haven-water-crossings","haven-pedestrian-public-realm","haven-service-emergency-network","haven-ecological-network"];
   if (!plan || plan.schema !== "kepler-haven-master-plan/1") errors.push("Unsupported or missing master-plan schema.");
-  if (plan && plan.candidateRuntime !== "0.6.195") errors.push("Candidate runtime must be 0.6.194 for this planning baseline.");
+  if (plan && plan.candidateRuntime !== "0.6.195") errors.push("Candidate runtime must be 0.6.195 for this planning baseline.");
+  if(plan?.evidence?.candidateSurvey?.runtime!==plan?.candidateRuntime)errors.push("Candidate survey evidence must target the plan's current runtime.");
+  if(!plan?.evidence?.candidateSurvey?.path||!Array.isArray(plan.evidence.candidateSurvey.outputs)||plan.evidence.candidateSurvey.outputs.length<6)errors.push("Candidate survey evidence contract is incomplete.");
   for (const id of requiredDistricts) if (!plan.districts?.some(x => x.id === id)) errors.push("Missing district: " + id);
   for (const id of requiredNetworks) if (!plan.networks?.some(x => x.id === id)) errors.push("Missing network: " + id);
   const requiredEdges=[["haven-civic-heart","haven-commercial-core"],["haven-civic-heart","haven-arrival-interchange"],["haven-commercial-core","haven-culture-recreation"],["haven-arrival-interchange","haven-equatorial-rail-corridor"],["haven-workshop-logistics","haven-port-spaceport"],["haven-port-spaceport","haven-water-crossings"]];
