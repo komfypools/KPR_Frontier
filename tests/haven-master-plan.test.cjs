@@ -172,9 +172,30 @@ function validCandidateCapture(){
     },
     gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
     waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(43).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,shorelineMeshes:0,dockMeshes:16,meshesWithPlanetLocalBounds:43}},
-    transportFeatures:[{id:"haven-station-0",kind:"railway-station"},{id:"haven-bridge-0",kind:"railway-bridge"},{id:"haven-port",kind:"coastal-port"},{id:"haven-spaceport",kind:"offshore-spaceport"},{id:"haven-vehicle",kind:"vehicle"}]
+    transportFeatures:[{id:"haven-station-0",kind:"railway-station"},{id:"haven-bridge-0",kind:"railway-bridge"},{id:"haven-port",kind:"coastal-port"},{id:"haven-spaceport",kind:"offshore-spaceport"},{id:"haven-vehicle",kind:"vehicle"}],
+    transportSupportCoverage:{pass:true,expectedCount:5,capturedCount:5,expectedTransportSupportCount:0,capturedTransportSupportCount:0,missingIds:[]}
   };
 }
+test("M8 candidate capture rejects incomplete transport-owned support-surface coverage",()=>{
+  const broken=validCandidateCapture();
+  broken.transportSupportCoverage={pass:false,expectedCount:6,capturedCount:5,expectedTransportSupportCount:1,capturedTransportSupportCount:0,missingIds:["support:haven-long-haul-gangway-0"]};
+  const result=validatePlan(plan,survey,broken);
+  assert.equal(result.candidateCapture.valid,false);
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("Transport-owned support-surface inventory")));
+});
+test("M8 archived 0.6.195 transport capture reconciles all support surfaces and train gangways",()=>{
+  if(!fs.existsSync(candidateCapturePath))return;
+  const capture=JSON.parse(fs.readFileSync(candidateCapturePath,"utf8"));
+  const coverage=capture.transportSupportCoverage;
+  const supportIds=capture.transportFeatures.filter(x=>x.kind==="support-surface").map(x=>x.id);
+  assert.equal(coverage.pass,true);
+  assert.equal(coverage.expectedCount,capture.transportFeatures.length);
+  assert.equal(coverage.capturedCount,capture.transportFeatures.length);
+  assert.equal(coverage.expectedTransportSupportCount,coverage.capturedTransportSupportCount);
+  assert.equal(coverage.capturedTransportSupportCount,supportIds.length);
+  assert.deepEqual(coverage.missingIds,[]);
+  assert.equal(supportIds.filter(id=>/^support:haven-long-haul-gangway-/.test(id)).length,5);
+});
 test("M8 candidate capture is accepted only when frame, terrain, transport and gameplay evidence are complete",()=>{
   const result=validatePlan(plan,survey,validCandidateCapture());
   assert.equal(result.candidateCapture.available,true);
