@@ -376,10 +376,13 @@ async function main(){
         const end=Math.min(total,start+count),triangles=[];
         for(let i=start;i+2<end;i+=3){
           const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2;
-          const a=new THREE.Vector3().fromBufferAttribute(position,ia).applyMatrix4(object.matrixWorld);
-          const b=new THREE.Vector3().fromBufferAttribute(position,ib).applyMatrix4(object.matrixWorld);
-          const c=new THREE.Vector3().fromBufferAttribute(position,ic).applyMatrix4(object.matrixWorld);
-          const triangle=[a.toArray(),b.toArray(),c.toArray()];
+          const e=object.matrixWorld.elements;
+          const worldPoint=index=>{const x=position.getX(index),y=position.getY(index),z=position.getZ(index);return [
+            e[0]*x+e[4]*y+e[8]*z+e[12],
+            e[1]*x+e[5]*y+e[9]*z+e[13],
+            e[2]*x+e[6]*y+e[10]*z+e[14]
+          ];};
+          const triangle=[worldPoint(ia),worldPoint(ib),worldPoint(ic)];
           if(triangle.flat().every(Number.isFinite))triangles.push(triangle);
         }
         result[uuid]={triangles,geometryType:geometry.type||"unknown"};
