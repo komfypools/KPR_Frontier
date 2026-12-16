@@ -131,8 +131,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
       const bridgeTest=observations.bridgePassageAcceptance;
       const bridgeResult=bridgeTest?.result?.result;
       const postBridge=observations.railwayAfterBridgeTest;
-      const postResult=postBridge?.result?.result;
-      const railwayAcceptance=observations.railway?.result?.acceptance;
+      const postResult=postBridge?.result;
+      const railwayAcceptance=observations.railway?.result?.result?.acceptance;
       const postOpenBridges=postResult?.bridges?.bridges?.filter(item=>item.open).length;
       if(!bridgeTest?.available||!bridgeTest.result?.ok||!bridgeResult?.pass||bridgeResult.checks?.temporaryPassageCleanedUp!==true)captureErrors.push("M8 live bridge-passage acceptance did not pass or clean up its temporary state.");
       if(!postBridge?.ok||postResult?.bridges?.activePassages?.length!==0||postOpenBridges!==0)captureErrors.push("M8 live bridge-passage test left an active passage or open span.");
