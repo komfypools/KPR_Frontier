@@ -87,6 +87,13 @@ async function main() {
       "\n;window.__M5CreateWorldFeatureRuntimeBridge=module.exports.createWorldFeatureRuntimeBridge;})();";
     await page.addScriptTag({ content: browserBundle });
 
+    // The runtime API can become ready before the asynchronous Haven world population finishes.
+    // Capture the acceptance baseline only after the production One World registry is populated.
+    await page.waitForFunction(() => {
+      const api = window.KeplerReach;
+      return !!(api && api.world && Number.isFinite(api.world.size) && api.world.size > 0);
+    }, undefined, { timeout: 120000 });
+
     report.checks.runtimeReady = await page.evaluate(() => ({
       pass: !!(window.KeplerReach.live && window.KeplerReach.live.session.snapshot().ready),
       version: window.KeplerReach.version,
