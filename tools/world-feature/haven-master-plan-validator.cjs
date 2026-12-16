@@ -117,7 +117,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
       const stationPlatformCount=countPrefix("support:haven-station-platform-");
       const trainSupportCount=countPrefix("support:haven-long-haul-");
       const portVehicleSupportCount=capturedSupportCount-bridgeDeckCount-bridgeWalkwayCount-stationPlatformCount-trainSupportCount;
-      if(topology.sourceCaptureCommit!==candidateCapture.capture.sourceCommit)captureErrors.push("M8 transport topology audit source commit does not match the archived candidate capture.");
+      if(topology.runtimeSha256!==candidateCapture.capture.runtimeSha256||topology.runtimeSha256!==plan?.evidence?.transportGeometryAudit?.runtimeSha256)captureErrors.push("M8 transport topology audit runtime hash does not match the immutable 0.6.195 candidate baseline.");
       if(inventory.transportFeatureRecords!==features.length||inventory.transportOwnedSupportSurfaces!==capturedSupportCount)captureErrors.push("M8 transport topology inventory does not reconcile to the candidate capture.");
       if(inventory.railwayStations!==countKind("railway-station")||inventory.railwayBridgeSpans!==countKind("railway-bridge"))captureErrors.push("M8 transport topology station/bridge counts do not reconcile.");
       if(inventory.bridgeDeckSupports!==bridgeDeckCount||inventory.bridgeWalkwaySupports!==bridgeWalkwayCount||inventory.stationPlatformSupports!==stationPlatformCount||inventory.trainSupportSurfaces!==trainSupportCount||inventory.portAndVehicleSupportSurfaces!==portVehicleSupportCount)captureErrors.push("M8 transport topology support-surface classes do not reconcile.");
