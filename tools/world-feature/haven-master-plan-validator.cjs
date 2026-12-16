@@ -24,7 +24,7 @@ function validatePlan(plan, survey) {
     if (survey.portAndMaritimeNodes?.length !== 2) errors.push("Port/spaceport node inventory does not reconcile to 2.");
     if (survey.source?.runtimeRelease !== "0.6.179") errors.push("The documented initial survey source release changed; review the evidence baseline.");
     if (survey.source?.reportCoverage?.complete !== false || survey.source?.reportCoverage?.registeredInventoryOnly !== true) errors.push("Initial survey coverage caveats changed; review the evidence classification.");
-    if (!/world-space/i.test(survey.source?.coordinateFrame || "") || !/not yet normalized/i.test(survey.source?.caveat || "")) errors.push("Survey coordinate-frame caveat is missing.");
+    if (!/world[ -]space/i.test(survey.source?.coordinateFrame || "") || !/not yet normalized/i.test(survey.source?.caveat || "")) errors.push("Survey coordinate-frame caveat is missing.");
   }
   const pending = (plan?.planningGates || []).filter(x => x.status !== "PASS");
   for (const gate of pending) warnings.push(gate.id + " " + gate.name + " is " + gate.status + ".");
