@@ -212,7 +212,7 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   assert.equal(audit.inventory.trainSupportSurfaces,supportIds.filter(id=>id.startsWith("support:haven-long-haul-")).length);
   const overlaps=candidateCapture.spatialReport.findings.filter(x=>x.code==="RAILWAY_SPACEPORT_OVERLAP");
   assert.equal(audit.spaceportInterface.broadPhaseFindingCount,overlaps.length);
-  const bridges=[...new Set(overlaps.flatMap(x=>[x.evidence?.a?.id,x.evidence?.b?.id]).filter(id=>/^haven-water-rail-bridge-\\d+$/.test(id||"")))].sort();
+  const bridges=[...new Set(overlaps.flatMap(x=>[x.evidence?.a?.id,x.evidence?.b?.id]).filter(id=>/^haven-water-rail-bridge-\d+$/.test(id||"")))].sort();
   assert.deepEqual(audit.spaceportInterface.affectedBridgeIds.slice().sort(),bridges);
   assert.equal(audit.routeSeparation.status,"INCOMPLETE");
   assert.equal(plan.planningGates.find(x=>x.id==="M8-B").status,"IN_PROGRESS");
