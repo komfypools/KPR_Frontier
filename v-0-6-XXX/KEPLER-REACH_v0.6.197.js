@@ -19676,6 +19676,17 @@ const GuidedCaptureService = (() => {
 
   window.KeplerReach = {
     version: CONFIG.version,
+    runtime: Object.freeze({
+      snapshot() {
+        return {
+          schema: "kepler-runtime-lifecycle/1",
+          destroyed,
+          pendingOwnedTimeouts: runtimeTimeouts.size,
+          animationFramePending: animationFrame !== 0,
+          timeAuthorityRunning: HavenTimeAuthorityClient.status().running
+        };
+      }
+    }),
     worldFeature: WorldFeatureRuntimeService,
     cameraDirector: CameraModeDirector,
     cameraNavigation: CameraNavigationService,
@@ -20178,6 +20189,7 @@ const GuidedCaptureService = (() => {
       runtimeTimeouts.clear();
 
       cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
 
       const cleanupErrors = [];
       for (let index = cleanup.length - 1; index >= 0; index--) {
