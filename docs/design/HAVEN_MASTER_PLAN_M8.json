@@ -1,0 +1,279 @@
+{
+  "schema": "kepler-haven-master-plan/1",
+  "planId": "haven-equatorial-frontier-master-plan",
+  "revision": 1,
+  "status": "IN_PROGRESS",
+  "candidateRuntime": "0.6.194",
+  "authority": "Planning specification only; not authorization to change the live world or retire legacy content.",
+  "designBasis": {
+    "architecture": "One World is the sole authority for identity, transforms, spatial queries and physical simulation.",
+    "identity": "All new features receive new immutable stable IDs; retired legacy IDs are never reused.",
+    "placement": "Persist body-local/geodetic placement. Do not assign parcel coordinates from rotating world-space captures.",
+    "legacyContent": "Existing structures and routes are reference evidence, not mandatory footprints or dimensions.",
+    "coordinatePolicy": "No parcel coordinates are approved in this revision."
+  },
+  "evidence": {
+    "conceptualSitePlan": "docs/design/HAVEN_MASTER_SITE_PLAN_2026-12-12.md",
+    "initialSurvey": "docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json",
+    "surveyRuntime": "0.6.179",
+    "surveyStatus": "INITIAL_CAPTURE_SNAPSHOT",
+    "surveyCoverage": "registered-inventory-only; incomplete; world-space positions not normalized to planet-local coordinates",
+    "observedInventory": {
+      "railwayStations": 12,
+      "oceanBridgeSpans": 203,
+      "bridgeTypes": {
+        "fixed": 120,
+        "drawbridge": 42,
+        "bascule": 41
+      },
+      "registeredBuildings": 3,
+      "portAndSpaceportNodes": 2
+    },
+    "caveats": [
+      "The initial survey is from runtime 0.6.179, not candidate runtime 0.6.194.",
+      "The initial survey contains world-space coordinates captured while Haven rotates; these are not approved parcel coordinates.",
+      "Registered inventory does not establish complete render-scene inventory or mesh-level correctness.",
+      "Legacy bridge clearances, channel widths, deck widths and station locations are not approved new standards."
+    ]
+  },
+  "districts": [
+    {
+      "id": "haven-civic-heart",
+      "role": "Civic plaza, orientation, public services and gathering",
+      "access": [
+        "pedestrian",
+        "accessible",
+        "emergency"
+      ],
+      "constraints": [
+        "pedestrian-priority",
+        "clear-sightlines",
+        "direct-public-transit-link"
+      ]
+    },
+    {
+      "id": "haven-commercial-core",
+      "role": "Shops, food, everyday services and visitor-facing businesses",
+      "access": [
+        "pedestrian",
+        "service",
+        "emergency"
+      ],
+      "constraints": [
+        "continuous-frontage",
+        "rear-service-access",
+        "complete-interiors"
+      ]
+    },
+    {
+      "id": "haven-culture-recreation",
+      "role": "Events, performance, entertainment and recreation",
+      "access": [
+        "pedestrian",
+        "service",
+        "emergency"
+      ],
+      "constraints": [
+        "crowd-egress",
+        "noise-buffering",
+        "accessible-circulation"
+      ]
+    },
+    {
+      "id": "haven-residential-reservation",
+      "role": "Housing and compatible small services if gameplay requires them",
+      "access": [
+        "pedestrian",
+        "service",
+        "emergency"
+      ],
+      "constraints": [
+        "quiet-streets",
+        "utility-access",
+        "safe-walking-routes"
+      ]
+    },
+    {
+      "id": "haven-workshop-logistics",
+      "role": "Repair, storage, deliveries, utilities and maintenance",
+      "access": [
+        "service",
+        "emergency"
+      ],
+      "constraints": [
+        "separate-heavy-traffic",
+        "loading-and-turning-envelopes",
+        "screened-service-yards"
+      ]
+    },
+    {
+      "id": "haven-green-ecological",
+      "role": "Habitat, native vegetation, public landscape and water features",
+      "access": [
+        "pedestrian",
+        "maintenance"
+      ],
+      "constraints": [
+        "habitat-protection",
+        "preserve-drainage",
+        "avoid-heavy-traffic"
+      ]
+    },
+    {
+      "id": "haven-arrival-interchange",
+      "role": "Passenger arrival, rail interchange, visitor orientation and transfers",
+      "access": [
+        "rail",
+        "pedestrian",
+        "accessible",
+        "emergency"
+      ],
+      "constraints": [
+        "safe-platform-access",
+        "separate-passenger-and-freight",
+        "legible-wayfinding"
+      ]
+    },
+    {
+      "id": "haven-port-spaceport",
+      "role": "Offshore spaceport, maritime harbor, shore terminal and logistics interfaces",
+      "access": [
+        "spacecraft",
+        "maritime",
+        "passenger",
+        "freight",
+        "emergency"
+      ],
+      "constraints": [
+        "separate-hazard-envelopes",
+        "vessel-clearance",
+        "passenger-freight-separation"
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "haven-equatorial-rail-corridor",
+      "role": "Planetary passenger/freight spine",
+      "rules": [
+        "reserve continuous right-of-way",
+        "protect train and vehicle swept envelopes",
+        "stations are precincts with safe accessible boarding",
+        "no buildings in operating envelope"
+      ]
+    },
+    {
+      "id": "haven-water-crossings",
+      "role": "Rail and pedestrian crossings over navigable water",
+      "rules": [
+        "derive each crossing from measured vessel air-draft and beam",
+        "record horizontal and vertical clearance",
+        "select fixed/draw/bascule by engineering and gameplay need",
+        "include train interlocks and maintenance access"
+      ]
+    },
+    {
+      "id": "haven-pedestrian-public-realm",
+      "role": "Continuous accessible local circulation",
+      "rules": [
+        "connect civic, commercial, station and waterfront destinations",
+        "avoid uncontrolled crossing of active rail and freight routes"
+      ]
+    },
+    {
+      "id": "haven-service-emergency-network",
+      "role": "Deliveries, utilities, maintenance and emergency response",
+      "rules": [
+        "separate heavy service from civic pedestrian core",
+        "preserve turning, loading and emergency access after buildout"
+      ]
+    },
+    {
+      "id": "haven-ecological-network",
+      "role": "Habitat and natural-site continuity",
+      "rules": [
+        "map exclusions before parcel assignment",
+        "preserve waterways and wildlife movement where practical"
+      ]
+    }
+  ],
+  "buildingStandard": {
+    "requiredComponents": [
+      "foundations",
+      "structure",
+      "floors",
+      "stairs-or-ramps",
+      "walls",
+      "doors",
+      "windows",
+      "roof",
+      "rooms-and-interiors",
+      "lighting",
+      "utilities-interfaces",
+      "collision",
+      "support-surfaces",
+      "navigation",
+      "interactions",
+      "emergency-egress"
+    ],
+    "rules": [
+      "visual meshes do not imply collision or walkability",
+      "all physical roles have stable component IDs and logical owner IDs",
+      "building entrances connect to accessible public circulation",
+      "terrain fit and finished-floor datum are measured, not guessed",
+      "owned resources and registrations retire transactionally"
+    ]
+  },
+  "planningGates": [
+    {
+      "id": "M8-A",
+      "name": "Current-runtime geospatial atlas",
+      "status": "BLOCKED",
+      "requiredEvidence": [
+        "capture on candidate runtime 0.6.194",
+        "planet transform or stable planet-local/geodetic coordinates",
+        "terrain elevation and slope samples",
+        "water/shoreline context",
+        "registered and render-scene inventory coverage"
+      ]
+    },
+    {
+      "id": "M8-B",
+      "name": "Transport and civil topology",
+      "status": "BLOCKED",
+      "requiredEvidence": [
+        "rail centerline and station approach envelopes",
+        "bridge and water-crossing inventory",
+        "vessel air-draft and beam requirements",
+        "port/spaceport passenger, freight and emergency interfaces"
+      ]
+    },
+    {
+      "id": "M8-C",
+      "name": "Gameplay dependency register",
+      "status": "BLOCKED",
+      "requiredEvidence": [
+        "stable IDs for destinations and legacy content",
+        "missions, shops, economy, NPC schedules and interactions references",
+        "boarding, spawn, arrival and transport dependencies",
+        "retain, redesign, relocate or retire disposition for each dependency"
+      ]
+    },
+    {
+      "id": "M8-D",
+      "name": "Coordinated master-plan approval package",
+      "status": "PENDING",
+      "requiredEvidence": [
+        "district adjacency and circulation plan",
+        "ecological and terrain exclusions",
+        "parcel reservations derived from M8-A through M8-C",
+        "building and infrastructure package standards",
+        "reviewed clean-slate scope and sequencing"
+      ]
+    }
+  ],
+  "parcelReservations": [],
+  "coordinateAssignmentsApproved": false,
+  "liveWorldChangesAuthorized": false,
+  "resetExecutionAuthorized": false
+}
