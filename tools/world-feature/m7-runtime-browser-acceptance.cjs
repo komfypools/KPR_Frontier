@@ -32,6 +32,7 @@ async function main(){
   await page.evaluate(()=>{if(window.KeplerReach?.destroy)window.KeplerReach.destroy();});
   const release=path.join(ROOT,"v-0-6-XXX","KEPLER-REACH_v"+RELEASE+".js");await page.addScriptTag({path:release});
   await page.waitForFunction(v=>window.KeplerReach?.version===v&&window.KeplerReach?.world?.features?.runtimePorts&&window.KeplerReach?.spatialInspection,RELEASE,{timeout:180000});
+  await page.waitForFunction(()=>{try{const api=window.KeplerReach,report=api.spatialInspection.inspect(),ports=api.world.features.runtimePorts();return !!(report.coordinateFrames?.havenPlanet?.worldMatrixElements&&ports.diagnostics().sceneReady);}catch(_){return false;}},undefined,{timeout:180000});
   const modules=[
    ["tools/world-feature/runtime-bridge.cjs","createWorldFeatureRuntimeBridge","__m7Bridge"],
    ["tools/world-feature/runtime-resource-adapters.cjs","createWorldFeatureRuntimeResources, createAtomicWorldFeatureSwap","__m7Resources"],
