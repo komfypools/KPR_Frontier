@@ -163,3 +163,36 @@ for (const stage of ["render", "collision", "support", "navigation", "interactio
     assert.equal(f.entities.size, 1, "only the pre-existing Haven body root may remain");
   });
 }
+
+test("M7 parent retirement is blocked until its disposable child is retired", async () => {
+  const f = createFixture();
+  const created = await f.lifecycle.construct({
+    definition: f.definition,
+    object: { uuid: "m7-parent-policy-platform", children: [] },
+    authoredKey: f.authoredKey,
+    template: "m7-test"
+  });
+  assert.equal(created.state, "active");
+  assert.equal(f.world.get(f.bodyId).id, f.bodyId);
+  assert.equal(f.world.get(f.id).parentId, f.bodyId);
+
+  await assert.rejects(
+    f.lifecycle.retire(f.bodyId),
+    /active children/
+  );
+  assert.ok(f.world.get(f.bodyId), "parent must remain registered after rejected retirement");
+  assert.ok(f.world.get(f.id), "child must remain registered after rejected parent retirement");
+  assert.equal(f.identity.getReservation(f.bodyId).status, "registered");
+  assert.equal(f.identity.getReservation(f.id).status, "registered");
+
+  const childRetirement = await f.lifecycle.retire(f.id);
+  assert.equal(childRetirement.state, "retired");
+  assert.equal(f.world.get(f.id), null);
+  assert.ok(f.world.get(f.bodyId), "parent remains until explicitly retired");
+
+  const parentRetirement = await f.lifecycle.retire(f.bodyId);
+  assert.equal(parentRetirement.state, "retired");
+  assert.equal(f.world.get(f.bodyId), null);
+  assert.equal(f.identity.getReservation(f.bodyId).status, "retired");
+  assert.equal(f.entities.size, 0, "complete hierarchy cleanup must leave no One World entities");
+});
