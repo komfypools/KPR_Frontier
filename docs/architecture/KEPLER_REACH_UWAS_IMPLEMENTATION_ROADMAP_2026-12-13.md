@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M1 and M2 accepted by architecture owner; M3 isolated identity/coordinate foundation implemented and verified (270/270); browser-runtime integration still in progress. Runtime content changes remain milestone-gated.
+**Status:** M0–M3 accepted; M3 browser-runtime integration passed against the authenticated live CyTube room on candidate v0.6.196. Full static verification is 277/277 PASS and browser acceptance is 21/21 PASS. Package baseline v0.6.195 remains locked; candidate v0.6.196 has not been promoted to the room's saved External Javascript URL. M4 is the next milestone.
 
 ## 1. Mission
 
@@ -30,8 +30,8 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M0 | Architecture direction and evidence baseline | COMPLETE | Approved One World contract, canonical feature schema draft, existing survey and report baseline |
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
-| M3 | Identity graph and coordinate/transform adapter | IN PROGRESS — ISOLATED FOUNDATION VERIFIED | Stable ID, parent graph, body/frame conversion and deterministic transform tests |
-| M4 | Transactional construction and lifecycle | PLANNED | Atomic create/rebuild/retire with rollback and leak-free teardown |
+| M3 | Identity graph and coordinate/transform adapter | COMPLETE — LIVE BROWSER ACCEPTED (2026-12-16) | Browser-persistent identity graph, semantic validation, One World registration, logical parentage, body-local/ENU transforms and rollback/retirement evidence |
+| M4 | Transactional construction and lifecycle | NEXT — READY TO START | Feature-owned atomic construction/rebuild/retire across render, physical, navigation, interaction and resource lifecycles |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |
@@ -239,7 +239,7 @@ Existing evidence and decisions:
 
 ## 4. Active work queue
 
-M1 and M2 are accepted. M3 identity graph and coordinate/transform adapter work is authorized and in progress. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
+M1, M2 and M3 are accepted. M4 transactional construction/lifecycle is the next authorized engineering milestone. The clean-slate reset decision is recorded in `KEPLER_REACH_CLEAN_SLATE_RESET_DECISION_2026-12-13.md`.
 - [x] Verify the current `main` release and source blob (package/runtime v0.6.192; source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`).
 - [x] Map the initial One World identity, parentage and transform interfaces (static source pass; body-local/ENU and instance details remain open).
 - [x] Map the initial gravity, collision, support, navigation and interaction registration seams (static source pass; actor/body-context gaps remain open).
@@ -333,3 +333,16 @@ Until then, report progress by milestone and evidence, not by percentage guesses
 - Added regression tests for mismatched IDs and unregistered parents; the existing test suite now passes 270/270 in static release verification [run #962](https://github.com/komfypools/KPR_Frontier/actions/runs/49178478824).
 - Corrected the M3 report's ENU handedness wording: the left-handed basis itself is not a quaternion, while proper feature rotations are converted by basis conjugation and tested for round-trip/determinant invariants.
 - Browser-runtime integration and live-session verification remain NOT RUN; M3 is not accepted.
+
+
+### M3 live browser acceptance and completion — 2026-12-16
+
+- Candidate runtime: `v-0-6-XXX/KEPLER-REACH_v0.6.196.js`, source blob `ffab4e994780628b1cfcfd230b888576435b5c1a`.
+- Approved package baseline remains `0.6.195`; the package version guard was not changed. Candidate v0.6.196 is a separately versioned test candidate, not a silent promotion.
+- Full static release verification: [run #49772747735](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747735) — PASS, 277 tests passed, 0 failed.
+- M3 candidate contract and browser syntax validation: [run #49772747736](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747736) — PASS.
+- Authenticated live CyTube browser acceptance: [run #49772497669](https://github.com/komfypools/KPR_Frontier/actions/runs/49772497669) — PASS against `https://cytu.be/r/Kepler-Frontier`. GitHub Actions logged into the room, detected the special-feature permission prompt, checked Remember and clicked Allow, then injected the checked-out v0.6.196 candidate into the test page. It did not save a new External Javascript URL in channel settings.
+- Browser report: 21/21 acceptance checks passed; semantic-validator parity 58/58; runtime readiness, geographic axes/tangent/boundaries, durable Haven/Luna survey origins, local-ENU registration, authoritative One World transform reconstruction, logical/render parent separation, reload recovery, tombstone retirement, semantic registration guards, storage-failure rollback, duplicate-ID rejection and cleanup all passed.
+- Browser evidence: zero page errors; temporary fixtures removed; no remaining fixture IDs; One World entity count returned to its initial 1,817.
+- M3 exit criteria are met. No production structures were created, moved or demolished. The live test used candidate injection; the room's saved External Javascript URL was not changed.
+- **Next:** begin M4. Extend the tested identity-registration rollback into a feature-owned transaction spanning render objects, collision/support/navigation/interaction registrations, listeners, timers, async work and GPU resources. Keep M5 physical-consumer parity as a separate acceptance gate.
