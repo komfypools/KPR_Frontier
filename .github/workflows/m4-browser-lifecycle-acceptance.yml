@@ -5,6 +5,7 @@ on:
     branches: [m4-transactional-world-feature-lifecycle]
     paths:
       - "tools/world-feature/lifecycle-browser-acceptance.cjs"
+      - "tests/m4-browser-lifecycle-acceptance.test.cjs"
       - "tools/world-feature/runtime-bridge.cjs"
       - "tools/world-feature/runtime-resource-adapters.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
