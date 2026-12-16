@@ -128,4 +128,9 @@ test("M4 development candidate 0.6.197 exists and contains cancellable time poll
   assert.ok(source.includes("if (running && startGeneration === generation) scheduleNext();"));
   assert.ok(source.includes('window.removeEventListener("orientationchange", handleMobileOrientationChange)'));
   assert.ok(source.includes('window.removeEventListener("resize", handleMobileControlResize)'));
+  assert.ok(source.includes("createBrowserWorldFeatureLifecycleAdapter"));
+  assert.ok(source.includes("markReserved"));
+  assert.ok(source.includes("createLifecycleAdapter(options"));
+  assert.ok(source.includes("Each reparent operation must return a rollback function."));
+
 });
