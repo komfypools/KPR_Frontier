@@ -88,4 +88,5 @@ async function main(){
     await context.close();
   }finally{await browser.close();}
 }
-main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
+if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
+module.exports={validateCapture,applyMatrix,finiteVector};
