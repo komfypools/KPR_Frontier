@@ -8,7 +8,7 @@ const { validateCatalog: validateNodeFeatureCatalog } = require("./semantic-vali
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "m3-browser-acceptance");
 const PACKAGE = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const RELEASE = PACKAGE.version;
+const RELEASE = process.env.KEPLER_RELEASE_UNDER_TEST || PACKAGE.version;
 const RELEASE_FILE = "KEPLER-REACH_v" + RELEASE + ".js";
 const RELEASE_PATH = path.join(ROOT, "v-0-6-XXX", RELEASE_FILE);
 if (!fs.existsSync(RELEASE_PATH)) throw new Error("Current package release file is missing: " + RELEASE_PATH);
