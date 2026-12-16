@@ -38,15 +38,18 @@
     "candidateSurvey": {
       "path": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "runtime": "0.6.195",
-      "status": "AUTOMATED_CAPTURE_PENDING",
+      "status": "CAPTURED_PARTIAL_PENDING_HIGH_RESOLUTION_AND_WATER_GEOMETRY_RERUN",
       "outputs": [
         "authoritative Haven planet-local transform",
         "registered entity local positions and conservative local bounds",
         "global terrain and slope grid",
-        "legacy settlement and port terrain probe grids",
+        "higher-resolution legacy settlement and port probes",
+        "provisional coastal candidate-site probe grid",
         "equatorial terrain context samples",
+        "rendered ocean, lake, river and shoreline mesh geometry",
         "transport feature identity and geographic positions",
-        "runtime action, character, controllable, destination and vehicle inventories"
+        "runtime action, character, controllable, destination and vehicle inventories",
+        "read-only railway observation and temporary bridge passage acceptance with cleanup"
       ],
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review."
     }
