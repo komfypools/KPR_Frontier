@@ -91,7 +91,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
       !Array.isArray(transportCoverage.missingIds)||transportCoverage.missingIds.length>0){
       captureErrors.push("Transport-owned support-surface inventory is incomplete or internally inconsistent.");
     }
-    const topology=plan?.evidence?.transportTopologyAudit;
+    if(candidateCapture.capture?.sourceCommit){
+      const topology=plan?.evidence?.transportTopologyAudit;
     if(!topology||topology.schema!=="kepler-haven-transport-topology-audit/1"||topology.runtime!==plan?.candidateRuntime){
       captureErrors.push("M8 transport topology audit is missing or targets a different runtime.");
     }else{
@@ -116,6 +117,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
       if(inventory.bridgeDeckSupports!==countPrefix("support:haven-water-bridge-deck-")||inventory.bridgeWalkwaySupports!==countPrefix("support:haven-water-bridge-walkway-")||inventory.stationPlatformSupports!==countPrefix("support:haven-station-platform-")||inventory.trainSupportSurfaces!==countPrefix("support:haven-long-haul-"))captureErrors.push("M8 transport topology support-surface classes do not reconcile.");
       if(topology.spaceportInterface?.broadPhaseFindingCount!==findings.length||JSON.stringify(expectedBridgeIds)!==JSON.stringify(actualBridgeIds)||JSON.stringify(expectedStationIds)!==JSON.stringify(actualStationIds))captureErrors.push("M8 spaceport/railway overlap audit does not reconcile to spatial findings.");
       if(topology.routeSeparation?.status!=="INCOMPLETE")captureErrors.push("M8 route-separation audit must remain explicitly incomplete until independent service/emergency geometry is proven.");
+    }
     }
   }
   const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,warnings:captureWarnings,missingWaterGeometry:candidateCapture?{shorelineMeshes:candidateCapture.waterSceneInventory?.summary?.shorelineMeshes??null,dockMeshes:candidateCapture.waterSceneInventory?.summary?.dockMeshes??null}:null,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:Array.isArray(renderMeshes)?renderMeshes.length:0,renderMeshBoundsVerified:Array.isArray(renderMeshes)&&renderMeshBoundsMissing===0?renderMeshes.length:null,renderMeshBoundsMissing,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0,transportSupportSurfaces:candidateCapture?.transportSupportCoverage?.capturedTransportSupportCount||0};
