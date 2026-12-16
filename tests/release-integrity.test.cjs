@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.194";
+const expectedVersion = "0.6.195";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.194 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.195 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +49,7 @@ test("v0.6.194 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.194 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.195 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -80,7 +80,7 @@ test("v0.6.194 SpaceTool includes improved coordinate navigation, confidence-awa
   assert.ok(source.includes("it does not move your character"), "Coordinate navigation must distinguish camera navigation from player teleportation");
 });
 
-test("v0.6.194 exposes private production runtime ports without creating a parallel registry", () => {
+test("v0.6.195 exposes private production runtime ports without creating a parallel registry", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     'schema: "kepler-world-feature-runtime-ports/1"',
@@ -115,7 +115,7 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.180.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.181.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.192.js")));
-  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.193.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.193.js")));\n  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.194.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
@@ -126,4 +126,19 @@ test("versioned JavaScript files use the canonical filename convention", () => {
     .map(entry => entry.name)
     .filter(name => !["KEPLER-REACH_v0_6_136.js", "KEPLER-REACH_v0.6.190 (1).js"].includes(name));
   assert.deepEqual(malformed, []);
+});
+
+test("v0.6.195 spatial inspection exports stable Haven planet-local positions and frame provenance", () => {
+  const source = fs.readFileSync(releasePath, "utf8");
+  for (const marker of [
+    'schema:"kepler-spatial-inspection/3"',
+    'coordinateFrame:"haven-planet-local"',
+    'transformAuthority:"planetWorld.matrixWorld"',
+    "worldToPlanetMatrixElements",
+    "planetLocalCoordinateFrame:havenPlanetFrame?",
+    "planetLocalPositionM:toPlanetLocalPosition(worldPositionM)",
+    "planetLocalBoundsM",
+    "boundsMethod:"
+  ]) assert.ok(source.includes(marker), "Missing planet-local survey marker: " + marker);
+  assert.ok(source.includes("planetWorld.matrixWorld.clone().invert()") || source.includes("matrixWorld.clone().invert()"), "planet-local conversion must use the inverse authoritative body transform");
 });
