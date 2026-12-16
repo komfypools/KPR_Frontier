@@ -5,6 +5,7 @@ on:
     branches: [m4-transactional-world-feature-lifecycle]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
+      - "tests/m4-browser-lifecycle-acceptance.test.cjs"
       - "tests/surveyor-ui.test.cjs"
       - "tests/triangle-geometry-validator.test.cjs"
       - "tests/haven-master-plan.test.cjs"
@@ -20,6 +21,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "tests/m4-browser-lifecycle-acceptance.test.cjs"
       - "tests/m7-vertical-slice.test.cjs"
       - "tests/surveyor-ui.test.cjs"
       - "tests/triangle-geometry-validator.test.cjs"
