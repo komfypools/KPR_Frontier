@@ -107,19 +107,26 @@ async function main(){
      const instancesA=a.isInstancedMesh===true?a.count:1,instancesB=b.isInstancedMesh===true?b.count:1;
      const estimatedWork=trianglesA*trianglesB*Math.max(1,instancesA)*Math.max(1,instancesB);
      if(trianglesA>256||trianglesB>256||estimatedWork>50000)continue;
-     candidates.push({a,b,trianglesA,trianglesB,estimatedWork});
+     const ownerA=namedOwner(a),ownerB=namedOwner(b);
+     candidates.push({a,b,trianglesA,trianglesB,estimatedWork,ownerA,ownerB,sameNamedOwner:!!ownerA&&ownerA===ownerB});
     }
+    function namedOwner(mesh){for(let node=mesh;node;node=node.parent)if(String(node.name||"").trim())return String(node.name).trim();return null;}
     candidates.sort((a,b)=>a.estimatedWork-b.estimatedWork||String(a.a.uuid).localeCompare(String(b.a.uuid))||String(a.b.uuid).localeCompare(String(b.b.uuid)));
-    const sample=candidates.slice(0,8).map(pair=>{
+    const sameOwnerCandidates=candidates.filter(pair=>pair.sameNamedOwner),crossOwnerCandidates=candidates.filter(pair=>!pair.sameNamedOwner);
+    const selected=[...crossOwnerCandidates.slice(0,4),...sameOwnerCandidates.slice(0,4)];
+    if(selected.length<8){
+     const used=new Set(selected);for(const pair of candidates){if(selected.length>=8)break;if(!used.has(pair)){selected.push(pair);used.add(pair);}}
+    }
+    const sample=selected.map(pair=>{
      const result=window.__m7Triangle.validateMeshTriangleIntersection(THREE,pair.a,pair.b,{maxTrianglePairTests:50000});
      const identity=mesh=>{
       const item=inventoryByUuid.get(mesh.uuid)||{},ancestorNames=[];
       for(let node=mesh;node&&ancestorNames.length<8;node=node.parent)if(String(node.name||"").trim())ancestorNames.push(String(node.name).trim());
       return{uuid:mesh.uuid,stableOwnerId:ownerByUuid.get(mesh.uuid)||null,ownerName:item.ownerName||ancestorNames[1]||ancestorNames[0]||null,meshName:item.name||mesh.name||null,parentName:item.parentName||mesh.parent?.name||null,ancestorNames,triangles:geometryTriangleCount(mesh)};
      };
-     return{a:identity(pair.a),b:identity(pair.b),estimatedWork:pair.estimatedWork,result};
+     return{a:identity(pair.a),b:identity(pair.b),sameNamedOwner:pair.sameNamedOwner,ownerA:pair.ownerA,ownerB:pair.ownerB,estimatedWork:pair.estimatedWork,result};
     });
-    return{label,leftMeshCount:leftMeshes.length,rightMeshCount:rightMeshes.length,broadphasePairs,eligiblePairCount:candidates.length,unsupportedPairs,sampledPairCount:sample.length,sample};
+    return{label,leftMeshCount:leftMeshes.length,rightMeshCount:rightMeshes.length,broadphasePairs,eligiblePairCount:candidates.length,sameNamedOwnerCandidateCount:sameOwnerCandidates.length,crossNamedOwnerCandidateCount:crossOwnerCandidates.length,unsupportedPairs,sampledPairCount:sample.length,sample};
    }
    const liveInventory=api.spatialInspection.inspect().meshInventory?.meshes||[];
    const inventoryByUuid=new Map(liveInventory.map(item=>[item.uuid,item]));
