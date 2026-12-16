@@ -1265,13 +1265,21 @@
             "topAboveVehicleOrigin": 4.15,
             "bottomBelowVehicleOrigin": 3.85
           },
-          "waterlineDatumDefined": false,
           "hullDraftVerified": false,
           "airDraftVerified": false,
-          "designUse": "Provisional render-geometry envelope only; bow geometry and spherical waterline interaction require review. Not approved for bridge clearance or navigation-channel design.",
+          "designUse": "Provisional render-geometry envelope only; bow geometry and spherical waterline interaction require correction/review. Not approved for bridge clearance or navigation-channel design.",
           "renderWaterSurfaceRadiusOffsetM": 0.5,
           "waterSurfaceRadiusDefinition": "Ocean render sphere radius is CONFIG.planetRadius - 0.85 m; boat origin radius is CONFIG.planetRadius - 0.35 m.",
-          "bowGeometryConcern": "The bow ConeGeometry(4, 5.8, 4), rotated by PI/2 around X, has an 8 m vertical cross-section at its base. This creates a large below-water/above-water envelope and requires geometry review before deriving vessel air-draft or bridge clearance."
+          "bowGeometryConcern": "ConeGeometry(4, 5.8, 4), rotated by PI/2 around X, has an 8 m vertical cross-section at its base. At the bow base section (local z=-11.1 m), the lower edge is approximately 3.16 m below the rendered spherical ocean surface. This is a major geometry/waterline mismatch requiring correction or redesign before deriving vessel air-draft or bridge clearance.",
+          "renderWaterSurfaceRadiusDefined": true,
+          "hullWaterlineValidated": false,
+          "waterlineProfileAtBowBaseM": {
+            "localZ": -11.1,
+            "waterSurfaceYRelativeToBoatOrigin": -0.687,
+            "bowLowerEdgeYRelativeToBoatOrigin": -3.85,
+            "approximateBowBottomSubmergence": 3.163,
+            "method": "Spherical water-surface radius intersection using CONFIG.planetRadius - 0.85 m; boat origin radius CONFIG.planetRadius - 0.35 m."
+          }
         },
         {
           "id": "haven-personal-watercraft",
@@ -1535,7 +1543,7 @@
         "Static 0.6.195 source geometry audit derives provisional render envelopes for the passenger launch (8.0 m maximum beam, 28.9 m length, 4.9 m overall vertical extent) and personal watercraft (1.44 m beam, 4.64 m length, 2.174 m vertical extent). Waterline, loaded draft and true air-draft remain explicitly unverified."
       ],
       "openIssues": [
-        "Source render geometry provides provisional beam/length/height envelopes, but no waterline datum, loaded hull draft or verified air-draft envelope exists; vessel geometry is not yet suitable for final bridge-clearance standards.",
+        "Source geometry exposes an 8 m vertical bow cross-section whose lower edge is approximately 3.16 m below the rendered spherical ocean surface at the bow base; the hull/waterline model needs correction or redesign before a valid loaded draft or air-draft envelope can be accepted.",
         "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
         "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance.",
         "Dock geometry is present (16 mesh objects across the mainland shipping dock and last-stop dock scene); passenger/freight access, berthing envelope, fendering and vessel clearance still require engineering review."
