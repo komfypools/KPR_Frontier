@@ -2181,12 +2181,18 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   }
   load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,updateDefinition,reparent,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
 }
+const BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS = new WeakMap();
 function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
   const identity=options.identityAdapter,world=options.world||WorldService,stages=options.stages||{},journal=options.journal||null;
-  const active=new Map(),pending=new Map();
   const ORDER=["render","physical","support","navigation","interactions","listeners","timers","gpu","resources"];
   if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markReserved!=="function"||typeof identity.markRetired!=="function")throw new TypeError("A persistent WorldFeature identity adapter is required.");
   if(!world||typeof world.removeEntity!=="function"||typeof world.getEntity!=="function")throw new TypeError("The authoritative One World facade is required.");
+  const cached=BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS.get(identity);
+  if(cached){
+    if(cached.world!==world||cached.stages!==stages||cached.journal!==journal)throw new Error("Only one WorldFeature lifecycle adapter may be created per identity adapter; reuse the original adapter and stage set.");
+    return cached.adapter;
+  }
+  const active=new Map(),pending=new Map();
   if(!stages.render||typeof stages.render.create!=="function"||typeof stages.render.remove!=="function")throw new TypeError("A render stage with create/remove is required.");
   for(const name of ORDER){const stage=stages[name];if(stage&&(typeof stage.create!=="function"||typeof stage.remove!=="function"))throw new TypeError("Lifecycle stage "+name+" must implement create/remove.");}
   function clone(value){return JSON.parse(JSON.stringify(value));}
@@ -2313,7 +2319,9 @@ function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
     if(journal&&typeof journal.remove==="function")await journal.remove(key);
     return{id:key,cleaned:true};
   }
-  return Object.freeze({build,rebuild:async input=>{const item=active.get(String(input&&input.id||input&&input.definition&&input.definition.id));if(!item)throw new Error("Cannot rebuild an inactive feature.");return rebuild(item,input.definition,stable(input.definition));},retire,retryCleanup,get(id){const x=active.get(String(id));return x?{id:x.id,definition:clone(x.definition),entity:x.entity,handles:{...x.handles}}:null;},list(){return Array.from(active.keys());},get stageOrder(){return ORDER.slice();}});
+  const adapter=Object.freeze({build,rebuild:async input=>{const item=active.get(String(input&&input.id||input&&input.definition&&input.definition.id));if(!item)throw new Error("Cannot rebuild an inactive feature.");return rebuild(item,input.definition,stable(input.definition));},retire,retryCleanup,get(id){const x=active.get(String(id));return x?{id:x.id,definition:clone(x.definition),entity:x.entity,handles:{...x.handles}}:null;},list(){return Array.from(active.keys());},get stageOrder(){return ORDER.slice();}});
+  BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS.set(identity,{world,stages,journal,adapter});
+  return adapter;
 }
 function createBrowserWorldCoordinateAdapter(options = {}) {
   const originStore=options.surveyOriginStore||null;
