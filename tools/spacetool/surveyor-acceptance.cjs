@@ -452,7 +452,7 @@ async function main() {
     const spatialInventoryPath = path.join(OUT, "haven-spatial-inspection.json");
     fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);
     const spatialInventory = JSON.parse(fs.readFileSync(spatialInventoryPath, "utf8"));
-    if (spatialInventory.schema !== "kepler-spatial-inspection/2") throw new Error("Unexpected live spatial inventory schema: " + spatialInventory.schema);
+    if (spatialInventory.schema !== "kepler-spatial-inspection/3") throw new Error("Unexpected live spatial inventory schema: " + spatialInventory.schema);
     if (!spatialInventory.counts || !spatialInventory.inventoryReconciliation || !spatialInventory.meshInventory) throw new Error("Live spatial inventory is missing count reconciliation or scene-mesh inventory.");
     if (spatialInventory.inventoryReconciliation.accountingComplete !== true) throw new Error("Live spatial inventory candidate accounting is incomplete: " + JSON.stringify(spatialInventory.inventoryReconciliation));
     if (spatialInventory.inventoryReconciliation.totalInspectedEntries !== spatialInventory.counts.inspected || spatialInventory.objects.length !== spatialInventory.counts.inspected) throw new Error("Live spatial inventory count totals do not reconcile.");
