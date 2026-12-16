@@ -54,6 +54,23 @@ function obbIntersects(a,b){
   }
   return true;
 }
+function obbIntersectionDetails(a,b){
+  const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+  const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+  const normalize=v=>{const length=Math.hypot(v[0],v[1],v[2]);return length>1e-9?v.map(value=>value/length):null;};
+  const axes=[...a.axes,...b.axes];
+  for(const axisA of a.axes)for(const axisB of b.axes){const axis=normalize(cross(axisA,axisB));if(axis)axes.push(axis);}
+  const delta=[b.centerWorldM[0]-a.centerWorldM[0],b.centerWorldM[1]-a.centerWorldM[1],b.centerWorldM[2]-a.centerWorldM[2]];
+  let minimumOverlap=Infinity,minimumAxis=null;
+  for(const axis of axes){
+    const radiusA=a.halfExtentsM.reduce((sum,extent,i)=>sum+extent*Math.abs(dot(a.axes[i],axis)),0);
+    const radiusB=b.halfExtentsM.reduce((sum,extent,i)=>sum+extent*Math.abs(dot(b.axes[i],axis)),0);
+    const signedDistance=dot(delta,axis),overlap=radiusA+radiusB-Math.abs(signedDistance);
+    if(overlap< -1e-8)return {intersects:false,penetrationDepthM:0,minimumTranslationAxisWorld:null,suggestedPortTranslationDirectionWorld:null};
+    if(overlap<minimumOverlap){minimumOverlap=overlap;const sign=signedDistance>=0?1:-1;minimumAxis=axis.map(value=>value*sign);}
+  }
+  return {intersects:true,penetrationDepthM:Math.max(0,minimumOverlap),minimumTranslationAxisWorld:minimumAxis,suggestedPortTranslationDirectionWorld:minimumAxis?minimumAxis.map(value=>-value):null};
+}
 function auditOrientedOverlaps(records){
   const items=Array.isArray(records)?records:[];
   const port=items.filter(x=>x.role==="spaceport"&&x.valid);
@@ -62,8 +79,18 @@ function auditOrientedOverlaps(records){
   const missingObjectCount=items.filter(x=>!x.valid).length;
   const unsupportedShearCount=items.filter(x=>x.unsupportedShear).length;
   const overlappingBridgePairs=[],overlappingStationPairs=[];
-  for(const p of port)for(const b of bridge)if(obbIntersects(p,b))overlappingBridgePairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portOwnerObjectName:p.ownerObjectName,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,portRegisteredWalkable:p.registeredWalkable,bridgeId:b.ownerId,bridgeUuid:b.uuid,bridgeMeshName:b.meshName,bridgeStableOwnerId:b.stableOwnerId,bridgeOwnerKind:b.ownerKind,bridgeOwnerObjectName:b.ownerObjectName,bridgeParentName:b.parentName,bridgeRegisteredCollider:b.registeredCollider,bridgeRegisteredWalkable:b.registeredWalkable,portGeometry:p.geometryType,bridgeGeometry:b.geometryType,portCenterWorldM:p.centerWorldM,bridgeCenterWorldM:b.centerWorldM,portHalfExtentsM:p.halfExtentsM,bridgeHalfExtentsM:b.halfExtentsM});
-  for(const p of port)for(const st of station)if(obbIntersects(p,st))overlappingStationPairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,stationId:st.ownerId,stationUuid:st.uuid,stationMeshName:st.meshName,stationOwnerKind:st.ownerKind,stationParentName:st.parentName,portGeometry:p.geometryType,stationGeometry:st.geometryType});
+  for(const p of port)for(const b of bridge){const details=obbIntersectionDetails(p,b);if(details.intersects)overlappingBridgePairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portOwnerObjectName:p.ownerObjectName,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,portRegisteredWalkable:p.registeredWalkable,bridgeId:b.ownerId,bridgeUuid:b.uuid,bridgeMeshName:b.meshName,bridgeStableOwnerId:b.stableOwnerId,bridgeOwnerKind:b.ownerKind,bridgeOwnerObjectName:b.ownerObjectName,bridgeParentName:b.parentName,bridgeRegisteredCollider:b.registeredCollider,bridgeRegisteredWalkable:b.registeredWalkable,portGeometry:p.geometryType,bridgeGeometry:b.geometryType,portCenterWorldM:p.centerWorldM,bridgeCenterWorldM:b.centerWorldM,portAxes:p.axes,bridgeAxes:b.axes,portHalfExtentsM:p.halfExtentsM,bridgeHalfExtentsM:b.halfExtentsM,...details});}
+  for(const p of port)for(const st of station){const details=obbIntersectionDetails(p,st);if(details.intersects)overlappingStationPairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,stationId:st.ownerId,stationUuid:st.uuid,stationMeshName:st.meshName,stationOwnerKind:st.ownerKind,stationParentName:st.parentName,portGeometry:p.geometryType,stationGeometry:st.geometryType,portAxes:p.axes,stationAxes:st.axes,portHalfExtentsM:p.halfExtentsM,stationHalfExtentsM:st.halfExtentsM,...details});}
+  const overlapGroups=[];
+  const groupMap=new Map();
+  for(const pair of overlappingBridgePairs){
+    const key=String(pair.portStableOwnerId)+"|"+String(pair.bridgeId);
+    let group=groupMap.get(key);
+    if(!group){group={portStableOwnerId:pair.portStableOwnerId,bridgeId:pair.bridgeId,portOwnerKind:pair.portOwnerKind,portParentName:pair.portParentName,portRegisteredCollider:pair.portRegisteredCollider,portRegisteredWalkable:pair.portRegisteredWalkable,meshPairCount:0,maximumPenetrationDepthM:0,suggestedPortTranslationDirectionWorld:null};groupMap.set(key,group);}
+    group.meshPairCount++;
+    if(pair.penetrationDepthM>=group.maximumPenetrationDepthM){group.maximumPenetrationDepthM=pair.penetrationDepthM;group.suggestedPortTranslationDirectionWorld=pair.suggestedPortTranslationDirectionWorld;}
+  }
+  overlapGroups.push(...groupMap.values());
   return {
     schema:"kepler-oriented-overlap-audit/1",
     method:"15-axis oriented bounding-box separating-axis test using live Three.js matrixWorld and each mesh geometry's local bounding box; conservative OBB test, not triangle-level intersection.",
@@ -76,6 +103,7 @@ function auditOrientedOverlaps(records){
     unsupportedShearCount,
     overlappingBridgePairs,
     overlappingStationPairs,
+    overlapGroups,
     result:missingObjectCount||unsupportedShearCount?"INCOMPLETE":overlappingBridgePairs.length||overlappingStationPairs.length?"POTENTIAL_OBB_OVERLAP":"NO_OBB_OVERLAP",
     exactTriangleIntersection:"NOT_PERFORMED"
   };
@@ -370,4 +398,4 @@ async function main(){
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
-module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps};
+module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,obbIntersectionDetails,auditOrientedOverlaps};
