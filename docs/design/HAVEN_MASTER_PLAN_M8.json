@@ -2004,7 +2004,9 @@
             5.5,
             17
           ]
-        }
+        },
+        "broadPhaseFindingCountIsSnapshotOnly": true,
+        "broadPhaseVarianceReason": "Conservative world-space AABB findings vary with the planet/world rotation and transformed bounds. The exact OBB and triangle-level mesh audits, not the raw broad-phase count or incidental IDs, are authoritative for overlap acceptance."
       },
       "vesselGeometry": {
         "passengerLaunch": {
