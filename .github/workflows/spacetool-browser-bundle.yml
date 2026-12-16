@@ -43,8 +43,6 @@ jobs:
         if: steps.bundle.outputs.path != ''
         env:
           BUNDLE_PATH: ${{ steps.bundle.outputs.path }}
-env:
-          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
         run: node tools/spacetool/validate-capture-bundle.cjs "$BUNDLE_PATH"
       - name: Run repository tests
         if: steps.bundle.outputs.path != ''

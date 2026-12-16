@@ -11,6 +11,7 @@ on:
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.196.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "package.json"
       - ".github/workflows/spacetool-report-validation.yml"
   pull_request:
@@ -23,6 +24,7 @@ on:
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.174.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "package.json"
       - ".github/workflows/spacetool-report-validation.yml"
   workflow_dispatch:
@@ -45,7 +47,7 @@ jobs:
           node-version: 22.23.4
       - name: Run repository test suite
         env:
-          KEPLER_RELEASE_UNDER_TEST: "0.6.196"
+          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
         run: npm test
       - name: Official MCP Inspector interoperability smoke test
         run: |
