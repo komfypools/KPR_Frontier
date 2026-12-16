@@ -1813,7 +1813,35 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   let identityRecords=[];
   function clone(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
   function persist(next){const records=next;storage.setItem(storageKey, JSON.stringify({ schema, records }));identityRecords=next;}
-  function load(){const raw=storage.getItem(storageKey);if(!raw){identityRecords=[];return {ok:true,count:0};}let parsed;try{parsed=JSON.parse(raw);}catch(error){throw new Error("Identity reservation storage contains malformed JSON: "+error.message);}if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Identity reservation storage has an unsupported schema or shape.");const seen=new Set();for(const record of parsed.records){if(!record.id||!record.key||!record.kind||!["reserved","registering","registered","retired"].includes(record.status))throw new Error("Identity catalog contains an invalid reservation.");if(seen.has(record.id)||seen.has(record.key))throw new Error("Identity catalog contains duplicate identity records.");seen.add(record.id);seen.add(record.key);}identityRecords=parsed.records;return {ok:true,count:identityRecords.length};}
+  function load(){
+    const raw=storage.getItem(storageKey);
+    if(!raw){identityRecords=[];return {ok:true,count:0};}
+    let parsed;
+    try{parsed=JSON.parse(raw);}catch(error){throw new Error("Identity reservation storage contains malformed JSON: "+error.message);}
+    if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Identity reservation storage has an unsupported schema or shape.");
+    const byId=new Map(),seenKeys=new Set();
+    for(const record of parsed.records){
+      if(!record||!record.id||!record.key||!record.kind||!["haven","luna"].includes(record.bodyId)||!["reserved","registering","registered","retired"].includes(record.status))throw new Error("Identity catalog contains an invalid reservation.");
+      if(byId.has(record.id)||seenKeys.has(record.key))throw new Error("Identity catalog contains duplicate identity records.");
+      byId.set(record.id,record);seenKeys.add(record.key);
+    }
+    for(const record of parsed.records){
+      const chain=new Set();let cursor=record;
+      while(cursor.parentId!==null&&cursor.parentId!==undefined){
+        if(chain.has(cursor.id))throw new Error("Identity catalog contains a logical parent cycle.");
+        chain.add(cursor.id);
+        const parent=byId.get(String(cursor.parentId));
+        if(!parent)throw new Error("Identity catalog references a missing logical parent.");
+        if(parent.bodyId!==record.bodyId)throw new Error("Identity catalog logical parent cannot cross body IDs.");
+        if(parent.status==="retired"&&record.status!=="retired")throw new Error("Active feature cannot have a retired logical parent.");
+        cursor=parent;
+      }
+      if(chain.has(cursor.id))throw new Error("Identity catalog contains a logical parent cycle.");
+      if(cursor.kind!=="body")throw new Error("Identity catalog root must be a body feature.");
+    }
+    identityRecords=parsed.records;
+    return {ok:true,count:identityRecords.length};
+  }
   function normalizeBodyId(value){const id=String(value||"").toLowerCase();if(id==="planet")return "haven";if(id==="moon")return "luna";if(id!=="haven"&&id!=="luna")throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");return id;}
   async function digest(spec){const bodyId=normalizeBodyId(spec.bodyId),kind=String(spec.kind||"").toLowerCase(),authoredKey=String(spec.authoredKey||"").trim(),template=String(spec.template||"default");if(!/^[a-z][a-z0-9-]*$/.test(kind)||!authoredKey)throw new TypeError("Stable feature kind and authoredKey are required.");const key=JSON.stringify([bodyId,kind,template,authoredKey]);const bytes=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("").slice(0,32);return {id:bodyId+"."+kind+"."+hex,key,bodyId,kind,template,authoredKey};}
   async function reserve(spec,definition){
@@ -1845,7 +1873,7 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
       if(!entity||!confirmed||confirmed.id!==reservation.id)throw new Error("One World registration did not satisfy the identity postcondition.");
       const registered=identityRecords.map(x=>x.id===reservation.id?{...x,status:"registered",definition:clone(d)}:x);
       persist(registered);
-      return {entity:confirmed,reservation:{...registered.find(x=>x.id===reservation.id)},reused:false};
+      return {entity:confirmed,reservation:{...registered.find(x=>x.id===reservation.id),reused:reservation.reused},reused:reservation.reused};
     }catch(error){
       if(entity||WorldService.getEntity(reservation.id))removeWorldEntity(reservation.id);
       // Restore the durable reservation after rolling One World back. This makes
