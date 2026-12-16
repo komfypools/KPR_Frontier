@@ -252,6 +252,26 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   assert.equal(audit.routeSeparation.status,"INCOMPLETE");
   assert.equal(plan.planningGates.find(x=>x.id==="M8-B").status,"IN_PROGRESS");
 });
+
+test("M8-B requires complete triangle-level evidence for the confirmed spaceport/bridge-76 overlap",()=>{
+  if(!candidateCapture)return;
+  const planned=plan.evidence.transportTopologyAudit.spaceportInterface.meshLevelAudit;
+  const audit=candidateCapture.triangleOverlapAudit;
+  assert.equal(audit.schema,"kepler-triangle-overlap-audit/1");
+  assert.equal(audit.complete,true);
+  assert.equal(audit.result,planned.result);
+  assert.equal(audit.testedMeshPairs,planned.testedMeshPairs);
+  assert.equal(audit.confirmedGeometryOverlapPairs,planned.confirmedGeometryOverlapPairs);
+  assert.equal(audit.meshPairs.reduce((sum,item)=>sum+item.triangleSurfaceIntersectionCount,0),planned.triangleSurfaceIntersectionCount);
+  assert.equal(audit.meshPairs.reduce((sum,item)=>sum+item.bridgeVerticesInsidePortBox,0),planned.bridgeVerticesInsidePortBox);
+  assert.deepEqual([...new Set(audit.meshPairs.filter(item=>item.geometryOverlapConfirmed).map(item=>item.bridgeId))].sort(),planned.affectedBridgeIds);
+  const broken=structuredClone(candidateCapture);
+  broken.triangleOverlapAudit.meshPairs[0].complete=false;
+  const invalid=validatePlan(plan,survey,broken);
+  assert.equal(invalid.candidateCapture.valid,false);
+  assert.ok(invalid.candidateCapture.errors.some(item=>item.includes("triangle-level spaceport/railway overlap audit is missing or incomplete")));
+});
+
 test("M8 candidate capture is accepted only when frame, terrain, transport and gameplay evidence are complete",()=>{
   const result=validatePlan(plan,survey,validCandidateCapture());
   assert.equal(result.candidateCapture.available,true);

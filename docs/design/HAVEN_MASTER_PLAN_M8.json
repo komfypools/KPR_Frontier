@@ -49,12 +49,13 @@
         "rendered ocean, lake, river and shoreline mesh geometry",
         "transport feature identity and geographic positions",
         "runtime action, character, controllable, destination and vehicle inventories",
-        "read-only railway observation and temporary bridge passage acceptance with cleanup"
+        "read-only railway observation and temporary bridge passage acceptance with cleanup",
+        "world-space triangle-level overlap audit of all OBB candidate pairs"
       ],
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
       "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "captureRuntime": "0.6.195",
-      "capturedAt": "2026-12-16T06:37:06.844Z",
+      "capturedAt": "2026-12-16T06:45:43.232Z",
       "spatialInventory": {
         "activeWorldEntities": 1796,
         "inspectedEntities": 1790,
@@ -124,13 +125,13 @@
         "railwayRestoredAfterTest": true
       },
       "knownGaps": [
-        "Spatial entity inventory covers all 1,796 active records (1,790 Object3D entries and six explicitly accounted non-Object3D records); render-mesh AABBs are verified for all 4,967 meshes, but triangle-level intersection and collider parity are not established.",
+        "Spatial entity inventory covers all 1,796 active records (1,790 Object3D entries and six explicitly accounted non-Object3D records); render-mesh AABBs are verified for all 4,967 meshes. Triangle-level testing is limited to six OBB candidate pairs at bridge span 76 and confirms a real overlap there; this is not a global triangle-level or collider-parity audit.",
         "The historical three-building register has been reconciled against the current runtime: those legacy IDs are not current registered buildings and remain reference-only.",
         "No dedicated shoreline render meshes were observed; coastlines are represented by terrain and water systems and require explicit design treatment.",
         "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
       ],
-      "captureRunId": 49736259768,
-      "sourceCommit": "50123935ca1f9b8ec4dccc21a98c86e6f71a6371",
+      "captureRunId": 49737347935,
+      "sourceCommit": "dd20b8bb19304d396f89b7a0f8f80b3f4e0b0fb7",
       "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
       "renderMeshBoundsCoverage": {
         "renderMeshes": 4967,
@@ -1937,7 +1938,7 @@
         "affectedStationIds": [
           "haven-station-3"
         ],
-        "exactOrientedOrTriangleIntersection": "OBB box/box overlap confirmed for six mesh pairs at bridge span 76; triangle-level test not performed.",
+        "exactOrientedOrTriangleIntersection": "World-space triangle SAT confirms 57 intersecting triangle pairs across all six mesh pairs at bridge span 76; 489 bridge-mesh vertices lie inside the registered spaceport support collider.",
         "status": "OPEN_ENGINEERING_REVIEW",
         "orientedOverlapAudit": {
           "schema": "kepler-oriented-overlap-audit/1",
@@ -1976,6 +1977,20 @@
           },
           "exactTriangleIntersection": "NOT_PERFORMED",
           "interpretation": "The OBB audit removes station-3 and six other bridge-span broad-phase warnings. One registered spaceport collider box overlaps six mesh components belonging to bridge span 76."
+        },
+        "interpretation": "One registered 17 m by 5 m by 8 m walkable spaceport support-surface box geometrically intersects six bridge-span-76 mesh components. Triangle-level review confirms this is a real overlap, not only a conservative OBB warning. Treat the current legacy interface as reference evidence; the clean-slate master plan must separate the replacement spaceport and railway geometry.",
+        "meshLevelAudit": {
+          "schema": "kepler-triangle-overlap-audit/1",
+          "method": "World-space triangle separating-axis tests for OBB candidate pairs, plus exact bridge-vertex containment within the registered BoxGeometry spaceport support collider.",
+          "result": "GEOMETRY_OVERLAP_CONFIRMED",
+          "testedMeshPairs": 6,
+          "incompleteMeshPairs": 0,
+          "confirmedGeometryOverlapPairs": 6,
+          "triangleSurfaceIntersectionCount": 57,
+          "bridgeVerticesInsidePortBox": 489,
+          "affectedBridgeIds": [
+            "haven-water-rail-bridge-76"
+          ]
         }
       },
       "vesselGeometry": {
@@ -2311,7 +2326,7 @@
         "The passenger launch has an 8 m vertical bow cross-section whose lower edge is approximately 3.163 m below the rendered spherical ocean surface at the bow base. Its render top is provisionally 4.65 m above the water surface, but loaded draft and true air-draft remain unverified; the hull/waterline model requires correction or redesign before clearance approval.",
         "The candidate uses one shared equatorial rail right-of-way and one mixed consist: two passenger cars, one entertainment car, one freight car, one launch car and one security car. Pedestrian bridge walkways are geometrically captured, but independent freight, maintenance and emergency route separation has not been demonstrated.",
         "Twelve station platforms, 36 carriage access-step supports, 12 roof-ramp supports, five gangways and moving-support registration are present. Dynamic passenger boarding, egress, cross-carriage gangway navigation and station disembarking schedules remain unimplemented or unaccepted.",
-        "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe: bridge spans 74, 75, 76, 79, 80, 81 and 82, plus station 3 and associated supports. A live OBB audit narrows these to one registered 17 m by 5 m by 8 m walkable support-surface box overlapping six mesh components on bridge span 76; no OBB overlap remains at station 3 or the other flagged spans. This is a real box-geometry overlap. Decide whether this is an intentional rail/spaceport interchange requiring a protected interface, or whether the deck support surface or bridge alignment must move; triangle-level review and a post-fix OBB rerun remain required.",
+        "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe. OBB analysis narrows these to six mesh pairs at bridge span 76; the completed world-space triangle audit confirms 57 intersecting triangle pairs and 489 bridge-mesh vertices inside one registered 17 m by 5 m by 8 m walkable support-surface collider. This is a real geometric overlap, not a broad-phase false positive. The legacy port remains reference-only; the clean-slate replacement must have a separate, non-intersecting rail/spaceport interface with a passing OBB and triangle audit before M8-B can pass.",
         "Sixteen dock meshes are present, but passenger/freight access, berthing envelope, fendering, shoreline geometry and vessel-clearance interfaces remain unverified; no dedicated shoreline render mesh was captured.",
         "Bridge acceptance confirms the train interlock and passage lifecycle with synthetic vessels, but swept ship-hull collision, automatic approach detection beyond center-distance thresholds, bridge motor torque/load and dynamic balance are not implemented."
       ]
