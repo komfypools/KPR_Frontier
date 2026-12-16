@@ -1120,7 +1120,7 @@ async function main() {
         report.checks.runtimeTeardown = await page.evaluate(() => {
           const api = window.KeplerReach;
           const probe = window.__KR_M4_TEARDOWN_PROBE__;
-          if (!api || typeof api.destroy !== "function" || !probe) return { pass:false, reason:"Runtime or listener probe unavailable." };
+          if (!api || typeof api.destroy !== "function" || !probe) return { pass:false, reason:"Runtime teardown prerequisites unavailable.", apiPresent:!!api, destroyType:typeof (api&&api.destroy), probePresent:!!probe, runtimeVersion:api&&api.version, probeType:typeof probe, probeKeys:probe?Object.keys(probe):[] };
           const timeClient = api.physics && api.physics.time && api.physics.time.authorityClient;
           if (!timeClient || typeof timeClient.status !== "function") return { pass:false, reason:"Public time client status API unavailable." };
           const before = timeClient.status();
