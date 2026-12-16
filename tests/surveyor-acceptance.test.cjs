@@ -63,6 +63,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("haven-spatial-inspection.json"));
   assert.ok(source.includes("fs.writeFileSync(spatialInventoryPath, spatialInventoryJson);"));
   assert.ok(source.includes("inventoryReconciliation.accountingComplete !== true"));
+  assert.ok(source.includes('spatialInventory.schema !== "kepler-spatial-inspection/3"'), "Live browser acceptance must validate the current v3 spatial inspection export.");
   assert.ok(source.includes('exported.schema !== "kepler-haven-survey-record/4"'));
   assert.ok(source.includes('exported.featureIdentity.id !== "kepler.feature.haven-surveyor"'));
   assert.ok(source.includes('exported.coordinateFrame.schema !== "kepler-coordinate-frame/1"'));
@@ -76,6 +77,8 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(runtime.includes('id:"kepler.feature.haven-surveyor"'));
   assert.ok(runtime.includes('schema:"kepler-coordinate-frame/1"'));
   assert.ok(runtime.includes('longitudeConvention:"east-positive"'));
+  assert.ok(runtime.includes('spatialInspection:{schema:"kepler-spatial-inspection/3"'));
+  assert.ok(runtime.includes('describe(){return {schema:"kepler-spatial-inspection/3"'));
   assert.ok(!runtime.includes("GuidedCaptureService.ensureInstalled();"), "legacy capture widget must not be auto-displayed");
 });
 
