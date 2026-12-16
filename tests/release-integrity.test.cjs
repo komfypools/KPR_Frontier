@@ -115,7 +115,8 @@ test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.180.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.181.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.192.js")));
-  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.193.js")));\n  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.194.js")));
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.193.js")))
+  assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.194.js")));
 });
 
 test("versioned JavaScript files use the canonical filename convention", () => {
