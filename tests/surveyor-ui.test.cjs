@@ -76,6 +76,20 @@ test("Surveyor labels identity confidence and refuses to invent stable IDs", () 
   }
 });
 
+test("Surveyor reports exact raycast mesh bounds and stable registered-owner identity", () => {
+  for (const marker of [
+    "meshWorldAabbM:{min:meshBounds.min.toArray(),max:meshBounds.max.toArray()}",
+    "meshDimensionsM:meshSize.toArray()",
+    "meshBoundsVerified:",
+    "meshGeometry:{type:",
+    'meshIdentityResolution:logicalId?(logicalRoot===hit.object?"exact-entity-mesh":"registered-ancestor-mesh"):"unresolved-mesh"',
+    "stableOwnerId:owner?String(owner.id):null",
+    "ownerName:owner?String(owner.name||owner.id):null",
+    "inspectionCoverage:{complete:",
+    "boundsVerified:!!bounds"
+  ]) assert.ok(source.includes(marker), "Missing mesh inspection marker: " + marker);
+});
+
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
   assert.ok(source.includes("blank fields are not treated as zero"));
   assert.ok(source.includes("All coordinate fields must contain finite numbers."));
