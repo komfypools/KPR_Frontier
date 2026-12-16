@@ -1,5 +1,5 @@
 "use strict";
-const test=require("node:test"),assert=require("node:assert/strict");
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {createWorldFeatureLifecycleAdapter}=require("../tools/world-feature/transactional-lifecycle.cjs");
 function journal(opts={}){const records=new Map();return{records,write(r){if(opts.failJournalState===r.state){if(opts.failJournalOnce)opts.failJournalState=null;throw Error("journal write "+r.state);}records.set(r.id,{...r});},get(id){return records.get(String(id))||null;},remove(id){return records.delete(String(id));}};}
 function feature(id,parentId=null,policy="cascade"){return{schema:"kepler-world-feature/1",id,bodyId:"haven",kind:parentId?"building":"body",name:id,version:1,parentId,coordinateFrame:"body-local",units:"m",transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},physical:{collision:[],support:[],navigation:[],interactions:[]},lifecycle:{state:"defined",removalPolicy:policy}};}
@@ -23,3 +23,12 @@ test("identity registration failure after One World insertion is rolled back",()
 test("final active journal failure rolls back resources and does not publish an active feature",()=>{const h=harness({failJournalState:"active"});assert.throws(()=>h.adapter.build({definition:feature("haven.body.root"),authoredKey:"root"}),/journal write active/);assert.equal(h.entities.size,0);assert.equal(h.adapter.list().length,0);assert.equal(h.log.get("haven.body.root"),null);});
 test("failed rebuild journal commit restores the old in-memory definition and handles",()=>{const h=harness();h.adapter.build({definition:feature("haven.body.root"),authoredKey:"root"});const before=h.adapter.get("haven.body.root");h.opts.failJournalState="active";h.opts.failJournalOnce=true;const changed=feature("haven.body.root");changed.name="not-committed";assert.throws(()=>h.adapter.rebuild({id:"haven.body.root",definition:changed}),/journal write active/);const after=h.adapter.get("haven.body.root");assert.equal(after.definition.name,before.definition.name);assert.equal(after.handles.render,before.handles.render);assert.equal(h.definitions.get("haven.body.root").name,before.definition.name);});
 test("reparent failure compensates prior children before changing logical parentage",()=>{const h=harness();h.adapter.build({definition:feature("haven.body.root"),authoredKey:"root"});h.adapter.build({definition:feature("haven.building.child-a","haven.body.root"),authoredKey:"child-a"});h.adapter.build({definition:feature("haven.building.child-b","haven.body.root"),authoredKey:"child-b"});let calls=0,undos=0;assert.throws(()=>h.adapter.retire("haven.body.root",{policy:"reparent",newParentId:"haven.body.other",reparentFeature(){calls++;if(calls===2)throw Error("injected second reparent");return()=>{undos++;};}}),/second reparent/);assert.equal(undos,1);assert.equal(h.adapter.get("haven.building.child-a").definition.parentId,"haven.body.root");assert.equal(h.adapter.get("haven.building.child-b").definition.parentId,"haven.body.root");assert.ok(h.adapter.get("haven.body.root"));assert.equal(h.definitions.get("haven.building.child-a").parentId,"haven.body.root");});
+
+test("browser runtime exposes one shared lifecycle manager per persistent identity adapter",()=>{
+  const source=fs.readFileSync(path.join(__dirname,"../v-0-6-XXX/KEPLER-REACH_v0.6.197.js"),"utf8");
+  assert.ok(source.includes("const BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS = new WeakMap();"));
+  assert.ok(source.includes("BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS.get(identity)"));
+  assert.ok(source.includes("return cached.adapter;"));
+  assert.ok(source.includes("BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS.set(identity,{world,stages,journal,adapter});"));
+  assert.ok(source.includes("Only one WorldFeature lifecycle adapter may be created per identity adapter"));
+});
