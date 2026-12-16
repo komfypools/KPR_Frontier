@@ -92,6 +92,7 @@ function validCandidateCapture(){
       equatorialCorridorContext:{samples:Array(72).fill({})}
     },
     gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
+    waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(27).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,meshesWithPlanetLocalBounds:27}},
     transportFeatures:[{id:"haven-station-0"}]
   };
 }
@@ -106,11 +107,13 @@ test("M8 candidate capture fails closed when planet-local coordinates or terrain
   const broken=validCandidateCapture();
   broken.spatialReport.objects[0].planetLocalPositionM=null;
   broken.terrainAtlas.globalGrid.samples=[];
+  broken.waterSceneInventory.summary.riverMeshes=0;
   const result=validatePlan(plan,survey,broken);
   assert.equal(result.candidateCapture.valid,false);
   assert.equal(result.valid,false);
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("lack finite planet-local coordinates")));
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("Global terrain/slope atlas")));
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("Rendered ocean, lake, river")));
 });
 test("M8 reports candidate capture as unavailable until a real browser report exists",()=>{
   const result=validatePlan(plan,survey,null);
