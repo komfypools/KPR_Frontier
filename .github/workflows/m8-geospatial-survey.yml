@@ -63,6 +63,7 @@ jobs:
           cp artifacts/m8-geospatial-capture/latest.json docs/reports/spatial/m8/haven-m8-geospatial-latest.json
           git add docs/reports/spatial/m8/haven-m8-geospatial-latest.json
           git commit -m "Archive M8 candidate geospatial survey"
+          git pull --rebase origin "${BRANCH_NAME}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/komfypools/KPR_Frontier.git" "HEAD:${BRANCH_NAME}"
       - name: Upload raw M8 survey evidence
         if: always()
