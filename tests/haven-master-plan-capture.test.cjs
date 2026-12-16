@@ -19,6 +19,7 @@ test("M8 transport capture includes every support surface owned by a station, br
     {id:"support:haven-long-haul-passenger-a-interior-floor",kind:"support-surface",ancestorIds:["haven-long-haul-passenger-a"]},
     {id:"haven-water-rail-bridge-0",kind:"railway-bridge"},
     {id:"support:haven-water-bridge-walkway-0--1",kind:"support-surface",ancestorIds:["haven-water-rail-bridge-0"]},
+    {id:"support:haven-long-haul-gangway-0",kind:"support-surface",ancestorIds:["haven"]},
     {id:"support:unrelated-world-platform",kind:"support-surface",ancestorIds:["haven"]}
   ]});
   const selected=selectTransportObjects(data);
@@ -27,11 +28,12 @@ test("M8 transport capture includes every support surface owned by a station, br
   assert.ok(ids.has("support:haven-station-platform-0"));
   assert.ok(ids.has("support:haven-long-haul-passenger-a-interior-floor"));
   assert.ok(ids.has("support:haven-water-bridge-walkway-0--1"));
+  assert.ok(ids.has("support:haven-long-haul-gangway-0"));
   assert.equal(ids.has("support:unrelated-world-platform"),false);
   const coverage=validateTransportFeatureCoverage(data,selected);
   assert.equal(coverage.pass,true);
-  assert.equal(coverage.expectedTransportSupportCount,3);
-  assert.equal(coverage.capturedTransportSupportCount,3);
+  assert.equal(coverage.expectedTransportSupportCount,4);
+  assert.equal(coverage.capturedTransportSupportCount,4);
 });
 test("M8 transport capture coverage rejects omitted registered boarding and egress supports",()=>{
   const data=report({objects:[
