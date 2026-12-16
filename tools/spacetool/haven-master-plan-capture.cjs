@@ -135,10 +135,17 @@ async function main(){
         observations:{
           railway:await observe("observe_frontier_railway"),
           ranchCultivation:await observe("observe_ranch_cultivation"),
-          ranchMarket:await observe("observe_ranch_market")
+          ranchMarket:await observe("observe_ranch_market"),
+          bridgePassageAcceptance:await observe("test_frontier_bridge_passage")
         }
       };
     });
+    const bridgeTest=gameplayDependencies.observations.bridgePassageAcceptance;
+    const bridgeTestResult=bridgeTest&&bridgeTest.result&&bridgeTest.result.result;
+    if(!bridgeTest?.available||!bridgeTest.result?.ok||!bridgeTestResult?.pass||!bridgeTestResult.checks?.temporaryPassageCleanedUp)throw new Error("Temporary bridge-passage acceptance test failed or did not clean up: "+JSON.stringify(bridgeTest));
+    gameplayDependencies.observations.railwayAfterBridgeTest=await page.evaluate(async()=>{const api=window.KeplerReach;const result=await api.actions.run("observe_frontier_railway",{});return {ok:result.ok,result:result.result};});
+    const postBridge=gameplayDependencies.observations.railwayAfterBridgeTest.result;
+    if(!gameplayDependencies.observations.railwayAfterBridgeTest.ok||postBridge?.bridges?.activePassages?.length!==0||postBridge?.bridges?.bridges?.some(b=>b.open))throw new Error("Railway bridge-passage test left an active passage or open span.");
     const terrainAtlas=await page.evaluate(()=>{
       const api=window.KeplerReach,frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet;
       const elements=frame.worldMatrixElements,radius=frame.radiusM,model=api.geography.model;
