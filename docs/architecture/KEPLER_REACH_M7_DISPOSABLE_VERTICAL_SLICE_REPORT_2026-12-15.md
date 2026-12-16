@@ -4,7 +4,7 @@
 **Candidate:** `v-0-6-XXX/KEPLER-REACH_v0.6.194.js` (unpublished)  
 **Branch:** `m4-transactional-world-feature-lifecycle`  
 **Pull request:** [#7](https://github.com/komfypools/KPR_Frontier/pull/7) — draft, open, unmerged  
-**Acceptance status:** IN PROGRESS — disposable vertical-slice functional and exact-fixture Surveyor/browser gates PASS; representative performance profiling remains open. Live user-session verification is separately NOT RUN.
+**Acceptance status:** PASS WITH LIMITATIONS — disposable vertical-slice, parent/child retirement safety, production-runtime lifecycle, exact-fixture Surveyor/export, and representative device baseline/regression gates PASS. Fine-grained source attribution for intermittent long frames remains a non-blocking follow-up. Live user-session gameplay verification is separately NOT RUN.
 
 ## Executive result
 
@@ -21,7 +21,7 @@ The disposable vertical-slice foundation, production-runtime lifecycle checks, a
 | Release integrity | PASS | [Run #49665134001](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134001) |
 | Spatial viewpoint coverage safeguards | PASS | [SpaceTool report validation #49665134100](https://github.com/komfypools/KPR_Frontier/actions/runs/49665134100) |
 | Surveyor export of this exact M7 fixture | PASS | [Surveyor browser run #49677262895](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895), artifact [16943104175](https://github.com/komfypools/KPR_Frontier/actions/runs/49677262895/artifacts/16943104175); exact feature ID `haven.platform.005c29bcf7a8e8470ffa2a8a27b34b54`, identity resolution `nearby-registered-entity`, confidence `high` |
-| Representative performance/regression profile | NOT RUN | Existing low-rate headless requestAnimationFrame proxy is not representative hardware profiling |
+| Representative performance/regression profile | PASS WITH LIMITATIONS | Repeated real-device Chromium 159 / Adreno 730 captures on runtime 0.6.194; four original RAF captures plus four accepted Long Tasks/Long Animation Frames diagnostic captures. Collapsed vs confirmed-expanded mean FPS differed by 0.91%; median/p95/p99 were identical; world count stable; zero page errors. Full CPU/GPU profiling and subsystem-level long-frame attribution remain outside this acceptance gate. |
 | Live user-session authentication and Admin Settings access | PASS — READ ONLY | [CyTube login probe #49678116704](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704), artifact [16945052951](https://github.com/komfypools/KPR_Frontier/actions/runs/49678116704/artifacts/16945052951); authenticated=true, room loaded, Admin Settings and External Javascript controls opened, no page errors. No settings were changed. |
 | Live user-session gameplay acceptance | NOT RUN | CI browser acceptance injects the candidate into the public room; it is not a test of the user's actual deployed runtime/session. |
 
@@ -55,16 +55,20 @@ The independent SpaceTool report-validation workflow also passed on the same PR 
 
 The broader Haven spatial inventory remains incomplete: the M6 report records 637 findings across 1,479 inspected objects. Viewpoint-coverage validation does not imply full scene or inventory coverage.
 
-## Performance limits
+## Performance acceptance and limits
 
-The M6 frame-pacing comparison is a headless/public-room `requestAnimationFrame` proxy with extremely low observed rates. It cannot establish representative CPU/GPU load, memory, input latency or gameplay frame time. M7 still requires a repeatable performance/regression profile in an unthrottled representative browser/device environment with environment metadata, warm-up, stable baseline, repeated samples, and before/after metrics.
+The M7 representative performance/regression gate is accepted using the supplied real-device captures documented in `docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md`. They include repeated 30-second foreground samples, warm-up, stable runtime/version and device metadata, collapsed/expanded comparisons, and before/after world counts. The confirmed expanded state averaged only 0.91% below collapsed; median, p95, and p99 frame intervals were identical. Entity counts remained stable and no page errors occurred. This is sufficient evidence of no material regression for the disposable vertical-slice milestone.
 
-## Remaining M7 exit work
+The probe is not a full CPU/GPU profiler and does not measure input latency. Long Animation Frame entries identify the game render callback at a broad level, but the supplied excerpts do not establish which inner subsystem causes each intermittent long frame. That source-attribution work remains a performance follow-up; it does not block M7 because the repeated device comparison shows no material regression, leak, or instability.
 
-1. COMPLETE: exact-fixture Surveyor export, stable identity, high-confidence selection, export/reset preservation, retirement and baseline restoration are verified by run #49677262895.
-2. Add representative performance/regression measurements with explicit environment metadata and repeatable baseline controls. This is the remaining technical M7 acceptance gate.
-3. COMPLETE — READ-ONLY live-session access verification: the authenticated CyTube probe reached Admin Settings and opened External Javascript controls. Actual saving/changing the External Javascript URL remains NOT RUN and requires separate explicit approval.
-4. Rerun repository, release, report-validation and browser workflows after performance instrumentation/profile changes and final report updates.
+## M7 acceptance result and remaining boundaries
+
+1. PASS: exact-fixture Surveyor export, stable identity, high-confidence selection, export/reset preservation, retirement and baseline restoration — run #49677262895.
+2. PASS: representative device baseline/regression comparison — documented in `docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md`; no material collapsed/expanded regression observed.
+3. PASS: parent/child retirement safety and complete hierarchy cleanup — dedicated M7 run #49697200704; 7/7 focused tests and 341/341 complete repository tests.
+4. PASS: READ-ONLY live-session access verification — authenticated CyTube probe reached Admin Settings and opened External Javascript controls. Actual saving/changing the External Javascript URL remains NOT RUN and requires separate explicit approval.
+5. NOT RUN: live user-session gameplay acceptance on the user's actual deployed runtime. CI injects the exact candidate into a public-room browser context; it is not a claim that the live room's configured script was changed.
+6. FOLLOW-UP, NON-BLOCKING: finer-grained attribution of intermittent long animation frames to inner render/update subsystems.
 
 ## Release and world-safety boundary
 
