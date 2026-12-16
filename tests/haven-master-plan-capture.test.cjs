@@ -12,11 +12,12 @@ function report(overrides={}){
   };
 }
 test("oriented bounding-box SAT distinguishes overlapping and separated rotated mesh bounds",()=>{
-  const axes=[[1,0,0],[0,1,0],[0,0,1]];
-  const box=(center,role,ownerId)=>({centerWorldM:center,axes,halfExtentsM:[1,1,1],valid:true,role,ownerId,uuid:ownerId,geometryType:"BoxGeometry"});
+  const identity=[[1,0,0],[0,1,0],[0,0,1]];
+  const c=Math.SQRT1_2,rotated=[[c,c,0],[-c,c,0],[0,0,1]];
+  const box=(center,role,ownerId,axes=identity)=>({centerWorldM:center,axes,halfExtentsM:[1,1,1],valid:true,role,ownerId,uuid:ownerId,geometryType:"BoxGeometry"});
   const a=box([0,0,0],"spaceport","l-astrolabe");
-  const overlapping=box([1.5,0,0],"bridge","haven-water-rail-bridge-80");
-  const separated=box([3.1,0,0],"bridge","haven-water-rail-bridge-81");
+  const overlapping=box([1.8,0,0],"bridge","haven-water-rail-bridge-80",rotated);
+  const separated=box([3,0,0],"bridge","haven-water-rail-bridge-81",rotated);
   assert.equal(obbIntersects(a,overlapping),true);
   assert.equal(obbIntersects(a,separated),false);
   const audit=auditOrientedOverlaps([a,overlapping,separated]);
