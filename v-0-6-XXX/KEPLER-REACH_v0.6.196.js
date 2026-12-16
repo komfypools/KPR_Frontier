@@ -1747,7 +1747,7 @@ function createBrowserSurveyOriginStore(options = {}) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") throw new TypeError("Persistent browser storage is required.");
   const schema = "kepler-survey-origin-store/1";
   let records = [];
-  function persist(next) { storage.setItem(storageKey, JSON.stringify({schema,records:next})); records=next; }
+  function persist(next) { const previous=records; records=next; try { storage.setItem(storageKey, JSON.stringify({ schema, records })); } catch(error) { records=previous; throw error; } }
   function load() {
     const raw=storage.getItem(storageKey); if(!raw){records=[];return {ok:true,count:0};}
     let parsed; try{parsed=JSON.parse(raw);}catch(error){throw new Error("Survey-origin storage contains malformed JSON: "+error.message);}
