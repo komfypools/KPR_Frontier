@@ -1857,17 +1857,45 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,remove,list,get persistent(){return true;},get world(){return WorldService;}});
 }
 function createBrowserWorldCoordinateAdapter(options = {}) {
-  const resolveBodyRoot=options.resolveBodyRoot||((bodyId)=>{const entity=WorldService.listEntities({limit:5000}).find(e=>e.kind==="body"&&(e.metadata||{}).bodyId===bodyId);return entity&&entity.id?WorldService.getEntity(entity.id):null;});
-  function geographicToBodyLocal(input){const bodyId=String(input.bodyId||"").toLowerCase()==="planet"?"haven":String(input.bodyId||"").toLowerCase();const direction=HavenCoordinateModel.directionFromLatLon(input.latitudeDegrees,input.longitudeDegrees);const radius=Number(input.bodyRadiusM);const terrain=Number(input.terrainElevationM||0);const altitude=Number(input.altitudeM||0);if(!Number.isFinite(radius)||radius<=0)throw new RangeError("bodyRadiusM must be positive.");return {bodyId,frame:"body-local",positionM:direction.map(v=>v*(radius+terrain+altitude))};}
+  const originStore=options.surveyOriginStore||null;
+  function geographicToBodyLocal(input){const bodyId=String(input.bodyId||"").toLowerCase()==="planet"?"haven":String(input.bodyId||"").toLowerCase();const direction=HavenCoordinateModel.directionFromLatLon(input.latitudeDegrees,input.longitudeDegrees);const radius=Number(input.bodyRadiusM);const terrain=Number(input.terrainElevationM||0),altitude=Number(input.altitudeM||0);if(!Number.isFinite(radius)||radius<=0)throw new RangeError("bodyRadiusM must be positive.");return {bodyId,frame:"body-local",positionM:direction.map(v=>v*(radius+terrain+altitude))};}
   function bodyLocalToGeographic(input){const p=new THREE.Vector3(...input.positionM),r=p.length();if(!r)throw new RangeError("positionM must be non-zero.");const ll=HavenCoordinateModel.latLonFromDirection(p.toArray());const sample=typeof input.sampleTerrain==="function"?input.sampleTerrain({direction:p.clone().normalize().toArray()}):null;return {bodyId:String(input.bodyId||"").toLowerCase()==="moon"?"luna":String(input.bodyId||"").toLowerCase(),...ll,altitudeM:r-Number(input.bodyRadiusM)-(sample?Number(sample.elevationM||0):0)};}
-  function matrix4(transform){const p=new THREE.Vector3(...(transform.positionM||transform.position||[0,0,0])),q=new THREE.Quaternion(...(transform.rotationQuaternion||[0,0,0,1])).normalize(),scale=new THREE.Vector3(...(transform.scale||[1,1,1]));if(scale.x<=0||scale.y<=0||scale.z<=0)throw new RangeError("transform.scale must be positive.");return new THREE.Matrix4().compose(p,q,scale);}
-  function composeMatrix4(parent,child){return matrix4(parent).multiply(matrix4(child));}
-  function bodyLocalToWorld(bodyRootMatrix,bodyLocalM){const m=bodyRootMatrix&&bodyRootMatrix.isMatrix4?bodyRootMatrix:matrix4(bodyRootMatrix);return new THREE.Vector3(...bodyLocalM).applyMatrix4(m).toArray();}
-  function worldToBodyLocal(bodyRootMatrix,worldPositionM){const m=bodyRootMatrix&&bodyRootMatrix.isMatrix4?bodyRootMatrix:matrix4(bodyRootMatrix);if(Math.abs(m.determinant())<1e-10)throw new RangeError("Transform matrix is singular.");return new THREE.Vector3(...worldPositionM).applyMatrix4(m.clone().invert()).toArray();}
-  const toBodyLocal = input => geographicToBodyLocal(input);
-  const toEnu = (origin,point) => { const d=new THREE.Vector3(...point).sub(new THREE.Vector3(...origin.bodyLocalOriginM)); const b=origin.basisBodyLocal; return [d.dot(new THREE.Vector3(...b.east)),d.dot(new THREE.Vector3(...b.north)),d.dot(new THREE.Vector3(...b.up))]; };
-  function composeFeatureTransformChain(featureId,featureById,config={}){const chain=[],seen=new Set();let id=String(featureId),body=null;while(id){if(seen.has(id))throw new Error("Logical parent cycle detected at "+id+".");seen.add(id);const f=featureById.get(id);if(!f)throw new Error("Missing logical feature in transform chain: "+id+".");if(body&&f.bodyId&&body!==f.bodyId)throw new Error("Logical transform chain crosses body IDs.");body=f.bodyId||body;chain.push(f);id=f.parentId===null?null:String(f.parentId);}let result=new THREE.Matrix4();for(let i=chain.length-1;i>=0;i--){let t=chain[i].transform;if(t.frame==="local-enu"){if(typeof config.resolveTransform!=="function")throw new Error("Transform frame local-enu requires an explicit frame resolver.");t=config.resolveTransform(chain[i],chain[i+1]||null);}result.multiply(matrix4(t));}return result;}
-  return Object.freeze({geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,matrix4,composeMatrix4,composeFeatureTransformChain,toBodyLocal,toEnu});
+  function matrixFromTransform(transform){const p=new THREE.Vector3(...(transform.positionM||transform.position||[0,0,0])),q=new THREE.Quaternion(...(transform.rotationQuaternion||transform.quaternion||[0,0,0,1])).normalize(),scale=new THREE.Vector3(...(transform.scale||[1,1,1]));if(scale.x<=0||scale.y<=0||scale.z<=0)throw new RangeError("transform.scale must be positive.");return new THREE.Matrix4().compose(p,q,scale);}
+  function transformPoint(matrix,point){const m=matrix&&matrix.isMatrix4?matrix:matrixFromTransform(matrix);return new THREE.Vector3(...point).applyMatrix4(m).toArray();}
+  function composeMatrix4(parent,child){return matrixFromTransform(parent).multiply(matrixFromTransform(child));}
+  function bodyLocalToWorld(bodyRootTransform,bodyLocalM){const m=bodyRootTransform&&bodyRootTransform.isMatrix4?bodyRootTransform:matrixFromTransform(bodyRootTransform);return transformPoint(m,bodyLocalM);}
+  function worldToBodyLocal(bodyRootTransform,worldPositionM){const m=bodyRootTransform&&bodyRootTransform.isMatrix4?bodyRootTransform:matrixFromTransform(bodyRootTransform);if(Math.abs(m.determinant())<1e-10)throw new RangeError("Transform matrix is singular.");return transformPoint(m.clone().invert(),worldPositionM);}
+  function composeFeatureTransformChain(featureId,featureById,config={}){const chain=[],seen=new Set();let id=String(featureId),body=null;while(id){if(seen.has(id))throw new Error("Logical parent cycle detected at "+id+".");seen.add(id);const f=featureById.get(id);if(!f)throw new Error("Missing logical feature in transform chain: "+id+".");if(body&&f.bodyId&&body!==f.bodyId)throw new Error("Logical transform chain crosses body IDs.");body=f.bodyId||body;chain.push(f);id=f.parentId===null?null:String(f.parentId);}let result=new THREE.Matrix4();for(let i=chain.length-1;i>=0;i--){let t=chain[i].transform;if(t.frame==="local-enu"){if(typeof config.resolveTransform!=="function")throw new Error("Transform frame local-enu requires an explicit frame resolver.");t=config.resolveTransform(chain[i],chain[i+1]||null);}result.multiply(matrixFromTransform(t));}return result;}
+  function composeRegisteredFeatureTransformChain(featureId,identity){
+    if(!identity||typeof identity.lookup!=="function"||typeof identity.getReservation!=="function")throw new TypeError("An authoritative identity adapter is required.");
+    const reservation=identity.getReservation(featureId);if(!reservation)throw new Error("Feature reservation not found: "+featureId);
+    const feature=identity.lookup(featureId);if(!feature)throw new Error("Feature is not registered in One World: "+featureId);
+    const definition=reservation.definition||feature.metadata&&feature.metadata.worldFeatureDefinition;if(!definition)throw new Error("Durable feature definition is missing for "+featureId);
+    const bodyId=reservation.bodyId,chain=[],seen=new Set();let cursor=reservation;
+    while(cursor){if(seen.has(cursor.id))throw new Error("Logical parent cycle detected at "+cursor.id+".");seen.add(cursor.id);const entity=identity.lookup(cursor.id);if(!entity)throw new Error("Logical parent is not registered in One World: "+cursor.id);if(entity.parentId!==(cursor.parentId===undefined?null:cursor.parentId))throw new Error("One World logical parent differs from durable identity catalog.");if(cursor.bodyId!==bodyId)throw new Error("Logical transform chain crosses body IDs.");chain.push({reservation:cursor,entity,definition:cursor.definition||entity.metadata&&entity.metadata.worldFeatureDefinition});cursor=cursor.parentId?identity.getReservation(cursor.parentId):null;}
+    if(cursor===null&&chain[chain.length-1].reservation.parentId!==null)throw new Error("Logical parent chain is incomplete.");
+    const root=chain[chain.length-1];if(!root||root.reservation.kind!=="body")throw new Error("Transform chain must terminate at a canonical body root.");
+    const rootMatrix=matrixFromTransform({position:root.entity.transform.position,quaternion:root.entity.transform.quaternion,scale:root.entity.transform.scale});
+    if(definition.coordinateFrame==="local-enu"){
+      if(!originStore)throw new Error("local-enu transform requires a survey-origin store.");
+      const origin=originStore.get(definition.surveyOrigin&&definition.surveyOrigin.originId,definition.surveyOrigin&&definition.surveyOrigin.version);
+      if(!origin||origin.bodyId!==bodyId)throw new Error("Survey origin is missing or belongs to a different body.");
+      const local=originStore.toBodyLocal(origin,definition.transform.positionM);
+      const basis=new THREE.Matrix4().makeBasis(new THREE.Vector3(...origin.basisBodyLocal.east),new THREE.Vector3(...origin.basisBodyLocal.north),new THREE.Vector3(...origin.basisBodyLocal.up));
+      const inverseBasis=basis.clone().invert();
+      const enuRotation=matrixFromTransform({positionM:[0,0,0],rotationQuaternion:definition.transform.rotationQuaternion,scale:definition.transform.scale});
+      const bodyLocalTransform=new THREE.Matrix4().makeTranslation(...local).multiply(basis).multiply(enuRotation).multiply(inverseBasis);
+      return rootMatrix.multiply(bodyLocalTransform);
+    }
+    if(String(definition.coordinateFrame)==="body-local")return rootMatrix.multiply(matrixFromTransform(definition.transform));
+    const parent=chain.length>1?chain[1].entity:null;
+    if(!parent)throw new Error("Object-local feature requires a registered logical parent.");
+    const parentMatrix=matrixFromTransform({position:parent.transform.position,quaternion:parent.transform.quaternion,scale:parent.transform.scale});
+    return parentMatrix.multiply(matrixFromTransform(definition.transform));
+  }
+  const toBodyLocal=input=>geographicToBodyLocal(input);
+  const toEnu=(origin,point)=>{if(!originStore)throw new Error("Survey-origin store is required.");return originStore.toEnu(origin,point);};
+  return Object.freeze({geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,matrix4:matrixFromTransform,matrixFromTransform,transformPoint,composeMatrix4,composeFeatureTransformChain,composeRegisteredFeatureTransformChain,toBodyLocal,toEnu});
 }
 const WorldFeatureRuntimeService = Object.freeze({
   surveyOriginStore: createBrowserSurveyOriginStore(),
@@ -4587,7 +4615,11 @@ const FaunaWorldPublicationService = (() => {
 // This adapter owns no registry, gravity, collision, or movement state.
 const ActorSupportQueryService = (() => {
   function bodyLocalTangentFrame(direction) {
-    const radial = new THREE.Vector3(...(Array.isArray(direction)?direction:[direction.x,direction.y,direction.z])).normalize();
+    const values=Array.isArray(direction)?direction:[direction&&direction.x,direction&&direction.y,direction&&direction.z];
+    if(values.length!==3||!values.every(Number.isFinite))throw new TypeError("Tangent-frame direction must contain three finite numbers.");
+    const radial = new THREE.Vector3(...values);
+    if(radial.lengthSq()<1e-20)throw new RangeError("Tangent-frame direction must be non-zero.");
+    radial.normalize();
     let east = radial.clone().cross(new THREE.Vector3(0, 1, 0));
     if(east.lengthSq()<1e-12)east=radial.clone().cross(new THREE.Vector3(1,0,0));
     east.normalize();
