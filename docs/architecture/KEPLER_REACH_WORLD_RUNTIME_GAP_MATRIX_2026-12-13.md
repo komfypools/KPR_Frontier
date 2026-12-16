@@ -3,20 +3,22 @@
 **Project:** KEPLER REACH / Haven Equatorial Frontier  
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
-**Audit status:** INITIAL STATIC-SOURCE PASS + v0.6.192 targeted revalidation — M1 remains IN PROGRESS  
+**Audit status:** Historical M1 source audit (M1 accepted 2026-12-13); M3 browser-runtime integration accepted 2026-12-16  
 **Runtime baseline:** `v-0-6-XXX/KEPLER-REACH_v0.6.192.js`  
 **Runtime source blob:** `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`  
-**Package version:** `0.6.192`  
-**Current main commit at this revalidation:** `c8bde63280a264ea5c5355fe46197c2611a3e73c`
+**Package version at original audit:** `0.6.192`  
+**Current approved package baseline:** `0.6.195` (locked)  
+**M3 browser candidate:** `0.6.196` (tested; not promoted to the room's saved External Javascript URL)  
+**Main commit at original audit:** `c8bde63280a264ea5c5355fe46197c2611a3e73c`
 
 
-## 1.1 Current-release revalidation — v0.6.192
+## 1.1 Historical source revalidation — v0.6.192
 
-The current main release is v0.6.192, source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`. Targeted source comparison against v0.6.191 confirms the following audited ranges are byte-for-byte unchanged: One World identity/transform and registry functions (lines 390–710), collider discovery (4060–4130), actor physics/support query (4430–4610), cleanup/removal subsystems (6730–7310), support registration (11840–11980), and the related lifecycle/render integration range (15200–15490). This preserves the source-grounded findings for those specific ranges.
+At the time of the original M1 audit, the main release was v0.6.192, source blob `4bdcd357e43fd6810c3ec2fb51025d13e4b51e6d`. Targeted source comparison against v0.6.191 confirms the following audited ranges are byte-for-byte unchanged: One World identity/transform and registry functions (lines 390–710), collider discovery (4060–4130), actor physics/support query (4430–4610), cleanup/removal subsystems (6730–7310), support registration (11840–11980), and the related lifecycle/render integration range (15200–15490). This preserves the source-grounded findings for those specific ranges.
 
 The spatial-inspection implementation, Surveyor UI and public API ranges changed in v0.6.192. Those sections were separately reviewed at their current entry points and exercised in the live browser workflow. The current-release browser run and live inventory artifact are recorded in §5.1; this is current-release evidence, not proof of full render-scene or mesh-level correctness.
 
-**Verification evidence (separate from M1 acceptance):** static release verification PASS on run [#870](https://github.com/komfypools/KPR_Frontier/actions/runs/49114205913); SpaceTool report validation PASS on run [#293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707); Surveyor live browser acceptance PASS on run [#45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697). The v0.6.192 spatial inventory was captured and independently parsed; details, SHA-256 and coverage limits are recorded in §5.1. M1 remains IN PROGRESS/BLOCKED by lifecycle audit completion and architecture-owner review.
+**Verification evidence (separate from M1 acceptance):** static release verification PASS on run [#870](https://github.com/komfypools/KPR_Frontier/actions/runs/49114205913); SpaceTool report validation PASS on run [#293](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222707); Surveyor live browser acceptance PASS on run [#45](https://github.com/komfypools/KPR_Frontier/actions/runs/49112222697). The v0.6.192 spatial inventory was captured and independently parsed; details, SHA-256 and coverage limits are recorded in §5.1. M1 was accepted by the architecture owner on 2026-12-13. The source findings below remain historical M1 evidence; later M3 runtime integration is recorded in §9.
 
 ## 1. Executive assessment
 
@@ -354,10 +356,50 @@ Positive ownership patterns confirmed in the same source:
 | Map Surveyor/evidence API | PASS — browser + live report | coordinate navigation, recovery, identification, measurement, notes/export/reset and v0.6.192 spatial inventory artifact verified; coverage limitations recorded |
 | Reconcile inventory counts | PASS — v0.6.192 live capture | 1,790 active records; 1,785 inspected; all exclusions and 898 supplemental duplicates accounted; coverage remains registered-inventory-only |
 | Review CI on current evidence commit | PASS — separate runs | static release #873, SpaceTool report validation #293, Surveyor browser acceptance #45; core current-release source coverage guard included in static suite |
-| Accept M1 | READY FOR OWNER REVIEW — NOT YET ACCEPTED | architecture owner reviews this gap matrix, evidence scope, documented risks and M2 entry conditions |
+| Accept M1 | PASS — ACCEPTED 2026-12-13 | Architecture owner accepted the source-grounded gap matrix, evidence scope, documented risks and M2 entry conditions |
 
 ## 8. Change-control statement
 
 This matrix authorizes no runtime edits, no physical-world modifications, no structure relocation and no demolition. It is the initial source-grounded input to M1.
 
-M1 is ready for owner acceptance after the subsystem-level source/ownership map, current-release inventory reconciliation, CI/browser evidence and known-risk dispositions are documented. M1 is not complete until the architecture owner accepts the gap matrix and M2 entry conditions. M2 semantic-validator implementation must not be represented as complete before its fixtures and automated tests pass.
+M1 was accepted by the architecture owner on 2026-12-13 after the subsystem-level source/ownership map, inventory reconciliation, CI/browser evidence and known-risk dispositions were reviewed. M2 was subsequently accepted; M3 runtime integration closure and evidence are recorded below. The historical M1 findings remain useful context but are not the current runtime baseline.
+
+
+
+## 9. M3 browser-runtime integration revalidation — 2026-12-16
+
+### Baseline and candidate separation
+
+- Approved package baseline remains `0.6.195`; `package.json` and its explicit baseline lock were not changed.
+- M3 candidate: `v-0-6-XXX/KEPLER-REACH_v0.6.196.js`, source blob `ffab4e994780628b1cfcfd230b888576435b5c1a`.
+- The candidate is a separately versioned immutable release artifact. It was injected into an authenticated browser test session; the room's saved External Javascript URL was not modified.
+
+### M3 integration findings now closed
+
+| Contract | Candidate runtime implementation | Acceptance evidence |
+|---|---|---|
+| Durable feature identity | Browser SHA-256 stable-ID reservations, persistent catalog, immutable definitions, reuse and tombstones | Browser identity reload/retirement and 58-case semantic parity |
+| Parent graph | Explicit logical parent preserved independently of render parent; load-time cycle, missing-parent and cross-body rejection | Logical-parent readback, tampered-parent rejection, catalog-integrity checks |
+| One World authority | Identity adapter registers and reads entities through the existing One World registry; no parallel live entity registry | Duplicate-ID rejection, One World count/cleanup parity |
+| Semantic definition contract | Canonical semantic validator ported to browser and exposed as `identity.validateCatalog()`; registration validates before persistence or One World mutation | 58/58 browser-vs-Node parity; invalid quaternion and mismatched-ID registration guards |
+| Survey origins and ENU | Durable, immutable, versioned Haven/Luna origins; ENU/body-local conversions and same-body origin enforcement | Origin reload, round-trip, wrong-body rejection |
+| Transform reconstruction | Reads durable identity definitions and current One World parent/body-root transforms; supports object-local and local-ENU composition with basis-conjugated orientation | Parent movement, authoritative root transforms, Haven/Luna separation, positive determinant and tampered-parent rejection |
+| Lifecycle safety within M3 scope | Identity registration rollback restores a retryable reservation; leaf-first retirement persists tombstone before One World removal | Injected storage failures at reservation/registration/commit stages; retry after reload; retirement write-failure test |
+
+### Final verification
+
+- Authenticated live CyTube browser acceptance: [run #49772497669](https://github.com/komfypools/KPR_Frontier/actions/runs/49772497669) — PASS, 21/21 browser checks, zero page errors, zero remaining test fixtures, One World entity count restored to 1,817.
+- Semantic validator parity: 58/58.
+- Full static release verification: [run #49772747735](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747735) — PASS, 277 tests, 0 failures.
+- Candidate contract and browser syntax validation: [run #49772747736](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747736) — PASS.
+- The authenticated workflow used the configured CyTube credentials, accepted and remembered the room's special-feature permission prompt in the test browser, and injected candidate v0.6.196. It did not change the saved External Javascript URL or deploy the candidate permanently.
+
+### Remaining gaps are later milestones, not M3 failures
+
+- **M4:** full feature-owned transaction/rollback/teardown across render, GPU, collision, support, navigation, interaction, listeners, timers and async resources. M3 proves identity/One World rollback only.
+- **M5:** parity between One World metadata and actual collision/support/navigation consumers; actor/body-context correctness and moving-support integration.
+- **M6:** Surveyor evidence coverage and performance budgets.
+- **M7–M8:** complete vertical-slice feature and Haven master plan/content packages.
+- **M9:** controlled legacy retirement/rebuild only after accepted M7/M8, retirement manifest, verified restore point and rollback plan.
+
+**Disposition:** M1 and M2 remain accepted; M3 is now COMPLETE and accepted with authenticated live browser evidence. M4 is the next milestone. No production-world structures, terrain, room configuration or built-environment content were changed.
