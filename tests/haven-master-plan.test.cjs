@@ -196,6 +196,27 @@ test("M8 archived 0.6.195 transport capture reconciles all support surfaces and 
   assert.deepEqual(coverage.missingIds,[]);
   assert.equal(supportIds.filter(id=>/^support:haven-long-haul-gangway-/.test(id)).length,5);
 });
+test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unresolved engineering blockers",()=>{
+  if(!candidateCapture)return;
+  const audit=plan.evidence.transportTopologyAudit;
+  assert.equal(audit.runtime,"0.6.195");
+  assert.equal(audit.sourceCaptureCommit,candidateCapture.capture.sourceCommit);
+  assert.equal(audit.inventory.transportFeatureRecords,candidateCapture.transportFeatures.length);
+  assert.equal(audit.inventory.transportOwnedSupportSurfaces,candidateCapture.transportSupportCoverage.capturedTransportSupportCount);
+  assert.equal(audit.inventory.railwayStations,candidateCapture.transportFeatures.filter(x=>x.kind==="railway-station").length);
+  assert.equal(audit.inventory.railwayBridgeSpans,candidateCapture.transportFeatures.filter(x=>x.kind==="railway-bridge").length);
+  const supportIds=candidateCapture.transportFeatures.filter(x=>x.kind==="support-surface").map(x=>x.id);
+  assert.equal(audit.inventory.bridgeDeckSupports,supportIds.filter(id=>id.startsWith("support:haven-water-bridge-deck-")).length);
+  assert.equal(audit.inventory.bridgeWalkwaySupports,supportIds.filter(id=>id.startsWith("support:haven-water-bridge-walkway-")).length);
+  assert.equal(audit.inventory.stationPlatformSupports,supportIds.filter(id=>id.startsWith("support:haven-station-platform-")).length);
+  assert.equal(audit.inventory.trainSupportSurfaces,supportIds.filter(id=>id.startsWith("support:haven-long-haul-")).length);
+  const overlaps=candidateCapture.spatialReport.findings.filter(x=>x.code==="RAILWAY_SPACEPORT_OVERLAP");
+  assert.equal(audit.spaceportInterface.broadPhaseFindingCount,overlaps.length);
+  const bridges=[...new Set(overlaps.flatMap(x=>[x.evidence?.a?.id,x.evidence?.b?.id]).filter(id=>/^haven-water-rail-bridge-\\d+$/.test(id||"")))].sort();
+  assert.deepEqual(audit.spaceportInterface.affectedBridgeIds.slice().sort(),bridges);
+  assert.equal(audit.routeSeparation.status,"INCOMPLETE");
+  assert.equal(plan.planningGates.find(x=>x.id==="M8-B").status,"IN_PROGRESS");
+});
 test("M8 candidate capture is accepted only when frame, terrain, transport and gameplay evidence are complete",()=>{
   const result=validatePlan(plan,survey,validCandidateCapture());
   assert.equal(result.candidateCapture.available,true);
