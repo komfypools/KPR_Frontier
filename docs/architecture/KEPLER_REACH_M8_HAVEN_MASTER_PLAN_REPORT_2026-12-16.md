@@ -17,7 +17,7 @@ M8 is **valid but not complete**. The candidate capture and automated regression
 | M8-C — Gameplay dependency and migration audit | PASS | Six legacy feature dispositions reconciled |
 | M8-D — Coordinated master-plan approval package | PENDING | Must follow M8-B; no parcel reservations approved |
 
-Latest M8 validation run: **49736679637** — successful. The validator reports `valid: true`, zero errors, and overall `IN_PROGRESS` because M8-B and M8-D remain open. The latest current-runtime capture is **49736259768**; its refreshed evidence is synchronized into the master plan.
+Latest M8 validation run: **49738341337** — successful. The validator reports `valid: true`, zero errors, and overall `IN_PROGRESS` because M8-B and M8-D remain open. The latest current-runtime capture is **49737347935**; its refreshed evidence and triangle-level overlap findings are synchronized into the master plan.
 
 ## Baseline control
 
@@ -37,7 +37,7 @@ The read-only Chromium survey completed against runtime 0.6.195.
 - Five root-attached train gangway support surfaces are now included in the transport inventory.
 - 16 dock meshes and zero dedicated shoreline render meshes.
 
-Capture workflow run **49736259768** succeeded. The latest capture reports 1,790 inspected entities, 4,967 render meshes with verified bounds, 977 transport feature records, 705/705 transport support surfaces, and six oriented box-overlap pairs at bridge span 76. The optional screenshot exceeded its time budget and was recorded as skipped; the JSON survey and its validation completed successfully. Screenshot failure no longer discards the survey.
+Capture workflow run **49737347935** succeeded. The latest capture reports 1,790 inspected entities, 4,967 render meshes with verified bounds, 977 transport feature records, 705/705 transport support surfaces, and a complete triangle-level audit of all six OBB candidate pairs at bridge span 76. The optional screenshot exceeded its time budget and was recorded as skipped; the JSON survey and its validation completed successfully. Screenshot failure no longer discards the survey.
 
 ## M8-C — Gameplay dependency and migration audit: PASS
 
@@ -86,7 +86,7 @@ This validates bridge control and train interlocking with synthetic test envelop
 
 1. **Passenger-launch geometry and waterline.** The launch has an 8 m vertical bow cross-section. Its lower bow edge is approximately 3.163 m below the rendered ocean surface. The render top is provisionally 4.65 m above that surface, which would leave 1.15 m against the 5.8 m bridge clearance, but this is not an approved air-draft measurement. Loaded draft and true air-draft remain unverified. The hull/waterline geometry must be corrected or redesigned before clearance approval.
 
-2. **Spaceport/railway overlap.** The spatial audit reports 90 broad-phase `RAILWAY_SPACEPORT_OVERLAP` AABB findings around offshore spaceport `l-astrolabe`: bridge spans 74, 75, 76, 79, 80, 81 and 82, plus station 3 and associated supports. These are broad-phase bounds, not proof of triangle-level penetration. An oriented/mesh-level review is required before choosing whether to relocate the spaceport or realign the rail interface.
+2. **Spaceport/railway overlap — confirmed.** The spatial audit reports 90 broad-phase `RAILWAY_SPACEPORT_OVERLAP` AABB findings around offshore spaceport `l-astrolabe`. OBB analysis narrows these to six mesh pairs at bridge span 76. The completed triangle-level audit confirms 57 intersecting triangle pairs and 489 bridge-mesh vertices inside the registered 17 m × 5 m × 8 m support collider. The intersecting component is the legacy L'Astrolabe shed-roof support surface (`l-astrolabe-shed-roof`) at local center `[22, 5.5, 17]`. This is a real geometric overlap, not a broad-phase false positive. The legacy port remains reference-only; the clean-slate replacement must have a non-intersecting spaceport/rail interface.
 
 3. **Route separation.** Passenger and freight cars share one equatorial rail right-of-way and one mixed consist. The two-sided pedestrian bridge walkways are captured, but independent freight, maintenance and emergency route geometry has not been demonstrated.
 
@@ -98,18 +98,18 @@ This validates bridge control and train interlocking with synthetic test envelop
 
 ## Automated test results
 
-Latest successful M8 validation run **49736679637** (after evidence refresh):
+Latest successful M8 validation run **49738341337** (after triangle-level evidence integration):
 
 | Test group | Result |
 |---|---:|
-| M8 master-plan regression tests | 20/20 passed |
-| Complete repository test suite | 385/385 passed |
+| M8 master-plan regression tests | 21/21 passed |
+| Complete repository test suite | 389/389 passed |
 | M8 evidence validator | PASS — zero errors |
-| Candidate 0.6.195 capture | PASS — run 49736259768; 977 features, 705 support surfaces, 4,967 render-mesh bounds verified |
+| Candidate 0.6.195 capture | PASS — run 49737347935; 977 features, 705 support surfaces, 4,967 render-mesh bounds verified; six-pair triangle audit complete |
 | Live bridge-passage acceptance | PASS |
 | Live railway runtime acceptance | PASS |
 
-The M7 disposable vertical-slice workflow also completed a successful live-runtime acceptance on the preceding validated commit (run **49725824904**). A newer M7 run was still in progress at this snapshot.
+The M7 disposable vertical-slice workflow also passed live-runtime acceptance on run **49738123938**: 16/16 dedicated M7 tests, 389/389 complete repository tests, and browser acceptance status `PASS`.
 
 ## M8-D — Coordinated master-plan approval package: PENDING
 
@@ -122,8 +122,8 @@ After M8-B passes, M8-D must assemble the district adjacency and circulation pla
 
 ## Next work
 
-1. Resolve the passenger-launch hull/waterline mismatch without changing the locked 0.6.195 test baseline.
-2. Perform oriented/mesh-level review of the 90 spaceport/railway broad-phase overlaps; determine whether the spaceport or railway interface must move.
+1. Measure the passenger-launch render envelope independently against the spherical ocean surface, then design a physically valid replacement hull with an explicit loaded waterline, draft and air-draft. Keep 0.6.195 as the locked evidence baseline.
+2. Redesign the clean-slate spaceport/rail interface so the replacement shed/terminal and bridge geometry do not intersect; rerun OBB and triangle-level acceptance to prove separation. Do not patch the legacy L'Astrolabe structure as the permanent solution.
 3. Complete geometric separation for passenger, freight, pedestrian, maintenance and emergency circulation.
 4. Add live station boarding/egress and cross-carriage navigation acceptance; add swept-hull and bridge-load validation where supported.
 5. Rerun the M8 evidence validator, M8 tests and complete repository suite after each correction.
@@ -134,4 +134,4 @@ After M8-B passes, M8-D must assemble the district adjacency and circulation pla
 
 ## Latest verification correction
 
-The first master-plan validation attempt after the capture was started against an earlier archived report and failed because that report predated the oriented-overlap evidence. The subsequent v0.6.195 capture archived the complete OBB audit. The plan's candidate-survey metadata was refreshed from that exact capture, and validation then passed: M8 evidence validator `valid: true`, 20/20 M8 regression tests, and 385/385 complete repository tests. The capture workflow was also decoupled from plan/validator-only edits so those changes run validation without unnecessarily repeating the live browser survey. This resolves the evidence-ordering failure; it does not resolve the engineering blockers in M8-B.
+The first master-plan validation attempt after the capture was started against an earlier archived report and failed because that report predated the oriented-overlap evidence. The subsequent v0.6.195 capture added world-space triangle-level analysis. It confirmed the bridge-76 overlap with 57 intersecting triangle pairs across six mesh pairs and 489 bridge vertices inside the shed-roof support collider. The plan records the shed-roof identity and local position. Validation then passed: M8 evidence validator `valid: true`, 21/21 M8 regression tests, and 389/389 complete repository tests. The capture workflow remains decoupled from plan/validator-only edits, so evidence metadata changes run validation without repeating the live browser survey. This resolves the evidence-ordering and audit-coverage defects; it does not resolve the engineering blockers in M8-B.
