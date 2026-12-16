@@ -626,6 +626,30 @@
     return registerWorldEntity(object,p);
   }
 
+  function registerWorldCollider(object,profile={}) {
+    if(!object||!object.isObject3D)throw new TypeError("A collider must be a Three.js Object3D.");
+    const id=String(profile.id||object.userData&&object.userData.krWorldId||object.name||"");
+    if(!id)throw new Error("A collider requires a stable One World ID.");
+    const existing=worldEntities.get(id);
+    const entity=registerPhysicalWorldEntity(object,{...profile,id,kind:profile.kind||(existing&&existing.kind)||"collider",solid:true});
+    if(!solidColliders.includes(object))solidColliders.push(object);
+    object.userData=object.userData||{};object.userData.krSolidCollider=true;
+    solidCache.delete(object);solidFrame++;solidSpatialFrame=-1;solidSpatialBuckets.clear();solidSpatialOversized.length=0;
+    return entity;
+  }
+  function registerWorldNavigationObstacle(object,profile={}) {
+    if(!object||!object.isObject3D)throw new TypeError("A navigation obstacle must be a Three.js Object3D.");
+    const id=String(profile.id||object.userData&&object.userData.krWorldId||object.name||"");
+    const existing=worldEntities.get(id);
+    return registerWorldEntity(object,{...profile,id,kind:profile.kind||(existing&&existing.kind)||"navigation-obstacle",tags:["navigation","navigation-obstacle",...(profile.tags||[])]});
+  }
+  function registerWorldInteractionVolume(object,profile={}) {
+    if(!object||!object.isObject3D)throw new TypeError("An interaction volume must be a Three.js Object3D.");
+    const id=String(profile.id||object.userData&&object.userData.krWorldId||object.name||"");
+    const existing=worldEntities.get(id);
+    return registerWorldEntity(object,{...profile,id,kind:profile.kind||(existing&&existing.kind)||"interaction-volume",tags:["interaction","interactable",...(profile.tags||[])]});
+  }
+
   function setWorldEntityState(id,patch) {
     const e=worldEntities.get(String(id));
     if(!e||!patch||typeof patch!=="object"||Array.isArray(patch))return false;
@@ -680,6 +704,7 @@
       if(e.object.userData&&e.object.userData.krPhysics&&e.object.userData.krPhysics.id===k)delete e.object.userData.krPhysics;
       if(e.instanceId===null){
         if(e.object.userData&&e.object.userData.krWorldId===k)delete e.object.userData.krWorldId;
+        if(e.object.userData&&e.object.userData.krSolidCollider)delete e.object.userData.krSolidCollider;
         const colliderIndex=solidColliders.indexOf(e.object);
         if(colliderIndex>=0){
           solidColliders.splice(colliderIndex,1);
@@ -1762,6 +1787,10 @@
     snapshot: (...args) => worldSnapshot(...args),
     summary: () => ({ schema: WORLD_SCHEMA_VERSION, revision: worldRevision, entities: worldEntities.size }),
     registerPhysicalBody: (...args) => PhysicalBodyRegistryService.register(...args),
+    registerCollider: (...args) => registerWorldCollider(...args),
+    registerSupportSurface: (...args) => registerWalkableSurface(...args),
+    registerNavigationObstacle: (...args) => registerWorldNavigationObstacle(...args),
+    registerInteractionVolume: (...args) => registerWorldInteractionVolume(...args),
     registerGravityField: (...args) => registerGravityField(...args),
     queryGravityField: (...args) => queryGravityField(...args),
     registerSphericalBoundary: (...args) => registerSphericalBoundary(...args),
@@ -12719,7 +12748,8 @@ const HAVEN_DEM_EMBED = {
     // Reuse an existing collider/structure identity when this same mesh is
     // already published; a support role must not create a second world entity.
     const worldId=worldObjectIds.get(mesh)||mesh.userData.krWorldId||("support:"+mesh.userData.krWalkableSurface);
-    WorldService.registerEntity(mesh,{id:worldId,kind:"support-surface",tags:["support","walkable"],persistence:"session"});
+    const existing=worldEntities.get(worldId);
+    WorldService.registerEntity(mesh,{id:worldId,kind:existing&&existing.kind||"support-surface",tags:["support","walkable"],persistence:"session"});
     mesh.userData.krWorldId=worldId;
     return mesh.userData.krWalkableSurface;
   }
@@ -19643,6 +19673,12 @@ const GuidedCaptureService = (() => {
       query: queryWorldEntities,
       remove: removeWorldEntity,
       refresh: refreshWorldEntities,
+      roles: Object.freeze({
+        collider: Object.freeze({register:registerWorldCollider}),
+        support: Object.freeze({register:registerWalkableSurface}),
+        navigation: Object.freeze({register:registerWorldNavigationObstacle}),
+        interaction: Object.freeze({register:registerWorldInteractionVolume})
+      }),
       identity: Object.freeze({
         create(options = {}) { return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:options.surveyOriginStore||WorldFeatureRuntimeService.surveyOriginStore}); }
       }),
