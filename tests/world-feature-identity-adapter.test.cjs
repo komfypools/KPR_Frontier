@@ -363,7 +363,7 @@ test("identity reparent updates the durable graph and One World metadata with a 
   assert.equal(adapter.getReservation(childId).parentId,parentBId);
   assert.equal(world.get(childId).parentId,parentBId);
   assert.equal(world.get(childId).metadata.logicalParentId,parentBId);
-  assert.throws(()=>adapter.reparent(parentAId,childId),/cycle/);
+  assert.throws(()=>adapter.reparent(parentBId,childId),/cycle/);
   rollback();
   assert.equal(adapter.getReservation(childId).parentId,parentAId);
   assert.equal(world.get(childId).parentId,parentAId);
