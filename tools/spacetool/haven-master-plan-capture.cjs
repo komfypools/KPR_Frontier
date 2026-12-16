@@ -97,7 +97,11 @@ async function main(){
     if(response&&response.status()>=400)throw new Error("CyTube returned HTTP "+response.status());
     result.authentication=await authenticateCyTube(page);
     result.permission=await acceptCyTubeScriptPermission(page);
-    await page.waitForFunction(()=>!!(window.KeplerReach&&window.KeplerReach.spatialInspection),undefined,{timeout:120000});
+    // The room's configured external script may be absent or blocked in a
+    // fresh CI browser. It is not a prerequisite: the candidate is injected
+    // directly below. Give any already-authorized runtime a short opportunity
+    // to finish, then continue without a 120-second dependency on it.
+    await page.waitForFunction(()=>!!window.KeplerReach,undefined,{timeout:20000}).catch(()=>{});
     result.previousRuntime=await page.evaluate(()=>window.KeplerReach&&window.KeplerReach.version||null);
     await page.evaluate(()=>{if(window.KeplerReach&&typeof window.KeplerReach.destroy==="function")window.KeplerReach.destroy();});
     const releasePath=path.join(ROOT,"v-0-6-XXX","KEPLER-REACH_v"+RELEASE+".js");
