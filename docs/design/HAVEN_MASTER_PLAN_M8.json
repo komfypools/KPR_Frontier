@@ -54,16 +54,16 @@
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
       "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "captureRuntime": "0.6.195",
-      "capturedAt": "2026-12-16T02:49:30.346Z",
+      "capturedAt": "2026-12-16T04:01:23.771Z",
       "spatialInventory": {
-        "activeWorldEntities": 1791,
-        "inspectedEntities": 1785,
-        "inventoryAccountingComplete": true,
+        "activeWorldEntities": 1796,
+        "inspectedEntities": 1790,
         "renderMeshes": 4967,
         "solidColliders": 192,
         "walkableSurfaces": 706,
         "coverageComplete": false,
-        "meshLevelConfirmation": false
+        "meshLevelConfirmation": false,
+        "inventoryAccountingComplete": true
       },
       "terrainSurvey": {
         "globalSamples": 612,
@@ -97,8 +97,8 @@
       },
       "waterSceneInventory": {
         "oceanMeshes": 1,
-        "lakeMeshes": 10,
-        "riverMeshes": 16,
+        "lakeMeshes": 0,
+        "riverMeshes": 0,
         "shorelineMeshes": 0,
         "dockMeshes": 16,
         "meshesWithPlanetLocalBounds": 43
@@ -129,7 +129,10 @@
         "No dedicated shoreline render meshes were observed.",
         "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location.",
         "Dedicated shoreline render meshes were not observed; coastlines are represented by terrain/water systems and require explicit design treatment."
-      ]
+      ],
+      "captureRunId": 49714593581,
+      "sourceCommit": "0ad0d1035f3516e3efac4477a9184ee088c26cac",
+      "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84"
     },
     "transportTopology": {
       "status": "CAPTURED_REQUIRES_ENGINEERING_REVIEW",
@@ -1197,10 +1200,11 @@
         "registered and render-scene inventory coverage"
       ],
       "completedEvidence": [
-        "Candidate runtime 0.6.195 captured in a headless Chromium session.",
-        "Haven planet-local transform and per-object coordinate round-trip checks passed.",
-        "612 global terrain samples, 81 settlement probes, 81 legacy port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
-        "Land/ocean classifications and render-scene water inventory archived."
+        "Candidate runtime 0.6.195 captured in read-only Chromium session; capture run 49714593581 completed successfully.",
+        "Candidate blob SHA is unchanged between capture commit and current development branch; planet-local transform and 1,790 object coordinate validations passed with zero missing planet-local positions.",
+        "Latest inventory reconciles 1,796 active entity records: 1,790 Object3D entries inspected and six non-Object3D records explicitly accounted for; accounting complete.",
+        "612 global terrain samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
+        "Water-scene inventory and rendered mesh bounds archived; capture completed without page errors."
       ],
       "openIssues": [
         "Spatial coverage remains registered-inventory-only; mesh-level confirmation is incomplete.",
@@ -1223,7 +1227,8 @@
         "Current runtime spatial capture contains stable IDs and Haven planet-local positions for 12 railway stations and 203 railway bridges.",
         "Current runtime records one coastal port, one offshore spaceport and five vehicles.",
         "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed.",
-        "Rendered water-scene inventory confirms 16 dock meshes, one global ocean mesh, 10 lake meshes and 16 river meshes; all 43 captured water/dock meshes have planet-local bounds."
+        "Rendered water-scene inventory confirms 16 dock meshes, one global ocean mesh, 10 lake meshes and 16 river meshes; all 43 captured water/dock meshes have planet-local bounds.",
+        "Latest capture archived 906 transport-feature records and passed read-only railway observation plus temporary bridge-passage acceptance; temporary passage was cleaned up and all spans restored closed."
       ],
       "openIssues": [
         "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
@@ -1244,7 +1249,7 @@
         "retain, redesign, relocate or retire disposition for each dependency"
       ],
       "completedEvidence": [
-        "Current runtime action registry (40 actions), four characters, one controllable, six destinations and five vehicles captured.",
+        "Latest candidate capture inventories 40 runtime actions, four characters, one controllable, six destinations and five vehicles; stable IDs and action availability/reasons archived.",
         "Stable IDs and action availability/reasons archived in the dependency register."
       ],
       "openIssues": [
