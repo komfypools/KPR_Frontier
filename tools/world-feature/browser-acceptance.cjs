@@ -232,6 +232,75 @@ async function main() {
     });
     if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
 
+    report.checks.transactionalWorldFeatureLifecycle = await page.evaluate(async () => {
+      const api=window.KeplerReach;
+      if(!api.world.features||typeof api.world.features.createLifecycleAdapter!=="function")return {pass:false,reason:"Browser transactional lifecycle adapter is unavailable."};
+      const token="m4-browser-lifecycle-"+Date.now().toString(36);
+      const originKey="__"+token+"-origins",identityKey="__"+token+"-identities";
+      const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
+      const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
+      const spec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      const id=await identity.deterministicId(spec);
+      const makeDefinition=name=>({
+        schema:"kepler-world-feature/1",id,name,kind:"body",version:1,parentId:null,bodyId:"haven",
+        coordinateFrame:"body-local",units:"m",
+        transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"defined",removalPolicy:"cascade"}
+      });
+      const counters={renderCreated:0,renderRemoved:0,physicalCreated:0,physicalRemoved:0,resourcesCreated:0,resourcesRemoved:0};
+      const stages={
+        render:{
+          create(def){const object=new THREE.Group();object.name=def.name;object.userData.m4LifecycleFixture=true;scene.add(object);counters.renderCreated++;return object;},
+          remove(object){if(object.parent)object.parent.remove(object);counters.renderRemoved++;},
+          rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
+        },
+        physical:{
+          create(){counters.physicalCreated++;return {active:true};},
+          remove(handle){handle.active=false;counters.physicalRemoved++;},
+          rebuild(handle){const old=handle.active;handle.active=true;return()=>{handle.active=old;};}
+        },
+        resources:{
+          create(){counters.resourcesCreated++;return {active:true};},
+          remove(handle){handle.active=false;counters.resourcesRemoved++;},
+          rebuild(handle){const old=handle.active;handle.active=true;return()=>{handle.active=old;};}
+        }
+      };
+      const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages});
+      const before=api.world.size;
+      const built=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
+      const registered=api.world.get(id);
+      const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
+      const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
+      const retired=await lifecycle.retire(id,{policy:"cascade"});
+      const after=api.world.size;
+      const reservation=identity.getReservation(id);
+      const failureSpec={...spec,authoredKey:token+"-rollback"};
+      const failureId=await identity.deterministicId(failureSpec);
+      const failureStages={
+        render:stages.render,
+        physical:stages.physical,
+        resources:{create(){throw new Error("injected browser resource failure");},remove(){}}
+      };
+      const failing=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages:failureStages});
+      let failureObserved=false;
+      try{await failing.build({spec:failureSpec,definition:{...makeDefinition("M4 rollback feature"),id:failureId}});}catch(error){failureObserved=/injected browser resource failure/.test(error.message);}
+      const failureReservation=identity.getReservation(failureId);
+      const failureAbsent=!api.world.get(failureId);
+      const noSceneOrphan=!scene.children.some(object=>object.userData&&object.userData.m4LifecycleFixture&&object.name==="M4 rollback feature");
+      localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
+      const pass=!!built.entity&&!!registered&&repeated.reused===true&&rebuilt.rebuilt===true&&retired.retired===true&&
+        !api.world.get(id)&&after===before&&reservation.status==="retired"&&
+        counters.renderCreated===2&&counters.renderRemoved===2&&
+        counters.physicalCreated===2&&counters.physicalRemoved===2&&
+        counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
+        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&api.world.size===before;
+      return {pass,built:!!built.entity,registered:!!registered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,retired:retired.retired,
+        worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
+        failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,counters};
+    });
+    if(!report.checks.transactionalWorldFeatureLifecycle.pass)throw new Error("Browser transactional WorldFeature construction/rebuild/rollback/retirement did not restore the live world.");
     report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
       const api=window.KeplerReach;
       if(!api.world.coordinates||typeof api.world.coordinates.createAdapter!=="function")return {pass:false,reason:"Browser coordinate adapter API is unavailable."};
