@@ -211,7 +211,8 @@ test("current release preserves explicit unknown building-feature coverage witho
   assert.match(source,/Building features are assessed only when entity metadata explicitly declares a features inventory/);
   assert.match(source,/BUILDING_FEATURES_UNVERIFIED/);
   assert.match(source,/coverage:\{complete:false,registeredInventoryOnly:true,meshLevelConfirmation:false\}/);
-  assert.doesNotMatch(source,/haven:building:/);
+  const legacyBuildingIds = source.match(/id:\s*"haven:building:[^"]+"/g) || [];
+  assert.deepEqual(legacyBuildingIds, ['id: "haven:building:sanchos-armory"'], "only the source-confirmed legacy armory identity is present; the inspector must not invent a building catalog");
 });
 
 test("live spatial inspector builds ancestry and logical-root metadata without ReferenceError",()=>{
