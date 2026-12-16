@@ -81,7 +81,8 @@ test("M8-B source geometry audit records provisional vessel envelopes without in
   assert.equal(launch.renderGeometryEnvelopeM.maximumBeam,8.0);
   assert.equal(launch.renderGeometryEnvelopeM.overallLength,28.9);
   assert.equal(launch.airDraftVerified,false);
-  assert.equal(launch.waterlineDatumDefined,false);
+  assert.equal(launch.renderWaterSurfaceRadiusDefined,true);
+  assert.equal(launch.hullWaterlineValidated,false);
   const ski=audit.vessels.find(x=>x.id==="haven-personal-watercraft");
   assert.equal(ski.renderGeometryEnvelopeM.maximumBeam,1.44);
   assert.equal(ski.renderGeometryEnvelopeM.overallLength,4.64);
