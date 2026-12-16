@@ -10,6 +10,11 @@ function validatePlan(plan, survey) {
   if (plan && plan.candidateRuntime !== "0.6.195") errors.push("Candidate runtime must be 0.6.194 for this planning baseline.");
   for (const id of requiredDistricts) if (!plan.districts?.some(x => x.id === id)) errors.push("Missing district: " + id);
   for (const id of requiredNetworks) if (!plan.networks?.some(x => x.id === id)) errors.push("Missing network: " + id);
+  const requiredEdges=[["haven-civic-heart","haven-commercial-core"],["haven-civic-heart","haven-arrival-interchange"],["haven-commercial-core","haven-culture-recreation"],["haven-arrival-interchange","haven-equatorial-rail-corridor"],["haven-workshop-logistics","haven-port-spaceport"],["haven-port-spaceport","haven-water-crossings"]];
+  for(const [from,to] of requiredEdges)if(!plan.adjacency?.some(edge=>edge.from===from&&edge.to===to))errors.push("Missing district/network interface: "+from+" -> "+to);
+  const requiredInterfaces=["rail-settlement","rail-water","port-shore","spaceport-maritime","ecology-settlement"];
+  for(const id of requiredInterfaces)if(!plan.interfaceContracts?.some(item=>item.id===id))errors.push("Missing interface contract: "+id);
+  if(!Array.isArray(plan.separationRules)||plan.separationRules.length<5)errors.push("Master plan must preserve all five circulation/ecology separation rules.");
   if (plan?.coordinateAssignmentsApproved !== false) errors.push("Coordinates must remain unapproved until M8-A passes.");
   if (plan?.liveWorldChangesAuthorized !== false || plan?.resetExecutionAuthorized !== false) errors.push("M8 planning must not authorize live-world edits or reset execution.");
   if (!Array.isArray(plan?.parcelReservations) || plan.parcelReservations.length !== 0) errors.push("No parcel reservations may be assigned before M8-A through M8-C pass.");
