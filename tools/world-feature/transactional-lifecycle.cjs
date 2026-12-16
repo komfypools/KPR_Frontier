@@ -9,7 +9,7 @@ function stableJson(value) {
 function createWorldFeatureLifecycleAdapter(options) {
   const config=options||{}, identity=config.identityAdapter, world=config.world, journal=config.journal, stages=config.stages||{};
   const active=new Map(), pending=new Map(), now=typeof config.now==="function"?config.now:Date.now;
-  if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markRetired!=="function"||typeof identity.markReserved!=="function"||typeof identity.updateDefinition!=="function") throw new TypeError("A WorldFeature identity adapter with reservation recovery and definition updates is required.");
+  if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markRetired!=="function"||typeof identity.markReserved!=="function"||typeof identity.updateDefinition!=="function"||typeof identity.reparent!=="function") throw new TypeError("A WorldFeature identity adapter with reservation recovery, definition updates and reparenting is required.");
   if(!world||typeof world.remove!=="function") throw new TypeError("The authoritative One World remove API is required.");
   if(!journal||typeof journal.write!=="function") throw new TypeError("A durable lifecycle journal is required.");
   if(!stages.render||typeof stages.render.create!=="function"||typeof stages.render.remove!=="function") throw new TypeError("A render stage with create/remove is required.");
@@ -95,7 +95,12 @@ function createWorldFeatureLifecycleAdapter(options) {
       if(!opts.newParentId||typeof opts.reparentFeature!=="function")throw new Error("Reparent removal requires newParentId and reparentFeature.");
       const undo=[];
       try{
-        for(const child of children){const rollback=opts.reparentFeature(child.id,opts.newParentId);if(typeof rollback!=="function")throw new Error("Each reparent operation must return a rollback function.");undo.push(rollback);}
+        for(const child of children){
+          const externalRollback=opts.reparentFeature(child.id,opts.newParentId);
+          if(typeof externalRollback!=="function")throw new Error("Each reparent operation must return a rollback function.");
+          try{const identityRollback=identity.reparent(child.id,opts.newParentId);undo.push(()=>{identityRollback();externalRollback();});}
+          catch(error){externalRollback();throw error;}
+        }
       }catch(error){const rollbackErrors=[];for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push(e.message);}}if(rollbackErrors.length)error.message+=" Reparent rollback incomplete: "+rollbackErrors.join("; ");throw error;}
       for(const child of children){child.definition.parentId=opts.newParentId;child.fingerprint=stableJson(child.definition);}
     }else if(policy==="cascade"){for(const child of children)retire(child.id,{policy:"cascade"});}
