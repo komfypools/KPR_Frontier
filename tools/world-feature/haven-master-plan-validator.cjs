@@ -1,6 +1,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
+function finiteVector(value, length) { return Array.isArray(value) && value.length === length && value.every(Number.isFinite); }
 function validatePlan(plan, survey, candidateCapture = null) {
   const errors = [];
   const warnings = [];
@@ -44,7 +45,16 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(spatial?.schema!=="kepler-spatial-inspection/3")captureErrors.push("Candidate spatial inspection schema is missing.");
     if(!frame||frame.bodyId!=="haven"||frame.coordinateFrame!=="haven-planet-local"||!Array.isArray(frame.worldMatrixElements)||frame.worldMatrixElements.length!==16)captureErrors.push("Authoritative Haven planet-local transform is missing.");
     if(!spatial?.inventoryReconciliation?.accountingComplete)captureErrors.push("Spatial entity inventory accounting is incomplete.");
-    if(!spatial?.meshInventory?.available||!Number.isFinite(spatial.meshInventory.totals?.meshes)||spatial.meshInventory.totals.meshes<=0)captureErrors.push("Render-scene mesh inventory is unavailable.");
+    const meshInventory=spatial?.meshInventory;
+    const renderMeshes=meshInventory?.meshes;
+    const renderMeshBoundsMissing=Array.isArray(renderMeshes)?renderMeshes.filter(item=>
+      !finiteVector(item.planetLocalBoundsM?.min,3)||!finiteVector(item.planetLocalBoundsM?.max,3)||
+      !finiteVector(item.worldBoundsM?.min,3)||!finiteVector(item.worldBoundsM?.max,3)||
+      item.boundsVerified!==true
+    ).length:null;
+    if(!meshInventory?.available||!Number.isFinite(meshInventory.totals?.meshes)||meshInventory.totals.meshes<=0)captureErrors.push("Render-scene mesh inventory is unavailable.");
+    else if(!Array.isArray(renderMeshes)||renderMeshes.length!==meshInventory.totals.meshes)captureErrors.push("Render-scene mesh inventory count does not reconcile to its declared total.");
+    else if(renderMeshBoundsMissing>0)captureErrors.push("Render-scene mesh inventory has "+renderMeshBoundsMissing+" meshes without verified finite world-space and Haven-local bounds.");
     if(!Array.isArray(spatial?.objects)||spatial.objects.length===0)captureErrors.push("Candidate spatial report contains no registered entities.");
     else if(spatial.objects.some(item=>!Array.isArray(item.planetLocalPositionM)||item.planetLocalPositionM.length!==3||item.planetLocalPositionM.some(value=>!Number.isFinite(value))))captureErrors.push("One or more registered entities lack finite planet-local coordinates.");
     const atlas=candidateCapture.terrainAtlas;

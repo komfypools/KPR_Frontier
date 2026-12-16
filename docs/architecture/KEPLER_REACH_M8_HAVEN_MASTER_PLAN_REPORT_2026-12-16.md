@@ -34,6 +34,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 - Terrain atlas: 612 global samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples, and 72 equatorial context samples.
 - Candidate coastal search found land samples, including a 0.23-degree minimum-slope sample. These are search results only, not parcel or port approvals.
 - Water/dock render inventory and planet-local mesh bounds captured.
+- Additional M8-A audit: all 4,967 render-mesh records have finite world-space and Haven planet-local bounds, with `boundsVerified: true` (4,967/4,967). The validator now checks every mesh record and reconciles the array length to the declared mesh total. This closes the render-mesh AABB coverage gap, but does not establish triangle-level intersection, collider parity, or support correctness.
 - Transport inventory: 906 feature records, including 12 railway stations, 203 railway bridges, one coastal port, one offshore spaceport, and five vehicles.
 - Gameplay inventory: 40 actions, four characters, one controllable, six destinations, and five vehicles.
 - Read-only railway observation and temporary bridge-passage acceptance passed; the temporary passage was cleaned up and the railway restored.
@@ -43,7 +44,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 
 | Gate | Status | Remaining work |
 |---|---|---|
-| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Registered-inventory-only coverage; mesh-level confirmation; settlement/building inventory reconciliation; ecological and engineering review of candidate terrain before any parcel decision. |
+| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Render-mesh AABB coverage is now verified for all 4,967 meshes. Remaining: unregistered scene/physical-instance coverage, settlement/building inventory reconciliation, and ecological/engineering review of candidate terrain before any parcel decision. |
 | M8-B — Transport and civil topology | IN PROGRESS | Actual moving-vessel beam/air-draft envelopes; geometric separation of passenger, freight, maintenance and emergency routes; station boarding/egress envelopes; dock berthing, fendering and vessel-clearance review. |
 | M8-C — Gameplay dependency register | IN PROGRESS | Map missions/quests, shop inventories, prices, economy and crafting; NPC schedules, home/work locations and interaction ranges; assign retain/redesign/relocate/retire disposition to each legacy feature and dependency. |
 | M8-D — Coordinated approval package | PENDING | Complete A–C, then review district circulation, ecological/terrain exclusions, parcel reservations, building standards and clean-slate sequence. |

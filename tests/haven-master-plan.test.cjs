@@ -80,7 +80,7 @@ function validCandidateCapture(){
       schema:"kepler-spatial-inspection/3",
       coordinateFrames:{havenPlanet:{bodyId:"haven",coordinateFrame:"haven-planet-local",worldMatrixElements:identity}},
       inventoryReconciliation:{accountingComplete:true},
-      meshInventory:{available:true,totals:{meshes:20}},
+      meshInventory:{available:true,totals:{meshes:2},meshes:[{boundsVerified:true,planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]},worldBoundsM:{min:[0,0,0],max:[1,1,1]}},{boundsVerified:true,planetLocalBoundsM:{min:[1,1,1],max:[2,2,2]},worldBoundsM:{min:[1,1,1],max:[2,2,2]}}]},
       objects:[{id:"haven.fixture",planetLocalPositionM:[1,2,3]}]
     },
     terrainAtlas:{
@@ -101,6 +101,9 @@ test("M8 candidate capture is accepted only when frame, terrain, transport and g
   assert.equal(result.candidateCapture.available,true);
   assert.equal(result.candidateCapture.valid,true,result.candidateCapture.errors.join("; "));
   assert.equal(result.candidateCapture.globalTerrainSamples,612);
+  assert.equal(result.candidateCapture.renderMeshes,2);
+  assert.equal(result.candidateCapture.renderMeshBoundsVerified,2);
+  assert.equal(result.candidateCapture.renderMeshBoundsMissing,0);
   assert.equal(result.candidateCapture.transportFeatures,5);
   assert.equal(result.candidateCapture.valid,true);
   assert.ok(result.candidateCapture.warnings.some(x=>x.includes("shoreline")));
@@ -118,6 +121,25 @@ test("M8 candidate capture fails closed when planet-local coordinates or terrain
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("Global terrain/slope atlas")));
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("Rendered water-scene geometry")));
 });
+
+test("M8 candidate capture rejects render meshes without verified world and Haven-local bounds",()=>{
+  const broken=validCandidateCapture();
+  broken.spatialReport.meshInventory.meshes[1].planetLocalBoundsM=null;
+  const result=validatePlan(plan,survey,broken);
+  assert.equal(result.candidateCapture.valid,false);
+  assert.ok(result.candidateCapture.errors.some(x=>x.includes("meshes without verified finite world-space and Haven-local bounds")));
+});
+test("M8 archived 0.6.195 capture verifies bounds for every render mesh",()=>{
+  const capturePath=path.join(root,"docs/reports/spatial/m8/haven-m8-geospatial-latest.json");
+  if(!fs.existsSync(capturePath)) return;
+  const capture=JSON.parse(fs.readFileSync(capturePath,"utf8"));
+  const result=validatePlan(plan,survey,capture);
+  assert.equal(result.candidateCapture.valid,true,result.candidateCapture.errors.join("; "));
+  assert.equal(result.candidateCapture.renderMeshes,4967);
+  assert.equal(result.candidateCapture.renderMeshBoundsVerified,4967);
+  assert.equal(result.candidateCapture.renderMeshBoundsMissing,0);
+});
+
 test("M8 reports candidate capture as unavailable until a real browser report exists",()=>{
   const result=validatePlan(plan,survey,null);
   assert.equal(result.candidateCapture.available,false);

@@ -132,7 +132,14 @@
       ],
       "captureRunId": 49714593581,
       "sourceCommit": "0ad0d1035f3516e3efac4477a9184ee088c26cac",
-      "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84"
+      "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
+      "renderMeshBoundsCoverage": {
+        "renderMeshes": 4967,
+        "worldBoundsVerified": 4967,
+        "havenPlanetLocalBoundsVerified": 4967,
+        "missingOrUnverifiedBounds": 0,
+        "caveat": "Complete render-mesh AABB coverage only; it does not prove triangle-level intersections, collider parity, or support behavior."
+      }
     },
     "transportTopology": {
       "status": "CAPTURED_REQUIRES_ENGINEERING_REVIEW",
@@ -1204,10 +1211,11 @@
         "Candidate blob SHA is unchanged between capture commit and current development branch; planet-local transform and 1,790 object coordinate validations passed with zero missing planet-local positions.",
         "Latest inventory reconciles 1,796 active entity records: 1,790 Object3D entries inspected and six non-Object3D records explicitly accounted for; accounting complete.",
         "612 global terrain samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
-        "Water-scene inventory and rendered mesh bounds archived; capture completed without page errors."
+        "Water-scene inventory and rendered mesh bounds archived; capture completed without page errors.",
+        "The archived 0.6.195 render-scene inventory contains 4,967/4,967 meshes with verified finite world-space and Haven planet-local bounds; the validator now enforces this per-mesh contract."
       ],
       "openIssues": [
-        "Spatial coverage remains registered-inventory-only; mesh-level confirmation is incomplete.",
+        "Unregistered/non-Object3D scene content and triangle-level intersection, collision parity and support behavior remain unverified; complete AABB coverage is not proof of physical correctness.",
         "Settlement/building inventory reconciliation remains unresolved.",
         "Candidate coastal location requires terrain, transport, ecology and engineering review before parcel assignment."
       ]
