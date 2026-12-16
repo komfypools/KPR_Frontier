@@ -91,7 +91,8 @@ async function main(){
     worldBoundsCache.set(mesh,result);return result;
    }
    function auditRegisteredPairs(left,right,sameRegistry,label){
-    const candidates=[],leftMeshes=collectRegisteredMeshes(left),rightMeshes=sameRegistry?leftMeshes:collectRegisteredMeshes(right);
+    const candidates=[],leftMeshes=collectRegisteredMeshes(left),leftUuids=new Set(leftMeshes.map(mesh=>mesh.uuid));
+    const rightMeshes=sameRegistry?leftMeshes:collectRegisteredMeshes(right).filter(mesh=>!leftUuids.has(mesh.uuid));
     let broadphasePairs=0,unsupportedPairs=0;
     for(let i=0;i<leftMeshes.length;i++)for(let j=sameRegistry?i+1:0;j<rightMeshes.length;j++){
      const a=leftMeshes[i],b=rightMeshes[j];if(a===b)continue;
@@ -111,11 +112,13 @@ async function main(){
     candidates.sort((a,b)=>a.estimatedWork-b.estimatedWork||String(a.a.uuid).localeCompare(String(b.a.uuid))||String(a.b.uuid).localeCompare(String(b.b.uuid)));
     const sample=candidates.slice(0,8).map(pair=>{
      const result=window.__m7Triangle.validateMeshTriangleIntersection(THREE,pair.a,pair.b,{maxTrianglePairTests:50000});
-     return{a:{uuid:pair.a.uuid,stableOwnerId:ownerByUuid.get(pair.a.uuid)||null,triangles:pair.trianglesA},b:{uuid:pair.b.uuid,stableOwnerId:ownerByUuid.get(pair.b.uuid)||null,triangles:pair.trianglesB},estimatedWork:pair.estimatedWork,result};
+     const identity=mesh=>{const item=inventoryByUuid.get(mesh.uuid)||{};return{uuid:mesh.uuid,stableOwnerId:ownerByUuid.get(mesh.uuid)||null,ownerName:item.ownerName||null,meshName:item.name||mesh.name||null,parentName:item.parentName||null,triangles:geometryTriangleCount(mesh)};};
+     return{a:identity(pair.a),b:identity(pair.b),estimatedWork:pair.estimatedWork,result};
     });
     return{label,leftMeshCount:leftMeshes.length,rightMeshCount:rightMeshes.length,broadphasePairs,eligiblePairCount:candidates.length,unsupportedPairs,sampledPairCount:sample.length,sample};
    }
    const liveInventory=api.spatialInspection.inspect().meshInventory?.meshes||[];
+   const inventoryByUuid=new Map(liveInventory.map(item=>[item.uuid,item]));
    const ownerByUuid=new Map(liveInventory.map(item=>[item.uuid,item.stableOwnerId]));
    const registeredColliderAudit=auditRegisteredPairs(ports.solidColliders,null,true,"registered-collider/collider");
    const registeredSupportAudit=auditRegisteredPairs(ports.solidColliders,ports.walkableSurfaces,false,"registered-collider/walkable-support");
