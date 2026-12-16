@@ -70,6 +70,7 @@ async function main(){
     result.releaseSha256=crypto.createHash("sha256").update(source).digest("hex");
     await page.addScriptTag({path:releasePath});
     await page.waitForFunction(v=>!!(window.KeplerReach&&window.KeplerReach.version===v&&window.KeplerReach.spatialInspection&&typeof window.KeplerReach.spatialInspection.inspect==="function"),RELEASE,{timeout:180000});
+    await page.waitForFunction(()=>{try{const r=window.KeplerReach.spatialInspection.inspect();return !!(r.coordinateFrames&&r.coordinateFrames.havenPlanet&&r.coordinateFrames.havenPlanet.coordinateFrame==="haven-planet-local"&&Array.isArray(r.objects)&&r.objects.length>0);}catch(_){return false;}},undefined,{timeout:180000});
     result.runtimeLoaded=await page.evaluate(()=>window.KeplerReach.version);
     const report=await page.evaluate(()=>window.KeplerReach.spatialInspection.inspect());
     const validation=validateCapture(report);
