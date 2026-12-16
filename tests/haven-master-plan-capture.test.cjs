@@ -1,6 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
 const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps,triangleIntersectsTriangle,auditTriangleOverlaps,radialOffsetFromSphere,summarizeRadialOffsets}=require("../tools/spacetool/haven-master-plan-capture.cjs");
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function report(overrides={}){
