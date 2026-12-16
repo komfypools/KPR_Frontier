@@ -117,6 +117,17 @@ test("browser acceptance validates true triangle intersections and AABB-overlap 
   }
 });
 
+test("browser acceptance audits actual registered collider and support triangle pairs", () => {
+  for (const marker of [
+    "auditRegisteredPairs(ports.solidColliders,null,true",
+    "auditRegisteredPairs(ports.solidColliders,ports.walkableSurfaces,false",
+    "registeredColliderAudit",
+    "registeredSupportAudit",
+    "triangleLevelRegisteredGeometrySample:geometrySampleResolved",
+    "per-instance world transforms"
+  ]) assert.ok(harnessSource.includes(marker), "Missing registered geometry audit marker: " + marker);
+});
+
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
   assert.ok(source.includes("blank fields are not treated as zero"));
   assert.ok(source.includes("All coordinate fields must contain finite numbers."));
