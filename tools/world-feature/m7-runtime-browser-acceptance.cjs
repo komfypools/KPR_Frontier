@@ -74,16 +74,21 @@ async function main(){
     const start=Math.max(0,geometry.drawRange?.start||0),count=Number.isFinite(geometry.drawRange?.count)?Math.min(available-start,geometry.drawRange.count):available-start;
     return Math.floor(Math.max(0,count)/3);
    }
+   const worldBoundsCache=new WeakMap();
    function worldBounds(mesh){
+    if(worldBoundsCache.has(mesh))return worldBoundsCache.get(mesh);
     mesh.updateWorldMatrix(true,false);
     const geometry=mesh.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
-    if(mesh.isInstancedMesh!==true)return geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    const union=new THREE.Box3().makeEmpty(),instanceMatrix=new THREE.Matrix4();
-    for(let i=0;i<mesh.count;i++){
-     mesh.getMatrixAt(i,instanceMatrix);
-     union.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld.clone().multiply(instanceMatrix)));
+    let result;
+    if(mesh.isInstancedMesh!==true)result=geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+    else{
+     result=new THREE.Box3().makeEmpty();const instanceMatrix=new THREE.Matrix4();
+     for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,instanceMatrix);
+      result.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld.clone().multiply(instanceMatrix)));
+     }
     }
-    return union;
+    worldBoundsCache.set(mesh,result);return result;
    }
    function auditRegisteredPairs(left,right,sameRegistry,label){
     const candidates=[],leftMeshes=collectRegisteredMeshes(left),rightMeshes=sameRegistry?leftMeshes:collectRegisteredMeshes(right);
