@@ -1261,14 +1261,17 @@
           "renderGeometryEnvelopeM": {
             "maximumBeam": 8,
             "overallLength": 28.9,
-            "overallVerticalExtent": 4.9,
-            "topAboveVehicleOrigin": 3.9,
-            "bottomBelowVehicleOrigin": 1
+            "overallVerticalExtent": 8,
+            "topAboveVehicleOrigin": 4.15,
+            "bottomBelowVehicleOrigin": 3.85
           },
           "waterlineDatumDefined": false,
           "hullDraftVerified": false,
           "airDraftVerified": false,
-          "designUse": "Provisional render-geometry envelope only; not approved for bridge clearance or navigation-channel design."
+          "designUse": "Provisional render-geometry envelope only; bow geometry and spherical waterline interaction require review. Not approved for bridge clearance or navigation-channel design.",
+          "renderWaterSurfaceRadiusOffsetM": 0.5,
+          "waterSurfaceRadiusDefinition": "Ocean render sphere radius is CONFIG.planetRadius - 0.85 m; boat origin radius is CONFIG.planetRadius - 0.35 m.",
+          "bowGeometryConcern": "The bow ConeGeometry(4, 5.8, 4), rotated by PI/2 around X, has an 8 m vertical cross-section at its base. This creates a large below-water/above-water envelope and requires geometry review before deriving vessel air-draft or bridge clearance."
         },
         {
           "id": "haven-personal-watercraft",

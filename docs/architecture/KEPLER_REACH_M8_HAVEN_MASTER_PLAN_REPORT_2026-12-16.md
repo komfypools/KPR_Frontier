@@ -46,10 +46,10 @@ Candidate 0.6.195 source geometry provides provisional render envelopes:
 
 | Asset | Maximum beam | Overall length | Vertical envelope |
 |---|---:|---:|---:|
-| Eight-person Passenger Launch | 8.0 m | 28.9 m | 4.9 m |
+| Eight-person Passenger Launch | 8.0 m | 28.9 m | 8.0 m |
 | Personal Watercraft | 1.44 m | 4.64 m | 2.174 m |
 
-The launch dimensions are derived from its 7.8 m hull box, 8.0 m bow cone and deck/rail/windshield geometry. These are render-model envelopes, not validated maritime specifications. Neither vessel has a defined waterline/loaded-displacement datum in the candidate, so hull draft and true air draft remain unknown. Do not use these figures as approved bridge clearances or channel standards.
+The launch dimensions are derived from its 7.8 m hull box, 8.0 m bow cone and deck/rail/windshield geometry. The bow cone is rotated into the longitudinal axis, leaving an 8.0 m vertical cross-section at its base; this is a material geometry concern. The ocean render sphere is 0.5 m below the boat-origin radius, but the bow's spherical waterline intersection and hull draft are not validated. These are render-model envelopes, not validated maritime specifications. Neither vessel has an accepted loaded waterline/air-draft datum. Do not use these figures as approved bridge clearances or channel standards.
 
 ## M8 evidence gates
 
