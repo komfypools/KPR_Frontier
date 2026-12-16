@@ -1910,7 +1910,7 @@ const WorldFeatureRuntimeService = Object.freeze({
     createAdapter: createBrowserWorldCoordinateAdapter,
     createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
     createIdentityAdapter(options = {}) { const store=options.surveyOriginStore || createBrowserSurveyOriginStore({storage:options.storage,storageKey:options.originStorageKey}); return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:store}); },
-    tangentFrame(direction) { return bodyLocalTangentFrame(direction); }
+    tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return {east:frame.east.toArray(),north:frame.north.toArray(),up:frame.up.toArray()}; }
   })
 });
 // Owns the physical-body ledger while publishing each body into the
@@ -19574,7 +19574,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
-      tangentFrame(direction) { return bodyLocalTangentFrame(direction); },
+      tangentFrame(direction) { const frame=bodyLocalTangentFrame(direction); return {east:frame.east.toArray(),north:frame.north.toArray(),up:frame.up.toArray()}; },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
