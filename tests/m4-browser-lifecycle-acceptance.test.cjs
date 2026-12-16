@@ -18,7 +18,8 @@ test("M4 browser acceptance targets the current package release and can reinject
   assert.ok(source.includes('const RELEASE = require(path.join(ROOT, "package.json")).version;'));
   assert.ok(source.includes('const RELEASE_FILE = path.join(ROOT, "v-0-6-XXX", `KEPLER-REACH_v${RELEASE}.js`);'));
   assert.ok(source.includes("timeout: 15000 }).catch(() => {}"));
-  assert.ok(source.includes("if (afterReloadVersion !== RELEASE)"));
+  assert.ok(source.includes("report.runtimeInjection.afterReloadSource = \"exact checked-out candidate file; re-injected unconditionally after reload\";"));
+  assert.ok(!source.includes("if (afterReloadVersion !== RELEASE)"), "Reload acceptance must not trust a same-version CDN runtime instead of the checked-out candidate.");
   assert.ok(source.includes("await page.addScriptTag({ path: RELEASE_FILE });"));
   assert.ok(workflow.includes('KEPLER_RELEASE_VERSION: "0.6.195"'));
   assert.ok(workflow.includes("Automatic testing target: YES"));
