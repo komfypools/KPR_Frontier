@@ -202,7 +202,9 @@ test("M7 parent retirement is blocked until its disposable child is retired", as
 
 test("M7 live browser acceptance measures and restores the pre-fixture One World entity baseline", () => {
   const source = fs.readFileSync(path.join(__dirname, "../tools/world-feature/m7-runtime-browser-acceptance.cjs"), "utf8");
-  assert.ok(source.includes("const worldEntitiesBefore = api.world.size;"));
+  const baselineIndex = source.indexOf("const worldEntitiesBefore = api.world.size;");
+  const rootRegistrationIndex = source.indexOf("await browserIdentity.register({spec:rootSpec");
+  assert.ok(baselineIndex >= 0 && baselineIndex < rootRegistrationIndex, "Capture the entity count before registering the disposable parent root.");
   assert.ok(source.includes("worldEntities:worldEntitiesBefore"));
   assert.ok(source.includes("if(api.world.size!==baseline.worldEntities)throw Error"));
 });
