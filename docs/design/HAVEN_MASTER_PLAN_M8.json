@@ -1003,7 +1003,145 @@
         "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
         "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition."
-      ]
+      ],
+      "sourceAudit": {
+        "runtime": "0.6.195",
+        "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
+        "identityCaveat": "These are legacy source-level nearby-entity identifiers and object references, not proof of persistent immutable World Feature IDs.",
+        "sourceIdentifiers": [
+          {
+            "id": "lemmy",
+            "kind": "npc",
+            "name": "Lemmy",
+            "objectReference": "bartenderNpcRef",
+            "physicalReferenceStatus": "pole-site context exists; no registered building identity in spatial capture"
+          },
+          {
+            "id": "moonman-rx",
+            "kind": "shop",
+            "name": "Moon Man's Rx",
+            "objectReference": "moonRxRef",
+            "physicalReferenceStatus": "reference initialized null; no assignment found in candidate source"
+          },
+          {
+            "id": "sanchos-armory",
+            "kind": "shop",
+            "name": "Sancho's Armory",
+            "objectReference": "sanchosArmoryRef",
+            "physicalReferenceStatus": "reference initialized null; no assignment found in candidate source"
+          },
+          {
+            "id": "whizz-dance-house",
+            "kind": "venue",
+            "name": "Whizz's Dance House",
+            "objectReference": "whizzDanceRef",
+            "physicalReferenceStatus": "reference initialized null; no assignment found in candidate source"
+          },
+          {
+            "id": "north-pole-observatory",
+            "kind": "quest-destination",
+            "name": "North Pole Observatory",
+            "objectReference": "northObservatoryRef",
+            "physicalReferenceStatus": "pole-site context exists; no registered building identity in spatial capture"
+          }
+        ],
+        "shopCatalogs": [
+          {
+            "shop": "Lemmy's Ranch",
+            "itemCount": 4,
+            "items": [
+              {
+                "name": "Ranch Soda",
+                "price": 8
+              },
+              {
+                "name": "Space Jerky",
+                "price": 12
+              },
+              {
+                "name": "Trail Rations",
+                "price": 18
+              },
+              {
+                "name": "Haven Souvenir",
+                "price": 25
+              }
+            ]
+          },
+          {
+            "shop": "Moon Man's Rx",
+            "itemCount": 4,
+            "items": [
+              {
+                "name": "Personal Jetpack",
+                "price": 85
+              },
+              {
+                "name": "Herbal Speed Tonic",
+                "price": 20
+              },
+              {
+                "name": "Location Beacon",
+                "price": 30
+              },
+              {
+                "name": "Pocket Star Map",
+                "price": 25
+              }
+            ]
+          },
+          {
+            "shop": "Sancho's Armory",
+            "itemCount": 3,
+            "items": [
+              {
+                "name": "Frontier Sidearm",
+                "price": 60
+              },
+              {
+                "name": "Pulse Carbine",
+                "price": 110
+              },
+              {
+                "name": "Shock Baton",
+                "price": 35
+              }
+            ]
+          }
+        ],
+        "quest": {
+          "id": "observatory-run",
+          "title": "A Message from Lemmy",
+          "destination": "North Pole Observatory",
+          "completion": "return to Lemmy",
+          "rewardCredits": 75
+        },
+        "npcBodyStatus": [
+          {
+            "characterId": "moonman",
+            "name": "Moon Man",
+            "getBody": "null"
+          },
+          {
+            "characterId": "sancho",
+            "name": "Sancho",
+            "getBody": "null"
+          }
+        ],
+        "unresolvedNaming": {
+          "legacyName": "Whiz Waffle Hut",
+          "candidateName": "Whizz's Dance House",
+          "candidateStringPresent": true,
+          "legacyStringPresent": false,
+          "aliasConfirmed": false
+        },
+        "openMapping": [
+          "Immutable World Feature IDs and persisted object identity",
+          "NPC schedules, home/work locations and interaction ranges",
+          "Quest/economy/crafting and boarding/spawn dependencies",
+          "Reviewed retain/redesign/relocate/retire disposition per dependency"
+        ]
+      }
     }
   },
   "districts": [
@@ -1262,7 +1400,10 @@
         "Static source inventory identifies three shop catalogs: Lemmy's Ranch (4 items), Moon Man's Rx (4 items) and Sancho's Armory (3 items), with a shared credits/inventory purchase path.",
         "Static source inventory identifies one explicit observatory delivery quest (observatory-run / A Message from Lemmy), with a North Pole Observatory visit and return-to-Lemmy completion step.",
         "Character registry defines explorer, Benis, Moon Man and Sancho; Moon Man and Sancho currently declare getBody: () => null, so their character entries do not provide physical NPC bodies.",
-        "Spatial capture contains no registered settlement/building entities; the source references Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House, but none reconcile as registered building entities in the captured spatial object list."
+        "Spatial capture contains no registered settlement/building entities; the source references Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House, but none reconcile as registered building entities in the captured spatial object list.",
+        "Static 0.6.195 source audit records the three shop catalogs (11 items total), the observatory-run quest and its 75-credit return dependency, and nearby-entity source identifiers.",
+        "Static source audit confirms moonRxRef, sanchosArmoryRef and whizzDanceRef remain null with no assignment in the candidate; Moon Man and Sancho character getBody callbacks return null.",
+        "The source audit distinguishes legacy nearby-entity labels from persistent immutable World Feature IDs and does not claim the identity mapping is complete."
       ],
       "openIssues": [
         "Mission and quest progression dependencies need mapping to the district plan.",
@@ -1270,7 +1411,7 @@
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
         "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition.",
         "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
-        "Determine physical NPC/body and building identity for Moon Man and Sancho; their character registry getBody callbacks currently return null."
+        "Determine physical NPC/body and building identity for Moon Man and Sancho; both getBody callbacks return null, and Moon Man's Rx, Sancho's Armory and Whizz's Dance House object references are unassigned."
       ]
     },
     {

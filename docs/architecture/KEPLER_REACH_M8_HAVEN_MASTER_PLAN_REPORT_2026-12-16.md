@@ -95,6 +95,21 @@ No legacy dimensions, offsets, bridge clearances, or parcel positions are adopte
 - No merge to `main`, CDN publication, live External Javascript setting change, permanent Haven build, parcel assignment, or clean-slate reset is authorized or claimed.
 - `coordinateAssignmentsApproved`, `liveWorldChangesAuthorized`, and `resetExecutionAuthorized` remain false.
 
+## M8-C source-level dependency audit — candidate 0.6.195
+
+The candidate source and archived render inventory were cross-checked. This is a dependency audit, not a claim that the legacy labels are persistent World Feature IDs.
+
+| Legacy feature | Candidate source identity | Physical-object finding | Gameplay dependency |
+|---|---|---|---|
+| Lemmy's Ranch | southSaloonRef / Lemmy nearby-entity label lemmy | Pole-site group is created, but the spatial capture has no registered settlement/building entity or explicit building identity. | Four-item shop catalog; observatory-run quest; return to Lemmy for 75 credits. |
+| Moon Man's Rx | moonman-rx / moonRxRef | Reference is initialized null and has no assignment in 0.6.195; Moon Man's getBody returns null. | Four-item catalog; shared credits/inventory purchase path. |
+| Sancho's Armory | sanchos-armory / sanchosArmoryRef | Reference is initialized null and has no assignment in 0.6.195; Sancho's getBody returns null. | Three-item catalog; shared credits/inventory purchase path. |
+| Whizz's Dance House | whizz-dance-house / whizzDanceRef | Reference is initialized null and has no assignment; the candidate has venue panel text but no linked physical object reference. | Dance-house UI/venue dependency. |
+| North Pole Observatory | northObservatoryRef | Pole-site group is created, but registered building identity remains unresolved. | Destination for observatory-run. |
+
+The candidate contains 11 catalog entries across the three shops. The shop labels above are not yet immutable World Feature IDs. Whiz Waffle Hut does not occur in the candidate source; Whizz's Dance House does, but the relationship is not confirmed as a formal rename. The source-level audit is now archived in HAVEN_MASTER_PLAN_M8.json.
+
+M8-C remains IN PROGRESS: persistent feature identity, NPC schedules and physical bodies, full quest/economy/crafting/boarding dependencies, and per-feature migration dispositions still require mapping. The clean-slate direction is preserved: gameplay functions may be migrated, but replacement structures must receive new stable IDs; no legacy ID is reused and no old structure is retired before its replacement passes acceptance.
 ## M8-C preliminary source-level dependency scan
 
 A static scan of the unchanged 0.6.195 candidate adds this verified inventory:

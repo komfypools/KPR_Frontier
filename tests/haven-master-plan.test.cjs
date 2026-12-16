@@ -31,6 +31,21 @@ test("M8 does not promote rotating world-space legacy measurements into parcel c
   assert.match(survey.source.caveat,/planetary transform rotates/i);
 });
 
+test("M8-C source audit separates legacy labels from persistent feature identity", () => {
+  const audit=plan.evidence.gameplayDependencyRegister.sourceAudit;
+  assert.equal(audit.runtime,"0.6.195");
+  assert.match(audit.identityCaveat,/not proof of persistent immutable World Feature IDs/);
+  assert.equal(audit.shopCatalogs.reduce((sum,item)=>sum+item.itemCount,0),11);
+  assert.equal(audit.quest.id,"observatory-run");
+  assert.equal(audit.quest.rewardCredits,75);
+  for(const id of ["moonman-rx","sanchos-armory","whizz-dance-house"]){
+    const item=audit.sourceIdentifiers.find(x=>x.id===id);
+    assert.match(item.physicalReferenceStatus,/initialized null/);
+  }
+  assert.deepEqual(audit.npcBodyStatus.map(x=>x.characterId),["moonman","sancho"]);
+  assert.equal(audit.unresolvedNaming.aliasConfirmed,false);
+});
+
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {
   const result = validatePlan(plan,survey);
   assert.equal(result.status,"IN_PROGRESS");
