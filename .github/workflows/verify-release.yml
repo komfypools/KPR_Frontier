@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main, m3-browser-runtime-acceptance]
+  schedule:
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
