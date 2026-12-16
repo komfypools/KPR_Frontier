@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "tools/world-feature/transactional-lifecycle.cjs"
+      - "tools/world-feature/identity-adapter.cjs"
       - "tests/world-feature-transactional-lifecycle.test.cjs"
+      - "tests/world-feature-identity-adapter.test.cjs"
       - ".github/workflows/m4-transactional-lifecycle.yml"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "tests/world-time-authority-client.test.cjs"
@@ -40,4 +42,4 @@ jobs:
       - name: Run transactional lifecycle failure-injection tests
         env:
           KEPLER_RELEASE_UNDER_TEST: "0.6.197"
-        run: node --test tests/world-feature-transactional-lifecycle.test.cjs tests/world-time-authority-client.test.cjs
+        run: node --test tests/world-feature-transactional-lifecycle.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-time-authority-client.test.cjs

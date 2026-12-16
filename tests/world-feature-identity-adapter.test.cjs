@@ -26,7 +26,7 @@ function fakeWorld() {
     entities,
     get(id) { return entities.get(String(id)) || null; },
     register(object, profile) {
-      const entity = { id: profile.id, name: profile.name, kind: profile.kind, parentId: profile.parentId, objectUuid: object.uuid || null, metadata: { ...profile.metadata } };
+      const entity = { id: profile.id, name: profile.name, kind: profile.kind, parentId: profile.parentId, object, objectUuid: object.uuid || null, metadata: { ...profile.metadata } };
       entities.set(entity.id, entity);
       return entity;
     }
@@ -321,4 +321,27 @@ test("retirement is leaf-only, durable-before-publication, and idempotent", () =
   const reloaded = createWorldFeatureIdentityAdapter({ storage, world });
   assert.equal(reloaded.getReservation(root.id).status, "retired");
   assert.equal(reloaded.getReservation(child.id).status, "retired");
+});
+
+test("registered definitions persist and rebuild updates One World metadata atomically",()=>{
+  const storage=memoryStorage(),world=fakeWorld(),adapter=createWorldFeatureIdentityAdapter({storage,world});
+  const spec={bodyId:"haven",kind:"body",authoredKey:"identity-update-root",template:"world-root",parentId:null};
+  const id=deterministicFeatureId(spec),object={uuid:"identity-update-object"};
+  const initial=definition(id,"haven","body","Original",null);
+  adapter.registerFeature({definition:initial,object,authoredKey:spec.authoredKey,template:spec.template});
+  assert.equal(adapter.getReservation(id).definition.name,"Original");
+  const changed={...initial,name:"Rebuilt",version:2};
+  adapter.updateDefinition(id,changed);
+  assert.equal(adapter.getReservation(id).definition.name,"Rebuilt");
+  assert.equal(world.get(id).metadata.worldFeatureDefinition.name,"Rebuilt");
+  assert.equal(world.get(id).metadata.featureVersion,2);
+});
+test("a failed construction can restore a registered reservation only after One World removal",()=>{
+  const world=fakeWorld(),adapter=createWorldFeatureIdentityAdapter({storage:memoryStorage(),world});
+  const spec={bodyId:"haven",kind:"body",authoredKey:"identity-rollback-root",template:"world-root",parentId:null};
+  const id=deterministicFeatureId(spec),object={uuid:"identity-rollback-object"};
+  adapter.registerFeature({definition:definition(id,"haven","body","Rollback",null),object,authoredKey:spec.authoredKey,template:spec.template});
+  assert.throws(()=>adapter.markReserved(id),/while its One World entity remains/);
+  world.entities.delete(id);
+  assert.equal(adapter.markReserved(id).status,"reserved");
 });
