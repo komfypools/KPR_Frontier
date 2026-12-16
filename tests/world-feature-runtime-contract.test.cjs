@@ -92,3 +92,11 @@ test("current release exposes the integrated browser body-frame and affine trans
   assert.ok(source.includes("bodyLocalToWorld"));
   assert.ok(source.includes("worldToBodyLocal"));
 });
+
+
+test("M3 candidate release filename, header and runtime metadata agree on v0.6.196", () => {
+  const candidatePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.196.js");
+  const candidateSource = fs.readFileSync(candidatePath, "utf8");
+  assert.match(candidateSource, /KEPLER REACH 0\\.6\\.196/);
+  assert.ok(candidateSource.includes('version: "0.6.196"'));
+});
