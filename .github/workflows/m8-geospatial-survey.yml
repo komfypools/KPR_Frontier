@@ -33,6 +33,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Record and verify current automatic test target
+        env:
+          KEPLER_RELEASE_VERSION: "0.6.195"
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = require('./package.json');
+          const expected = process.env.KEPLER_RELEASE_VERSION;
+          const release = `v-0-6-XXX/KEPLER-REACH_v${expected}.js`;
+          if (pkg.version !== expected) throw new Error(`package.json is ${pkg.version}; expected ${expected}`);
+          if (!fs.existsSync(release)) throw new Error(`Missing current release: ${release}`);
+          console.log(`Current KEPLER REACH version: ${pkg.version}`);
+          console.log('Automatic testing target: YES (M8 read-only geospatial candidate capture)');
+          console.log(`Branch: ${process.env.GITHUB_REF_NAME}`);
+          console.log(`Release file: ${release}`);
+          NODE
       - name: Syntax-check candidate survey harness and runtime
         run: |
           node --check tools/spacetool/haven-master-plan-capture.cjs
