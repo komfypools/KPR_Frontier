@@ -12,14 +12,14 @@ on:
       - "docs/architecture/KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md"
       - "docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md"
       - "tools/world-feature/**"
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m7-vertical-slice-validation.yml"
   pull_request:
     branches: [main]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
       - "tools/world-feature/**"
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - ".github/workflows/m7-vertical-slice-validation.yml"
   workflow_dispatch:
 
@@ -34,7 +34,7 @@ jobs:
   validate-m7:
     name: M7 lifecycle and rollback tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,7 +48,29 @@ jobs:
           node --check tools/world-feature/lifecycle-journal.cjs
           node --check tools/world-feature/runtime-resource-adapters.cjs
           node --check tools/world-feature/runtime-bridge.cjs
+          node --check tools/world-feature/m7-runtime-browser-acceptance.cjs
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.195.js
       - name: Run dedicated M7 disposable vertical-slice tests
         run: node --test tests/m7-vertical-slice.test.cjs
       - name: Run complete repository test suite
         run: npm test
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run disposable feature against the actual runtime and Surveyor
+        env:
+          SPACETOOL_TARGET_URL: https://cytu.be/r/Kepler-Frontier
+          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+          CYTUBE_USERNAME: ${{ secrets.CYTUBE_USERNAME }}
+          CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
+          SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
+        run: node tools/world-feature/m7-runtime-browser-acceptance.cjs
+      - name: Upload M7 live-runtime acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m7-runtime-browser-acceptance-${{ github.run_id }}
+          path: artifacts/m7-runtime-acceptance/
+          if-no-files-found: warn
+          retention-days: 30
