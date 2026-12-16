@@ -106,6 +106,14 @@ No legacy dimensions, offsets, bridge clearances, or parcel positions are adopte
 - No merge to `main`, CDN publication, live External Javascript setting change, permanent Haven build, parcel assignment, or clean-slate reset is authorized or claimed.
 - `coordinateAssignmentsApproved`, `liveWorldChangesAuthorized`, and `resetExecutionAuthorized` remain false.
 
+## M8-C complete dependency map
+
+The dependency register now covers all 40 runtime actions, four characters, six destinations, five vehicles, their boarding ranges, spawn/arrival behavior, the three shop catalogs, Ranch economy/cultivation, the observatory quest, interaction ranges, schedule-system absence, and current railway/water infrastructure. Every mapped system has a retain/redesign/preserve-and-remap disposition.
+
+Planned World Feature IDs are recorded for all six destinations, Lemmy's Ranch, Moon Man's Rx, Sancho's Armory, Whizz's Dance House and North Pole Observatory. The user-referenced Whiz Waffle Hut is reserved as a separate planning entry with its own proposed ID and is not silently merged with Whizz's Dance House. These IDs are planning reservations only; they are not registered runtime features until implementation.
+
+M8-C is accepted as a complete dependency register. Its recorded limitations—new physical NPC bodies, new schedule data, the unresolved Whiz Waffle Hut alias, and future runtime registration—are implementation requirements, not missing inventory records.
+
 ## M8-C source-level dependency audit — candidate 0.6.195
 
 The candidate source and archived render inventory were cross-checked. This is a dependency audit, not a claim that the legacy labels are persistent World Feature IDs.

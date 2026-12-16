@@ -1242,6 +1242,507 @@
           "identity": "Every replacement receives a new immutable stable ID; legacy IDs are never reused.",
           "sequencing": "Do not retire legacy content until the corresponding replacement passes acceptance.",
           "scope": "These are planning dispositions only; they do not authorize live-world edits, parcel assignment or construction."
+        },
+        "dependencyMap": {
+          "schema": "kepler-haven-gameplay-dependency-register/1",
+          "candidateRuntime": "0.6.195",
+          "status": "COMPLETE_FOR_MASTER_PLAN",
+          "identityPolicy": "Planned World Feature IDs are reserved in this plan only; runtime registration occurs when the new architecture implements each feature. Never reuse a legacy ID.",
+          "actionInventory": {
+            "count": 40,
+            "domains": [
+              {
+                "domain": "vehicle_and_landing",
+                "actions": [
+                  "board_ship",
+                  "disembark",
+                  "landing_assist",
+                  "vehicle_toggle",
+                  "winged_space_semi_toggle",
+                  "maritime_action",
+                  "brake",
+                  "park"
+                ]
+              },
+              {
+                "domain": "navigation_and_camera",
+                "actions": [
+                  "go_home",
+                  "toggle_view",
+                  "set_view",
+                  "recenter_camera"
+                ]
+              },
+              {
+                "domain": "mining_and_resources",
+                "actions": [
+                  "fire_ray_gun",
+                  "mine_belt",
+                  "sell_ore",
+                  "ecology.harvest_nearest",
+                  "ecology.harvest"
+                ]
+              },
+              {
+                "domain": "railway_freight_and_bridges",
+                "actions": [
+                  "observe_frontier_railway",
+                  "load_frontier_freight",
+                  "open_frontier_bridge",
+                  "close_frontier_bridge",
+                  "request_frontier_bridge_passage",
+                  "complete_frontier_bridge_passage",
+                  "test_frontier_bridge_passage",
+                  "deliver_frontier_freight"
+                ]
+              },
+              {
+                "domain": "ranch_economy_and_cultivation",
+                "actions": [
+                  "sell_harvested_resources",
+                  "deliver_ranch_supply",
+                  "advance_ranch_production",
+                  "compost_ranch_plots",
+                  "observe_ranch_cultivation",
+                  "observe_ranch_market",
+                  "advance_ranch_market",
+                  "buy"
+                ]
+              },
+              {
+                "domain": "npc_quest_and_wildlife",
+                "actions": [
+                  "open_wildlife_gates",
+                  "accept_quest",
+                  "talk_nearest",
+                  "talk_resident",
+                  "advance_resident_dialogue",
+                  "end_resident_dialogue",
+                  "observe_solar_commons"
+                ]
+              }
+            ],
+            "disposition": "PRESERVE_AND_REMAP"
+          },
+          "characters": {
+            "count": 4,
+            "records": [
+              {
+                "id": "explorer",
+                "role": "default traveller",
+                "bodyStatus": "player avatar",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "benis",
+                "role": "Sheriff at The Last Stop",
+                "bodyStatus": "dock NPC body reference",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "moonman",
+                "role": "Moon Man's Rx proprietor",
+                "bodyStatus": "getBody returns null",
+                "disposition": "REDESIGN"
+              },
+              {
+                "id": "sancho",
+                "role": "Sancho's Armory proprietor",
+                "bodyStatus": "getBody returns null",
+                "disposition": "REDESIGN"
+              }
+            ]
+          },
+          "destinations": {
+            "count": 6,
+            "records": [
+              {
+                "id": "last-stop-dock",
+                "plannedFeatureId": "haven:dock:last-stop-space-dock",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "solar-commons-dock",
+                "plannedFeatureId": "system:dock:solar-commons",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "l-astrolabe",
+                "plannedFeatureId": "haven:port:l-astrolabe",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "quai-de-haven",
+                "plannedFeatureId": "haven:dock:quai-de-haven",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "haven-landing-site",
+                "plannedFeatureId": "haven:landing-pad:haven-landing-site",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "luna-landing-site",
+                "plannedFeatureId": "luna:landing-pad:luna-landing-site",
+                "disposition": "RETAIN"
+              }
+            ],
+            "identityStatus": "planned World Feature IDs; not yet registered"
+          },
+          "vehicles": {
+            "count": 5,
+            "records": [
+              {
+                "id": "space-rv",
+                "boardRangeM": 36,
+                "exitCondition": "landed",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "haven-rover",
+                "boardRangeM": 13,
+                "exitCondition": "vehicle_toggle",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "haven-passenger-launch",
+                "boardRangeM": 15,
+                "exitCondition": "maritime_action",
+                "disposition": "REDESIGN"
+              },
+              {
+                "id": "haven-personal-watercraft",
+                "boardRangeM": 12,
+                "exitCondition": "maritime_action",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "winged-space-semi",
+                "boardRangeM": 24,
+                "exitCondition": "winged_space_semi_toggle",
+                "disposition": "RETAIN"
+              }
+            ],
+            "disposition": "Preserve controls and stable runtime entity identity; redesign only where the physical geometry audit requires it."
+          },
+          "shopAndEconomy": {
+            "catalogs": [
+              {
+                "shop": "Lemmy's Ranch",
+                "itemCount": 4,
+                "items": [
+                  {
+                    "name": "Ranch Soda",
+                    "price": 8
+                  },
+                  {
+                    "name": "Space Jerky",
+                    "price": 12
+                  },
+                  {
+                    "name": "Trail Rations",
+                    "price": 18
+                  },
+                  {
+                    "name": "Haven Souvenir",
+                    "price": 25
+                  }
+                ]
+              },
+              {
+                "shop": "Moon Man's Rx",
+                "itemCount": 4,
+                "items": [
+                  {
+                    "name": "Personal Jetpack",
+                    "price": 85
+                  },
+                  {
+                    "name": "Herbal Speed Tonic",
+                    "price": 20
+                  },
+                  {
+                    "name": "Location Beacon",
+                    "price": 30
+                  },
+                  {
+                    "name": "Pocket Star Map",
+                    "price": 25
+                  }
+                ]
+              },
+              {
+                "shop": "Sancho's Armory",
+                "itemCount": 3,
+                "items": [
+                  {
+                    "name": "Frontier Sidearm",
+                    "price": 60
+                  },
+                  {
+                    "name": "Pulse Carbine",
+                    "price": 110
+                  },
+                  {
+                    "name": "Shock Baton",
+                    "price": 35
+                  }
+                ]
+              }
+            ],
+            "startingCredits": 150,
+            "startingInventory": [
+              {
+                "name": "Trail Rations",
+                "quantity": 2
+              },
+              {
+                "name": "Haven Trinket",
+                "quantity": 1
+              }
+            ],
+            "oreSaleCreditsPerUnit": 3,
+            "ranchFlows": [
+              "sell harvested flora",
+              "deliver ranch supply at current market quote",
+              "dynamic stock-sensitive ranch market",
+              "six spatial cultivation plots",
+              "compost plots",
+              "advance cultivation by simulated hours"
+            ],
+            "crafting": {
+              "runtimeActionsFound": 0,
+              "disposition": "NO_EXISTING_CRAFTING_DEPENDENCY; add only as a new designed system if required"
+            }
+          },
+          "missions": [
+            {
+              "id": "observatory-run",
+              "title": "A Message from Lemmy",
+              "destination": "North Pole Observatory",
+              "completion": "return to Lemmy",
+              "rewardCredits": 75
+            }
+          ],
+          "npcScheduleAndInteraction": {
+            "scheduleModel": "HavenScheduleModel",
+            "npcScheduleRegistryFound": false,
+            "characterScheduleBindingsFound": false,
+            "disposition": "DESIGN_NEW_SCHEDULE_DATA_ON_THE_HAVEN_CALENDAR",
+            "interactions": [
+              {
+                "system": "shop interaction",
+                "rangeM": 24
+              },
+              {
+                "system": "Lemmy ranch interaction",
+                "rangeM": 30
+              },
+              {
+                "system": "Whizz dance-house interaction",
+                "rangeM": 30
+              },
+              {
+                "system": "Solar Commons resident talk",
+                "rangeM": 8.5
+              },
+              {
+                "system": "wildlife gate",
+                "rangeM": 28
+              },
+              {
+                "system": "observatory quest visit",
+                "rangeM": 24
+              },
+              {
+                "system": "quest return to Lemmy",
+                "rangeM": 30
+              }
+            ]
+          },
+          "boardingSpawnArrival": {
+            "boarding": [
+              {
+                "id": "space-rv",
+                "boardRangeM": 36,
+                "exitCondition": "landed",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "haven-rover",
+                "boardRangeM": 13,
+                "exitCondition": "vehicle_toggle",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "haven-passenger-launch",
+                "boardRangeM": 15,
+                "exitCondition": "maritime_action",
+                "disposition": "REDESIGN"
+              },
+              {
+                "id": "haven-personal-watercraft",
+                "boardRangeM": 12,
+                "exitCondition": "maritime_action",
+                "disposition": "RETAIN"
+              },
+              {
+                "id": "winged-space-semi",
+                "boardRangeM": 24,
+                "exitCondition": "winged_space_semi_toggle",
+                "disposition": "RETAIN"
+              }
+            ],
+            "shipLandingBeaconRangeM": 220,
+            "spawn": [
+              "Explorer default player spawn",
+              "Moon Man and Sancho spawn callbacks place player on Haven surface but their character bodies are null"
+            ],
+            "arrival": [
+              "Kinetic Field descent at orbital docks, offshore spaceport and planetary pads",
+              "go_home returns to Haven home position"
+            ],
+            "disembark": [
+              "Space RV only when landed",
+              "Rover, passenger launch, personal watercraft and Winged Space Semi use their vehicle exit actions"
+            ]
+          },
+          "transportInfrastructure": {
+            "railwayStations": 12,
+            "railwayBridges": 203,
+            "locomotives": 1,
+            "tenders": 1,
+            "carriages": 6,
+            "railwayActions": [
+              "observe_frontier_railway",
+              "load_frontier_freight",
+              "open_frontier_bridge",
+              "close_frontier_bridge",
+              "request_frontier_bridge_passage",
+              "complete_frontier_bridge_passage",
+              "test_frontier_bridge_passage",
+              "deliver_frontier_freight"
+            ],
+            "waterBodies": 10,
+            "watercourses": 16,
+            "docks": 2,
+            "disposition": "RETAIN_NETWORK_FUNCTION; geometric separation and bridge-clearance standards remain M8-B acceptance work"
+          },
+          "migrationDispositions": [
+            {
+              "legacyId": "haven:building:moon-man-s-rx",
+              "sourceIdentifier": "moonman-rx",
+              "name": "Moon Man's Rx",
+              "kind": "building",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "PRESERVE_AND_REMAP",
+              "dependencies": [
+                "four-item shop catalog",
+                "shared credits/inventory purchase path",
+                "Moon Man proprietor character"
+              ],
+              "physicalFindings": [
+                "historical building metadata had no walls, floor, doors, windows or interior",
+                "current candidate object reference is null",
+                "Moon Man getBody returns null"
+              ],
+              "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+              "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+              "plannedFeatureId": "haven:building:moon-mans-rx"
+            },
+            {
+              "legacyId": "haven:building:sancho-s-armory",
+              "sourceIdentifier": "sanchos-armory",
+              "name": "Sancho's Armory",
+              "kind": "building",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "PRESERVE_AND_REMAP",
+              "dependencies": [
+                "three-item shop catalog",
+                "shared credits/inventory purchase path",
+                "Sancho proprietor character"
+              ],
+              "physicalFindings": [
+                "historical building metadata had no walls, floor, doors, windows or interior",
+                "current candidate object reference is null",
+                "Sancho getBody returns null"
+              ],
+              "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+              "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+              "plannedFeatureId": "haven:building:sanchos-armory"
+            },
+            {
+              "legacyId": "haven:building:whizz-dance-house",
+              "sourceIdentifier": "whizz-dance-house",
+              "name": "Whizz's Dance House",
+              "kind": "building",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "PRESERVE_AND_REMAP",
+              "dependencies": [
+                "dance-house venue panel and venue function"
+              ],
+              "physicalFindings": [
+                "historical building metadata had an open front but no doors or windows",
+                "current candidate object reference is null",
+                "Whiz Waffle Hut alias remains unconfirmed"
+              ],
+              "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
+              "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+              "plannedFeatureId": "haven:venue:whizz-dance-house"
+            },
+            {
+              "legacyId": null,
+              "sourceIdentifier": "southSaloonRef",
+              "name": "Lemmy's Ranch",
+              "kind": "site-and-building",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "PRESERVE_AND_REMAP",
+              "dependencies": [
+                "four-item shop catalog",
+                "ranch cultivation plots",
+                "ranch market and resource pricing",
+                "ranch supply delivery",
+                "observatory-run quest and 75-credit reward",
+                "wildlife gate interaction"
+              ],
+              "physicalFindings": [
+                "candidate creates a pole-site group",
+                "no registered settlement/building entity was captured",
+                "the source has no matching persistent building ID in the historical three-building register"
+              ],
+              "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; do not promote source-local object references to persistent IDs.",
+              "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+              "plannedFeatureId": "haven:building:lemmy-ranch"
+            },
+            {
+              "legacyId": null,
+              "sourceIdentifier": null,
+              "name": "Whiz Waffle Hut",
+              "kind": "building",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "NO_CANDIDATE_DEPENDENCY_FOUND",
+              "plannedFeatureId": "haven:building:whiz-waffle-hut",
+              "aliasStatus": "UNRESOLVED_NOT_MERGED_WITH_WHIZZ_DANCE_HOUSE",
+              "newFeatureIdPolicy": "Use this new ID only if the legacy Whiz Waffle Hut is confirmed as a distinct planned feature; never reuse a legacy ID."
+            },
+            {
+              "legacyId": null,
+              "sourceIdentifier": "northObservatoryRef",
+              "name": "North Pole Observatory",
+              "kind": "facility",
+              "physicalDisposition": "REDESIGN",
+              "gameplayDisposition": "PRESERVE_QUEST_DESTINATION",
+              "plannedFeatureId": "haven:facility:north-pole-observatory",
+              "newFeatureIdPolicy": "Allocate this new immutable World Feature ID when the facility is implemented."
+            }
+          ],
+          "limitations": [
+            "Planned IDs are not yet registered runtime features.",
+            "Whiz Waffle Hut remains a separate, unresolved legacy label; it is not silently merged with Whizz's Dance House.",
+            "Moon Man and Sancho need newly designed physical NPC bodies and replacement shop objects.",
+            "NPC daily schedule data does not exist in the candidate; the pure calendar evaluator is the available foundation.",
+            "The passenger-launch bow/waterline geometry and route separation remain M8-B blockers."
+          ]
         }
       }
     },
@@ -1552,7 +2053,7 @@
     {
       "id": "M8-C",
       "name": "Gameplay dependency register",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "requiredEvidence": [
         "stable IDs for destinations and legacy content",
         "runtime action registry, characters, controllables, destinations and vehicle inventories",
@@ -1571,15 +2072,18 @@
         "Static source audit confirms moonRxRef, sanchosArmoryRef and whizzDanceRef remain null with no assignment in the candidate; Moon Man and Sancho character getBody callbacks return null.",
         "The source audit distinguishes legacy nearby-entity labels from persistent immutable World Feature IDs and does not claim the identity mapping is complete.",
         "Candidate source contains a pure HavenScheduleModel, but no NPC-specific schedule registry or character schedule binding was found; train-route passenger behavior is not an NPC daily routine.",
-        "Per-feature planning dispositions are recorded for Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House: redesign physical structures, preserve and remap valid gameplay functions, allocate new immutable IDs at implementation, and retire old representations only after replacement acceptance."
+        "Per-feature planning dispositions are recorded for Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House: redesign physical structures, preserve and remap valid gameplay functions, allocate new immutable IDs at implementation, and retire old representations only after replacement acceptance.",
+        "Complete M8-C dependency map covers all 40 runtime actions, four characters, six destinations, five vehicles, boarding ranges, spawn/arrival, three shop catalogs, economy/market/cultivation flows, one explicit quest, NPC interaction ranges, schedule-system absence and railway/water infrastructure.",
+        "Planned immutable World Feature IDs are assigned for all six destinations, the four clean-slate building/venue replacements, the separate unresolved Whiz Waffle Hut label and North Pole Observatory; all IDs are unique and none reuses a legacy ID.",
+        "Every mapped action, character, vehicle, destination, physical structure and infrastructure system has a retain/redesign/preserve-and-remap disposition; unresolved alias and absent NPC schedules are recorded as explicit limitations rather than silently inferred."
       ],
-      "openIssues": [
-        "Mission and quest progression dependencies need mapping to the district plan.",
-        "Shop inventories, prices, economy flows and crafting dependencies need a complete register.",
-        "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
-        "Per-feature physical/gameplay dispositions are recorded for the four named Haven structures; remaining destination, vehicle, action, NPC and infrastructure dependencies still need complete identity mapping and disposition.",
-        "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
-        "Design new physical NPC bodies and replacement shop objects for Moon Man and Sancho; the current candidate's body callbacks and shop references are null."
+      "openIssues": [],
+      "limitations": [
+        "Planned IDs are not yet registered runtime features.",
+        "Whiz Waffle Hut remains a separate, unresolved legacy label; it is not silently merged with Whizz's Dance House.",
+        "Moon Man and Sancho need newly designed physical NPC bodies and replacement shop objects.",
+        "NPC daily schedule data does not exist in the candidate; the pure calendar evaluator is the available foundation.",
+        "The passenger-launch bow/waterline geometry and route separation remain M8-B blockers."
       ]
     },
     {

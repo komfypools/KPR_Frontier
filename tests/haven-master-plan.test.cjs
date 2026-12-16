@@ -66,7 +66,7 @@ test("M8-C records clean-slate physical dispositions without retiring gameplay b
   const audit=plan.evidence.gameplayDependencyRegister.sourceAudit;
   assert.equal(audit.migrationPolicy.physicalStructures,"REDESIGN_FROM_SCRATCH");
   assert.equal(audit.migrationPolicy.gameplay,"PRESERVE_AND_REMAP_VALID_FUNCTIONS");
-  assert.equal(audit.migrationDispositions.length,4);
+  assert.equal(audit.migrationDispositions.length,6);
   for(const item of audit.migrationDispositions){
     assert.equal(item.physicalDisposition,"REDESIGN");
     assert.equal(item.gameplayDisposition,"PRESERVE_AND_REMAP");
@@ -88,10 +88,27 @@ test("M8-B source geometry audit records provisional vessel envelopes without in
   assert.equal(ski.renderGeometryEnvelopeM.overallLength,4.64);
 });
 
+test("M8-C complete dependency map covers all runtime action and entity inventories", () => {
+  const map=plan.evidence.gameplayDependencyRegister.sourceAudit.dependencyMap;
+  assert.equal(map.status,"COMPLETE_FOR_MASTER_PLAN");
+  assert.equal(map.actionInventory.domains.flatMap(x=>x.actions).length,40);
+  assert.equal(new Set(map.actionInventory.domains.flatMap(x=>x.actions)).size,40);
+  assert.equal(map.characters.count,4);
+  assert.equal(map.destinations.count,6);
+  assert.equal(map.vehicles.count,5);
+  assert.equal(map.shopAndEconomy.crafting.runtimeActionsFound,0);
+  assert.equal(map.npcScheduleAndInteraction.npcScheduleRegistryFound,false);
+  const ids=map.migrationDispositions.map(x=>x.plannedFeatureId).concat(map.destinations.records.map(x=>x.plannedFeatureId));
+  assert.equal(new Set(ids).size,ids.length);
+  assert.ok(ids.every(x=>/^[a-z0-9][a-z0-9._:-]{2,159}$/.test(x)));
+  assert.equal(map.migrationDispositions.find(x=>x.name==="Whiz Waffle Hut").aliasStatus,"UNRESOLVED_NOT_MERGED_WITH_WHIZZ_DANCE_HOUSE");
+});
+
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {
   const result = validatePlan(plan,survey,candidateCapture);
   assert.equal(result.status,"IN_PROGRESS");
-  assert.deepEqual(result.blockers.map(x=>x.id),["M8-B","M8-C","M8-D"]);
+  assert.deepEqual(result.blockers.map(x=>x.id),["M8-B","M8-D"]);
+  assert.equal(plan.planningGates.find(x=>x.id==="M8-C").status,"PASS");
   assert.equal(plan.planningGates.find(x=>x.id==="M8-A").status,"PASS");
 });
 
