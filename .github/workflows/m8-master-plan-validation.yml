@@ -36,8 +36,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax-check M8 validator
-        run: node --check tools/world-feature/haven-master-plan-validator.cjs
+      - name: Syntax-check M8 validator and candidate runtime
+        run: |
+          node --check tools/world-feature/haven-master-plan-validator.cjs
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.195.js
       - name: Validate M8 planning package and evidence
         run: node tools/world-feature/haven-master-plan-validator.cjs
       - name: Run M8 master-plan regression tests
