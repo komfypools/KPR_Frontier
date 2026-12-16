@@ -8,6 +8,8 @@ const ROOT=path.resolve(__dirname,"../..");
 const RELEASE="0.6.195";
 const TARGET=validateTargetUrl(process.env.SPACETOOL_TARGET_URL||"https://cytu.be/r/Kepler-Frontier");
 const OUT=path.join(ROOT,"artifacts","m8-geospatial-capture");
+const RUNTIME_PATH=path.join(ROOT,"v-0-6-XXX",`KEPLER-REACH_v${RELEASE}.js`);
+const RUNTIME_SHA256=crypto.createHash("sha256").update(fs.readFileSync(RUNTIME_PATH)).digest("hex");
 function storageState(){
   const encoded=process.env.SPACETOOL_STORAGE_STATE_B64;
   if(!encoded)return undefined;
@@ -351,7 +353,7 @@ async function main(){
     if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
     result.finishedAt=new Date().toISOString();
-    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,transportSupportCoverage:transportCoverage,limitations:report.limitations};
+    result.capture={candidateRuntime:RELEASE,runtimeSha256:RUNTIME_SHA256,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,transportSupportCoverage:transportCoverage,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
     try{
