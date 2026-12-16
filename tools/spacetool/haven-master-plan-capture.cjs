@@ -272,10 +272,16 @@ async function main(){
     result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,transportSupportCoverage:transportCoverage,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
+    try{
+      await page.screenshot({path:path.join(OUT,filename.replace(/\.json$/,".png")),fullPage:false,animations:"disabled",timeout:15000});
+      result.capture.screenshotStatus="CAPTURED";
+    }catch(error){
+      result.capture.screenshotStatus="SKIPPED_OPTIONAL_TIMEOUT";
+      result.capture.screenshotError=String(error&&error.message||error).slice(0,300);
+    }
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
     fs.writeFileSync(path.join(OUT,"latest.json"),JSON.stringify(result,null,2)+"\n");
-    await page.screenshot({path:path.join(OUT,filename.replace(/\.json$/,".png")),fullPage:false,animations:"disabled"});
-    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
+    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
     await context.close();
   }finally{await browser.close();}
 }
