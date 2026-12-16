@@ -1117,15 +1117,20 @@ async function main() {
         report.checks.browserIdentityCatalogIntegrity = { pass: false, error: String(error && error.message || error) };
       }
       try {
-        report.checks.runtimeTeardown = await page.evaluate(() => {
+        report.checks.runtimeTeardown = await page.evaluate(async () => {
           const api = window.KeplerReach;
           const probe = window.__KR_M4_TEARDOWN_PROBE__;
           if (!api || typeof api.destroy !== "function" || !probe || !api.runtime || typeof api.runtime.snapshot !== "function") return { pass:false, reason:"Runtime teardown prerequisites unavailable.", apiPresent:!!api, destroyType:typeof (api&&api.destroy), probePresent:!!probe, runtimeVersion:api&&api.version, runtimeDiagnosticsAvailable:!!(api&&api.runtime&&typeof api.runtime.snapshot==="function") };
           const timeClient = api.physics && api.physics.time && api.physics.time.authorityClient;
           if (!timeClient || typeof timeClient.status !== "function") return { pass:false, reason:"Public time client status API unavailable." };
+          const pendingAgentWait = api.agent && typeof api.agent.command === "function" ? api.agent.command({ wait: 10000 }) : null;
+          const beforeRuntime = api.runtime.snapshot();
           const before = timeClient.status();
           let destroyError = null;
           try { api.destroy(); } catch (error) { destroyError = String(error && error.message || error); }
+          const waitResult = pendingAgentWait ? await pendingAgentWait : null;
+          const asyncWaitCancelled = beforeRuntime.pendingAsyncWaits === 1 && !!waitResult &&
+            waitResult.ok === false && waitResult.error === "RUNTIME_DESTROYED";
           const expected = probe.records.filter(item => ["handleMobileOrientationChange","handleMobileControlResize","resize"].includes(item.name));
           const requiredNames = ["handleMobileOrientationChange","handleMobileControlResize","resize"];
           const byName = Object.fromEntries(requiredNames.map(name => [name, expected.filter(item => item.name === name)]));
@@ -1137,11 +1142,11 @@ async function main() {
             runtimeAfter.timeAuthorityRunning === false;
           probe.restore();
           return {
-            pass: !destroyError && before.running === true && after.running === false && listenersRemoved && ownedTimersCleared,
+            pass: !destroyError && before.running === true && after.running === false && listenersRemoved && ownedTimersCleared && asyncWaitCancelled,
             beforeRunning: before.running, afterRunning: after.running, destroyError,
             listenerCounts: Object.fromEntries(requiredNames.map(name => [name, byName[name].length])),
             allOwnedListenersRemoved: listenersRemoved,
-            runtimeAfter, allOwnedTimersCleared: ownedTimersCleared
+            runtimeAfter, allOwnedTimersCleared: ownedTimersCleared, asyncWaitCancelled, waitResult
           };
         });
       } catch (error) { report.checks.runtimeTeardown = { pass:false, error:String(error && error.message || error) }; }
