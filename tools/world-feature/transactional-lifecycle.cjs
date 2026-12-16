@@ -31,8 +31,9 @@ function createWorldFeatureLifecycleAdapter(options) {
         else if(result&&typeof result.rollback==="function"){undo.push(result.rollback);if(Object.prototype.hasOwnProperty.call(result,"handle"))nextHandles[n]=result.handle;}
         else throw new Error("Stage "+n+" rebuild must return a rollback function or {handle, rollback}.");
       }
-      existing.definition=JSON.parse(JSON.stringify(definition));existing.fingerprint=fingerprint;existing.handles=nextHandles;existing.revision++;
-      record(existing.id,"active",existing.revision,definition,nextHandles);
+      const nextRevision=existing.revision+1;
+      record(existing.id,"active",nextRevision,definition,nextHandles);
+      existing.definition=JSON.parse(JSON.stringify(definition));existing.fingerprint=fingerprint;existing.handles=nextHandles;existing.revision=nextRevision;
       return {id:existing.id,reused:false,rebuilt:true,entity:existing.entity,handles:{...nextHandles}};
     }catch(error){
       const rollbackErrors=[];for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push(e.message);}}
@@ -58,9 +59,11 @@ function createWorldFeatureLifecycleAdapter(options) {
       const render=stages.render.create(definition,context);if(render==null)throw new Error("Render stage returned no owned handle.");
       handles.render=render;stack.push({name:"render",done:false,run:()=>stages.render.remove(render,context)});
       record(id,"constructing",++revision,definition,handles,context.metadata);
+      handles.identity={id};
+      stack.push({name:"identity",done:false,run:()=>world.remove(id)});
       const registration=identity.registerFeature({definition,object:render,authoredKey,template});
       entity=registration&&registration.entity;if(!entity||entity.id!==id)throw new Error("One World identity registration did not return the reserved entity.");
-      handles.identity=entity;stack.push({name:"identity",done:false,run:()=>world.remove(id)});
+      handles.identity=entity;
       record(id,"registered",++revision,definition,handles,context.metadata);
       for(const name of STAGE_ORDER.slice(1)){
         const stage=stages[name];if(!stage)continue;
@@ -69,8 +72,9 @@ function createWorldFeatureLifecycleAdapter(options) {
         handles[name]=handle;stack.push({name,done:false,run:()=>stage.remove(handle,{...context,entity})});
         record(id,"registered",++revision,definition,handles,context.metadata);
       }
-      const item={id,definition:JSON.parse(JSON.stringify(definition)),fingerprint,handles,entity,cleanup:stack,revision,authoredKey,template};
-      active.set(id,item);record(id,"active",++revision,definition,handles,context.metadata);item.revision=revision;
+      const item={id,definition:JSON.parse(JSON.stringify(definition)),fingerprint,handles,entity,cleanup:stack,revision:revision+1,authoredKey,template};
+      record(id,"active",item.revision,definition,handles,context.metadata);
+      active.set(id,item);
       return {id,reused:false,entity,handles:{...handles}};
     }catch(error){
       const cleanupErrors=cleanupStack(stack);
@@ -86,7 +90,11 @@ function createWorldFeatureLifecycleAdapter(options) {
     if(policy==="reject-if-children"&&children.length)throw new Error("Cannot retire feature while logical children remain active.");
     if(policy==="reparent"&&children.length){
       if(!opts.newParentId||typeof opts.reparentFeature!=="function")throw new Error("Reparent removal requires newParentId and reparentFeature.");
-      for(const child of children){opts.reparentFeature(child.id,opts.newParentId);child.definition.parentId=opts.newParentId;child.fingerprint=stableJson(child.definition);}
+      const undo=[];
+      try{
+        for(const child of children){const rollback=opts.reparentFeature(child.id,opts.newParentId);if(typeof rollback!=="function")throw new Error("Each reparent operation must return a rollback function.");undo.push(rollback);}
+      }catch(error){const rollbackErrors=[];for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push(e.message);}}if(rollbackErrors.length)error.message+=" Reparent rollback incomplete: "+rollbackErrors.join("; ");throw error;}
+      for(const child of children){child.definition.parentId=opts.newParentId;child.fingerprint=stableJson(child.definition);}
     }else if(policy==="cascade"){for(const child of children)retire(child.id,{policy:"cascade"});}
     else if(policy!=="reject-if-children"&&policy!=="reparent"&&policy!=="cascade")throw new RangeError("Unsupported removal policy: "+String(policy));
     record(key,"retiring",item.revision+1,item.definition,item.handles);
