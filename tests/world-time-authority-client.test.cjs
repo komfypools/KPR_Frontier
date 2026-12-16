@@ -225,3 +225,24 @@ test("runtime destroy runs cleanup callbacks in reverse order and continues afte
   assert.ok(body.includes("catch (error) { cleanupErrors.push"));
   assert.ok(body.includes("cleanup.length = 0;"));
 });
+
+test("runtime-owned delayed callbacks are tracked and cancelled on destroy", () => {
+  assert.ok(source.includes("const runtimeTimeouts = new Set();"));
+  assert.ok(source.includes("function scheduleRuntimeTimeout(callback, delay)"));
+  assert.ok(source.includes("function clearRuntimeTimeout(handle)"));
+  for (const call of [
+    "modeHintTimer = scheduleRuntimeTimeout(",
+    "statusTimer = scheduleRuntimeTimeout(",
+    "digHoldTimer = scheduleRuntimeTimeout(",
+    "mobileControlLayoutTimer = scheduleRuntimeTimeout(",
+    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t0"); }, 0)',
+    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t500"); }, 500)',
+    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t1500"); }, 1500)',
+    'scheduleRuntimeTimeout(()=>{if(habitatGateButton)habitatGateButton.style.display="none";},5000)'
+  ]) assert.ok(source.includes(call), call);
+  const destroyAt = source.lastIndexOf("    destroy() {");
+  const destroyEnd = source.indexOf("\n    }\n  };", destroyAt);
+  const body = source.slice(destroyAt, destroyEnd);
+  assert.ok(body.includes("for (const timer of runtimeTimeouts) clearTimeout(timer);"));
+  assert.ok(body.includes("runtimeTimeouts.clear();"));
+});
