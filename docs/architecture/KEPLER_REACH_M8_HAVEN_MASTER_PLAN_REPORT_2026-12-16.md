@@ -17,7 +17,7 @@ M8 is **valid but not complete**. The candidate capture and automated regression
 | M8-C — Gameplay dependency and migration audit | PASS | Six legacy feature dispositions reconciled |
 | M8-D — Coordinated master-plan approval package | PENDING | Must follow M8-B; no parcel reservations approved |
 
-Latest M8 validation run: **49736259771** — successful. The validator reports `valid: true`, zero errors, and overall `IN_PROGRESS` because M8-B and M8-D remain open. The latest current-runtime capture is **49730475334**; its refreshed evidence is now synchronized into the master plan.
+Latest M8 validation run: **49736679637** — successful. The validator reports `valid: true`, zero errors, and overall `IN_PROGRESS` because M8-B and M8-D remain open. The latest current-runtime capture is **49736259768**; its refreshed evidence is synchronized into the master plan.
 
 ## Baseline control
 
@@ -37,7 +37,7 @@ The read-only Chromium survey completed against runtime 0.6.195.
 - Five root-attached train gangway support surfaces are now included in the transport inventory.
 - 16 dock meshes and zero dedicated shoreline render meshes.
 
-Capture workflow run **49730475334** succeeded. The latest capture reports 1,790 inspected entities, 4,967 render meshes with verified bounds, 977 transport feature records, 705/705 transport support surfaces, and six oriented box-overlap pairs at bridge span 76. The optional screenshot exceeded its time budget and was recorded as skipped; the JSON survey and its validation completed successfully. Screenshot failure no longer discards the survey.
+Capture workflow run **49736259768** succeeded. The latest capture reports 1,790 inspected entities, 4,967 render meshes with verified bounds, 977 transport feature records, 705/705 transport support surfaces, and six oriented box-overlap pairs at bridge span 76. The optional screenshot exceeded its time budget and was recorded as skipped; the JSON survey and its validation completed successfully. Screenshot failure no longer discards the survey.
 
 ## M8-C — Gameplay dependency and migration audit: PASS
 
@@ -98,14 +98,14 @@ This validates bridge control and train interlocking with synthetic test envelop
 
 ## Automated test results
 
-Latest successful M8 validation run **49736259771** (after evidence refresh):
+Latest successful M8 validation run **49736679637** (after evidence refresh):
 
 | Test group | Result |
 |---|---:|
 | M8 master-plan regression tests | 20/20 passed |
 | Complete repository test suite | 385/385 passed |
 | M8 evidence validator | PASS — zero errors |
-| Candidate 0.6.195 capture | PASS — run 49730475334; 977 features, 705 support surfaces, 4,967 render-mesh bounds verified |
+| Candidate 0.6.195 capture | PASS — run 49736259768; 977 features, 705 support surfaces, 4,967 render-mesh bounds verified |
 | Live bridge-passage acceptance | PASS |
 | Live railway runtime acceptance | PASS |
 
@@ -134,4 +134,4 @@ After M8-B passes, M8-D must assemble the district adjacency and circulation pla
 
 ## Latest verification correction
 
-The first master-plan validation attempt after the capture was started against an earlier archived report and failed because that report predated the oriented-overlap evidence. The subsequent v0.6.195 capture archived the complete OBB audit. The plan's candidate-survey metadata was refreshed from that exact capture, and validation then passed: M8 evidence validator `valid: true`, 20/20 M8 regression tests, and 385/385 complete repository tests. This resolves the evidence-ordering failure; it does not resolve the engineering blockers in M8-B.
+The first master-plan validation attempt after the capture was started against an earlier archived report and failed because that report predated the oriented-overlap evidence. The subsequent v0.6.195 capture archived the complete OBB audit. The plan's candidate-survey metadata was refreshed from that exact capture, and validation then passed: M8 evidence validator `valid: true`, 20/20 M8 regression tests, and 385/385 complete repository tests. The capture workflow was also decoupled from plan/validator-only edits so those changes run validation without unnecessarily repeating the live browser survey. This resolves the evidence-ordering failure; it does not resolve the engineering blockers in M8-B.
