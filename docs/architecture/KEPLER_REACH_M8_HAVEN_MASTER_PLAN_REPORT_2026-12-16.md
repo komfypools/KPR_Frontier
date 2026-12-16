@@ -109,6 +109,8 @@ The candidate source and archived render inventory were cross-checked. This is a
 
 The candidate contains 11 catalog entries across the three shops. The shop labels above are not yet immutable World Feature IDs. Whiz Waffle Hut does not occur in the candidate source; Whizz's Dance House does, but the relationship is not confirmed as a formal rename. The source-level audit is now archived in HAVEN_MASTER_PLAN_M8.json.
 
+The 0.6.195 source contains a pure HavenScheduleModel for calendar-based schedule evaluation, but no NPC-specific schedule registry or character schedule binding was found. A train-route passenger tag exists; it is not an NPC daily work/home routine. This is a confirmed M8-C gap, not a passing NPC-schedule implementation.
+
 M8-C remains IN PROGRESS: persistent feature identity, NPC schedules and physical bodies, full quest/economy/crafting/boarding dependencies, and per-feature migration dispositions still require mapping. The clean-slate direction is preserved: gameplay functions may be migrated, but replacement structures must receive new stable IDs; no legacy ID is reused and no old structure is retired before its replacement passes acceptance.
 ## M8-C preliminary source-level dependency scan
 

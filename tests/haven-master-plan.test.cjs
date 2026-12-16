@@ -44,6 +44,9 @@ test("M8-C source audit separates legacy labels from persistent feature identity
   }
   assert.deepEqual(audit.npcBodyStatus.map(x=>x.characterId),["moonman","sancho"]);
   assert.equal(audit.unresolvedNaming.aliasConfirmed,false);
+  assert.equal(audit.npcScheduleAudit.npcSpecificScheduleDefinitionsFound,false);
+  assert.equal(audit.npcScheduleAudit.characterScheduleBindingsFound,false);
+  assert.equal(audit.npcScheduleAudit.trainRouteScheduleTagFound,true);
 });
 
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {

@@ -1139,8 +1139,20 @@
           "Immutable World Feature IDs and persisted object identity",
           "NPC schedules, home/work locations and interaction ranges",
           "Quest/economy/crafting and boarding/spawn dependencies",
-          "Reviewed retain/redesign/relocate/retire disposition per dependency"
-        ]
+          "Reviewed retain/redesign/relocate/retire disposition per dependency",
+          "NPC daily schedule registry and character bindings"
+        ],
+        "npcScheduleAudit": {
+          "model": "HavenScheduleModel",
+          "schema": "kepler-haven-schedule-state/1",
+          "semantics": "Pure, read-only evaluation against the Haven calendar; it does not run timers or mutate NPCs/businesses.",
+          "npcSpecificScheduleDefinitionsFound": false,
+          "npcScheduleRegistryFound": false,
+          "characterScheduleBindingsFound": false,
+          "trainRouteScheduleTagFound": true,
+          "trainRouteTagMeaning": "train-route is used for carriage passenger behavior; it is not an NPC daily work/home schedule.",
+          "caveat": "The schedule evaluator exists, but the 0.6.195 candidate does not expose a populated NPC schedule register or bind schedule IDs to the captured character records."
+        }
       }
     }
   },
@@ -1403,7 +1415,8 @@
         "Spatial capture contains no registered settlement/building entities; the source references Lemmy's Ranch, Moon Man's Rx, Sancho's Armory and Whizz's Dance House, but none reconcile as registered building entities in the captured spatial object list.",
         "Static 0.6.195 source audit records the three shop catalogs (11 items total), the observatory-run quest and its 75-credit return dependency, and nearby-entity source identifiers.",
         "Static source audit confirms moonRxRef, sanchosArmoryRef and whizzDanceRef remain null with no assignment in the candidate; Moon Man and Sancho character getBody callbacks return null.",
-        "The source audit distinguishes legacy nearby-entity labels from persistent immutable World Feature IDs and does not claim the identity mapping is complete."
+        "The source audit distinguishes legacy nearby-entity labels from persistent immutable World Feature IDs and does not claim the identity mapping is complete.",
+        "Candidate source contains a pure HavenScheduleModel, but no NPC-specific schedule registry or character schedule binding was found; train-route passenger behavior is not an NPC daily routine."
       ],
       "openIssues": [
         "Mission and quest progression dependencies need mapping to the district plan.",
@@ -1411,7 +1424,8 @@
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
         "Each legacy structure and gameplay dependency still needs a retain, redesign, relocate or retire disposition.",
         "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
-        "Determine physical NPC/body and building identity for Moon Man and Sancho; both getBody callbacks return null, and Moon Man's Rx, Sancho's Armory and Whizz's Dance House object references are unassigned."
+        "Determine physical NPC/body and building identity for Moon Man and Sancho; both getBody callbacks return null, and Moon Man's Rx, Sancho's Armory and Whizz's Dance House object references are unassigned.",
+        "NPC daily schedules, home/work locations and interaction ranges remain unimplemented or unverified; the candidate exposes a pure schedule evaluator but no populated NPC schedule register."
       ]
     },
     {
