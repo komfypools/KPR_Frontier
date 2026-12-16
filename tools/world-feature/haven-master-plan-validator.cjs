@@ -56,6 +56,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(!Array.isArray(candidateCapture.transportFeatures)||candidateCapture.transportFeatures.length===0)captureErrors.push("No transport/port feature identities were captured.");
   }
   const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:candidateCapture?.spatialReport?.meshInventory?.totals?.meshes||0,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
+  if(candidateCapture&&captureErrors.length)errors.push(...captureErrors.map(message=>"Candidate capture: "+message));
   const pending = (plan?.planningGates || []).filter(x => x.status !== "PASS");
   for (const gate of pending) warnings.push(gate.id + " " + gate.name + " is " + gate.status + ".");
   const blockers = pending.map(x => ({id:x.id,name:x.name,requiredEvidence:x.requiredEvidence || []}));
