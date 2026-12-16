@@ -55,6 +55,12 @@ function trianglesIntersect3D(a,b,epsilon=EPSILON){
 function validateMeshTriangleIntersection(THREE,meshA,meshB,options={}){
   if(!THREE||typeof THREE.Box3!=="function"||typeof THREE.Vector3!=="function")throw new TypeError("A compatible Three.js namespace is required.");
   if(!meshA?.geometry?.attributes?.position||!meshB?.geometry?.attributes?.position)throw new TypeError("Both inputs must be meshes with position attributes.");
+  for(const [label,mesh] of [["meshA",meshA],["meshB",meshB]]){
+    if(mesh.isInstancedMesh===true)throw new TypeError(label+" is an InstancedMesh; per-instance transforms are not yet supported.");
+    if(mesh.isSkinnedMesh===true)throw new TypeError(label+" is a SkinnedMesh; deformed vertex positions are not yet supported.");
+    if(Array.isArray(mesh.morphTargetInfluences)&&mesh.morphTargetInfluences.some(value=>Number.isFinite(value)&&Math.abs(value)>EPSILON))
+      throw new TypeError(label+" has active morph targets; deformed vertex positions are not yet supported.");
+  }
   const maxTrianglePairTests=Number.isInteger(options.maxTrianglePairTests)&&options.maxTrianglePairTests>0?options.maxTrianglePairTests:250000;
   const epsilon=Number.isFinite(options.epsilon)&&options.epsilon>0?options.epsilon:EPSILON;
   meshA.updateWorldMatrix?.(true,false);meshB.updateWorldMatrix?.(true,false);
