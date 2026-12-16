@@ -75,6 +75,18 @@ test("M8-C records clean-slate physical dispositions without retiring gameplay b
   }
 });
 
+test("M8-B source geometry audit records provisional vessel envelopes without inventing air draft", () => {
+  const audit=plan.evidence.transportGeometryAudit;
+  const launch=audit.vessels.find(x=>x.id==="haven-passenger-launch");
+  assert.equal(launch.renderGeometryEnvelopeM.maximumBeam,8.0);
+  assert.equal(launch.renderGeometryEnvelopeM.overallLength,28.9);
+  assert.equal(launch.airDraftVerified,false);
+  assert.equal(launch.waterlineDatumDefined,false);
+  const ski=audit.vessels.find(x=>x.id==="haven-personal-watercraft");
+  assert.equal(ski.renderGeometryEnvelopeM.maximumBeam,1.44);
+  assert.equal(ski.renderGeometryEnvelopeM.overallLength,4.64);
+});
+
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {
   const result = validatePlan(plan,survey,candidateCapture);
   assert.equal(result.status,"IN_PROGRESS");

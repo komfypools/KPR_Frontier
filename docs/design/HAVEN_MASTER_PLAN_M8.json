@@ -1244,6 +1244,56 @@
           "scope": "These are planning dispositions only; they do not authorize live-world edits, parcel assignment or construction."
         }
       }
+    },
+    "transportGeometryAudit": {
+      "candidateRuntime": "0.6.195",
+      "sourceReleaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
+      "vessels": [
+        {
+          "id": "haven-passenger-launch",
+          "name": "Eight-person Passenger Launch",
+          "geometrySource": [
+            "BoxGeometry(7.8, 2.3, 24) hull",
+            "ConeGeometry(4, 5.8, 4) bow, rotated to the longitudinal axis",
+            "8 passenger seat groups",
+            "deck and rail geometry"
+          ],
+          "renderGeometryEnvelopeM": {
+            "maximumBeam": 8,
+            "overallLength": 28.9,
+            "overallVerticalExtent": 4.9,
+            "topAboveVehicleOrigin": 3.9,
+            "bottomBelowVehicleOrigin": 1
+          },
+          "waterlineDatumDefined": false,
+          "hullDraftVerified": false,
+          "airDraftVerified": false,
+          "designUse": "Provisional render-geometry envelope only; not approved for bridge clearance or navigation-channel design."
+        },
+        {
+          "id": "haven-personal-watercraft",
+          "name": "Personal Watercraft",
+          "geometrySource": [
+            "CapsuleGeometry(0.72, 3.2, 5, 10) hull",
+            "1.05 x 0.48 x 1.8 seat",
+            "TorusGeometry(0.48, 0.07) handlebars"
+          ],
+          "renderGeometryEnvelopeM": {
+            "maximumBeam": 1.44,
+            "overallLength": 4.64,
+            "overallVerticalExtent": 2.174
+          },
+          "waterlineDatumDefined": false,
+          "hullDraftVerified": false,
+          "airDraftVerified": false,
+          "designUse": "Provisional render-geometry envelope only; not approved for bridge clearance or navigation-channel design."
+        }
+      ],
+      "limitations": [
+        "Render geometry is not a hydrodynamic hull model.",
+        "No waterline/loaded displacement datum is defined for either vessel.",
+        "Air draft and draft below waterline cannot be safely inferred from geometry origin alone."
+      ]
     }
   },
   "districts": [
@@ -1478,10 +1528,11 @@
         "Current runtime records one coastal port, one offshore spaceport and five vehicles.",
         "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed.",
         "Rendered water-scene inventory confirms 16 dock meshes, one global ocean mesh, 10 lake meshes and 16 river meshes; all 43 captured water/dock meshes have planet-local bounds.",
-        "Latest capture archived 906 transport-feature records and passed read-only railway observation plus temporary bridge-passage acceptance; temporary passage was cleaned up and all spans restored closed."
+        "Latest capture archived 906 transport-feature records and passed read-only railway observation plus temporary bridge-passage acceptance; temporary passage was cleaned up and all spans restored closed.",
+        "Static 0.6.195 source geometry audit derives provisional render envelopes for the passenger launch (8.0 m maximum beam, 28.9 m length, 4.9 m overall vertical extent) and personal watercraft (1.44 m beam, 4.64 m length, 2.174 m vertical extent). Waterline, loaded draft and true air-draft remain explicitly unverified."
       ],
       "openIssues": [
-        "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
+        "Source render geometry provides provisional beam/length/height envelopes, but no waterline datum, loaded hull draft or verified air-draft envelope exists; vessel geometry is not yet suitable for final bridge-clearance standards.",
         "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
         "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance.",
         "Dock geometry is present (16 mesh objects across the mainland shipping dock and last-stop dock scene); passenger/freight access, berthing envelope, fendering and vessel clearance still require engineering review."

@@ -40,6 +40,17 @@ The planning package retains eight districts, five infrastructure networks, twel
 - Read-only railway observation and temporary bridge-passage acceptance passed; the temporary passage was cleaned up and the railway restored.
 - No browser page errors were recorded.
 
+## M8-B preliminary moving-vessel geometry audit
+
+Candidate 0.6.195 source geometry provides provisional render envelopes:
+
+| Asset | Maximum beam | Overall length | Vertical envelope |
+|---|---:|---:|---:|
+| Eight-person Passenger Launch | 8.0 m | 28.9 m | 4.9 m |
+| Personal Watercraft | 1.44 m | 4.64 m | 2.174 m |
+
+The launch dimensions are derived from its 7.8 m hull box, 8.0 m bow cone and deck/rail/windshield geometry. These are render-model envelopes, not validated maritime specifications. Neither vessel has a defined waterline/loaded-displacement datum in the candidate, so hull draft and true air draft remain unknown. Do not use these figures as approved bridge clearances or channel standards.
+
 ## M8 evidence gates
 
 | Gate | Status | Remaining work |
