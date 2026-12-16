@@ -475,6 +475,14 @@ async function main() {
       report.screenshotEvidence = { captured: false, warning: String(error && error.message || error).slice(0, 500) };
     }
     report.pageErrors = report.pageErrors.slice(0, 20);
+    report.checks.noUncaughtPageErrors = {
+      pass: report.pageErrors.length === 0,
+      count: report.pageErrors.length,
+      errors: report.pageErrors
+    };
+    if (report.pageErrors.length) {
+      throw new Error("Browser acceptance observed uncaught page errors: " + JSON.stringify(report.checks.noUncaughtPageErrors));
+    }
     report.finishedAt = new Date().toISOString();
     report.status = "PASS";
     fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
