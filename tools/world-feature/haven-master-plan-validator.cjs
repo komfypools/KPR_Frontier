@@ -7,7 +7,7 @@ function validatePlan(plan, survey) {
   const requiredDistricts = ["haven-civic-heart","haven-commercial-core","haven-culture-recreation","haven-residential-reservation","haven-workshop-logistics","haven-green-ecological","haven-arrival-interchange","haven-port-spaceport"];
   const requiredNetworks = ["haven-equatorial-rail-corridor","haven-water-crossings","haven-pedestrian-public-realm","haven-service-emergency-network","haven-ecological-network"];
   if (!plan || plan.schema !== "kepler-haven-master-plan/1") errors.push("Unsupported or missing master-plan schema.");
-  if (plan && plan.candidateRuntime !== "0.6.194") errors.push("Candidate runtime must be 0.6.194 for this planning baseline.");
+  if (plan && plan.candidateRuntime !== "0.6.195") errors.push("Candidate runtime must be 0.6.194 for this planning baseline.");
   for (const id of requiredDistricts) if (!plan.districts?.some(x => x.id === id)) errors.push("Missing district: " + id);
   for (const id of requiredNetworks) if (!plan.networks?.some(x => x.id === id)) errors.push("Missing network: " + id);
   if (plan?.coordinateAssignmentsApproved !== false) errors.push("Coordinates must remain unapproved until M8-A passes.");
