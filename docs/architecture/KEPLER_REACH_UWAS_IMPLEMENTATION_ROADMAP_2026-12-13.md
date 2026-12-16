@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M0–M3 accepted; M3 browser-runtime integration passed against the authenticated live CyTube room on candidate v0.6.196. Full static verification is 277/277 PASS and browser acceptance is 21/21 PASS. Package baseline v0.6.195 remains locked; candidate v0.6.196 has not been promoted to the room's saved External Javascript URL. M4 is the next milestone.
+**Status:** M0–M3 accepted; M3 browser-runtime integration passed against the authenticated live CyTube room on candidate v0.6.196. Candidate header/runtime version consistency is now regression-tested. M4 transactional lifecycle foundation and failure-injection tests are in progress. Package baseline v0.6.195 remains locked; candidate v0.6.196 has not been promoted to the room's saved External Javascript URL.
 
 ## 1. Mission
 
