@@ -140,6 +140,8 @@ Existing six-view spatial captures, inventories, AABB candidate reports and geog
 
 ## 11. Change control
 
-This is an architecture contract, not authorization to change live gameplay or delete old content. Implementation starts with read-only source/API mapping and isolated test fixtures. No production physics, world registry or built geometry changes until the adapter design and migration gates are reviewed against the actual current release.
+This is an architecture contract and implementation guardrail. M0–M3 implementation has been authorized and M3 is accepted as of 2026-12-16. The M3 browser runtime candidate v0.6.196 passed authenticated browser acceptance against the actual CyTube room, while the approved package baseline remains v0.6.195. No production-world structures, terrain or built-environment content were changed or deleted by M3.
 
-**Immediate next engineering task:** audit the current main-branch release and One World implementation against this contract, produce a gap matrix with exact source references, then implement the schema validator and tests before touching runtime behavior.
+Implementation beyond M3 remains milestone-gated. M4 must establish atomic feature-owned construction, rollback and teardown across render objects, physical registrations, support/navigation/interaction entries, listeners, timers, asynchronous work and GPU resources. M5 must prove parity with actual collision/support/navigation consumers and actor/body context. M6 must provide Surveyor evidence and performance acceptance. The M7/M8 vertical-slice and master-plan gates remain prerequisites for the controlled M9 reset.
+
+**Immediate next engineering task:** implement M4 transactional construction and lifecycle against the accepted M3 identity/coordinate boundary. Do not begin mass content construction or the clean-slate reset until M4–M8, the retirement manifest, restore point and rollback procedure are accepted.
