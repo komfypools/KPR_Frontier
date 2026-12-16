@@ -36,11 +36,28 @@ async function main(){
   const modules=[
    ["tools/world-feature/runtime-bridge.cjs","createWorldFeatureRuntimeBridge","__m7Bridge"],
    ["tools/world-feature/runtime-resource-adapters.cjs","createWorldFeatureRuntimeResources, createAtomicWorldFeatureSwap","__m7Resources"],
-   ["tools/world-feature/lifecycle-adapter.cjs","createWorldFeatureLifecycle","__m7Lifecycle"]
+   ["tools/world-feature/lifecycle-adapter.cjs","createWorldFeatureLifecycle","__m7Lifecycle"],
+   ["tools/spatial/triangle-geometry-validator.cjs","validateMeshTriangleIntersection","__m7Triangle"]
   ];
   for(const [file,names,key] of modules){let s=fs.readFileSync(path.join(ROOT,file),"utf8");s=s.replace(/module\.exports\s*=\s*\{[^}]+\};/,"window."+key+" = { "+names+" };");if(!s.includes("window."+key))throw Error("Cannot expose "+file);await page.addScriptTag({content:s});}
   const acceptance=await page.evaluate(async()=>{
    const api=window.KeplerReach,ports=api.world.features.runtimePorts(),THREE=ports.THREE;
+   function triangleMesh(points,name){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+    geometry.computeBoundingBox();
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+    mesh.name=name;ports.scene.add(mesh);mesh.updateWorldMatrix(true,false);return mesh;
+   }
+   const crossingA=triangleMesh([0,0,0,2,0,0,0,2,0],"M7 Triangle Probe A");
+   const crossingB=triangleMesh([.5,.5,-1,.5,.5,1,1.5,.5,0],"M7 Triangle Probe B");
+   const separatedA=triangleMesh([0,0,0,2,0,0,0,2,0],"M7 Coplanar Separation A");
+   const separatedB=triangleMesh([2,2,0,1,2,0,2,1,0],"M7 Coplanar Separation B");
+   const triangleHit=window.__m7Triangle.validateMeshTriangleIntersection(THREE,crossingA,crossingB);
+   const triangleMiss=window.__m7Triangle.validateMeshTriangleIntersection(THREE,separatedA,separatedB);
+   for(const mesh of [crossingA,crossingB,separatedA,separatedB])ports.scene.remove(mesh);
+   if(triangleHit.status!=="intersecting"||triangleMiss.status!=="separated-triangles"||!triangleMiss.boundsOverlap||triangleHit.trianglePairsTested<1||triangleMiss.trianglePairsTested<1)
+    throw Error("Triangle-level geometry validator failed live Three.js intersection/separation probes: "+JSON.stringify({triangleHit,triangleMiss}));
    const bridge=window.__m7Bridge.createWorldFeatureRuntimeBridge({THREE,scene:ports.scene,registerPhysicalWorldEntity:ports.registerPhysicalWorldEntity,removeWorldEntity:ports.removeWorldEntity,registerWalkableSurface:ports.registerWalkableSurface,solidColliders:ports.solidColliders,walkableSurfaces:ports.walkableSurfaces,invalidateCollision:ports.invalidateCollision,actions:ports.actions});
    const storageKey="kepler-m7-acceptance-"+crypto.randomUUID(),browserIdentity=api.world.identity.create({storage:localStorage,storageKey});
    const identity={
@@ -102,6 +119,7 @@ async function main(){
     ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
     exported.checks.completeCleanup=true;exported.cleanup={worldEntitiesBefore:baseline.worldEntities,worldEntitiesAfter:api.world.size,collidersBefore:baseline.colliders,collidersAfter:ports.solidColliders.length,supportsBefore:baseline.supports,supportsAfter:ports.walkableSurfaces.length,bridgeDiagnostics:afterRetire};
     exported.checks.meshLevelInspection=true;exported.meshInspection=meshInspection;exported.checks.meshInventoryCleanup=true;
+    exported.checks.triangleLevelGeometryValidation=true;exported.triangleGeometryValidation={intersectingPair:triangleHit,nonIntersectingAabbOverlapPair:triangleMiss,method:"Three.js Triangle.intersectsTriangle with coplanar handling; world-transformed BufferGeometry triangles; AABB broad phase"};
     return exported;
    }catch(error){
     try{if(active)await lifecycle.retire(featureId);}catch(e){error.cleanupError=String(e.message||e);}
