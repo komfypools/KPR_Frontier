@@ -4,20 +4,20 @@ on:
   push:
     branches: [main, m4-transactional-world-feature-lifecycle]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
       - ".github/workflows/surveyor-browser-acceptance.yml"
   pull_request:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
       - "tests/surveyor-acceptance.test.cjs"
       - ".github/workflows/surveyor-browser-acceptance.yml"
   workflow_dispatch:
     inputs:
       target_url:
-        description: "CyTube room URL running KEPLER REACH v0.6.194"
+        description: "CyTube room URL running KEPLER REACH v0.6.195"
         required: true
         default: "https://cytu.be/r/Kepler-Frontier"
         type: string
@@ -42,6 +42,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Record and verify current automatic test target
+        env:
+          KEPLER_RELEASE_VERSION: "0.6.195"
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = require('./package.json');
+          const expected = process.env.KEPLER_RELEASE_VERSION;
+          const release = `v-0-6-XXX/KEPLER-REACH_v${expected}.js`;
+          if (pkg.version !== expected) throw new Error(`package.json is ${pkg.version}; expected ${expected}`);
+          if (!fs.existsSync(release)) throw new Error(`Missing current release: ${release}`);
+          console.log(`Current KEPLER REACH version: ${pkg.version}`);
+          console.log('Automatic testing target: YES (this checked-out candidate release)');
+          console.log(`Branch: ${process.env.GITHUB_REF_NAME}`);
+          console.log(`Release file: ${release}`);
+          NODE
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
