@@ -5083,7 +5083,9 @@ const FaunaWorldPublicationService = (() => {
   const keys = Object.create(null);
   const cleanup = [];
   const runtimeTimeouts = new Set();
+  const runtimeWaiters = new Set();
   function scheduleRuntimeTimeout(callback, delay) {
+    if (destroyed) return null;
     let handle = null;
     handle = setTimeout(() => {
       runtimeTimeouts.delete(handle);
@@ -5096,6 +5098,22 @@ const FaunaWorldPublicationService = (() => {
     if (handle === null || handle === undefined) return;
     clearTimeout(handle);
     runtimeTimeouts.delete(handle);
+  }
+  function waitForRuntime(delay) {
+    return new Promise(resolve => {
+      let handle = null, settled = false;
+      const finish = completed => {
+        if (settled) return;
+        settled = true;
+        if (handle !== null) clearRuntimeTimeout(handle);
+        runtimeWaiters.delete(cancel);
+        resolve(completed);
+      };
+      const cancel = () => finish(false);
+      runtimeWaiters.add(cancel);
+      handle = scheduleRuntimeTimeout(() => finish(true), delay);
+      if (handle === null) finish(false);
+    });
   }
 
 // Shared analytical terrain and registered walkable-support queries.
@@ -18822,7 +18840,12 @@ function createWorldInfoPanel() {
     if (cmd.intent === null) ControlService.clearIntent();
     else if (cmd.intent !== undefined) ControlService.setIntent(cmd.intent, { by, ttlMs: hold > 0 ? hold : (cmd.ttlMs !== undefined ? cmd.ttlMs : 800), merge: !!cmd.merge });
     const wait = Math.max(0, Math.min(10000, hold > 0 ? hold : (Number(cmd.wait) || 0)));
-    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+    if (wait && !(await waitForRuntime(wait))) {
+      out.ok = false;
+      out.error = "RUNTIME_DESTROYED";
+      return out;
+    }
+    if (destroyed) { out.ok = false; out.error = "RUNTIME_DESTROYED"; return out; }
     if (cmd.stop) ControlService.clearIntent();
     out.state = getAgentState();
     return out;
@@ -19682,6 +19705,7 @@ const GuidedCaptureService = (() => {
           schema: "kepler-runtime-lifecycle/1",
           destroyed,
           pendingOwnedTimeouts: runtimeTimeouts.size,
+          pendingAsyncWaits: runtimeWaiters.size,
           animationFramePending: animationFrame !== 0,
           timeAuthorityRunning: HavenTimeAuthorityClient.status().running
         };
@@ -20185,6 +20209,7 @@ const GuidedCaptureService = (() => {
       CameraNavigationService.cancel("RUNTIME_DESTROYED");
       HavenTimeAuthorityClient.stop();
       destroyed = true;
+      for (const cancel of Array.from(runtimeWaiters)) cancel();
       for (const timer of runtimeTimeouts) clearTimeout(timer);
       runtimeTimeouts.clear();
 
