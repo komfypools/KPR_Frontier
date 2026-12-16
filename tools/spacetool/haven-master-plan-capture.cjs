@@ -404,16 +404,19 @@ async function main(){
     const triangleOverlapAudit=auditTriangleOverlaps(orientedOverlapAudit,overlapTriangleMeshes,orientedBounds);
 
     
-    const vesselMeshRecords=report.meshInventory.meshes.filter(item=>item.stableOwnerId==="haven-passenger-launch"&&item.uuid&&Array.isArray(item.worldPositionM));
-    const vesselGeometryRaw=await page.evaluate(({frame,expectedMeshes})=>{
+    
+    const vesselGeometryRaw=await page.evaluate(()=>{
       const api=window.KeplerReach,scene=api.world.features.runtimePorts().scene;
+      const freshReport=api.spatialInspection.inspect();
+      const frame=freshReport.coordinateFrames.havenPlanet;
       scene.updateMatrixWorld(true);
+      const expectedMeshes=freshReport.meshInventory.meshes.filter(item=>item.stableOwnerId==="haven-passenger-launch"&&item.uuid&&Array.isArray(item.worldPositionM));
       const objects=new Map();scene.traverse(object=>{if(object&&object.uuid)objects.set(object.uuid,object);});
       const worldToPlanet=frame.worldToPlanetMatrixElements;
-      if(!Array.isArray(worldToPlanet)||worldToPlanet.length!==16)return {available:false,reason:"HAVEN_WORLD_TO_PLANET_MATRIX_MISSING",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
+      if(!Array.isArray(worldToPlanet)||worldToPlanet.length!==16)return {available:false,reason:"HAVEN_WORLD_TO_PLANET_MATRIX_MISSING",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,frameCapturedAt:frame.capturedAt};
       const renderOffsets=[],hullOffsets=[],hullComponents=[];
       let renderMeshCount=0,missingMeshCount=0,matrixPositionMismatchCount=0,maxMatrixPositionMismatchM=0;
-      for(const expected of expectedMeshes||[]){
+      for(const expected of expectedMeshes){
         const object=objects.get(expected.uuid),geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
         if(!object||!geometry||!position){missingMeshCount++;continue;}
         const e=object.matrixWorld.elements;
@@ -441,11 +444,11 @@ async function main(){
         }
       }
       const complete=renderMeshCount===expectedMeshes.length&&missingMeshCount===0&&matrixPositionMismatchCount===0&&renderOffsets.length>0;
-      return {available:complete,reason:complete?null:"REGISTERED_VEHICLE_MESH_SET_INCOMPLETE_OR_FRAME_MISMATCH",renderMeshCount,expectedMeshCount:expectedMeshes.length,missingMeshCount,matrixPositionMismatchCount,maxMatrixPositionMismatchM:Number(maxMatrixPositionMismatchM.toFixed(4)),renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,worldToPlanetTransformApplied:true};
-    },{frame:report.coordinateFrames.havenPlanet,expectedMeshes:vesselMeshRecords});
+      return {available:complete,reason:complete?null:"REGISTERED_VEHICLE_MESH_SET_INCOMPLETE_OR_FRAME_MISMATCH",renderMeshCount,expectedMeshCount:expectedMeshes.length,missingMeshCount,matrixPositionMismatchCount,maxMatrixPositionMismatchM:Number(maxMatrixPositionMismatchM.toFixed(4)),renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,worldToPlanetTransformApplied:true,frameCapturedAt:frame.capturedAt};
+    });
     const vesselGeometryAudit={
       schema:"kepler-vessel-geometry-audit/1",
-      method:"Select registered passenger-launch mesh UUIDs from the spatial inventory, verify each live matrixWorld position against its captured worldPositionM, transform every vertex through Haven worldToPlanetMatrixElements, then measure radial offset from the rendered ocean sphere; hull subset is selected by source geometry dimensions.",
+      method:"Take a fresh spatial-inspection snapshot, select its registered passenger-launch mesh UUIDs, verify each live matrixWorld position against that same snapshot, transform every vertex through its current Haven worldToPlanetMatrixElements, then measure radial offset from the rendered ocean sphere; hull subset is selected by source geometry dimensions.",
       candidateRuntime:RELEASE,
       available:vesselGeometryRaw.available===true,
       expectedMeshCount:vesselGeometryRaw.expectedMeshCount||0,
@@ -456,6 +459,7 @@ async function main(){
       reason:vesselGeometryRaw.reason||null,
       waterSurfaceRadiusM:Number(vesselGeometryRaw.waterSurfaceRadiusM.toFixed(3)),
       centerWorldM:vesselGeometryRaw.centerWorldM,
+      frameCapturedAt:vesselGeometryRaw.frameCapturedAt||null,
       renderGeometry:{meshCount:vesselGeometryRaw.renderMeshCount||0,...summarizeRadialOffsets(vesselGeometryRaw.renderOffsets)},
       hullGeometry:{components:vesselGeometryRaw.hullComponents,...summarizeRadialOffsets(vesselGeometryRaw.hullOffsets)},
       hullWaterlineValidated:false,
