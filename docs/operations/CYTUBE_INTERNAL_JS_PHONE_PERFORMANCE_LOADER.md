@@ -1,12 +1,14 @@
-# Temporary CyTube Internal JavaScript performance loader
+# Temporary CyTube Internal JavaScript performance diagnostic loader
 
-This is the phone-performance capture path for the existing KEPLER REACH room.
+This is the next phone-performance capture path for the existing KEPLER REACH room. The initial four-capture baseline is recorded in [ANDROID_BROWSER_BASELINE_2026-12-16.md](../reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md).
 
-## What it does
+## What changed
 
-CyTube runs this Internal JavaScript before the room's External JavaScript game runtime. The loader therefore waits until `window.KeplerReach.world.size` is populated, then fetches the immutable, read-only phone probe from commit `351bb735ba8f692d4a4f9a7431b54702cf71b507` through jsDelivr. It checks every 250 ms for up to 60 seconds.
+The first probe measured animation-frame cadence, browser/device metadata, heap endpoint values, world entity count and page errors. Four real-device captures showed repeatable p99 frame intervals near 66.7 ms, while collapsed and expanded SpaceTool averages were effectively identical (48.055 vs 47.990 FPS).
 
-The probe asks for a sample label and records one 3-second warm-up plus a 30-second foreground animation-frame sample. It does not change the production External JavaScript URL, game code, world entities, or room settings.
+The next probe adds passive **Long Tasks API** observation, when supported by the browser. It reports support status, count, total duration, maximum duration, p95 task duration, and up to 100 task entries with timing and browser-provided attribution metadata. If unsupported, it reports `supported: false` rather than presenting a misleading zero-task result.
+
+It continues to collect the RAF metrics and does not modify the game, world, or room settings. Long Tasks data can help distinguish main-thread blocking from other causes of missed frames, but it is not a CPU/GPU profiler and browser attribution may be limited.
 
 ## Install temporarily
 
@@ -14,22 +16,22 @@ The probe asks for a sample label and records one 3-second warm-up plus a 30-sec
 2. Leave the **External JavaScript** field unchanged.
 3. Replace the Internal JavaScript contents with the complete loader below and save.
 4. Reload the room and allow channel JavaScript using CyTube's normal permission prompt.
-5. Wait for the game world to appear. The loader will then ask for a sample label.
+5. Wait for the game world to appear. The loader waits for `window.KeplerReach.world.size > 0`, then loads the immutable diagnostic from jsDelivr.
 6. Keep the room tab in the foreground and the screen unlocked for the 33-second capture.
 7. Copy the JSON report from the final prompt and paste it into the KEPLER REACH project conversation.
 
 ## Corrected loader to paste
 
 ```javascript
-/* KEPLER REACH — temporary CyTube Internal JavaScript performance-probe loader.
+/* KEPLER REACH — temporary CyTube Internal JavaScript performance-diagnostic loader.
  * Internal JS executes before the External JS game runtime in this room.
- * Wait for the populated runtime, then load the immutable read-only probe from jsDelivr.
+ * Wait for the populated runtime, then load the immutable read-only diagnostic from jsDelivr.
  * CyTube's existing channel-JavaScript permission is the opt-in boundary.
  * Remove this snippet from Internal JavaScript when phone captures are complete.
  */
 (() => {
   "use strict";
-  const probeUrl = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@351bb735ba8f692d4a4f9a7431b54702cf71b507/tools/spacetool/phone-performance-probe.js";
+  const probeUrl = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@b95f0dce9d38bbd91224da4d1788ab347e796ffe/tools/spacetool/phone-performance-diagnostic.js";
   if (window.__KR_PHONE_PERF_LOADER) return;
   window.__KR_PHONE_PERF_LOADER = true;
 
@@ -52,7 +54,7 @@ The probe asks for a sample label and records one 3-second warm-up plus a 30-sec
       script.async = true;
       script.onerror = () => {
         window.__KR_PHONE_PERF_LOADER = false;
-        alert("KEPLER REACH performance probe could not load from jsDelivr. Check the connection and reload the room.");
+        alert("KEPLER REACH performance diagnostic could not load from jsDelivr. Check the connection and reload the room.");
       };
       (document.head || document.documentElement).appendChild(script);
       return;
@@ -67,18 +69,18 @@ The probe asks for a sample label and records one 3-second warm-up plus a 30-sec
 })();
 ```
 
-## Capture sequence
+## Diagnostic capture sequence
 
-In Brave and Firefox, run these labels with the same in-game location and camera view:
+Use the same browser, in-game location, camera view, network and display orientation as the initial baseline. Keep the tab foregrounded and avoid interaction during each capture.
 
-- `collapsed-1`
-- `collapsed-2`
-- Expand SpaceTool, wait 10 seconds, then:
-- `expanded-1`
-- `expanded-2`
+- `collapsed-diagnostic-1`
+- `collapsed-diagnostic-2`
+- Expand SpaceTool, wait 10 seconds:
+- `expanded-diagnostic-1`
+- `expanded-diagnostic-2`
 
-Keep the phone on the same network, battery saver off if practical, and avoid switching apps or interacting with the game during each sample. Repeat the four captures in the second browser.
+Repeat the sequence in the second browser (Brave and Firefox, if both are available). Firefox may not expose the Long Tasks API or JS heap metrics; the report explicitly records API support.
 
 ## Remove after capture
 
-After both browsers' reports have been collected, clear the temporary Internal JavaScript contents and save. Do not change the External JavaScript setting as part of this test.
+After diagnostic reports are collected, clear the temporary Internal JavaScript contents and save. Do not change the External JavaScript setting as part of this test.
