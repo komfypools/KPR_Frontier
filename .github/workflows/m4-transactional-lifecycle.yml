@@ -1,0 +1,37 @@
+name: M4 transactional lifecycle contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/world-feature/transactional-lifecycle.cjs"
+      - "tests/world-feature-transactional-lifecycle.test.cjs"
+      - ".github/workflows/m4-transactional-lifecycle.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/world-feature/transactional-lifecycle.cjs"
+      - "tests/world-feature-transactional-lifecycle.test.cjs"
+      - ".github/workflows/m4-transactional-lifecycle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m4-transactional-lifecycle
+  cancel-in-progress: true
+
+jobs:
+  lifecycle-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse lifecycle adapter
+        run: node --check tools/world-feature/transactional-lifecycle.cjs
+      - name: Run transactional lifecycle failure-injection tests
+        run: node --test tests/world-feature-transactional-lifecycle.test.cjs
