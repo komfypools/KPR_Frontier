@@ -51,7 +51,9 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(atlas?.legacyAnchorProbes?.settlement?.length!==81||atlas?.legacyAnchorProbes?.offshorePort?.length!==81)captureErrors.push("Higher-resolution local terrain probes are incomplete.");
     if(atlas?.provisionalCoastalCandidateSiteSearch?.samples?.length!==289||atlas?.summary?.candidateSiteSamples!==289)captureErrors.push("Provisional coastal candidate-site terrain grid is incomplete.");
     const water=candidateCapture.waterSceneInventory;
-    if(water?.schema!=="kepler-haven-water-scene-inventory/1"||water.summary?.oceanMeshes<1||water.summary?.lakeMeshes!==10||water.summary?.riverMeshes!==16||water.summary?.meshesWithPlanetLocalBounds!==water.meshes?.length)captureErrors.push("Rendered ocean, lake, river and shoreline geometry inventory is incomplete.");
+    if(water?.schema!=="kepler-haven-water-scene-inventory/1"||water.summary?.oceanMeshes<1||water.summary?.lakeMeshes!==10||water.summary?.riverMeshes!==16||water.summary?.shorelineMeshes<1||water.summary?.dockMeshes<1||water.summary?.meshesWithPlanetLocalBounds!==water.meshes?.length)captureErrors.push("Rendered ocean, lake, river and shoreline geometry inventory is incomplete.");
+    const transportKinds=new Set((candidateCapture.transportFeatures||[]).map(item=>item.kind));
+    for(const kind of ["railway-station","railway-bridge","coastal-port","offshore-spaceport","vehicle"])if(!transportKinds.has(kind))captureErrors.push("Transport feature inventory is missing kind: "+kind);
     if(atlas?.equatorialCorridorContext?.samples?.length!==72)captureErrors.push("Equatorial corridor terrain context is incomplete.");
     const gameplay=candidateCapture.gameplayDependencies;
     if(!Array.isArray(gameplay?.actions)||gameplay.actions.length===0)captureErrors.push("Runtime gameplay action registry is missing.");
