@@ -6,11 +6,14 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.194", () => {
+test("live Surveyor Playwright acceptance runner parses and targets the current package release", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.194"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.194.js") })'));
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"));
+  assert.ok(source.includes('const RELEASE = require(path.join(ROOT, "package.json")).version;'));
+  assert.ok(source.includes("const RELEASE_FILE = path.join(ROOT, \"v-0-6-XXX\", `KEPLER-REACH_v${RELEASE}.js`);"));
+  assert.ok(source.includes("path: RELEASE_FILE"));
+  assert.equal(pkg.version, "0.6.195");
   assert.ok(source.includes("Always inject the checked-out candidate"));
   assert.ok(source.includes('var module={exports:{}};\\n'), "Browser CommonJS wrappers must insert real newlines before module source.");
   assert.ok(!source.includes('var module={exports:{}};\\\\n'), "Browser bundle must not emit literal backslash-n tokens.");
@@ -68,7 +71,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("panelCollapsedFps"));
   assert.ok(source.includes("panelExpandedFps"));
   assert.ok(source.includes("same-session requestAnimationFrame pacing proxy"));
-  const runtime = fs.readFileSync(path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.194.js"), "utf8");
+  const runtime = fs.readFileSync(path.join(__dirname, `../v-0-6-XXX/KEPLER-REACH_v${JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8")).version}.js`), "utf8");
   assert.ok(runtime.includes('schema:"kepler-haven-survey-record/4"'));
   assert.ok(runtime.includes('id:"kepler.feature.haven-surveyor"'));
   assert.ok(runtime.includes('schema:"kepler-coordinate-frame/1"'));
@@ -81,7 +84,9 @@ test("GitHub Actions live acceptance workflow installs Chromium and preserves ev
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("push:"));
   assert.ok(workflow.includes("pull_request:"), "Surveyor browser acceptance must run on pull requests targeting main");
-  assert.ok(workflow.includes('v-0-6-XXX/KEPLER-REACH_v0.6.194.js'), "Browser acceptance must track the current candidate release");
+  assert.ok(workflow.includes("KEPLER-REACH_v0.6.195.js"), "Browser acceptance must track the current candidate release");
+  assert.ok(workflow.includes("Current KEPLER REACH version:"));
+  assert.ok(workflow.includes("Automatic testing target: YES"));
   assert.ok(workflow.includes("npx playwright install --with-deps chromium"));
   assert.ok(workflow.includes("SPACETOOL_STORAGE_STATE_B64"));
   assert.ok(workflow.includes("actions/upload-artifact@v4"));
