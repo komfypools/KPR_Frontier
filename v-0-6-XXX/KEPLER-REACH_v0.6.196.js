@@ -1806,19 +1806,19 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   const storage=options.storage||window.localStorage,storageKey=options.storageKey||"kepler-reach-world-feature-identities-v1";
   if(!storage||typeof storage.getItem!=="function"||typeof storage.setItem!=="function")throw new TypeError("Persistent browser storage is required.");
   const schema="kepler-world-identity-reservations/1",originStore=options.surveyOriginStore||null;
-  let records=[];
+  let identityRecords=[];
   function clone(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
-  function persist(next){storage.setItem(storageKey,JSON.stringify({schema,records:next}));records=next;}
-  function load(){const raw=storage.getItem(storageKey);if(!raw){records=[];return {ok:true,count:0};}let parsed;try{parsed=JSON.parse(raw);}catch(error){throw new Error("Identity reservation storage contains malformed JSON: "+error.message);}if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Identity reservation storage has an unsupported schema or shape.");const seen=new Set();for(const record of parsed.records){if(!record.id||!record.key||!record.kind||!["reserved","registering","registered","retired"].includes(record.status))throw new Error("Identity catalog contains an invalid reservation.");if(seen.has(record.id)||seen.has(record.key))throw new Error("Identity catalog contains duplicate identity records.");seen.add(record.id);seen.add(record.key);}records=parsed.records;return {ok:true,count:records.length};}
+  function persist(next){const records=next;storage.setItem(storageKey, JSON.stringify({ schema, records }));identityRecords=next;}
+  function load(){const raw=storage.getItem(storageKey);if(!raw){identityRecords=[];return {ok:true,count:0};}let parsed;try{parsed=JSON.parse(raw);}catch(error){throw new Error("Identity reservation storage contains malformed JSON: "+error.message);}if(!parsed||parsed.schema!==schema||!Array.isArray(parsed.records))throw new Error("Identity reservation storage has an unsupported schema or shape.");const seen=new Set();for(const record of parsed.records){if(!record.id||!record.key||!record.kind||!["reserved","registering","registered","retired"].includes(record.status))throw new Error("Identity catalog contains an invalid reservation.");if(seen.has(record.id)||seen.has(record.key))throw new Error("Identity catalog contains duplicate identity records.");seen.add(record.id);seen.add(record.key);}identityRecords=parsed.records;return {ok:true,count:identityRecords.length};}
   function normalizeBodyId(value){const id=String(value||"").toLowerCase();if(id==="planet")return "haven";if(id==="moon")return "luna";if(id!=="haven"&&id!=="luna")throw new RangeError("bodyId must resolve to canonical 'haven' or 'luna'.");return id;}
   async function digest(spec){const bodyId=normalizeBodyId(spec.bodyId),kind=String(spec.kind||"").toLowerCase(),authoredKey=String(spec.authoredKey||"").trim(),template=String(spec.template||"default");if(!/^[a-z][a-z0-9-]*$/.test(kind)||!authoredKey)throw new TypeError("Stable feature kind and authoredKey are required.");const key=JSON.stringify([bodyId,kind,template,authoredKey]);const bytes=await window.crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));const hex=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("").slice(0,32);return {id:bodyId+"."+kind+"."+hex,key,bodyId,kind,template,authoredKey};}
   async function reserve(spec,definition){
-    const normalized=await digest(spec),parentId=spec.parentId===undefined?null:spec.parentId,prior=records.find(x=>x.key===normalized.key);
-    if(prior){if(prior.parentId!==parentId)throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");if(prior.status==="retired")throw new Error("Retired feature IDs are tombstoned and may never be reused.");if(definition&&!prior.definition){const updated=records.map(x=>x.id===prior.id?{...x,definition:clone(definition)}:x);persist(updated);return {...records.find(x=>x.id===prior.id),reused:true};}return {...prior,reused:true};}
-    if(parentId!==null&&!records.some(x=>x.id===parentId&&x.status!=="retired"))throw new Error("Parent identity must be reserved before a child identity.");
+    const normalized=await digest(spec),parentId=spec.parentId===undefined?null:spec.parentId,prior=identityRecords.find(x=>x.key===normalized.key);
+    if(prior){if(prior.parentId!==parentId)throw new Error("Stable identity key was previously reserved with different immutable identity or parentage.");if(prior.status==="retired")throw new Error("Retired feature IDs are tombstoned and may never be reused.");if(definition&&!prior.definition){const updated=identityRecords.map(x=>x.id===prior.id?{...x,definition:clone(definition)}:x);persist(updated);return {...identityRecords.find(x=>x.id===prior.id),reused:true};}return {...prior,reused:true};}
+    if(parentId!==null&&!identityRecords.some(x=>x.id===parentId&&x.status!=="retired"))throw new Error("Parent identity must be reserved before a child identity.");
     if(parentId===null&&normalized.kind!=="body")throw new Error("Only body features may be reserved as roots.");
     const record={...normalized,parentId,status:"reserved",createdAt:Date.now(),...(definition?{definition:clone(definition)}:{})};
-    persist(records.concat(record));return {...record,reused:false};
+    persist(identityRecords.concat(record));return {...record,reused:false};
   }
   async function registerFeature(input){
     if(!input||!input.definition||!input.object)throw new TypeError("register requires spec, definition, and object.");
@@ -1826,20 +1826,20 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     const bodyId=normalizeBodyId(d.bodyId),specBody=normalizeBodyId(spec.bodyId);
     if(bodyId!==specBody||String(spec.kind)!==String(d.kind)||((spec.parentId===undefined?null:spec.parentId)!==(d.parentId===undefined?null:d.parentId)))throw new Error("Feature definition identity, body, kind, or logical parent differs from its stable reservation specification.");
     if(!d.id||!d.name||!d.kind||!d.transform||!Array.isArray(d.transform.positionM)||d.transform.positionM.length!==3||!d.transform.positionM.every(Number.isFinite))throw new Error("World Feature definition is invalid: required identity and finite transform fields are missing.");
-    if(d.coordinateFrame==="local-enu"){if(!originStore||originStore.persistent!==true)throw new Error("local-enu registration requires a persistent surveyOriginStore.");const origin=originStore.get(d.surveyOrigin&&d.surveyOrigin.originId,d.surveyOrigin&&d.surveyOrigin.version);if(!origin)throw new Error("Referenced survey origin does not exist.");if(origin.bodyId!==bodyId)throw new Error("Survey origin and feature must belong to the same canonical body.");}
+    if(d.coordinateFrame==="local-enu"){if(!originStore||originStore.persistent!==true)throw new Error("local-enu registration requires a persistent surveyOriginStore.");const origin=originStore.get(d.surveyOrigin&&d.surveyOrigin.originId,d.surveyOrigin&&d.surveyOrigin.version);if(!origin)throw new Error("Referenced survey origin does not exist: "+d.surveyOrigin.originId+"#"+d.surveyOrigin.version+".");if(origin.bodyId!==bodyId)throw new Error("Survey origin and feature must belong to the same canonical body.");}
     const reservation=await reserve(spec,d);
     if(d.id!==reservation.id)throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
-    const existing=WorldService.getEntity(reservation.id);
+    const existing=getWorldEntity(reservation.id);
     if(existing){if(existing.metadata.worldFeatureIdentityKey!==reservation.key)throw new Error("One World already contains this ID with a different identity key.");return {entity:existing,reservation,reused:true};}
     if(d.parentId!==null&&!WorldService.getEntity(d.parentId))throw new Error("Parent must be registered in One World before its child.");
-    const registering=records.map(x=>x.id===reservation.id?{...x,status:"registering",definition:clone(d)}:x);
-    try{persist(registering);}catch(error){try{persist(records.filter(x=>x.id!==reservation.id));}catch(_){}throw error;}
+    const registering=identityRecords.map(x=>x.id===reservation.id?{...x,status:"registering",definition:clone(d)}:x);
+    try{persist(registering);}catch(error){try{persist(identityRecords.filter(x=>x.id!==reservation.id));}catch(_){}throw error;}
     let entity;
     try{
       entity=registerWorldEntity(input.object,{id:reservation.id,name:String(d.name),kind:d.kind,parentId:d.parentId,persistence:"persistent",tags:["world-feature"],metadata:{worldFeatureIdentityKey:reservation.key,bodyId,featureVersion:d.version,logicalParentId:d.parentId,worldFeatureDefinition:clone(d)}});
       const confirmed=WorldService.getEntity(reservation.id);
       if(!entity||!confirmed||confirmed.id!==reservation.id)throw new Error("One World registration did not satisfy the identity postcondition.");
-      const registered=records.map(x=>x.id===reservation.id?{...x,status:"registered",definition:clone(d)}:x);
+      const registered=identityRecords.map(x=>x.id===reservation.id?{...x,status:"registered",definition:clone(d)}:x);
       persist(registered);
       return {entity:confirmed,reservation:{...registered.find(x=>x.id===reservation.id)},reused:false};
     }catch(error){
@@ -1850,9 +1850,9 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     }
   }
   function lookup(id){return WorldService.getEntity(String(id));}
-  function getReservation(id){const x=records.find(r=>r.id===String(id));return x?clone(x):null;}
-  function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(records.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(records.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
-  function remove(id){const key=String(id),entity=WorldService.getEntity(key);if(!entity)return false;if(records.some(r=>r.parentId===key&&r.status!=="retired"&&WorldService.getEntity(r.id)))throw new Error("Cannot remove an identity with active logical children.");const removed=removeWorldEntity(key);if(removed){const record=getReservation(key);if(record&&record.status!=="retired")markRetired(key);}return !!removed;}
+  function getReservation(id){const x=identityRecords.find(r=>r.id===String(id));return x?clone(x):null;}
+  function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(records.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
+  function remove(id){const key=String(id),entity=getWorldEntity(key);if(!entity)return false;if(identityRecords.some(r=>r.parentId===key&&r.status!=="retired"&&getWorldEntity(r.id)))throw new Error("Cannot remove an identity with active logical children.");const removed=removeWorldEntity(key);if(removed){const record=getReservation(key);if(record&&record.status!=="retired")markRetired(key);}return !!removed;}
   function list(){return records.map(x=>clone(x));}
   load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,remove,list,get persistent(){return true;},get world(){return WorldService;}});
 }
