@@ -41,7 +41,12 @@ async function authenticateCyTube(page){
   if(!await submit.isVisible().catch(()=>false))throw new Error("CyTube login form has no visible submit control.");
   await submit.click();await page.waitForTimeout(3000);
   await page.goto(TARGET,{waitUntil:"domcontentloaded",timeout:120000});await page.waitForTimeout(7000);
-  const authenticated=await page.evaluate(()=>/\blog ?out\b/i.test(document.body&&document.body.innerText||""));
+  const authenticated=await page.evaluate(expectedUsername=>{
+    const text=document.body&&document.body.innerText||"";
+    const visible=el=>!!(el&&(el.offsetWidth||el.offsetHeight||el.getClientRects().length));
+    const logout=Array.from(document.querySelectorAll("button,a,[role=button]")).filter(visible).some(el=>/\blog ?out\b/i.test((el.innerText||el.getAttribute("aria-label")||"").trim()));
+    return logout||text.toLowerCase().includes(String(expectedUsername||"").toLowerCase());
+  },username);
   if(!authenticated)throw new Error("CyTube login was submitted but authenticated state was not confirmed.");
   return {attempted:true,authenticated:true,method:"stored-GitHub-secrets"};
 }
