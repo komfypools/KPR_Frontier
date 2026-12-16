@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: m4-browser-lifecycle-acceptance
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser-lifecycle-acceptance:
