@@ -1172,7 +1172,8 @@
               "Moon Man getBody returns null"
             ],
             "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
-            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+            "plannedFeatureId": "haven:building:moon-mans-rx"
           },
           {
             "legacyId": "haven:building:sancho-s-armory",
@@ -1192,7 +1193,8 @@
               "Sancho getBody returns null"
             ],
             "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
-            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+            "plannedFeatureId": "haven:building:sanchos-armory"
           },
           {
             "legacyId": "haven:building:whizz-dance-house",
@@ -1210,7 +1212,8 @@
               "Whiz Waffle Hut alias remains unconfirmed"
             ],
             "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; never reuse the legacy ID.",
-            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+            "plannedFeatureId": "haven:venue:whizz-dance-house"
           },
           {
             "legacyId": null,
@@ -1233,7 +1236,29 @@
               "the source has no matching persistent building ID in the historical three-building register"
             ],
             "newFeatureIdPolicy": "Allocate a new immutable World Feature ID when the replacement is implemented; do not promote source-local object references to persistent IDs.",
-            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance."
+            "retirementPolicy": "Retire the legacy representation only after its replacement passes acceptance.",
+            "plannedFeatureId": "haven:building:lemmy-ranch"
+          },
+          {
+            "legacyId": null,
+            "sourceIdentifier": null,
+            "name": "Whiz Waffle Hut",
+            "kind": "building",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "NO_CANDIDATE_DEPENDENCY_FOUND",
+            "plannedFeatureId": "haven:building:whiz-waffle-hut",
+            "aliasStatus": "UNRESOLVED_NOT_MERGED_WITH_WHIZZ_DANCE_HOUSE",
+            "newFeatureIdPolicy": "Use this new ID only if the legacy Whiz Waffle Hut is confirmed as a distinct planned feature; never reuse a legacy ID."
+          },
+          {
+            "legacyId": null,
+            "sourceIdentifier": "northObservatoryRef",
+            "name": "North Pole Observatory",
+            "kind": "facility",
+            "physicalDisposition": "REDESIGN",
+            "gameplayDisposition": "PRESERVE_QUEST_DESTINATION",
+            "plannedFeatureId": "haven:facility:north-pole-observatory",
+            "newFeatureIdPolicy": "Allocate this new immutable World Feature ID when the facility is implemented."
           }
         ],
         "migrationPolicy": {
