@@ -3,31 +3,64 @@
 **Date:** 2026-12-16  
 **Branch:** `m4-transactional-world-feature-lifecycle`  
 **Candidate runtime:** `v-0-6-XXX/KEPLER-REACH_v0.6.195.js`  
-**Acceptance status:** IN PROGRESS — master-plan structure and automated consistency checks pass; current-runtime survey capture and transport/gameplay dependency review remain outstanding.
+**Candidate blob:** `82486640408af57fccf8b24a0283088b4102dc95`  
+**Latest capture run:** [#49714593581](https://github.com/komfypools/KPR_Frontier/actions/runs/49714593581)  
+**Acceptance status:** IN PROGRESS — the 0.6.195 read-only capture and automated validation pass; M8-A remains incomplete on scene coverage/reconciliation, M8-B requires engineering geometry and route evidence, M8-C requires gameplay/content mapping, and M8-D is pending.
 
 ## Executive result
 
-The M8 planning package now has a structured eight-district framework, five primary infrastructure networks, twelve district/network adjacency relationships, five interface contracts, and explicit rail/freight/pedestrian/ecology separation rules. It deliberately assigns no parcel coordinates: the historical v0.6.179 survey was captured in a rotating world-space frame and is not a trustworthy source for new parcel placement.
+The M8 candidate-runtime capture has now completed successfully. It authenticated to the CyTube room using stored GitHub Actions credentials, injected the exact 0.6.195 candidate without changing the room's External Javascript setting, captured Haven's planet-local coordinate frame, and passed the evidence validator. The captured runtime reported no page errors.
 
-Candidate runtime 0.6.195 adds a stable Haven planet-local coordinate frame to spatial inspection. Each inspected entity receives a body-local position and conservative body-local bounds derived from the inverse of the authoritative `planetWorld.matrixWorld`. The capture harness is being extended to collect terrain, transport, and gameplay dependencies in the same read-only browser session.
+The candidate file blob is identical at the capture source commit and current development branch head. The test target has therefore remained **0.6.195**; no version switch occurred.
 
-## Automated validation
+The planning package retains eight districts, five infrastructure networks, twelve adjacency relationships, five interface contracts, and explicit rail/freight/pedestrian/ecology separation rules. No parcel coordinates are approved.
+
+## Automated validation and capture
 
 - M8 plan consistency and candidate-evidence contract: PASS.
 - M8-specific master-plan tests: 9/9 PASS.
-- Complete repository suite: 356/356 PASS.
+- Complete repository suite: 356/356 PASS (run #49700204252).
 - Candidate runtime syntax check: PASS.
 - M8 capture validator unit tests: 5/5 PASS.
-- The full repository suite was run by [M8 validation run #49700204252](https://github.com/komfypools/KPR_Frontier/actions/runs/49700204252).
+- Latest read-only Chromium capture and evidence validation: PASS (run #49714593581; all substantive job steps completed successfully).
+- Captured runtime: 0.6.195; capture source commit: `0ad0d1035f3516e3efac4477a9184ee088c26cac`.
+- Candidate file blob at capture and current development branch: `82486640408af57fccf8b24a0283088b4102dc95`.
 
-The tests check required districts and networks, adjacency/interface coverage, separation rules, candidate version consistency, the prohibition on unapproved parcel coordinates or reset execution, and fail-closed behavior for incomplete capture evidence.
+## Latest captured evidence
+
+- Haven planet-local transform derived from authoritative `planetWorld.matrixWorld`.
+- 1,790 Object3D entries inspected; zero missing planet-local positions; coordinate validation passed.
+- Inventory reconciliation accounted for 1,796 active entity records: 1,790 inspected Object3D entries plus six non-Object3D records. Accounting is complete, but this is not complete render-scene coverage.
+- Terrain atlas: 612 global samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples, and 72 equatorial context samples.
+- Candidate coastal search found land samples, including a 0.23-degree minimum-slope sample. These are search results only, not parcel or port approvals.
+- Water/dock render inventory and planet-local mesh bounds captured.
+- Transport inventory: 906 feature records, including 12 railway stations, 203 railway bridges, one coastal port, one offshore spaceport, and five vehicles.
+- Gameplay inventory: 40 actions, four characters, one controllable, six destinations, and five vehicles.
+- Read-only railway observation and temporary bridge-passage acceptance passed; the temporary passage was cleaned up and the railway restored.
+- No browser page errors were recorded.
+
+## M8 evidence gates
+
+| Gate | Status | Remaining work |
+|---|---|---|
+| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Registered-inventory-only coverage; mesh-level confirmation; settlement/building inventory reconciliation; ecological and engineering review of candidate terrain before any parcel decision. |
+| M8-B — Transport and civil topology | IN PROGRESS | Actual moving-vessel beam/air-draft envelopes; geometric separation of passenger, freight, maintenance and emergency routes; station boarding/egress envelopes; dock berthing, fendering and vessel-clearance review. |
+| M8-C — Gameplay dependency register | IN PROGRESS | Map missions/quests, shop inventories, prices, economy and crafting; NPC schedules, home/work locations and interaction ranges; assign retain/redesign/relocate/retire disposition to each legacy feature and dependency. |
+| M8-D — Coordinated approval package | PENDING | Complete A–C, then review district circulation, ecological/terrain exclusions, parcel reservations, building standards and clean-slate sequence. |
+
+## Material findings and limitations
+
+1. **Settlement/building inventory mismatch:** the latest capture reports zero registered settlement/building entities, while the historical inventory recorded three registered buildings. This must be reconciled; it is not safe to infer that the buildings are absent from the rendered scene.
+2. **Coverage boundary:** the capture inspects active registered world entities, registered colliders and walkable surfaces. It does not prove every rendered mesh or every physical instance has correct collision/support behavior.
+3. **Waterfront design:** 16 dock meshes are present, but no dedicated shoreline render meshes were observed. Shoreline treatment and the port interface need explicit design review.
+4. **Transport engineering:** bridge passage lifecycle behavior passed, but that does not prove vessel hull clearance, passenger/freight route separation, accessible boarding, or dock berthing geometry.
+5. **Gameplay mapping:** runtime registries were captured, but inventory alone does not establish complete quest/economy/NPC dependencies or legacy disposition.
 
 ## Planning framework
 
 The machine-readable plan is `docs/design/HAVEN_MASTER_PLAN_M8.json`.
 
-### Districts
-
+Districts:
 1. Civic heart.
 2. Commercial core.
 3. Culture and recreation.
@@ -37,47 +70,26 @@ The machine-readable plan is `docs/design/HAVEN_MASTER_PLAN_M8.json`.
 7. Arrival interchange.
 8. Port and spaceport.
 
-### Infrastructure networks
-
+Infrastructure networks:
 - Equatorial passenger/freight railway.
 - Water crossings and movable bridge interfaces.
 - Accessible pedestrian public realm.
-- Service, utilities, and emergency circulation.
+- Service, utilities and emergency circulation.
 - Ecological and habitat continuity.
-
-### Coordination rules
-
-The plan defines direct adjacency for the civic/commercial/arrival core; visitor links to culture and recreation; low-impact residential and ecological edges; controlled logistics interfaces to rail and port; and a dedicated port/water-crossing interface. It keeps freight and maintenance traffic out of the civic heart and protects active rail, passenger, and ecological envelopes.
 
 No legacy dimensions, offsets, bridge clearances, or parcel positions are adopted as new standards.
 
-## M8 evidence gates
+## Next acceptance work
 
-| Gate | Current status | Required evidence |
-|---|---|---|
-| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Candidate 0.6.195 capture; planet-local transform; round-trip checked object coordinates; global terrain/slope samples; higher-resolution settlement/port probes; render and registered inventory reconciliation. |
-| M8-B — Transport and civil topology | BLOCKED | Station/bridge identities and envelopes; actual moving vessel dimensions; water navigation requirements; port/spaceport interfaces; separated pedestrian, freight, maintenance, and emergency routes. |
-| M8-C — Gameplay dependency register | BLOCKED | Runtime action, character, controllable, destination and vehicle inventories; stable entity IDs; mapping to shop/economy, NPC schedules, missions, boarding, arrival, and transport dependencies; disposition for every affected legacy feature. |
-| M8-D — Coordinated approval package | PENDING | A–C evidence, district adjacency and circulation, ecological/terrain exclusions, parcel reservations, building standards, and reviewed clean-slate sequence. |
-
-## Current-runtime capture
-
-The automated capture workflow is [M8 current-runtime geospatial survey](https://github.com/komfypools/KPR_Frontier/actions/workflows/m8-geospatial-survey.yml). It logs into the room using existing GitHub Actions secrets when necessary, injects the checked-out candidate directly, and performs read-only inspection. It does not save or change the CyTube External Javascript setting or mutate permanent Haven content.
-
-The capture is designed to include:
-- Haven's authoritative root transform and planet-local entity positions/bounds.
-- A 10-degree global terrain/elevation/slope grid.
-- 0.5-degree local terrain probes around source-derived settlement and offshore-port anchors (diagnostic sampling only; not parcel reservations).
-- Five-degree equatorial terrain context.
-- Stable transport feature IDs and geographic samples.
-- Runtime actions, characters, controllables, destinations, vehicles, and geography contract.
-
-Initial capture attempts exposed two harness problems: a fresh CI browser did not necessarily have the room's configured runtime already loaded, and authentication confirmation was too narrow. The harness has been corrected to authenticate with the existing repository secrets and inject the candidate without requiring a pre-existing room runtime. The corrected capture is being rerun; no capture is counted as accepted until its matrix round-trip, terrain, inventory, and gameplay checks pass and the evidence is archived.
+- Reconcile the three historical building records against the latest 0.6.195 registered and rendered inventories.
+- Extend spatial verification beyond registered Object3D inventory, including mesh-level and physical-instance coverage.
+- Derive vessel envelopes from actual moving-asset geometry and produce measurable route/boarding/berthing checks.
+- Complete a stable-ID dependency map for actions, missions, shops, economy, NPC schedules, transport and every legacy structure.
+- Only after A–C pass, prepare M8-D for review. M9 reset remains blocked.
 
 ## Safety and release boundary
 
-- Candidate 0.6.195 is unpublished.
-- M4 remains the active development branch.
-- No merge to `main`, CDN publication, live External Javascript setting change, permanent Haven build, or clean-slate reset is authorized or claimed.
-- Parcel coordinates remain unassigned.
-- M9 reset execution remains blocked until M8 is accepted and separately reviewed.
+- Candidate 0.6.195 remains unpublished.
+- M4 remains the active development branch; PR #7 remains open and unmerged.
+- No merge to `main`, CDN publication, live External Javascript setting change, permanent Haven build, parcel assignment, or clean-slate reset is authorized or claimed.
+- `coordinateAssignmentsApproved`, `liveWorldChangesAuthorized`, and `resetExecutionAuthorized` remain false.
