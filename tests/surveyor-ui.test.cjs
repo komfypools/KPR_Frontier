@@ -90,6 +90,15 @@ test("Surveyor reports exact raycast mesh bounds and stable registered-owner ide
   ]) assert.ok(source.includes(marker), "Missing mesh inspection marker: " + marker);
 });
 
+test("Surveyor assigns stable world identities to every formerly unresolved scene mesh", () => {
+  for (const marker of [
+    'id:"sol.corona"','id:"haven.asteroid-belt"','id:"luna.orbit.visual"',
+    'id:"haven.solar-orbit.visual"','id:"last-stop.orbit.visual"',
+    'name="KR_SOL_CORONA"','name="KR_HAVEN_ASTEROID_BELT"','name="KR_LUNA_ORBIT_LINE"',
+    "identityCoverage.unresolvedMeshCount!==0", "identityCoverage.stableOwnerCoverage!==1"
+  ]) assert.ok(source.includes(marker), "Missing stable scene identity marker: " + marker);
+});
+
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
   assert.ok(source.includes("blank fields are not treated as zero"));
   assert.ok(source.includes("All coordinate fields must contain finite numbers."));
