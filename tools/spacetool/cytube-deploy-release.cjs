@@ -7,8 +7,10 @@ const { acceptCyTubeScriptPermission, validateTargetUrl } = require("./capture-r
 
 const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(ROOT, "artifacts", "cytube-deploy");
-const RELEASE = "0.6.191";
-const RELEASE_URL = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.191.js";
+const RELEASE = process.env.CYTUBE_RELEASE_VERSION || "";
+if (!/^0\.6\.\d{3}$/.test(RELEASE)) throw new Error("CYTUBE_RELEASE_VERSION must be an exact v0.6.xxx version.");
+if (process.env.CYTUBE_DEPLOY_CONFIRMATION !== "DEPLOY") throw new Error("Live deployment blocked: manual confirmation DEPLOY is required.");
+const RELEASE_URL = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v" + RELEASE + ".js";
 const targetUrl = validateTargetUrl(process.env.CYTUBE_TARGET_URL || "https://cytu.be/r/Kepler-Frontier");
 const username = process.env.CYTUBE_USERNAME;
 const password = process.env.CYTUBE_PASSWORD;
@@ -54,6 +56,10 @@ async function findCredentialInputs(page) {
 
 async function main() {
   if (!username || !password) throw new Error("Set CYTUBE_USERNAME and CYTUBE_PASSWORD as GitHub Actions secrets.");
+  const releaseResponse = await fetch(RELEASE_URL, { redirect: "follow" });
+  if (!releaseResponse.ok) throw new Error("Release preflight failed: CDN HTTP " + releaseResponse.status + "; live settings were not touched.");
+  const releaseSource = await releaseResponse.text();
+  if (!releaseSource.includes("KEPLER REACH " + RELEASE)) throw new Error("Release preflight failed: source version mismatch; live settings were not touched.");
   fs.mkdirSync(OUT, { recursive: true });
   const playwright = require("playwright");
   const browser = await playwright.chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
@@ -70,9 +76,12 @@ async function main() {
     pageErrors: []
   };
   let context;
+  let page;
+  let previousUrl = null;
+  let settingMutationStarted = false;
   try {
     context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    const page = await context.newPage();
+    page = await context.newPage();
     page.on("pageerror", error => report.pageErrors.push(String(error?.message || error).slice(0, 300)));
     let response = await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status() + ".");
@@ -110,15 +119,18 @@ async function main() {
     const field = page.locator("#cs-externaljs");
     if (!(await field.isVisible().catch(() => false))) throw new Error("External Javascript URL field #cs-externaljs is not visible.");
     report.settings.fieldFound = true;
+    previousUrl = await field.inputValue();
+    report.settings.previousUrlPresent = !!previousUrl;
     // CyTube's settings UI uses keyboard-driven autosave behavior. Type the
     // URL as a user would rather than relying only on programmatic fill events.
+    settingMutationStarted = true;
     await field.fill("");
     await field.pressSequentially(RELEASE_URL, { delay: 8 });
     await field.press("Tab");
     await page.waitForTimeout(7000);
     const savedValue = await field.inputValue();
     report.settings.updated = savedValue === RELEASE_URL;
-    if (!report.settings.updated) throw new Error("External Javascript field did not retain the canonical v0.6.191 URL.");
+    if (!report.settings.updated) throw new Error("External Javascript field did not retain the canonical " + RELEASE + " URL.");
     await page.screenshot({ path: path.join(OUT, "external-javascript-updated.png"), fullPage: false, animations: "disabled" });
 
     // CyTube auto-saves this field. Reload settings once to verify persistence,
@@ -148,7 +160,7 @@ async function main() {
     report.runtime.loaded = report.runtime.version === RELEASE;
     if (!report.runtime.loaded) throw new Error("CyTube did not load the expected Kepler Reach runtime version.");
     report.runtime.scriptSources = await page.evaluate(() => Array.from(document.scripts).map(s => s.src).filter(src => src.includes("KEPLER-REACH") || src.includes("jsdelivr")));
-    await page.screenshot({ path: path.join(OUT, "runtime-v0.6.191.png"), fullPage: false, animations: "disabled" });
+    await page.screenshot({ path: path.join(OUT, "runtime-v" + RELEASE + ".png"), fullPage: false, animations: "disabled" });
 
     report.finishedAt = new Date().toISOString();
     report.status = "PASS";
@@ -157,6 +169,28 @@ async function main() {
   } catch (error) {
     report.status = "FAIL";
     report.error = String(error?.message || error).slice(0, 1200);
+    if (settingMutationStarted && page && previousUrl !== null) {
+      try {
+        await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
+        await page.waitForTimeout(2500);
+        const c = await clickExactText(page, "Channel Settings");
+        const a = c && await clickExactText(page, "Admin Settings");
+        const e = a && await clickExactText(page, "External Javascript");
+        const rollbackField = page.locator("#cs-externaljs");
+        if (!e || !(await rollbackField.isVisible().catch(() => false))) throw new Error("Could not reopen External Javascript for rollback.");
+        await rollbackField.fill("");
+        if (previousUrl) await rollbackField.pressSequentially(previousUrl, { delay: 8 });
+        await rollbackField.press("Tab");
+        await page.waitForTimeout(7000);
+        const rollbackValue = await rollbackField.inputValue();
+        report.rollback = { attempted: true, restored: rollbackValue === previousUrl, previousUrlPresent: !!previousUrl };
+        if (!report.rollback.restored) throw new Error("Rollback value did not match previous External Javascript URL.");
+      } catch (rollbackError) {
+        report.rollback = { attempted: true, restored: false, error: String(rollbackError?.message || rollbackError).slice(0, 500), previousUrlPresent: !!previousUrl };
+      }
+    } else {
+      report.rollback = { attempted: false, reason: "No live setting mutation was started." };
+    }
     report.finishedAt = new Date().toISOString();
     fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 2) + "\n");
     throw error;
