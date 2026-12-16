@@ -90,7 +90,7 @@ function validCandidateCapture(){
       legacyAnchorProbes:{settlement:Array(81).fill({}),offshorePort:Array(81).fill({})},
       equatorialCorridorContext:{samples:Array(72).fill({})}
     },
-    gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:[]}}}},
+    gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
     transportFeatures:[{id:"haven-station-0"}]
   };
 }
