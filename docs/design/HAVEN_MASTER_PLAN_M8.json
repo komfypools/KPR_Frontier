@@ -1805,7 +1805,11 @@
             "bowLowerEdgeYRelativeToBoatOrigin": -3.85,
             "approximateBowBottomSubmergence": 3.163,
             "method": "Spherical water-surface radius intersection using CONFIG.planetRadius - 0.85 m; boat origin radius CONFIG.planetRadius - 0.35 m."
-          }
+          },
+          "provisionalRenderTopAboveWaterSurfaceM": 4.65,
+          "provisionalBridgeClearanceMarginM": 1.15,
+          "provisionalNavigationChannelSideMarginM": 5,
+          "approvedForClearanceDesign": false
         },
         {
           "id": "haven-personal-watercraft",
@@ -1830,6 +1834,141 @@
         "Render geometry is not a hydrodynamic hull model.",
         "No waterline/loaded displacement datum is defined for either vessel.",
         "Air draft and draft below waterline cannot be safely inferred from geometry origin alone."
+      ]
+    },
+    "transportTopologyAudit": {
+      "schema": "kepler-haven-transport-topology-audit/1",
+      "runtime": "0.6.195",
+      "sourceCapturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
+      "sourceCaptureCommit": "43c87e7854c8d70b47aa7dbee3b55692a5f782bf",
+      "captureWorkflowRun": 49724316949,
+      "captureTimestamp": "2026-12-16T05:12:38.857Z",
+      "status": "IN_PROGRESS",
+      "inventory": {
+        "transportFeatureRecords": 977,
+        "transportOwnedSupportSurfaces": 705,
+        "supportCoveragePass": true,
+        "missingSupportIds": [],
+        "railwayStations": 12,
+        "railwayBridgeSpans": 203,
+        "bridgeDeckSupports": 203,
+        "bridgeWalkwaySupports": 406,
+        "stationPlatformSupports": 12,
+        "trainSupportSurfaces": 71,
+        "portAndVehicleSupportSurfaces": 13
+      },
+      "railway": {
+        "routeId": "haven-equatorial-rail-corridor",
+        "routeModel": "Terrain-following circumferential loop; train route parameter is distance divided by the 330 m base radius.",
+        "baseRadiusM": 330,
+        "referenceCircumferenceM": 2073.451,
+        "routeSegments": 720,
+        "nominalTrainSpeedMps": 8.5,
+        "stationDwellSeconds": 8,
+        "trackGaugeM": 4.6,
+        "stationCount": 12,
+        "stationAngularSpacingDegrees": 30,
+        "stationReferenceSpacingM": 172.788,
+        "waterBridgeSpanCount": 203,
+        "bridgeTypeCounts": {
+          "fixed": 120,
+          "drawbridge": 42,
+          "bascule": 41
+        },
+        "navigationChannelWidthM": 18,
+        "bridgeClearanceM": 5.8,
+        "bridgeDeckWidthM": 26,
+        "stationPlatforms": {
+          "count": 12,
+          "widthM": 18,
+          "lengthM": 46,
+          "centerOffsetFromTrackM": 13,
+          "nearestPlatformEdgeOffsetFromTrackM": 4
+        },
+        "bridgeWalkways": {
+          "count": 406,
+          "perBridge": 2,
+          "widthM": 2,
+          "centerOffsetFromTrackM": 11.3,
+          "deckEdgeMarginM": 0.7
+        },
+        "trainAccess": {
+          "carriageCount": 6,
+          "interiorFloorSupports": 6,
+          "accessStepSupports": 36,
+          "roofSupports": 6,
+          "roofRampSupports": 12,
+          "interCarGangwaySupports": 5,
+          "totalTrainSupportSurfaces": 71,
+          "liveBoardingAndEgressAcceptance": "NOT_YET_RUN"
+        }
+      },
+      "consist": {
+        "locomotiveCount": 1,
+        "tenderCount": 1,
+        "passengerCarCount": 2,
+        "entertainmentCarCount": 1,
+        "freightCarCount": 1,
+        "launchCarCount": 1,
+        "securityCarCount": 1,
+        "sharedRailRightOfWay": true
+      },
+      "routeSeparation": {
+        "pedestrian": "Two registered 2 m walkways on each water bridge span; 406 supports captured.",
+        "passenger": "Two dedicated passenger carriages in the shared long-haul consist.",
+        "freight": "One dedicated freight carriage in the same shared consist; no separate freight track captured.",
+        "maintenance": "Tender stores are present; no independent maintenance access route geometry captured.",
+        "emergency": "No independent emergency route geometry captured.",
+        "status": "INCOMPLETE"
+      },
+      "spaceportInterface": {
+        "portId": "l-astrolabe",
+        "broadPhaseFindingCode": "RAILWAY_SPACEPORT_OVERLAP",
+        "broadPhaseFindingCount": 90,
+        "affectedBridgeIds": [
+          "haven-water-rail-bridge-74",
+          "haven-water-rail-bridge-75",
+          "haven-water-rail-bridge-76",
+          "haven-water-rail-bridge-79",
+          "haven-water-rail-bridge-80",
+          "haven-water-rail-bridge-81",
+          "haven-water-rail-bridge-82"
+        ],
+        "affectedStationIds": [
+          "haven-station-3"
+        ],
+        "exactOrientedOrTriangleIntersection": "NOT_VERIFIED",
+        "status": "OPEN_ENGINEERING_REVIEW"
+      },
+      "vesselGeometry": {
+        "passengerLaunch": {
+          "maximumBeamM": 8,
+          "overallLengthM": 28.9,
+          "renderVerticalEnvelopeM": 8,
+          "renderTopAboveWaterSurfaceM": 4.65,
+          "bowLowerEdgeBelowWaterSurfaceM": 3.163,
+          "bridgeClearanceM": 5.8,
+          "provisionalRenderOnlyClearanceMarginM": 1.15,
+          "airDraftVerified": false,
+          "loadedDraftVerified": false,
+          "approvedForClearanceDesign": false
+        },
+        "personalWatercraft": {
+          "maximumBeamM": 1.44,
+          "overallLengthM": 4.64,
+          "airDraftVerified": false,
+          "loadedDraftVerified": false,
+          "approvedForClearanceDesign": false
+        },
+        "dockMeshCount": 16,
+        "shorelineRenderMeshCount": 0
+      },
+      "limitations": [
+        "The 2,073.451 m circumference is the reference circumference at the 330 m base radius; the live rail surface follows terrain elevation.",
+        "AABB overlap findings are broad-phase only and do not prove triangle-level penetration.",
+        "Registered support geometry does not prove dynamic boarding, egress or moving-train safety.",
+        "The launch's render-top envelope is provisional only; the bow/waterline mismatch invalidates its use as an approved air-draft datum.",
+        "Passenger and freight use one shared consist; no independent maintenance or emergency route geometry is captured."
       ]
     }
   },
@@ -2034,7 +2173,7 @@
         "registered and render-scene inventory coverage"
       ],
       "completedEvidence": [
-        "Candidate runtime 0.6.195 captured in read-only Chromium session; capture run 49714593581 completed successfully.",
+        "Latest candidate runtime 0.6.195 read-only Chromium capture completed successfully (run 49724316949); the candidate version remained unchanged.",
         "Candidate blob SHA is unchanged between capture commit and current development branch; planet-local transform and 1,790 object coordinate validations passed with zero missing planet-local positions.",
         "Latest inventory reconciles 1,796 active entity records: 1,790 Object3D entries inspected and six non-Object3D records explicitly accounted for; accounting complete.",
         "612 global terrain samples, 81 settlement probes, 81 legacy-port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
@@ -2065,14 +2204,18 @@
         "Current runtime records one coastal port, one offshore spaceport and five vehicles.",
         "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed.",
         "Rendered water-scene inventory confirms 16 dock meshes, one global ocean mesh, 10 lake meshes and 16 river meshes; all 43 captured water/dock meshes have planet-local bounds.",
-        "Latest capture archived 906 transport-feature records and passed read-only railway observation plus temporary bridge-passage acceptance; temporary passage was cleaned up and all spans restored closed.",
-        "Static 0.6.195 source geometry audit derives provisional render envelopes for the passenger launch (8.0 m maximum beam, 28.9 m length, 4.9 m overall vertical extent) and personal watercraft (1.44 m beam, 4.64 m length, 2.174 m vertical extent). Waterline, loaded draft and true air-draft remain explicitly unverified."
+        "Static 0.6.195 source geometry audit derives provisional render envelopes for the passenger launch (8.0 m maximum beam, 28.9 m length, 4.9 m overall vertical extent) and personal watercraft (1.44 m beam, 4.64 m length, 2.174 m vertical extent). Waterline, loaded draft and true air-draft remain explicitly unverified.",
+        "Latest 0.6.195 read-only capture (run 49724316949; source commit 43c87e7) inventories 977 transport feature records and reconciles 705/705 transport-owned support surfaces with zero missing IDs, including all five root-attached train gangways.",
+        "Measured rail topology from the unchanged candidate: 330 m base radius, 720 route segments, 2,073.451 m reference circumference, 12 stations at 30-degree intervals, 8.5 m/s nominal train speed, 8 s station dwell and 4.6 m track gauge.",
+        "The 203 water-bridge spans reconcile to 120 fixed, 42 drawbridge and 41 bascule spans; the candidate defines a 26 m deck, 18 m navigation channel and 5.8 m bridge clearance.",
+        "All 12 station platforms and 609 bridge support surfaces are captured; the bridge inventory includes 203 deck supports and 406 two-sided walkway supports. The six train carriages have 36 access-step supports, 12 roof-ramp supports and five inter-car gangways."
       ],
       "openIssues": [
-        "Source geometry exposes an 8 m vertical bow cross-section whose lower edge is approximately 3.16 m below the rendered spherical ocean surface at the bow base; the hull/waterline model needs correction or redesign before a valid loaded draft or air-draft envelope can be accepted.",
-        "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
-        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance.",
-        "Dock geometry is present (16 mesh objects across the mainland shipping dock and last-stop dock scene); passenger/freight access, berthing envelope, fendering and vessel clearance still require engineering review."
+        "The passenger launch has an 8 m vertical bow cross-section whose lower edge is approximately 3.163 m below the rendered spherical ocean surface at the bow base. Its render top is provisionally 4.65 m above the water surface, but loaded draft and true air-draft remain unverified; the hull/waterline model requires correction or redesign before clearance approval.",
+        "The candidate uses one shared equatorial rail right-of-way and one mixed consist: two passenger cars, one entertainment car, one freight car, one launch car and one security car. Pedestrian bridge walkways are geometrically captured, but independent freight, maintenance and emergency route separation has not been demonstrated.",
+        "Twelve station platforms, 36 carriage access-step supports, 12 roof-ramp supports and five gangways are registered. Dynamic train-stop alignment, boarding, egress and moving-train safety still require browser acceptance.",
+        "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe, affecting bridge spans 74, 75, 76, 79, 80, 81 and 82 plus station 3 and associated supports. These are AABB findings only; oriented/triangle-level review is required before deciding whether to relocate the spaceport or realign the rail interface.",
+        "Sixteen dock meshes are present, but passenger/freight access, berthing envelope, fendering, shoreline geometry and vessel-clearance interfaces remain unverified; no dedicated shoreline render mesh was captured."
       ]
     },
     {
