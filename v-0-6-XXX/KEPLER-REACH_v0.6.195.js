@@ -18003,10 +18003,9 @@ function createSpatialInventoryReconciliationCounter() {
         if(collider)totals.registeredColliders++;if(walkable)totals.registeredWalkables++;
         const id=worldObjectIds.get(object)||object.userData&&object.userData.krWorldId||null;if(id)totals.withStableWorldId++;
         if(meshes.length>=5000)return;
-        let bounds=null;try{const b=new THREE.Box3().setFromObject(object);if(!b.isEmpty())bounds={min:b.min.toArray(),max:b.max.toArray()};}catch(_){}
+        let bounds=null,meshWorldBox=null;try{const b=new THREE.Box3().setFromObject(object);if(!b.isEmpty()){meshWorldBox=b;bounds={min:b.min.toArray(),max:b.max.toArray()};}}catch(_){}
         const materials=Array.isArray(object.material)?object.material:[object.material];
         const meshWorldPositionM=object.getWorldPosition(new THREE.Vector3()).toArray();
-        const meshWorldBox=box;
         const meshPlanetLocalBoundsM=meshWorldBox?toPlanetLocalBounds(meshWorldBox):null;
         meshes.push({id:id?String(id):null,uuid:object.uuid||null,name:String(object.name||""),parentName:String(object.parent&&object.parent.name||""),visible:object.visible!==false,worldPositionM:meshWorldPositionM,planetLocalCoordinateFrame:havenPlanetFrame?"haven-planet-local":null,planetLocalPositionM:toPlanetLocalPosition(meshWorldPositionM),planetLocalBoundsM:meshPlanetLocalBoundsM,worldBoundsM:bounds,geometry:{type:String(geometry.type||"BufferGeometry"),vertices,triangles,indexed:!!geometry.index,groups:Array.isArray(geometry.groups)?geometry.groups.length:0,morphAttributes:Object.keys(geometry.morphAttributes||{}).reduce((n,k)=>n+(geometry.morphAttributes[k]||[]).length,0)},materials:materials.map(m=>m?String(m.type||m.constructor&&m.constructor.name||"unknown"):"none"),registeredCollider:collider,registeredWalkable:walkable});
       });
