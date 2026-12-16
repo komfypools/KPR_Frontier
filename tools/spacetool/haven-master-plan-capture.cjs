@@ -115,16 +115,28 @@ async function main(){
     const validation=validateCapture(report);
     result.validation=validation;
     if(!validation.pass)throw new Error("M8 geospatial capture validation failed: "+validation.errors.join("; "));
-    const gameplayDependencies=await page.evaluate(()=>{
-      const api=window.KeplerReach,agent=api.agent.describe();
+    const gameplayDependencies=await page.evaluate(async()=>{
+      const api=window.KeplerReach,agent=api.agent.describe(),actionList=api.actions.list(true);
+      const observe=async name=>{
+        const descriptor=actionList.find(item=>item.name===name);
+        if(!descriptor)return {available:false,reason:"ACTION_NOT_REGISTERED"};
+        if(!descriptor.available)return {available:false,reason:descriptor.reason||"ACTION_NOT_AVAILABLE"};
+        try{return {available:true,result:await api.actions.run(name,{})};}
+        catch(error){return {available:true,error:String(error&&error.message||error)};}
+      };
       return {
-        actions:api.actions.list(true),
+        actions:actionList,
         characters:api.characters.list(),
         controllables:agent.controllables||[],
         destinations:api.navigation.destinations(),
         vehicles:api.vehicles.lifecycle.list(),
         geographyContract:api.geography.describe(),
-        agentCapabilities:agent.capabilities||null
+        agentCapabilities:agent.capabilities||null,
+        observations:{
+          railway:await observe("observe_frontier_railway"),
+          ranchCultivation:await observe("observe_ranch_cultivation"),
+          ranchMarket:await observe("observe_ranch_market")
+        }
       };
     });
     const terrainAtlas=await page.evaluate(()=>{
