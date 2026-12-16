@@ -1,0 +1,31 @@
+name: M3 candidate runtime contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.196.js"
+      - "tests/world-feature-runtime-contract.test.cjs"
+      - ".github/workflows/m3-candidate-runtime-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m3-candidate-runtime-contract
+  cancel-in-progress: true
+
+jobs:
+  candidate-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KEPLER_RELEASE_UNDER_TEST: "0.6.196"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate isolated adapters and candidate runtime integration
+        run: node --test tests/world-feature-semantic-validator.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs
