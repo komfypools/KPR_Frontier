@@ -107,6 +107,7 @@ test("M8 candidate capture fails closed when planet-local coordinates or terrain
   broken.terrainAtlas.globalGrid.samples=[];
   const result=validatePlan(plan,survey,broken);
   assert.equal(result.candidateCapture.valid,false);
+  assert.equal(result.valid,false);
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("lack finite planet-local coordinates")));
   assert.ok(result.candidateCapture.errors.some(x=>x.includes("Global terrain/slope atlas")));
 });
