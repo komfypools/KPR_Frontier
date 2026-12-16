@@ -1,0 +1,68 @@
+name: M8 current-runtime geospatial survey
+
+on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
+      - "tools/spacetool/haven-master-plan-capture.cjs"
+      - ".github/workflows/m8-geospatial-survey.yml"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "CyTube room to inspect (read-only candidate injection)"
+        required: true
+        default: "https://cytu.be/r/Kepler-Frontier"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: m8-geospatial-survey
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Capture candidate runtime in read-only browser session
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Capture and validate Haven planet-local survey
+        env:
+          SPACETOOL_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
+          SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+          SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
+        run: node tools/spacetool/haven-master-plan-capture.cjs
+      - name: Archive survey report on the development branch
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/m8-geospatial-capture/*.json
+          git add artifacts/m8-geospatial-capture/*.png
+          git add docs/reports/spatial/m8/
+          mkdir -p docs/reports/spatial/m8
+          cp artifacts/m8-geospatial-capture/latest.json docs/reports/spatial/m8/haven-m8-geospatial-latest.json
+          git add docs/reports/spatial/m8/haven-m8-geospatial-latest.json
+          git commit -m "Archive M8 candidate geospatial survey"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/komfypools/KPR_Frontier.git" "HEAD:${BRANCH_NAME}"
+      - name: Upload raw M8 survey evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: haven-m8-geospatial-survey-${{ github.run_id }}
+          path: artifacts/m8-geospatial-capture/
+          if-no-files-found: warn
+          retention-days: 30
