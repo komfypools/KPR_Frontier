@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps}=require("../tools/spacetool/haven-master-plan-capture.cjs");
+const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps,triangleIntersectsTriangle,auditTriangleOverlaps}=require("../tools/spacetool/haven-master-plan-capture.cjs");
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function report(overrides={}){
   return {
@@ -31,6 +31,41 @@ test("oriented overlap audit fails closed when live mesh transforms are missing 
   assert.equal(audit.missingObjectCount,1);
   assert.equal(audit.unsupportedShearCount,1);
 });
+
+test("triangle-level SAT detects coplanar and non-coplanar mesh intersections without accepting separated triangles",()=>{
+  const a=[[0,0,0],[2,0,0],[0,2,0]];
+  const coplanarOverlap=[[.5,.5,0],[1.5,.5,0],[.5,1.5,0]];
+  const coplanarSeparated=[[3,3,0],[4,3,0],[3,4,0]];
+  const verticalCrossing=[[1,-1,-1],[1,2,-1],[1,0,1]];
+  const parallelSeparated=[[0,0,1],[2,0,1],[0,2,1]];
+  assert.equal(triangleIntersectsTriangle(a,coplanarOverlap),true);
+  assert.equal(triangleIntersectsTriangle(a,coplanarSeparated),false);
+  assert.equal(triangleIntersectsTriangle(a,verticalCrossing),true);
+  assert.equal(triangleIntersectsTriangle(a,parallelSeparated),false);
+});
+test("mesh-level overlap audit confirms triangle intersections and registered support-box containment",()=>{
+  const identity=[[1,0,0],[0,1,0],[0,0,1]];
+  const port={uuid:"port",centerWorldM:[0,0,0],axes:identity,halfExtentsM:[1,1,1]};
+  const bridge={uuid:"bridge",centerWorldM:[0,0,0],axes:identity,halfExtentsM:[.2,.2,.2]};
+  const obb={overlappingBridgePairs:[{portUuid:"port",bridgeUuid:"bridge",bridgeId:"haven-water-rail-bridge-76",portGeometry:"BoxGeometry",portOwnerKind:"support-surface"}]};
+  const mesh={port:{triangles:[[[-1,-1,0],[1,-1,0],[0,1,0]]]},bridge:{triangles:[[[0,-.1,-.1],[0,.1,-.1],[0,0,.1]]]}};
+  const audit=auditTriangleOverlaps(obb,mesh,[port,bridge]);
+  assert.equal(audit.complete,true);
+  assert.equal(audit.confirmedGeometryOverlapPairs,1);
+  assert.equal(audit.result,"GEOMETRY_OVERLAP_CONFIRMED");
+  assert.ok(audit.meshPairs[0].triangleSurfaceIntersectionCount>0);
+  const contained={port:{triangles:[[[-1,-1,0],[1,-1,0],[0,1,0]]]},bridge:{triangles:[[[0,0,0],[.1,0,0],[0,.1,0]]]}};
+  const containedAudit=auditTriangleOverlaps(obb,contained,[port,bridge]);
+  assert.equal(containedAudit.confirmedGeometryOverlapPairs,1);
+  assert.ok(containedAudit.meshPairs[0].bridgeVerticesInsidePortBox>0);
+});
+test("mesh-level overlap audit fails closed when candidate mesh geometry is unavailable",()=>{
+  const obb={overlappingBridgePairs:[{portUuid:"port",bridgeUuid:"bridge",bridgeId:"haven-water-rail-bridge-76"}]};
+  const audit=auditTriangleOverlaps(obb,{},[]);
+  assert.equal(audit.complete,false);
+  assert.equal(audit.result,"INCOMPLETE");
+});
+
 test("M8 transport capture includes every support surface owned by a station, bridge or train entity",()=>{
   const data=report({objects:[
     {id:"haven-station-0",kind:"railway-station"},

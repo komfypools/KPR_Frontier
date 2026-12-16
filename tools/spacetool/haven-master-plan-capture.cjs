@@ -108,6 +108,90 @@ function auditOrientedOverlaps(records){
     exactTriangleIntersection:"NOT_PERFORMED"
   };
 }
+
+function triangleIntersectsTriangle(a,b,epsilon=1e-7){
+  if(!Array.isArray(a)||!Array.isArray(b)||a.length!==3||b.length!==3||[...a,...b].some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return false;
+  const sub=(x,y)=>[x[0]-y[0],x[1]-y[1],x[2]-y[2]];
+  const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+  const dot=(x,y)=>x[0]*y[0]+x[1]*y[1]+x[2]*y[2];
+  const edgesA=[sub(a[1],a[0]),sub(a[2],a[1]),sub(a[0],a[2])];
+  const edgesB=[sub(b[1],b[0]),sub(b[2],b[1]),sub(b[0],b[2])];
+  const normalA=cross(edgesA[0],sub(a[2],a[0]));
+  const normalB=cross(edgesB[0],sub(b[2],b[0]));
+  if(Math.hypot(...normalA)<=epsilon||Math.hypot(...normalB)<=epsilon)return false;
+  const axes=[normalA,normalB];
+  for(const edge of edgesA)axes.push(cross(normalA,edge));
+  for(const edge of edgesB)axes.push(cross(normalB,edge));
+  for(const edgeA of edgesA)for(const edgeB of edgesB)axes.push(cross(edgeA,edgeB));
+  for(const rawAxis of axes){
+    const length=Math.hypot(...rawAxis);
+    if(length<=epsilon)continue;
+    const axis=rawAxis.map(value=>value/length);
+    const pa=a.map(point=>dot(point,axis)),pb=b.map(point=>dot(point,axis));
+    if(Math.max(...pa)<Math.min(...pb)-epsilon||Math.max(...pb)<Math.min(...pa)-epsilon)return false;
+  }
+  return true;
+}
+function pointInsideObb(point,box,epsilon=1e-7){
+  if(!box||!Array.isArray(box.centerWorldM)||!Array.isArray(box.axes)||!Array.isArray(box.halfExtentsM))return false;
+  const delta=[point[0]-box.centerWorldM[0],point[1]-box.centerWorldM[1],point[2]-box.centerWorldM[2]];
+  return box.axes.every((axis,index)=>Math.abs(delta[0]*axis[0]+delta[1]*axis[1]+delta[2]*axis[2])<=box.halfExtentsM[index]+epsilon);
+}
+function triangleBounds(triangle){
+  return [0,1,2].map(axis=>({min:Math.min(...triangle.map(point=>point[axis])),max:Math.max(...triangle.map(point=>point[axis]))}));
+}
+function triangleAabbsOverlap(a,b,epsilon=1e-7){
+  const aa=triangleBounds(a),bb=triangleBounds(b);
+  return aa.every((range,axis)=>range.max>=bb[axis].min-epsilon&&bb[axis].max>=range.min-epsilon);
+}
+function auditTriangleOverlaps(obbAudit,meshTriangles,orientedBounds){
+  const pairs=Array.isArray(obbAudit?.overlappingBridgePairs)?obbAudit.overlappingBridgePairs:[];
+  const bounds=new Map((orientedBounds||[]).map(item=>[item.uuid,item]));
+  const results=[];
+  for(const pair of pairs){
+    const port=meshTriangles?.[pair.portUuid],bridge=meshTriangles?.[pair.bridgeUuid];
+    const portBox=bounds.get(pair.portUuid);
+    if(!port||!bridge||!Array.isArray(port.triangles)||!Array.isArray(bridge.triangles)||!portBox){
+      results.push({portUuid:pair.portUuid,bridgeUuid:pair.bridgeUuid,bridgeId:pair.bridgeId,complete:false,reason:"MESH_TRIANGLE_OR_PORT_BOUNDS_MISSING"});
+      continue;
+    }
+    let trianglePairCandidates=0,triangleSurfaceIntersectionCount=0,firstIntersection=null;
+    for(let i=0;i<port.triangles.length;i++)for(let j=0;j<bridge.triangles.length;j++){
+      const a=port.triangles[i],b=bridge.triangles[j];
+      if(!triangleAabbsOverlap(a,b))continue;
+      trianglePairCandidates++;
+      if(triangleIntersectsTriangle(a,b)){
+        triangleSurfaceIntersectionCount++;
+        if(!firstIntersection)firstIntersection={portTriangleIndex:i,bridgeTriangleIndex:j};
+      }
+    }
+    let bridgeVerticesInsidePortBox=0;
+    if(pair.portGeometry==="BoxGeometry"&&pair.portOwnerKind==="support-surface"){
+      for(const triangle of bridge.triangles)for(const vertex of triangle)if(pointInsideObb(vertex,portBox))bridgeVerticesInsidePortBox++;
+    }
+    const confirmed=triangleSurfaceIntersectionCount>0||bridgeVerticesInsidePortBox>0;
+    results.push({
+      portUuid:pair.portUuid,bridgeUuid:pair.bridgeUuid,bridgeId:pair.bridgeId,
+      complete:true,portTriangleCount:port.triangles.length,bridgeTriangleCount:bridge.triangles.length,
+      trianglePairCandidates,triangleSurfaceIntersectionCount,firstIntersection,
+      bridgeVerticesInsidePortBox,geometryOverlapConfirmed:confirmed,
+      result:confirmed?"GEOMETRY_OVERLAP_CONFIRMED":"NO_SURFACE_INTERSECTION_OR_BRIDGE_VERTEX_CONTAINMENT"
+    });
+  }
+  const incompleteCount=results.filter(item=>!item.complete).length;
+  const confirmedCount=results.filter(item=>item.geometryOverlapConfirmed).length;
+  return {
+    schema:"kepler-triangle-overlap-audit/1",
+    method:"World-space triangle separating-axis tests for OBB candidate pairs, plus exact bridge-vertex containment within the registered BoxGeometry spaceport support collider.",
+    testedMeshPairs:results.length,
+    incompleteMeshPairs:incompleteCount,
+    confirmedGeometryOverlapPairs:confirmedCount,
+    meshPairs:results,
+    complete:incompleteCount===0,
+    result:incompleteCount?"INCOMPLETE":confirmedCount?"GEOMETRY_OVERLAP_CONFIRMED":results.length?"NO_SURFACE_OR_CONTAINMENT_OVERLAP":"NO_OBB_CANDIDATES"
+  };
+}
+
 async function clickExactText(page,text){
   const candidates=[page.getByRole("link",{name:text,exact:true}),page.getByRole("button",{name:text,exact:true}),page.getByText(text,{exact:true})];
   for(const locator of candidates){if(await locator.first().isVisible().catch(()=>false)){await locator.first().click();await page.waitForTimeout(700);return true;}}
@@ -276,6 +360,34 @@ async function main(){
       });
     },overlapMeshRecords);
     const orientedOverlapAudit=auditOrientedOverlaps(orientedBounds);
+
+    const overlapTriangleMeshes=await page.evaluate(pairs=>{
+      const api=window.KeplerReach,scene=api.world.features.runtimePorts().scene;
+      scene.updateMatrixWorld(true);
+      const objects=new Map();scene.traverse(object=>{if(object&&object.uuid)objects.set(object.uuid,object);});
+      const uuids=[...new Set((pairs||[]).flatMap(pair=>[pair.portUuid,pair.bridgeUuid]))],result={};
+      for(const uuid of uuids){
+        const object=objects.get(uuid),geometry=object&&object.geometry,position=geometry&&geometry.getAttribute("position");
+        if(!object||!geometry||!position){result[uuid]={triangles:null,reason:"LIVE_GEOMETRY_OR_POSITION_ATTRIBUTE_MISSING"};continue;}
+        const index=geometry.index,total=index?index.count:position.count;
+        const range=geometry.drawRange||{start:0,count:total};
+        const start=Math.max(0,Math.floor(Number(range.start)||0));
+        const count=Number.isFinite(range.count)?Math.max(0,Math.floor(range.count)):total;
+        const end=Math.min(total,start+count),triangles=[];
+        for(let i=start;i+2<end;i+=3){
+          const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2;
+          const a=new THREE.Vector3().fromBufferAttribute(position,ia).applyMatrix4(object.matrixWorld);
+          const b=new THREE.Vector3().fromBufferAttribute(position,ib).applyMatrix4(object.matrixWorld);
+          const c=new THREE.Vector3().fromBufferAttribute(position,ic).applyMatrix4(object.matrixWorld);
+          const triangle=[a.toArray(),b.toArray(),c.toArray()];
+          if(triangle.flat().every(Number.isFinite))triangles.push(triangle);
+        }
+        result[uuid]={triangles,geometryType:geometry.type||"unknown"};
+      }
+      return result;
+    },orientedOverlapAudit.overlappingBridgePairs);
+    const triangleOverlapAudit=auditTriangleOverlaps(orientedOverlapAudit,overlapTriangleMeshes,orientedBounds);
+
     const terrainAtlas=await page.evaluate(()=>{
       const api=window.KeplerReach,frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet;
       const elements=frame.worldMatrixElements,radius=frame.radiusM,model=api.geography.model;
@@ -374,6 +486,7 @@ async function main(){
     result.transportFeatures=transportFeatures;
     result.transportSupportCoverage=transportCoverage;
     result.orientedOverlapAudit=orientedOverlapAudit;
+    result.triangleOverlapAudit=triangleOverlapAudit;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
     if(terrainAtlas.summary.candidateSiteSamples!==289)throw new Error("Provisional coastal candidate-site search did not produce all 289 terrain samples.");
     if(!terrainAtlas.provisionalCoastalCandidateSiteSearch.probeCenter)throw new Error("No land-based provisional coastal search center was identified; no parcel has been selected or approved.");
@@ -394,9 +507,9 @@ async function main(){
     }
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
     fs.writeFileSync(path.join(OUT,"latest.json"),JSON.stringify(result,null,2)+"\n");
-    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,orientedOverlapAudit,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
+    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,orientedOverlapAudit,triangleOverlapAudit,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
     await context.close();
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
-module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,obbIntersectionDetails,auditOrientedOverlaps};
+module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,obbIntersectionDetails,auditOrientedOverlaps,triangleIntersectsTriangle,pointInsideObb,auditTriangleOverlaps};
