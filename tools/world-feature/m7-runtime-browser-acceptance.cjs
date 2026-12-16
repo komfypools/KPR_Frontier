@@ -119,7 +119,7 @@ async function main(){
     ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
     exported.checks.completeCleanup=true;exported.cleanup={worldEntitiesBefore:baseline.worldEntities,worldEntitiesAfter:api.world.size,collidersBefore:baseline.colliders,collidersAfter:ports.solidColliders.length,supportsBefore:baseline.supports,supportsAfter:ports.walkableSurfaces.length,bridgeDiagnostics:afterRetire};
     exported.checks.meshLevelInspection=true;exported.meshInspection=meshInspection;exported.checks.meshInventoryCleanup=true;
-    exported.checks.triangleLevelGeometryValidation=true;exported.triangleGeometryValidation={intersectingPair:triangleHit,nonIntersectingAabbOverlapPair:triangleMiss,method:"Three.js Triangle.intersectsTriangle with coplanar handling; world-transformed BufferGeometry triangles; AABB broad phase"};
+    exported.checks.triangleLevelGeometryValidation=true;exported.triangleGeometryValidation={intersectingPair:triangleHit,nonIntersectingAabbOverlapPair:triangleMiss,method:"world-transformed BufferGeometry triangles; segment/triangle plane intersection with coplanar 2D separating-axis test; mesh AABB broad phase"};
     return exported;
    }catch(error){
     try{if(active)await lifecycle.retire(featureId);}catch(e){error.cleanupError=String(e.message||e);}
