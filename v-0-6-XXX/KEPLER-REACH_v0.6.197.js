@@ -2279,7 +2279,7 @@ function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
   }
   async function retire(id,options={}){
     const key=String(id),item=active.get(key);
-    if(!item){const previous=journal&&typeof journal.get==="function"?await journal.get(key):null;return previous&&previous.state==="retired"?{id:key,retired:true,reused:true}:{id:key,retired:false,missing:true};}
+    if(!item){const previous=journal&&typeof journal.get==="function"?await journal.get(key):null;const reservation=typeof identity.getReservation==="function"?identity.getReservation(key):null;return previous&&previous.state==="retired"||reservation&&reservation.status==="retired"?{id:key,retired:true,reused:true}:{id:key,retired:false,missing:true};}
     const children=Array.from(active.values()).filter(x=>x.definition.parentId===key),policy=options.policy||item.definition.lifecycle.removalPolicy;
     if(policy==="reject-if-children"&&children.length)throw new Error("Cannot retire feature while logical children remain active.");
     if(policy==="reparent"&&children.length){
