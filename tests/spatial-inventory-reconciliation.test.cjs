@@ -6,7 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.193.js");
+const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v" + packageJson.version + ".js");
 const source = fs.readFileSync(sourcePath, "utf8");
 const helperStart = source.indexOf("function createSpatialInventoryReconciliationCounter()");
 const helperEnd = source.indexOf("function inspectHavenSpatialScene", helperStart);
