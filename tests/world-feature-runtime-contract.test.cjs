@@ -76,7 +76,7 @@ test("current release exposes durable browser survey origins and integrated loca
   assert.ok(source.includes("toBodyLocal,toEnu"));
   assert.ok(source.includes("createIdentityAdapter(options = {})"));
   assert.ok(source.includes("surveyOriginStore: originStore"));
-  assert.ok(source.includes('if (definition.coordinateFrame === "local-enu")'));
+  assert.ok(source.includes("const d=input.definition,definition=d"));\n  assert.ok(source.includes('if(d.coordinateFrame==="local-enu")'));
   assert.ok(source.includes("Survey origin and feature must belong to the same canonical body."));
   assert.ok(source.includes("Referenced survey origin does not exist:"));
   assert.ok(source.includes("coordinates: Object.freeze({"));
