@@ -88,8 +88,10 @@ async function main(){
     if(afterRetire.colliders.length||afterRetire.supports.length||afterRetire.navigation.length||afterRetire.interactions.length)throw Error("Runtime bridge registry leaked resources.");
     if(ports.solidColliders.length!==baseline.colliders||ports.walkableSurfaces.length!==baseline.supports)throw Error("Collision/support arrays leaked resources.");
     if(api.actions.list(true).some(x=>/^m7\.runtime\.activate\./.test(x.name)))throw Error("Temporary feature action survived retirement.");
-    if(api.world.get(rootId))throw Error("Disposable parent root remained after child retirement.");
-    await browserIdentity.retire(rootId);ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
+    if(!api.world.get(rootId))throw Error("Parent root was removed before its explicit retirement.");
+    await browserIdentity.retire(rootId);
+    if(api.world.get(rootId))throw Error("Disposable parent root remained after explicit retirement.");
+    ports.scene.remove(rootObject);localStorage.removeItem(storageKey);
     exported.checks.completeCleanup=true;exported.cleanup={worldEntitiesBefore:baseline.worldEntities,worldEntitiesAfter:api.world.size,collidersBefore:baseline.colliders,collidersAfter:ports.solidColliders.length,supportsBefore:baseline.supports,supportsAfter:ports.walkableSurfaces.length,bridgeDiagnostics:afterRetire};
     return exported;
    }catch(error){
