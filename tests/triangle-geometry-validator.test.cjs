@@ -1,25 +1,22 @@
 "use strict";
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const { validateMeshTriangleIntersection, trianglesIntersect3D } = require("../tools/spatial/triangle-geometry-validator.cjs");
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {validateMeshTriangleIntersection,trianglesIntersect3D}=require("../tools/spatial/triangle-geometry-validator.cjs");
 
-class Vector3 {
+class Vector3{
   constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
   fromBufferAttribute(attribute,index){const p=attribute.points[index];this.x=p[0];this.y=p[1];this.z=p[2];return this;}
   applyMatrix4(){return this;}
-  clone(){return new Vector3(this.x,this.y,this.z);}\n  toArray(){return [this.x,this.y,this.z];}
+  clone(){return new Vector3(this.x,this.y,this.z);}
+  toArray(){return [this.x,this.y,this.z];}
 }
-class Box3 {
+class Box3{
   constructor(min,max){this.min=min;this.max=max;}
   clone(){return new Box3(this.min,this.max);}
   applyMatrix4(){return this;}
   intersectsBox(other){return this.min[0]<=other.max[0]&&this.max[0]>=other.min[0]&&this.min[1]<=other.max[1]&&this.max[1]>=other.min[1]&&this.min[2]<=other.max[2]&&this.max[2]>=other.min[2];}
 }
-class Triangle {
-  constructor(a,b,c){this.a=a;this.b=b;this.c=c;}
-  intersectsTriangle(other){return this.a.x===1&&other.a.x===2;}
-}
-const THREE={Vector3,Box3,Triangle};
+const THREE={Vector3,Box3};
 function mesh(points,bounds){
   return {geometry:{attributes:{position:{count:points.length,points}},index:null,drawRange:{start:0,count:Infinity},boundingBox:new Box3(bounds.min,bounds.max)},matrixWorld:{},updateWorldMatrix(){}};
 }
