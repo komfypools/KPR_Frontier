@@ -10,15 +10,19 @@ class Vector3{
   clone(){return new Vector3(this.x,this.y,this.z);}
   toArray(){return [this.x,this.y,this.z];}
 }
+class Matrix4{
+  clone(){return new Matrix4();}
+  multiply(){return this;}
+}
 class Box3{
   constructor(min,max){this.min=min;this.max=max;}
   clone(){return new Box3(this.min,this.max);}
   applyMatrix4(){return this;}
   intersectsBox(other){return this.min[0]<=other.max[0]&&this.max[0]>=other.min[0]&&this.min[1]<=other.max[1]&&this.max[1]>=other.min[1]&&this.min[2]<=other.max[2]&&this.max[2]>=other.min[2];}
 }
-const THREE={Vector3,Box3};
+const THREE={Vector3,Box3,Matrix4};
 function mesh(points,bounds){
-  return {geometry:{attributes:{position:{count:points.length,points}},index:null,drawRange:{start:0,count:Infinity},boundingBox:new Box3(bounds.min,bounds.max)},matrixWorld:{},updateWorldMatrix(){}};
+  return {geometry:{attributes:{position:{count:points.length,points}},index:null,drawRange:{start:0,count:Infinity},boundingBox:new Box3(bounds.min,bounds.max)},matrixWorld:new Matrix4(),updateWorldMatrix(){}};
 }
 
 test("triangle validator rejects missing Three.js and malformed mesh inputs",()=>{
@@ -29,9 +33,20 @@ test("triangle validator rejects missing Three.js and malformed mesh inputs",()=
 test("triangle validator explicitly rejects unsupported instance, skinning, and active morph transforms",()=>{
   const base=mesh([[0,0,0],[1,0,0],[0,1,0]],{min:[0,0,0],max:[1,1,0]});
   const other=mesh([[0,0,1],[1,0,1],[0,1,1]],{min:[0,0,1],max:[1,1,1]});
-  assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,isInstancedMesh:true},other),/InstancedMesh/);
   assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,isSkinnedMesh:true},other),/SkinnedMesh/);
   assert.throws(()=>validateMeshTriangleIntersection(THREE,{...base,morphTargetInfluences:[0,1]},other),/active morph targets/);
+});
+
+test("triangle validator expands InstancedMesh using per-instance world transforms",()=>{
+  const base=mesh([[0,0,0],[2,0,0],[0,2,0]],{min:[0,0,0],max:[2,2,0]});
+  const other=mesh([[.5,.5,-1],[.5,.5,1],[1.5,.5,0]],{min:[.5,.5,-1],max:[1.5,.5,1]});
+  const instanced={...base,isInstancedMesh:true,count:3,getMatrixAt(index,target){return target;}};
+  const result=validateMeshTriangleIntersection(THREE,instanced,other);
+  assert.equal(result.status,"intersecting");
+  assert.equal(result.instanceCountA,3);
+  assert.equal(result.instanceCountB,1);
+  assert.equal(result.instanceA,0);
+  assert.equal(result.instancePairTests,1);
 });
 
 test("triangle validator uses world AABB as broad phase before exact triangle work",()=>{
