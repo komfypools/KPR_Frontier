@@ -381,6 +381,7 @@ async function main(){
     if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
     result.finishedAt=new Date().toISOString();
+    result.runtimeSha256=RUNTIME_SHA256;
     result.capture={candidateRuntime:RELEASE,runtimeSha256:RUNTIME_SHA256,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,waterSceneSummary:waterSceneInventory.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,transportSupportCoverage:transportCoverage,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
