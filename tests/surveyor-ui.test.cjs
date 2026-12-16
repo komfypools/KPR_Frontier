@@ -8,6 +8,8 @@ const vm = require("node:vm");
 
 const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.195.js");
 const source = fs.readFileSync(sourcePath, "utf8");
+const harnessPath = path.join(__dirname, "../tools/world-feature/m7-runtime-browser-acceptance.cjs");
+const harnessSource = fs.readFileSync(harnessPath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: path.basename(sourcePath) }));
@@ -96,7 +98,10 @@ test("Surveyor assigns stable world identities to every formerly unresolved scen
     'id:"haven.solar-orbit.visual"','id:"last-stop.orbit.visual"',
     'name="KR_SOL_CORONA"','name="KR_HAVEN_ASTEROID_BELT"','name="KR_LUNA_ORBIT_LINE"',
     "identityCoverage.unresolvedMeshCount!==0", "identityCoverage.stableOwnerCoverage!==1"
-  ]) assert.ok(source.includes(marker), "Missing stable scene identity marker: " + marker);
+    ]) {
+    const haystack = marker.startsWith("identityCoverage.") ? harnessSource : source;
+    assert.ok(haystack.includes(marker), "Missing stable scene identity marker: " + marker);
+  }
 });
 
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
