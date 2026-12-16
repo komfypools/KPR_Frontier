@@ -208,6 +208,44 @@ async function main(){
     gameplayDependencies.observations.railwayAfterBridgeTest=await page.evaluate(async()=>{const api=window.KeplerReach;const result=await api.actions.run("observe_frontier_railway",{});return {ok:result.ok,result:result.result};});
     const postBridge=gameplayDependencies.observations.railwayAfterBridgeTest.result;
     if(!gameplayDependencies.observations.railwayAfterBridgeTest.ok||postBridge?.bridges?.activePassages?.length!==0||postBridge?.bridges?.bridges?.some(b=>b.open))throw new Error("Railway bridge-passage test left an active passage or open span.");
+    const affectedBridgeIds=[74,75,76,79,80,81,82].map(i=>"haven-water-rail-bridge-"+i);
+    const overlapMeshRecords=(report.meshInventory?.meshes||[]).flatMap(item=>{
+      const owner=String(item.stableOwnerId||item.ownerName||"");
+      const isSpaceport=item.parentName==="KR_L_ASTROLABE_OFFSHORE_SPACEPORT"||owner==="l-astrolabe";
+      const isBridge=affectedBridgeIds.includes(owner);
+      const isStation=owner==="haven-station-3";
+      if(!isSpaceport&&!isBridge&&!isStation)return [];
+      return [{uuid:item.uuid,role:isSpaceport?"spaceport":isBridge?"bridge":"station",ownerId:isSpaceport?"l-astrolabe":owner,geometryType:item.geometry?.type||"unknown"}];
+    });
+    const orientedBounds=await page.evaluate(records=>{
+      const api=window.KeplerReach,ports=api.world.features.runtimePorts(),scene=ports.scene;
+      scene.updateMatrixWorld(true);
+      const objects=new Map();
+      scene.traverse(object=>{if(object&&object.uuid)objects.set(object.uuid,object);});
+      return records.map(record=>{
+        const object=objects.get(record.uuid);
+        if(!object||!object.geometry||!object.matrixWorld)return {...record,valid:false,reason:"LIVE_MESH_NOT_FOUND"};
+        const geometry=object.geometry;
+        if(!geometry.boundingBox)geometry.computeBoundingBox();
+        const box=geometry.boundingBox,e=object.matrixWorld.elements;
+        if(!box||!e||e.length!==16)return {...record,valid:false,reason:"LOCAL_BOUNDS_OR_MATRIX_MISSING"};
+        const rawAxes=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]];
+        const scales=rawAxes.map(axis=>Math.hypot(axis[0],axis[1],axis[2]));
+        if(scales.some(value=>!Number.isFinite(value)||value<1e-9))return {...record,valid:false,reason:"DEGENERATE_WORLD_AXIS"};
+        const axes=rawAxes.map((axis,i)=>axis.map(value=>value/scales[i]));
+        const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+        const unsupportedShear=Math.max(Math.abs(dot(axes[0],axes[1])),Math.abs(dot(axes[0],axes[2])),Math.abs(dot(axes[1],axes[2])))>1e-5;
+        const localCenter=[(box.min.x+box.max.x)/2,(box.min.y+box.max.y)/2,(box.min.z+box.max.z)/2];
+        const centerWorldM=[
+          e[0]*localCenter[0]+e[4]*localCenter[1]+e[8]*localCenter[2]+e[12],
+          e[1]*localCenter[0]+e[5]*localCenter[1]+e[9]*localCenter[2]+e[13],
+          e[2]*localCenter[0]+e[6]*localCenter[1]+e[10]*localCenter[2]+e[14]
+        ];
+        const halfExtentsM=[(box.max.x-box.min.x)*scales[0]/2,(box.max.y-box.min.y)*scales[1]/2,(box.max.z-box.min.z)*scales[2]/2];
+        return {...record,centerWorldM,axes,halfExtentsM,valid:!unsupportedShear,unsupportedShear};
+      });
+    },overlapMeshRecords);
+    const orientedOverlapAudit=auditOrientedOverlaps(orientedBounds);
     const terrainAtlas=await page.evaluate(()=>{
       const api=window.KeplerReach,frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet;
       const elements=frame.worldMatrixElements,radius=frame.radiusM,model=api.geography.model;
@@ -305,6 +343,7 @@ async function main(){
     result.gameplayDependencies=gameplayDependencies;
     result.transportFeatures=transportFeatures;
     result.transportSupportCoverage=transportCoverage;
+    result.orientedOverlapAudit=orientedOverlapAudit;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
     if(terrainAtlas.summary.candidateSiteSamples!==289)throw new Error("Provisional coastal candidate-site search did not produce all 289 terrain samples.");
     if(!terrainAtlas.provisionalCoastalCandidateSiteSearch.probeCenter)throw new Error("No land-based provisional coastal search center was identified; no parcel has been selected or approved.");
@@ -324,7 +363,7 @@ async function main(){
     }
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
     fs.writeFileSync(path.join(OUT,"latest.json"),JSON.stringify(result,null,2)+"\n");
-    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
+    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,orientedOverlapAudit,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
     await context.close();
   }finally{await browser.close();}
 }
