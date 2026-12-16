@@ -5,6 +5,10 @@ on:
     branches: [m4-transactional-world-feature-lifecycle]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
+      - "tests/haven-master-plan.test.cjs"
+      - "tests/haven-master-plan-capture.test.cjs"
+      - "tools/world-feature/haven-master-plan-validator.cjs"
+      - "tools/spacetool/haven-master-plan-capture.cjs"
       - "docs/architecture/KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md"
       - "docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md"
       - "tools/world-feature/**"
