@@ -1958,7 +1958,7 @@
           "overlappingStationMeshPairCount": 0,
           "intersectingSpaceportComponent": {
             "parentName": "KR_L_ASTROLABE_OFFSHORE_SPACEPORT",
-            "componentRole": "registered walkable support surface",
+            "componentRole": "registered walkable shed-roof support surface",
             "ownerKind": "support-surface",
             "geometryType": "BoxGeometry",
             "halfExtentsM": [
@@ -1973,7 +1973,14 @@
             ],
             "registeredCollider": true,
             "registeredWalkable": true,
-            "stableOwnerIdPrefix": "collider:"
+            "stableOwnerIdPrefix": "collider:",
+            "logicalSurfaceId": "l-astrolabe-shed-roof",
+            "localCenterM": [
+              22,
+              5.5,
+              17
+            ],
+            "sourceGeometry": "BoxGeometry(17,5,8)"
           },
           "exactTriangleIntersection": "NOT_PERFORMED",
           "interpretation": "The OBB audit removes station-3 and six other bridge-span broad-phase warnings. One registered spaceport collider box overlaps six mesh components belonging to bridge span 76."
@@ -1990,6 +1997,12 @@
           "bridgeVerticesInsidePortBox": 489,
           "affectedBridgeIds": [
             "haven-water-rail-bridge-76"
+          ],
+          "intersectingComponentId": "l-astrolabe-shed-roof",
+          "componentLocalCenterM": [
+            22,
+            5.5,
+            17
           ]
         }
       },
@@ -2326,7 +2339,7 @@
         "The passenger launch has an 8 m vertical bow cross-section whose lower edge is approximately 3.163 m below the rendered spherical ocean surface at the bow base. Its render top is provisionally 4.65 m above the water surface, but loaded draft and true air-draft remain unverified; the hull/waterline model requires correction or redesign before clearance approval.",
         "The candidate uses one shared equatorial rail right-of-way and one mixed consist: two passenger cars, one entertainment car, one freight car, one launch car and one security car. Pedestrian bridge walkways are geometrically captured, but independent freight, maintenance and emergency route separation has not been demonstrated.",
         "Twelve station platforms, 36 carriage access-step supports, 12 roof-ramp supports, five gangways and moving-support registration are present. Dynamic passenger boarding, egress, cross-carriage gangway navigation and station disembarking schedules remain unimplemented or unaccepted.",
-        "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe. OBB analysis narrows these to six mesh pairs at bridge span 76; the completed world-space triangle audit confirms 57 intersecting triangle pairs and 489 bridge-mesh vertices inside one registered 17 m by 5 m by 8 m walkable support-surface collider. This is a real geometric overlap, not a broad-phase false positive. The legacy port remains reference-only; the clean-slate replacement must have a separate, non-intersecting rail/spaceport interface with a passing OBB and triangle audit before M8-B can pass.",
+        "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe. OBB analysis narrows these to six mesh pairs at bridge span 76; the completed world-space triangle audit confirms 57 intersecting triangle pairs and 489 bridge-mesh vertices inside the registered shed-roof support surface (logical surface l-astrolabe-shed-roof, local center [22, 5.5, 17], dimensions 17 m by 5 m by 8 m). This is a real geometric overlap, not a broad-phase false positive. The legacy port remains reference-only; the clean-slate replacement must have a separate, non-intersecting rail/spaceport interface with a passing OBB and triangle audit before M8-B can pass.",
         "Sixteen dock meshes are present, but passenger/freight access, berthing envelope, fendering, shoreline geometry and vessel-clearance interfaces remain unverified; no dedicated shoreline render mesh was captured.",
         "Bridge acceptance confirms the train interlock and passage lifecycle with synthetic vessels, but swept ship-hull collision, automatic approach detection beyond center-distance thresholds, bridge motor torque/load and dynamic balance are not implemented."
       ]

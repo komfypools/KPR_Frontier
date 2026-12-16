@@ -206,6 +206,14 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   assert.equal(audit.inventory.transportOwnedSupportSurfaces,candidateCapture.transportSupportCoverage.capturedTransportSupportCount);
   assert.equal(audit.inventory.railwayStations,candidateCapture.transportFeatures.filter(x=>x.kind==="railway-station").length);
   assert.equal(audit.inventory.railwayBridgeSpans,candidateCapture.transportFeatures.filter(x=>x.kind==="railway-bridge").length);
+
+  const spaceportComponent=audit.spaceportInterface.orientedOverlapAudit.intersectingSpaceportComponent;
+  assert.equal(spaceportComponent.logicalSurfaceId,"l-astrolabe-shed-roof");
+  assert.equal(spaceportComponent.componentRole,"registered walkable shed-roof support surface");
+  assert.deepEqual(spaceportComponent.localCenterM,[22,5.5,17]);
+  assert.equal(spaceportComponent.sourceGeometry,"BoxGeometry(17,5,8)");
+  assert.equal(audit.spaceportInterface.meshLevelAudit.intersectingComponentId,"l-astrolabe-shed-roof");
+
   const supportIds=candidateCapture.transportFeatures.filter(x=>x.kind==="support-surface").map(x=>x.id);
   assert.equal(audit.inventory.bridgeDeckSupports,supportIds.filter(id=>id.startsWith("support:haven-water-bridge-deck-")).length);
   assert.equal(audit.inventory.bridgeWalkwaySupports,supportIds.filter(id=>id.startsWith("support:haven-water-bridge-walkway-")).length);
