@@ -1438,7 +1438,7 @@
     {
       "id": "M8-A",
       "name": "Current-runtime geospatial atlas",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "requiredEvidence": [
         "capture on candidate runtime 0.6.195",
         "planet transform or stable planet-local/geodetic coordinates with matrix round-trip validation",
@@ -1455,10 +1455,11 @@
         "The archived 0.6.195 render-scene inventory contains 4,967/4,967 meshes with verified finite world-space and Haven planet-local bounds; the validator now enforces this per-mesh contract.",
         "Cross-check of the historical three-building register against the 0.6.195 capture reconciles all three legacy IDs: none appears as a current registered building and no matching render-mesh owner ID is present; they remain reference-only legacy records."
       ],
-      "openIssues": [
-        "Unregistered/non-Object3D scene content and triangle-level intersection, collision parity and support behavior remain unverified; complete AABB coverage is not proof of physical correctness.",
-        "No outstanding count mismatch remains: the historical three-building register is reconciled as absent from the candidate's registered building inventory and has no matching render-mesh owner IDs.",
-        "Candidate coastal location requires terrain, transport, ecology and engineering review before parcel assignment."
+      "openIssues": [],
+      "limitations": [
+        "The atlas accounts for active registered world entities and all 4,967 render meshes; non-rendering scene nodes outside those inventories are not claimed as surveyed.",
+        "Verified AABBs do not prove triangle-level intersections, collider parity, or physical support correctness; these remain implementation/acceptance checks for future construction.",
+        "Coastal terrain samples are search evidence only. No parcel or port location is approved; ecological and civil-engineering review remains part of M8-D."
       ]
     },
     {

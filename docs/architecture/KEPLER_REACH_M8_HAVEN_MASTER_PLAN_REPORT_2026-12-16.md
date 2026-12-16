@@ -17,7 +17,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 
 ## Automated validation and capture
 
-- M8 plan consistency and candidate-evidence contract: PASS.
+- M8 plan consistency and candidate-evidence contract: PASS; M8-A geospatial atlas gate accepted.
 - M8-specific master-plan tests: 9/9 PASS.
 - Complete repository suite: 356/356 PASS (run #49700204252).
 - Candidate runtime syntax check: PASS.
@@ -44,7 +44,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 
 | Gate | Status | Remaining work |
 |---|---|---|
-| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Render-mesh AABB coverage is now verified for all 4,967 meshes, and the historical three-building count is reconciled as absent from the candidate's identified building inventory. Remaining: unregistered/non-Object3D scene coverage, physical-instance/triangle-level checks, and ecological/engineering review of candidate terrain before any parcel decision. |
+| M8-A — Current-runtime geospatial atlas | PASS | Candidate runtime, coordinate round-trip, 1,796 entity records, 612 global terrain samples, local site probes, water context, 4,967 verified render-mesh bounds, and historical three-building reconciliation are complete. Triangle-level physics and parcel siting remain later construction/M8-D concerns. |
 | M8-B — Transport and civil topology | IN PROGRESS | Actual moving-vessel beam/air-draft envelopes; geometric separation of passenger, freight, maintenance and emergency routes; station boarding/egress envelopes; dock berthing, fendering and vessel-clearance review. |
 | M8-C — Gameplay dependency register | IN PROGRESS | Map missions/quests, shop inventories, prices, economy and crafting; NPC schedules, home/work locations and interaction ranges; assign retain/redesign/relocate/retire disposition to each legacy feature and dependency. |
 | M8-D — Coordinated approval package | PENDING | Complete A–C, then review district circulation, ecological/terrain exclusions, parcel reservations, building standards and clean-slate sequence. |

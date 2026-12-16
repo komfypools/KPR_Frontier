@@ -85,6 +85,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
   const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,warnings:captureWarnings,missingWaterGeometry:candidateCapture?{shorelineMeshes:candidateCapture.waterSceneInventory?.summary?.shorelineMeshes??null,dockMeshes:candidateCapture.waterSceneInventory?.summary?.dockMeshes??null}:null,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:Array.isArray(renderMeshes)?renderMeshes.length:0,renderMeshBoundsVerified:Array.isArray(renderMeshes)&&renderMeshBoundsMissing===0?renderMeshes.length:null,renderMeshBoundsMissing,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
   if(candidateCapture&&captureErrors.length)errors.push(...captureErrors.map(message=>"Candidate capture: "+message));
   if(candidateCapture&&captureWarnings.length)warnings.push(...captureWarnings);
+  const gateA=(plan?.planningGates||[]).find(x=>x.id==="M8-A");
+  if(gateA?.status==="PASS"&&(!candidateCapture||!candidateCaptureEvidence.valid))errors.push("M8-A cannot be marked PASS without a valid current-runtime candidate capture.");
   const pending = (plan?.planningGates || []).filter(x => x.status !== "PASS");
   for (const gate of pending) warnings.push(gate.id + " " + gate.name + " is " + gate.status + ".");
   const blockers = pending.map(x => ({id:x.id,name:x.name,requiredEvidence:x.requiredEvidence || []}));

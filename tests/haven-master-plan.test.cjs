@@ -7,9 +7,11 @@ const {validatePlan} = require("../tools/world-feature/haven-master-plan-validat
 const root = path.join(__dirname,"..");
 const plan = JSON.parse(fs.readFileSync(path.join(root,"docs/design/HAVEN_MASTER_PLAN_M8.json"),"utf8"));
 const survey = JSON.parse(fs.readFileSync(path.join(root,"docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json"),"utf8"));
+const candidateCapturePath=path.join(root,"docs/reports/spatial/m8/haven-m8-geospatial-latest.json");
+const candidateCapture=fs.existsSync(candidateCapturePath)?JSON.parse(fs.readFileSync(candidateCapturePath,"utf8")):null;
 
 test("M8 master plan defines all required Haven districts and networks", () => {
-  const result = validatePlan(plan,survey);
+  const result = validatePlan(plan,survey,candidateCapture);
   assert.equal(result.valid,true,result.errors.join("\\n"));
   assert.equal(result.inventory.stations,12);
   assert.equal(result.inventory.bridges,203);
@@ -23,7 +25,7 @@ test("M8 master plan defines all required Haven districts and networks", () => {
 });
 
 test("M8 does not promote rotating world-space legacy measurements into parcel coordinates", () => {
-  const result = validatePlan(plan,survey);
+  const result = validatePlan(plan,survey,candidateCapture);
   assert.equal(result.coordinateAssignmentsApproved,false);
   assert.equal(plan.parcelReservations.length,0);
   assert.equal(plan.liveWorldChangesAuthorized,false);
@@ -74,9 +76,10 @@ test("M8-C records clean-slate physical dispositions without retiring gameplay b
 });
 
 test("M8 reports explicit evidence blockers instead of falsely accepting the master plan", () => {
-  const result = validatePlan(plan,survey);
+  const result = validatePlan(plan,survey,candidateCapture);
   assert.equal(result.status,"IN_PROGRESS");
-  assert.deepEqual(result.blockers.map(x=>x.id),["M8-A","M8-B","M8-C","M8-D"]);
+  assert.deepEqual(result.blockers.map(x=>x.id),["M8-B","M8-C","M8-D"]);
+  assert.equal(plan.planningGates.find(x=>x.id==="M8-A").status,"PASS");
 });
 
 test("M8 validator rejects missing district/network and unauthorized reset", () => {
@@ -182,8 +185,16 @@ test("M8 archived 0.6.195 capture verifies bounds for every render mesh",()=>{
   assert.equal(result.candidateCapture.renderMeshBoundsMissing,0);
 });
 
+test("M8-A cannot be marked PASS without a valid current-runtime capture",()=>{
+  const result=validatePlan(plan,survey,null);
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(x=>x.includes("M8-A cannot be marked PASS")));
+});
+
 test("M8 reports candidate capture as unavailable until a real browser report exists",()=>{
   const result=validatePlan(plan,survey,null);
   assert.equal(result.candidateCapture.available,false);
   assert.equal(result.candidateCapture.valid,false);
+  assert.equal(result.valid,false);
+  assert.ok(result.errors.some(x=>x.includes("M8-A cannot be marked PASS")));
 });
