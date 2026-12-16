@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {validateCapture,applyMatrix}=require("../tools/spacetool/haven-master-plan-capture.cjs");
+const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage}=require("../tools/spacetool/haven-master-plan-capture.cjs");
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function report(overrides={}){
   return {
@@ -11,6 +11,40 @@ function report(overrides={}){
     ...overrides
   };
 }
+test("M8 transport capture includes every support surface owned by a station, bridge or train entity",()=>{
+  const data=report({objects:[
+    {id:"haven-station-0",kind:"railway-station"},
+    {id:"support:haven-station-platform-0",kind:"support-surface",ancestorIds:["haven-station-0"]},
+    {id:"haven-long-haul-passenger-a",kind:"train-carriage"},
+    {id:"support:haven-long-haul-passenger-a-interior-floor",kind:"support-surface",ancestorIds:["haven-long-haul-passenger-a"]},
+    {id:"haven-water-rail-bridge-0",kind:"railway-bridge"},
+    {id:"support:haven-water-bridge-walkway-0--1",kind:"support-surface",ancestorIds:["haven-water-rail-bridge-0"]},
+    {id:"support:unrelated-world-platform",kind:"support-surface",ancestorIds:["haven"]}
+  ]});
+  const selected=selectTransportObjects(data);
+  const ids=new Set(selected.map(item=>item.id));
+  assert.ok(ids.has("haven-station-0"));
+  assert.ok(ids.has("support:haven-station-platform-0"));
+  assert.ok(ids.has("support:haven-long-haul-passenger-a-interior-floor"));
+  assert.ok(ids.has("support:haven-water-bridge-walkway-0--1"));
+  assert.equal(ids.has("support:unrelated-world-platform"),false);
+  const coverage=validateTransportFeatureCoverage(data,selected);
+  assert.equal(coverage.pass,true);
+  assert.equal(coverage.expectedTransportSupportCount,3);
+  assert.equal(coverage.capturedTransportSupportCount,3);
+});
+test("M8 transport capture coverage rejects omitted registered boarding and egress supports",()=>{
+  const data=report({objects:[
+    {id:"haven-long-haul-passenger-a",kind:"train-carriage"},
+    {id:"support:haven-long-haul-passenger-a-interior-floor",kind:"support-surface",ancestorIds:["haven-long-haul-passenger-a"]},
+    {id:"support:haven-long-haul-passenger-a-access--1-outer",kind:"support-surface",ancestorIds:["haven-long-haul-passenger-a"]}
+  ]});
+  const selected=selectTransportObjects(data);
+  const incomplete=selected.filter(item=>item.id!=="support:haven-long-haul-passenger-a-access--1-outer");
+  const coverage=validateTransportFeatureCoverage(data,incomplete);
+  assert.equal(coverage.pass,false);
+  assert.deepEqual(coverage.missingIds,["support:haven-long-haul-passenger-a-access--1-outer"]);
+});
 test("M8 capture matrix conversion uses Three.js column-major translation",()=>{
   const translated=[1,0,0,0,0,1,0,0,0,0,1,0,10,20,30,1];
   assert.deepEqual(applyMatrix(translated,[1,2,3]),[11,22,33]);
