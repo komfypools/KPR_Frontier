@@ -300,6 +300,8 @@ async function main() {
         }
       };
       const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages});
+      const sameLifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages});
+      const singleManager=sameLifecycle===lifecycle;
       const before=api.world.size;
       const built=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const registered=api.world.get(id);
@@ -315,14 +317,12 @@ async function main() {
       const reservation=identity.getReservation(id);
       const failureSpec={...spec,authoredKey:token+"-rollback"};
       const failureId=await identity.deterministicId(failureSpec);
-      const failureStages={
-        render:stages.render,physical:stages.physical,support:stages.support,navigation:stages.navigation,
-        interactions:stages.interactions,listeners:stages.listeners,timers:stages.timers,gpu:stages.gpu,
-        resources:{create(){throw new Error("injected browser resource failure");},remove(){}}
-      };
-      const failing=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages:failureStages});
+      const originalResourceCreate=stages.resources.create;
+      stages.resources.create=function(){throw new Error("injected browser resource failure");};
       let failureObserved=false;
-      try{await failing.build({spec:failureSpec,definition:{...makeDefinition("M4 rollback feature"),id:failureId}});}catch(error){failureObserved=/injected browser resource failure/.test(error.message);}
+      try{await lifecycle.build({spec:failureSpec,definition:{...makeDefinition("M4 rollback feature"),id:failureId}});}
+      catch(error){failureObserved=/injected browser resource failure/.test(error.message);}
+      finally{stages.resources.create=originalResourceCreate;}
       const failureReservation=identity.getReservation(failureId);
       const failureAbsent=!api.world.get(failureId);
       const noSceneOrphan=renderObjects.every(object=>!api.world.render.contains(object));
@@ -368,7 +368,7 @@ async function main() {
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
-      const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
+      const pass=singleManager&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -382,7 +382,7 @@ async function main() {
         failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentWorldRestored&&api.world.size===before&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
         !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
-      return {pass,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
+      return {pass,singleManager,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentWorldRestored,counters};
     });
