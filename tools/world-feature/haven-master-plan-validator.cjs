@@ -50,6 +50,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(atlas?.schema!=="kepler-haven-terrain-atlas/1"||atlas.summary?.globalSamples<600||atlas.globalGrid?.samples?.length<600)captureErrors.push("Global terrain/slope atlas is incomplete.");
     if(atlas?.legacyAnchorProbes?.settlement?.length!==81||atlas?.legacyAnchorProbes?.offshorePort?.length!==81)captureErrors.push("Higher-resolution local terrain probes are incomplete.");
     if(atlas?.provisionalCoastalCandidateSiteSearch?.samples?.length!==289||atlas?.summary?.candidateSiteSamples!==289)captureErrors.push("Provisional coastal candidate-site terrain grid is incomplete.");
+    const water=candidateCapture.waterSceneInventory;
+    if(water?.schema!=="kepler-haven-water-scene-inventory/1"||water.summary?.oceanMeshes<1||water.summary?.lakeMeshes!==10||water.summary?.riverMeshes!==16||water.summary?.meshesWithPlanetLocalBounds!==water.meshes?.length)captureErrors.push("Rendered ocean, lake, river and shoreline geometry inventory is incomplete.");
     if(atlas?.equatorialCorridorContext?.samples?.length!==72)captureErrors.push("Equatorial corridor terrain context is incomplete.");
     const gameplay=candidateCapture.gameplayDependencies;
     if(!Array.isArray(gameplay?.actions)||gameplay.actions.length===0)captureErrors.push("Runtime gameplay action registry is missing.");
