@@ -56,7 +56,6 @@ function validateMeshTriangleIntersection(THREE,meshA,meshB,options={}){
   if(!THREE||typeof THREE.Box3!=="function"||typeof THREE.Vector3!=="function")throw new TypeError("A compatible Three.js namespace is required.");
   if(!meshA?.geometry?.attributes?.position||!meshB?.geometry?.attributes?.position)throw new TypeError("Both inputs must be meshes with position attributes.");
   for(const [label,mesh] of [["meshA",meshA],["meshB",meshB]]){
-    if(mesh.isInstancedMesh===true)throw new TypeError(label+" is an InstancedMesh; per-instance transforms are not yet supported.");
     if(mesh.isSkinnedMesh===true)throw new TypeError(label+" is a SkinnedMesh; deformed vertex positions are not yet supported.");
     if(Array.isArray(mesh.morphTargetInfluences)&&mesh.morphTargetInfluences.some(value=>Number.isFinite(value)&&Math.abs(value)>EPSILON))
       throw new TypeError(label+" has active morph targets; deformed vertex positions are not yet supported.");
@@ -64,6 +63,33 @@ function validateMeshTriangleIntersection(THREE,meshA,meshB,options={}){
   const maxTrianglePairTests=Number.isInteger(options.maxTrianglePairTests)&&options.maxTrianglePairTests>0?options.maxTrianglePairTests:250000;
   const epsilon=Number.isFinite(options.epsilon)&&options.epsilon>0?options.epsilon:EPSILON;
   meshA.updateWorldMatrix?.(true,false);meshB.updateWorldMatrix?.(true,false);
+  if(meshA.isInstancedMesh===true||meshB.isInstancedMesh===true){
+    if(typeof THREE.Matrix4!=="function")throw new TypeError("InstancedMesh validation requires THREE.Matrix4.");
+    function expand(mesh){
+      if(mesh.isInstancedMesh!==true)return[mesh];
+      if(typeof mesh.getMatrixAt!=="function"||!Number.isInteger(mesh.count)||mesh.count<0)throw new TypeError("InstancedMesh requires getMatrixAt() and a valid count.");
+      const instances=[],instanceMatrix=new THREE.Matrix4();
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,instanceMatrix);
+        instances.push({geometry:mesh.geometry,matrixWorld:mesh.matrixWorld.clone().multiply(instanceMatrix),updateWorldMatrix(){},instanceId:i});
+      }
+      return instances;
+    }
+    const instancesA=expand(meshA),instancesB=expand(meshB);
+    let tested=0,overlap=false,instancePairTests=0,last=null;
+    for(const a of instancesA)for(const b of instancesB){
+      instancePairTests++;
+      const remaining=maxTrianglePairTests-tested;
+      if(remaining<=0)return{status:"inconclusive-limit",boundsOverlap:overlap,trianglePairsTested:tested,instancePairTests,instanceCountA:instancesA.length,instanceCountB:instancesB.length,maxTrianglePairTests};
+      const result=validateMeshTriangleIntersection(THREE,a,b,{...options,maxTrianglePairTests:remaining});
+      tested+=result.trianglePairsTested||0;
+      overlap=overlap||result.boundsOverlap===true;
+      last=result;
+      if(result.status==="intersecting")return{...result,instancePairTests,instanceCountA:instancesA.length,instanceCountB:instancesB.length,instanceA:a.instanceId??null,instanceB:b.instanceId??null,trianglePairsTested:tested};
+      if(result.status==="inconclusive-limit")return{...result,instancePairTests,instanceCountA:instancesA.length,instanceCountB:instancesB.length,trianglePairsTested:tested};
+    }
+    return{status:overlap?"separated-triangles":"separated-aabb",boundsOverlap:overlap,trianglePairsTested:tested,instancePairTests,instanceCountA:instancesA.length,instanceCountB:instancesB.length,lastPairStatus:last?.status||null,maxTrianglePairTests};
+  }
   const boundsA=meshA.geometry.boundingBox||(meshA.geometry.computeBoundingBox(),meshA.geometry.boundingBox);
   const boundsB=meshB.geometry.boundingBox||(meshB.geometry.computeBoundingBox(),meshB.geometry.boundingBox);
   const worldBoundsA=boundsA.clone().applyMatrix4(meshA.matrixWorld),worldBoundsB=boundsB.clone().applyMatrix4(meshB.matrixWorld);
