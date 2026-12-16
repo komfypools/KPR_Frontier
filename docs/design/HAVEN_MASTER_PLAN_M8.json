@@ -1901,7 +1901,8 @@
           "interCarGangwaySupports": 5,
           "totalTrainSupportSurfaces": 71,
           "liveBoardingAndEgressAcceptance": "NOT_YET_RUN"
-        }
+        },
+        "movableBridgeCount": 83
       },
       "consist": {
         "locomotiveCount": 1,
@@ -1968,8 +1969,60 @@
         "AABB overlap findings are broad-phase only and do not prove triangle-level penetration.",
         "Registered support geometry does not prove dynamic boarding, egress or moving-train safety.",
         "The launch's render-top envelope is provisional only; the bow/waterline mismatch invalidates its use as an approved air-draft datum.",
-        "Passenger and freight use one shared consist; no independent maintenance or emergency route geometry is captured."
-      ]
+        "Passenger and freight use one shared consist; no independent maintenance or emergency route geometry is captured.",
+        "The bridge-passage acceptance uses a synthetic 6.8 m air-draft / 16 m beam vessel; it validates interlocks and channel limits, not the unapproved passenger-launch hull.",
+        "Swept ship-hull collision, bridge motor torque/load and dynamic balance are not simulated."
+      ],
+      "bridgePassageAcceptance": {
+        "pass": true,
+        "testVessel": {
+          "airDraftM": 6.8,
+          "beamM": 16,
+          "synthetic": true,
+          "notThePassengerLaunch": true
+        },
+        "checks": {
+          "movableSpanOpened": true,
+          "trainInterlocked": true,
+          "closureBlockedDuringPassage": true,
+          "passageCompletionAccepted": true,
+          "movableSpanClosedAfterPassage": true,
+          "fixedSpanRejectsOverheightVessel": true,
+          "fixedSpanAcceptsWithinClearanceVessel": true,
+          "fixedSpanRemainsClosed": true,
+          "oversizedBeamRejected": true,
+          "temporaryPassageCleanedUp": true
+        },
+        "fixedSpanBoundaryTests": {
+          "overheightRejectedAt6_8M": true,
+          "withinClearanceAcceptedAt5_3M": true,
+          "bridgeClearanceM": 5.8,
+          "oversizedBeamRejectedAt19M": true,
+          "channelWidthM": 18
+        },
+        "postTestState": {
+          "activePassages": 0,
+          "openSpans": 0,
+          "trainReleased": true
+        }
+      },
+      "railwayRuntimeAcceptance": {
+        "ok": true,
+        "movableBridgeCount": 83,
+        "trainRoofSupportCount": 24,
+        "trainNpcCount": 9,
+        "trainNpcsAttachedToMovingCarriages": true,
+        "boundedInCarriageRoamingActors": 6,
+        "entertainmentCarPerformers": 3,
+        "gangwayCount": 5,
+        "gangwaysHaveWalkableDecks": true,
+        "stationPlatformCount": 12,
+        "stationPlatformsHaveWalkableDecks": true,
+        "stationStopServiceAvailable": true,
+        "playerMovingSupportCarryAvailable": true,
+        "movingActorSupportAvailable": true,
+        "supportRegistrationFailures": 0
+      }
     }
   },
   "districts": [
@@ -2208,14 +2261,17 @@
         "Latest 0.6.195 read-only capture (run 49724316949; source commit 43c87e7) inventories 977 transport feature records and reconciles 705/705 transport-owned support surfaces with zero missing IDs, including all five root-attached train gangways.",
         "Measured rail topology from the unchanged candidate: 330 m base radius, 720 route segments, 2,073.451 m reference circumference, 12 stations at 30-degree intervals, 8.5 m/s nominal train speed, 8 s station dwell and 4.6 m track gauge.",
         "The 203 water-bridge spans reconcile to 120 fixed, 42 drawbridge and 41 bascule spans; the candidate defines a 26 m deck, 18 m navigation channel and 5.8 m bridge clearance.",
-        "All 12 station platforms and 609 bridge support surfaces are captured; the bridge inventory includes 203 deck supports and 406 two-sided walkway supports. The six train carriages have 36 access-step supports, 12 roof-ramp supports and five inter-car gangways."
+        "All 12 station platforms and 609 bridge support surfaces are captured; the bridge inventory includes 203 deck supports and 406 two-sided walkway supports. The six train carriages have 36 access-step supports, 12 roof-ramp supports and five inter-car gangways.",
+        "The live 0.6.195 browser capture ran test_frontier_bridge_passage successfully: a synthetic 6.8 m / 16 m vessel opened a movable span and interlocked the train; premature closure was blocked; passage completion and explicit closure released the train; fixed-span overheight and 19 m beam requests were rejected; a 5.3 m underpass request was accepted; temporary state cleanup was verified.",
+        "The post-test railway state contained zero active vessel passages and zero open spans. Runtime acceptance also confirmed 83 movable spans, 24 walkable train roof/ramp supports, nine NPCs attached to moving carriages, five walkable gangways, 12 walkable station platforms and zero support-registration failures."
       ],
       "openIssues": [
         "The passenger launch has an 8 m vertical bow cross-section whose lower edge is approximately 3.163 m below the rendered spherical ocean surface at the bow base. Its render top is provisionally 4.65 m above the water surface, but loaded draft and true air-draft remain unverified; the hull/waterline model requires correction or redesign before clearance approval.",
         "The candidate uses one shared equatorial rail right-of-way and one mixed consist: two passenger cars, one entertainment car, one freight car, one launch car and one security car. Pedestrian bridge walkways are geometrically captured, but independent freight, maintenance and emergency route separation has not been demonstrated.",
-        "Twelve station platforms, 36 carriage access-step supports, 12 roof-ramp supports and five gangways are registered. Dynamic train-stop alignment, boarding, egress and moving-train safety still require browser acceptance.",
+        "Twelve station platforms, 36 carriage access-step supports, 12 roof-ramp supports, five gangways and moving-support registration are present. Dynamic passenger boarding, egress, cross-carriage gangway navigation and station disembarking schedules remain unimplemented or unaccepted.",
         "The latest spatial audit records 90 broad-phase RAILWAY_SPACEPORT_OVERLAP findings around offshore spaceport l-astrolabe, affecting bridge spans 74, 75, 76, 79, 80, 81 and 82 plus station 3 and associated supports. These are AABB findings only; oriented/triangle-level review is required before deciding whether to relocate the spaceport or realign the rail interface.",
-        "Sixteen dock meshes are present, but passenger/freight access, berthing envelope, fendering, shoreline geometry and vessel-clearance interfaces remain unverified; no dedicated shoreline render mesh was captured."
+        "Sixteen dock meshes are present, but passenger/freight access, berthing envelope, fendering, shoreline geometry and vessel-clearance interfaces remain unverified; no dedicated shoreline render mesh was captured.",
+        "Bridge acceptance confirms the train interlock and passage lifecycle with synthetic vessels, but swept ship-hull collision, automatic approach detection beyond center-distance thresholds, bridge motor torque/load and dynamic balance are not implemented."
       ]
     },
     {
