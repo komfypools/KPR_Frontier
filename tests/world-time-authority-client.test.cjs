@@ -215,3 +215,13 @@ test("runtime destroy stops the public time client and removes mobile global lis
   assert.ok(source.includes('window.removeEventListener("resize", handleMobileControlResize)'));
   assert.ok(source.includes("mobileControlLayoutTimer !== null"));
 });
+
+test("runtime destroy runs cleanup callbacks in reverse order and continues after a cleanup error", () => {
+  const destroyAt = source.lastIndexOf("    destroy() {");
+  const destroyEnd = source.indexOf("\n    }\n  };", destroyAt);
+  const body = source.slice(destroyAt, destroyEnd);
+  assert.ok(body.includes("if (destroyed) return;"));
+  assert.ok(body.includes("for (let index = cleanup.length - 1; index >= 0; index--)"));
+  assert.ok(body.includes("catch (error) { cleanupErrors.push"));
+  assert.ok(body.includes("cleanup.length = 0;"));
+});

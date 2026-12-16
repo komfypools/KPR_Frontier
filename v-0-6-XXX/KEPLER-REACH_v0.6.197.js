@@ -19935,13 +19935,20 @@ const GuidedCaptureService = (() => {
     },
 
     destroy() {
+      if (destroyed) return;
       CameraNavigationService.cancel("RUNTIME_DESTROYED");
       HavenTimeAuthorityClient.stop();
       destroyed = true;
 
       cancelAnimationFrame(animationFrame);
 
-      cleanup.forEach(fn => fn());
+      const cleanupErrors = [];
+      for (let index = cleanup.length - 1; index >= 0; index--) {
+        try { cleanup[index](); }
+        catch (error) { cleanupErrors.push(String(error && error.message || error)); }
+      }
+      cleanup.length = 0;
+      if (cleanupErrors.length) console.warn("[Kepler Reach] Runtime cleanup errors:", cleanupErrors);
       if (havenEquatorialFrontier) { try { havenEquatorialFrontier.dispose(); } catch (error) { console.warn("[Kepler Reach] Frontier cleanup failed:", error); } havenEquatorialFrontier = null; }
 
       if (renderer) {
