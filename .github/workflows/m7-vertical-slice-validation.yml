@@ -5,6 +5,8 @@ on:
     branches: [m4-transactional-world-feature-lifecycle]
     paths:
       - "tests/m7-vertical-slice.test.cjs"
+      - "docs/architecture/KEPLER_REACH_M7_DISPOSABLE_VERTICAL_SLICE_REPORT_2026-12-15.md"
+      - "docs/reports/performance/ANDROID_BROWSER_BASELINE_2026-12-16.md"
       - "tools/world-feature/**"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.194.js"
       - ".github/workflows/m7-vertical-slice-validation.yml"
