@@ -112,9 +112,19 @@ function validatePlan(plan, survey, candidateCapture = null) {
       const expectedStationIds=(topology.spaceportInterface?.affectedStationIds||[]).slice().sort();
       const actualStationIds=[...affectedStations].sort();
       const inventory=topology.inventory||{};
+      const bridgeDeckCount=countPrefix("support:haven-water-bridge-deck-");
+      const bridgeWalkwayCount=countPrefix("support:haven-water-bridge-walkway-");
+      const stationPlatformCount=countPrefix("support:haven-station-platform-");
+      const trainSupportCount=countPrefix("support:haven-long-haul-");
+      const portVehicleSupportCount=capturedSupportCount-bridgeDeckCount-bridgeWalkwayCount-stationPlatformCount-trainSupportCount;
+      if(topology.sourceCaptureCommit!==candidateCapture.capture.sourceCommit)captureErrors.push("M8 transport topology audit source commit does not match the archived candidate capture.");
       if(inventory.transportFeatureRecords!==features.length||inventory.transportOwnedSupportSurfaces!==capturedSupportCount)captureErrors.push("M8 transport topology inventory does not reconcile to the candidate capture.");
       if(inventory.railwayStations!==countKind("railway-station")||inventory.railwayBridgeSpans!==countKind("railway-bridge"))captureErrors.push("M8 transport topology station/bridge counts do not reconcile.");
-      if(inventory.bridgeDeckSupports!==countPrefix("support:haven-water-bridge-deck-")||inventory.bridgeWalkwaySupports!==countPrefix("support:haven-water-bridge-walkway-")||inventory.stationPlatformSupports!==countPrefix("support:haven-station-platform-")||inventory.trainSupportSurfaces!==countPrefix("support:haven-long-haul-"))captureErrors.push("M8 transport topology support-surface classes do not reconcile.");
+      if(inventory.bridgeDeckSupports!==bridgeDeckCount||inventory.bridgeWalkwaySupports!==bridgeWalkwayCount||inventory.stationPlatformSupports!==stationPlatformCount||inventory.trainSupportSurfaces!==trainSupportCount||inventory.portAndVehicleSupportSurfaces!==portVehicleSupportCount)captureErrors.push("M8 transport topology support-surface classes do not reconcile.");
+      if(topology.railway?.stationCount!==inventory.railwayStations||topology.railway?.bridgeSpanCount!==inventory.railwayBridgeSpans||Object.values(topology.railway?.bridgeTypeCounts||{}).reduce((sum,value)=>sum+value,0)!==inventory.railwayBridgeSpans)captureErrors.push("M8 railway geometry constants or bridge type inventory do not reconcile.");
+      if(!features.some(item=>item.id===topology.spaceportInterface?.portId&&item.kind==="offshore-spaceport"))captureErrors.push("M8 spaceport overlap audit references an unknown spaceport identity.");
+      if(topology.vesselGeometry?.passengerLaunch?.airDraftVerified!==false||topology.vesselGeometry?.passengerLaunch?.approvedForClearanceDesign!==false)captureErrors.push("M8 passenger-launch envelope must remain explicitly provisional and unapproved.");
+      if(topology.status!=="IN_PROGRESS"||plan?.planningGates?.find(item=>item.id==="M8-B")?.status==="PASS")captureErrors.push("M8-B cannot pass while transport separation, vessel and spaceport interface blockers remain open.");
       if(topology.spaceportInterface?.broadPhaseFindingCount!==findings.length||JSON.stringify(expectedBridgeIds)!==JSON.stringify(actualBridgeIds)||JSON.stringify(expectedStationIds)!==JSON.stringify(actualStationIds))captureErrors.push("M8 spaceport/railway overlap audit does not reconcile to spatial findings.");
       if(topology.routeSeparation?.status!=="INCOMPLETE")captureErrors.push("M8 route-separation audit must remain explicitly incomplete until independent service/emergency geometry is proven.");
     }
