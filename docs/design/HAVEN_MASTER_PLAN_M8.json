@@ -3,7 +3,7 @@
   "planId": "haven-equatorial-frontier-master-plan",
   "revision": 1,
   "status": "IN_PROGRESS",
-  "candidateRuntime": "0.6.194",
+  "candidateRuntime": "0.6.195",
   "authority": "Planning specification only; not authorization to change the live world or retire legacy content.",
   "designBasis": {
     "architecture": "One World is the sole authority for identity, transforms, spatial queries and physical simulation.",
