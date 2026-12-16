@@ -132,5 +132,12 @@ test("M4 development candidate 0.6.197 exists and contains cancellable time poll
   assert.ok(source.includes("markReserved"));
   assert.ok(source.includes("createLifecycleAdapter(options"));
   assert.ok(source.includes("Each reparent operation must return a rollback function."));
+  assert.ok(source.includes("function updateDefinition(id,definition)"));
+  assert.ok(source.includes("registerWorldCollider"));
+  assert.ok(source.includes("registerWorldNavigationObstacle"));
+  assert.ok(source.includes("registerWorldInteractionVolume"));
+  assert.ok(source.includes("roles: Object.freeze({"));
+  assert.ok(source.includes("identity.updateDefinition(item.id,definition)"));
+
 
 });
