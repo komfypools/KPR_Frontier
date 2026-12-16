@@ -2109,7 +2109,139 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   function retire(id){const record=getReservation(id);if(!record)return null;const retired=markRetired(id);removeWorldEntity(String(id));return retired;}
   function remove(id){return !!retire(id);}
   function list(){return identityRecords.map(x=>clone(x));}
-  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
+  function markReserved(id){
+    const record=getReservation(id);
+    if(!record)throw new Error("Cannot restore an unknown feature identity reservation.");
+    if(record.status==="retired")throw new Error("A retired feature identity cannot be restored to reserved.");
+    if(getWorldEntity(String(id)))throw new Error("Cannot mark a feature reserved while its One World entity remains registered.");
+    persist(identityRecords.map(r=>r.id===String(id)?{...r,status:"reserved"}:r));
+    return getReservation(id);
+  }
+  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
+}
+function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
+  const identity=options.identityAdapter,world=options.world||WorldService,stages=options.stages||{},journal=options.journal||null;
+  const active=new Map(),pending=new Map();
+  const ORDER=["render","physical","support","navigation","interactions","listeners","timers","gpu","resources"];
+  if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markReserved!=="function"||typeof identity.markRetired!=="function")throw new TypeError("A persistent WorldFeature identity adapter is required.");
+  if(!world||typeof world.removeEntity!=="function"||typeof world.getEntity!=="function")throw new TypeError("The authoritative One World facade is required.");
+  if(!stages.render||typeof stages.render.create!=="function"||typeof stages.render.remove!=="function")throw new TypeError("A render stage with create/remove is required.");
+  for(const name of ORDER){const stage=stages[name];if(stage&&(typeof stage.create!=="function"||typeof stage.remove!=="function"))throw new TypeError("Lifecycle stage "+name+" must implement create/remove.");}
+  function clone(value){return JSON.parse(JSON.stringify(value));}
+  function stable(value){if(Array.isArray(value))return "["+value.map(stable).join(",")+"]";if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+stable(value[k])).join(",")+"}";return JSON.stringify(value);}
+  async function write(id,state,revision,definition,handles,metadata){
+    if(!journal||typeof journal.write!=="function")return;
+    await journal.write({id,state,revision,definition:clone(definition),resourceNames:ORDER.filter(n=>Object.prototype.hasOwnProperty.call(handles,n)).concat(handles.identity?["one-world-entity"]:[]),metadata:{updatedAt:Date.now(),...(metadata||{})}});
+  }
+  async function cleanupStack(stack){
+    const errors=[];
+    for(let i=stack.length-1;i>=0;i--){
+      if(stack[i].done)continue;
+      try{await stack[i].run();stack[i].done=true;}
+      catch(error){errors.push({stage:stack[i].name,message:String(error&&error.message||error)});}
+    }
+    return errors;
+  }
+  async function rebuild(item,definition,fingerprint){
+    if(definition.parentId!==item.definition.parentId)throw new Error("Rebuild cannot change immutable logical parentage.");
+    const names=ORDER.filter(n=>n!=="render"&&n!=="identity"&&Object.prototype.hasOwnProperty.call(item.handles,n));
+    for(const name of names)if(typeof stages[name].rebuild!=="function")throw new Error("Stage "+name+" does not support transactional rebuild.");
+    if(typeof stages.render.rebuild!=="function")throw new Error("Stage render does not support transactional rebuild.");
+    const nextHandles={...item.handles},undo=[],context={id:item.id,definition,entity:item.entity,handles:nextHandles,rebuilding:true};
+    try{
+      await write(item.id,"replacing",item.revision+1,definition,item.handles);
+      for(const name of ["render",...names]){
+        const result=await stages[name].rebuild(item.handles[name],definition,context);
+        if(typeof result==="function")undo.push(result);
+        else if(result&&typeof result.rollback==="function"){undo.push(result.rollback);if(Object.prototype.hasOwnProperty.call(result,"handle"))nextHandles[name]=result.handle;}
+        else throw new Error("Stage "+name+" rebuild must return a rollback function or {handle, rollback}.");
+      }
+      const nextRevision=item.revision+1;
+      await write(item.id,"active",nextRevision,definition,nextHandles);
+      item.definition=clone(definition);item.fingerprint=fingerprint;item.handles=nextHandles;item.revision=nextRevision;
+      return {id:item.id,rebuilt:true,reused:false,entity:item.entity,handles:{...nextHandles}};
+    }catch(error){
+      const rollbackErrors=[];
+      for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){rollbackErrors.push(String(e&&e.message||e));}}
+      try{await write(item.id,rollbackErrors.length?"cleanup-required":"active",item.revision,item.definition,item.handles,{rollbackErrors});}catch(e){rollbackErrors.push("journal: "+String(e&&e.message||e));}
+      if(rollbackErrors.length)error.message+=" Rebuild rollback incomplete: "+rollbackErrors.join("; ");
+      throw error;
+    }
+  }
+  async function build(input){
+    const definition=input&&input.definition;
+    if(!definition||typeof definition!=="object")throw new TypeError("build requires a WorldFeature definition.");
+    const validation=WorldFeatureSemanticValidator.validateFeature(definition);
+    if(validation.length)throw new Error("WorldFeature definition rejected: "+validation.map(x=>x.path+" ["+x.ruleId+"] "+x.message).join(" | "));
+    const spec=input.spec||{bodyId:definition.bodyId,kind:definition.kind,authoredKey:input.authoredKey||definition.authoredKey,template:input.template||definition.template||"default",parentId:definition.parentId===undefined?null:definition.parentId};
+    const reservation=await identity.reserve(spec,definition);
+    if(reservation.id!==definition.id)throw new Error("Reserved identity does not match the validated definition ID.");
+    const fingerprint=stable(definition),existing=active.get(definition.id);
+    if(existing)return existing.fingerprint===fingerprint?{id:existing.id,reused:true,entity:existing.entity,handles:{...existing.handles}}:rebuild(existing,definition,fingerprint);
+    const handles={},stack=[];let entity=null,revision=1;
+    const context={id:definition.id,definition,reservation,handles,metadata:input.metadata||{}};
+    try{
+      await write(definition.id,"constructing",revision,definition,handles,context.metadata);
+      const render=await stages.render.create(definition,context);
+      if(render==null)throw new Error("Render stage returned no owned handle.");
+      handles.render=render;stack.push({name:"render",done:false,run:()=>stages.render.remove(render,context)});
+      await write(definition.id,"constructing",++revision,definition,handles,context.metadata);
+      handles.identity={id:definition.id};
+      stack.push({name:"identity",done:false,run:()=>world.removeEntity(definition.id)});
+      const registration=await identity.registerFeature({spec,definition,object:render});
+      entity=registration&&registration.entity;
+      if(!entity||entity.id!==definition.id)throw new Error("One World identity registration did not return the reserved entity.");
+      handles.identity=entity;
+      await write(definition.id,"registered",++revision,definition,handles,context.metadata);
+      for(const name of ORDER.slice(1)){
+        const stage=stages[name];if(!stage)continue;
+        const handle=await stage.create(definition,{...context,entity});
+        if(handle==null)continue;
+        handles[name]=handle;stack.push({name,done:false,run:()=>stage.remove(handle,{...context,entity})});
+        await write(definition.id,"registered",++revision,definition,handles,context.metadata);
+      }
+      const item={id:definition.id,definition:clone(definition),fingerprint,handles,entity,cleanup:stack,revision:revision+1};
+      await write(item.id,"active",item.revision,definition,handles,context.metadata);
+      active.set(item.id,item);
+      return {id:item.id,reused:false,entity,handles:{...handles}};
+    }catch(error){
+      const cleanupErrors=await cleanupStack(stack);
+      if(!cleanupErrors.length){try{await identity.markReserved(definition.id);if(journal&&typeof journal.remove==="function")await journal.remove(definition.id);}catch(e){cleanupErrors.push({stage:"identity-recovery",message:String(e&&e.message||e)});}}
+      if(cleanupErrors.length){pending.set(definition.id,{id:definition.id,definition:clone(definition),handles,cleanup:stack,revision});try{await write(definition.id,"cleanup-required",revision,definition,handles,{cleanupErrors});}catch(e){cleanupErrors.push({stage:"journal",message:String(e&&e.message||e)});}error.cleanupErrors=cleanupErrors;error.message+=" Rollback incomplete: "+cleanupErrors.map(x=>x.stage+": "+x.message).join("; ");}
+      throw error;
+    }
+  }
+  async function retire(id,options={}){
+    const key=String(id),item=active.get(key);
+    if(!item){const previous=journal&&typeof journal.get==="function"?await journal.get(key):null;return previous&&previous.state==="retired"?{id:key,retired:true,reused:true}:{id:key,retired:false,missing:true};}
+    const children=Array.from(active.values()).filter(x=>x.definition.parentId===key),policy=options.policy||item.definition.lifecycle.removalPolicy;
+    if(policy==="reject-if-children"&&children.length)throw new Error("Cannot retire feature while logical children remain active.");
+    if(policy==="reparent"&&children.length){
+      if(!options.newParentId||typeof options.reparentFeature!=="function")throw new Error("Reparent removal requires newParentId and reparentFeature.");
+      const undo=[];
+      try{for(const child of children){const rollback=await options.reparentFeature(child.id,options.newParentId);if(typeof rollback!=="function")throw new Error("Each reparent operation must return a rollback function.");undo.push(rollback);}}
+      catch(error){const failures=[];for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){failures.push(String(e&&e.message||e));}}if(failures.length)error.message+=" Reparent rollback incomplete: "+failures.join("; ");throw error;}
+      for(const child of children){child.definition.parentId=options.newParentId;child.fingerprint=stable(child.definition);}
+    }else if(policy==="cascade"){for(const child of children)await retire(child.id,{policy:"cascade"});}
+    else if(policy!=="reject-if-children"&&policy!=="reparent"&&policy!=="cascade")throw new RangeError("Unsupported removal policy: "+String(policy));
+    await write(key,"retiring",item.revision+1,item.definition,item.handles);
+    const errors=await cleanupStack(item.cleanup);
+    if(errors.length){await write(key,"cleanup-required",item.revision+2,item.definition,item.handles,{cleanupErrors:errors});throw new Error("Feature teardown incomplete: "+errors.map(x=>x.stage+": "+x.message).join("; "));}
+    await identity.markRetired(key);
+    active.delete(key);
+    await write(key,"retired",item.revision+2,item.definition,{});
+    return {id:key,retired:true,reused:false};
+  }
+  async function retryCleanup(id){
+    const key=String(id),item=pending.get(key);
+    if(!item)return {id:key,cleaned:false,missing:true};
+    const errors=await cleanupStack(item.cleanup);
+    if(errors.length){await write(key,"cleanup-required",item.revision+1,item.definition,item.handles,{cleanupErrors:errors});return{id:key,cleaned:false,errors};}
+    await identity.markReserved(key);pending.delete(key);
+    if(journal&&typeof journal.remove==="function")await journal.remove(key);
+    return{id:key,cleaned:true};
+  }
+  return Object.freeze({build,rebuild:async input=>{const item=active.get(String(input&&input.id||input&&input.definition&&input.definition.id));if(!item)throw new Error("Cannot rebuild an inactive feature.");return rebuild(item,input.definition,stable(input.definition));},retire,retryCleanup,get(id){const x=active.get(String(id));return x?{id:x.id,definition:clone(x.definition),entity:x.entity,handles:{...x.handles}}:null;},list(){return Array.from(active.keys());},get stageOrder(){return ORDER.slice();}});
 }
 function createBrowserWorldCoordinateAdapter(options = {}) {
   const originStore=options.surveyOriginStore||null;
@@ -2169,6 +2301,7 @@ const WorldFeatureRuntimeService = Object.freeze({
   createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
   identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
   createIdentityAdapter(options = {}) { return createBrowserWorldFeatureIdentityAdapter({ ...options, surveyOriginStore: options.surveyOriginStore || WorldFeatureRuntimeService.surveyOriginStore }); },
+  lifecycle: Object.freeze({ createAdapter: createBrowserWorldFeatureLifecycleAdapter }),
   coordinates: Object.freeze({
     createAdapter: createBrowserWorldCoordinateAdapter,
     createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
@@ -19513,6 +19646,7 @@ const GuidedCaptureService = (() => {
       identity: Object.freeze({
         create(options = {}) { return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:options.surveyOriginStore||WorldFeatureRuntimeService.surveyOriginStore}); }
       }),
+      features: Object.freeze({ createLifecycleAdapter(options = {}) { return createBrowserWorldFeatureLifecycleAdapter({...options,world:WorldService}); } }),
       coordinates: Object.freeze({
         createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
         createIdentityAdapter(options = {}) { const store=options.surveyOriginStore||createBrowserSurveyOriginStore({storage:options.storage,storageKey:options.originStorageKey}); return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:store}); },
