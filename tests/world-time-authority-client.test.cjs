@@ -246,5 +246,10 @@ test("runtime-owned delayed callbacks are tracked and cancelled on destroy", () 
   assert.ok(body.includes("for (const timer of runtimeTimeouts) clearTimeout(timer);"));
   assert.ok(body.includes("runtimeTimeouts.clear();"));
   assert.ok(source.includes("pendingOwnedTimeouts: runtimeTimeouts.size"));
+  assert.ok(source.includes("const runtimeWaiters = new Set();"));
+  assert.ok(source.includes("function waitForRuntime(delay)"));
+  assert.ok(source.includes("if (destroyed) return null;"));
+  assert.ok(source.includes("for (const cancel of Array.from(runtimeWaiters)) cancel();"));
+  assert.ok(source.includes("await waitForRuntime(wait)"));
   assert.ok(source.includes("animationFrame = 0;"));
 });
