@@ -310,6 +310,7 @@ async function main() {
       const rebuiltEntity=api.world.get(id);
       const rebuildDefinitionPersisted=rebuiltReservation.definition&&rebuiltReservation.definition.name==="M4 rebuilt feature"&&rebuiltEntity.metadata.worldFeatureDefinition&&rebuiltEntity.metadata.worldFeatureDefinition.name==="M4 rebuilt feature";
       const retired=await lifecycle.retire(id,{policy:"cascade"});
+      const repeatedRetired=await lifecycle.retire(id);
       const after=api.world.size;
       const reservation=identity.getReservation(id);
       const failureSpec={...spec,authoredKey:token+"-rollback"};
@@ -367,7 +368,7 @@ async function main() {
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
-      const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&
+      const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -381,7 +382,7 @@ async function main() {
         failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentWorldRestored&&api.world.size===before&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
         !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
-      return {pass,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,
+      return {pass,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentWorldRestored,counters};
     });
