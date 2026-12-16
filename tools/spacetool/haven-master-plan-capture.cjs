@@ -22,7 +22,7 @@ async function clickExactText(page,text){
   return false;
 }
 async function authenticateCyTube(page){
-  const already=await page.evaluate(()=>/\\blog ?out\\b/i.test(document.body&&document.body.innerText||""));
+  const already=await page.evaluate(()=>/\blog ?out\b/i.test(document.body&&document.body.innerText||""));
   if(already)return {attempted:false,authenticated:true,method:"existing-session"};
   const username=process.env.CYTUBE_USERNAME,password=process.env.CYTUBE_PASSWORD;
   if(!username||!password)return {attempted:false,authenticated:false,method:"no-authentication-secret"};
@@ -41,7 +41,7 @@ async function authenticateCyTube(page){
   if(!await submit.isVisible().catch(()=>false))throw new Error("CyTube login form has no visible submit control.");
   await submit.click();await page.waitForTimeout(3000);
   await page.goto(TARGET,{waitUntil:"domcontentloaded",timeout:120000});await page.waitForTimeout(7000);
-  const authenticated=await page.evaluate(()=>/\\blog ?out\\b/i.test(document.body&&document.body.innerText||""));
+  const authenticated=await page.evaluate(()=>/\blog ?out\b/i.test(document.body&&document.body.innerText||""));
   if(!authenticated)throw new Error("CyTube login was submitted but authenticated state was not confirmed.");
   return {attempted:true,authenticated:true,method:"stored-GitHub-secrets"};
 }
