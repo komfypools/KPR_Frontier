@@ -6,7 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"));
-const runtimeVersion = process.env.KEPLER_RELEASE_UNDER_TEST || packageJson.version;\nconst sourcePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v" + runtimeVersion + ".js");
+const runtimeVersion = process.env.KEPLER_RELEASE_UNDER_TEST || packageJson.version;
+const sourcePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v" + runtimeVersion + ".js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("current release exposes the existing One World registry as the identity authority", () => {
