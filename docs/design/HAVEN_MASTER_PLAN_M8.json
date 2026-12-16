@@ -1457,7 +1457,7 @@
       ],
       "openIssues": [
         "Unregistered/non-Object3D scene content and triangle-level intersection, collision parity and support behavior remain unverified; complete AABB coverage is not proof of physical correctness.",
-        "Settlement/building inventory reconciliation remains unresolved.",
+        "No outstanding count mismatch remains: the historical three-building register is reconciled as absent from the candidate's registered building inventory and has no matching render-mesh owner IDs.",
         "Candidate coastal location requires terrain, transport, ecology and engineering review before parcel assignment."
       ]
     },
@@ -1516,8 +1516,7 @@
         "NPC schedules, home/work locations and interaction ranges need explicit mapping.",
         "Per-feature physical/gameplay dispositions are recorded for the four named Haven structures; remaining destination, vehicle, action, NPC and infrastructure dependencies still need complete identity mapping and disposition.",
         "No literal 'Whiz Waffle Hut' identifier/name was found in candidate source; reconcile whether this legacy name was renamed to Whizz's Dance House or is a separate retired feature.",
-        "Determine physical NPC/body and building identity for Moon Man and Sancho; both getBody callbacks return null, and Moon Man's Rx, Sancho's Armory and Whizz's Dance House object references are unassigned.",
-        "NPC daily schedules, home/work locations and interaction ranges remain unimplemented or unverified; the candidate exposes a pure schedule evaluator but no populated NPC schedule register."
+        "Design new physical NPC bodies and replacement shop objects for Moon Man and Sancho; the current candidate's body callbacks and shop references are null."
       ]
     },
     {

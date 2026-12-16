@@ -54,6 +54,7 @@ test("M8-A reconciles the historical three buildings as absent from the identifi
   if(!fs.existsSync(capturePath)) return;
   const capture=JSON.parse(fs.readFileSync(capturePath,"utf8"));
   assert.equal(capture.spatialReport.counts.buildings,0);
+  assert.equal(plan.planningGates.find(x=>x.id==="M8-A").openIssues.some(x=>x==="Settlement/building inventory reconciliation remains unresolved."),false);
   const owners=new Set(capture.spatialReport.meshInventory.meshes.map(x=>x.stableOwnerId));
   for(const legacyId of ["haven:building:moon-man-s-rx","haven:building:sancho-s-armory","haven:building:whizz-dance-house"]){
     assert.equal(owners.has(legacyId),false);

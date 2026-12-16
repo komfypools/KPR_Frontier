@@ -44,7 +44,7 @@ The planning package retains eight districts, five infrastructure networks, twel
 
 | Gate | Status | Remaining work |
 |---|---|---|
-| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Render-mesh AABB coverage is now verified for all 4,967 meshes. Remaining: unregistered scene/physical-instance coverage, settlement/building inventory reconciliation, and ecological/engineering review of candidate terrain before any parcel decision. |
+| M8-A — Current-runtime geospatial atlas | IN PROGRESS | Render-mesh AABB coverage is now verified for all 4,967 meshes, and the historical three-building count is reconciled as absent from the candidate's identified building inventory. Remaining: unregistered/non-Object3D scene coverage, physical-instance/triangle-level checks, and ecological/engineering review of candidate terrain before any parcel decision. |
 | M8-B — Transport and civil topology | IN PROGRESS | Actual moving-vessel beam/air-draft envelopes; geometric separation of passenger, freight, maintenance and emergency routes; station boarding/egress envelopes; dock berthing, fendering and vessel-clearance review. |
 | M8-C — Gameplay dependency register | IN PROGRESS | Map missions/quests, shop inventories, prices, economy and crafting; NPC schedules, home/work locations and interaction ranges; assign retain/redesign/relocate/retire disposition to each legacy feature and dependency. |
 | M8-D — Coordinated approval package | PENDING | Complete A–C, then review district circulation, ecological/terrain exclusions, parcel reservations, building standards and clean-slate sequence. |
