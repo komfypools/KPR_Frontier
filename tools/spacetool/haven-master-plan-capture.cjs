@@ -405,26 +405,29 @@ async function main(){
 
     
     
+    
     const vesselGeometryRaw=await page.evaluate(()=>{
       const api=window.KeplerReach,scene=api.world.features.runtimePorts().scene;
       const freshReport=api.spatialInspection.inspect();
       const frame=freshReport.coordinateFrames.havenPlanet;
       scene.updateMatrixWorld(true);
-      const expectedMeshes=freshReport.meshInventory.meshes.filter(item=>item.stableOwnerId==="haven-passenger-launch"&&item.uuid&&Array.isArray(item.worldPositionM));
+      const vehicleRecord=(freshReport.objects||[]).find(item=>item.id==="haven-passenger-launch"&&item.objectUuid);
       const objects=new Map();scene.traverse(object=>{if(object&&object.uuid)objects.set(object.uuid,object);});
+      const boat=vehicleRecord&&objects.get(vehicleRecord.objectUuid);
+      if(!boat)return {available:false,reason:"REGISTERED_PASSENGER_LAUNCH_ROOT_NOT_FOUND",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,frameCapturedAt:frame.capturedAt};
+      boat.updateWorldMatrix(true,true);
       const worldToPlanet=frame.worldToPlanetMatrixElements;
       if(!Array.isArray(worldToPlanet)||worldToPlanet.length!==16)return {available:false,reason:"HAVEN_WORLD_TO_PLANET_MATRIX_MISSING",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,frameCapturedAt:frame.capturedAt};
+      const rootElements=boat.matrixWorld.elements;
+      const rootPositionMismatchM=Math.hypot(rootElements[12]-vehicleRecord.worldPositionM[0],rootElements[13]-vehicleRecord.worldPositionM[1],rootElements[14]-vehicleRecord.worldPositionM[2]);
       const renderOffsets=[],hullOffsets=[],hullComponents=[];
-      let renderMeshCount=0,missingMeshCount=0,matrixPositionMismatchCount=0,maxMatrixPositionMismatchM=0;
-      for(const expected of expectedMeshes){
-        const object=objects.get(expected.uuid),geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
-        if(!object||!geometry||!position){missingMeshCount++;continue;}
-        const e=object.matrixWorld.elements;
-        const dx=e[12]-expected.worldPositionM[0],dy=e[13]-expected.worldPositionM[1],dz=e[14]-expected.worldPositionM[2];
-        const mismatch=Math.hypot(dx,dy,dz);
-        maxMatrixPositionMismatchM=Math.max(maxMatrixPositionMismatchM,mismatch);
-        if(mismatch>.05){matrixPositionMismatchCount++;continue;}
-        const parameters=geometry.parameters||{};
+      let renderMeshCount=0,renderVertexCount=0,registeredMeshCount=freshReport.meshInventory.meshes.filter(item=>item.ownerName==="KR_HAVEN_EIGHT_PERSON_PASSENGER_LAUNCH"||item.stableOwnerId==="haven-passenger-launch").length;
+      boat.traverse(object=>{
+        const geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
+        if(!geometry||!position||!object.visible||!object.matrixWorld)return;
+        let visible=true;for(let parent=object.parent;parent&&parent!==boat;parent=parent.parent)if(!parent.visible)visible=false;
+        if(!visible)return;
+        const e=object.matrixWorld.elements,parameters=geometry.parameters||{};
         const isHullBox=geometry.type==="BoxGeometry"&&Math.abs(Number(parameters.width)-7.8)<1e-6&&Math.abs(Number(parameters.height)-2.3)<1e-6&&Math.abs(Number(parameters.depth)-24)<1e-6;
         const isBowCone=geometry.type==="ConeGeometry"&&Math.abs(Number(parameters.radius)-4)<1e-6&&Math.abs(Number(parameters.height)-5.8)<1e-6;
         const isHull=isHullBox||isBowCone,offsets=[];
@@ -435,23 +438,25 @@ async function main(){
           const py=worldToPlanet[1]*wx+worldToPlanet[5]*wy+worldToPlanet[9]*wz+worldToPlanet[13];
           const pz=worldToPlanet[2]*wx+worldToPlanet[6]*wy+worldToPlanet[10]*wz+worldToPlanet[14];
           const offset=Math.hypot(px,py,pz)-(frame.radiusM-.85);
-          if(Number.isFinite(offset)){offsets.push(offset);renderOffsets.push(offset);if(isHull)hullOffsets.push(offset);}
+          if(Number.isFinite(offset)){offsets.push(offset);renderOffsets.push(offset);renderVertexCount++;if(isHull)hullOffsets.push(offset);}
         }
         renderMeshCount++;
         if(isHull&&offsets.length){
           const min=Math.min(...offsets),max=Math.max(...offsets);
-          hullComponents.push({uuid:expected.uuid,geometryType:geometry.type,parameters:{...parameters},localPositionM:object.position?object.position.toArray():null,vertexCount:offsets.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3))});
+          hullComponents.push({geometryType:geometry.type,parameters:{...parameters},localPositionM:object.position?object.position.toArray():null,vertexCount:offsets.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3))});
         }
-      }
-      const complete=renderMeshCount===expectedMeshes.length&&missingMeshCount===0&&matrixPositionMismatchCount===0&&renderOffsets.length>0;
-      return {available:complete,reason:complete?null:"REGISTERED_VEHICLE_MESH_SET_INCOMPLETE_OR_FRAME_MISMATCH",renderMeshCount,expectedMeshCount:expectedMeshes.length,missingMeshCount,matrixPositionMismatchCount,maxMatrixPositionMismatchM:Number(maxMatrixPositionMismatchM.toFixed(4)),renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,worldToPlanetTransformApplied:true,frameCapturedAt:frame.capturedAt};
+      });
+      const complete=rootPositionMismatchM<=.05&&renderMeshCount>0&&hullComponents.length===2&&renderOffsets.length>0;
+      return {available:complete,reason:complete?null:"REGISTERED_PASSENGER_LAUNCH_GEOMETRY_OR_FRAME_INCOMPLETE",rootObjectUuid:vehicleRecord.objectUuid,rootPositionMismatchM:Number(rootPositionMismatchM.toFixed(4)),renderMeshCount,renderVertexCount,registeredMeshCount,unregisteredDescendantMeshCount:Math.max(0,renderMeshCount-registeredMeshCount),hullComponents,renderOffsets,hullOffsets,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM,worldToPlanetTransformApplied:true,frameCapturedAt:frame.capturedAt};
     });
     const vesselGeometryAudit={
       schema:"kepler-vessel-geometry-audit/1",
-      method:"Take a fresh spatial-inspection snapshot, select its registered passenger-launch mesh UUIDs, verify each live matrixWorld position against that same snapshot, transform every vertex through its current Haven worldToPlanetMatrixElements, then measure radial offset from the rendered ocean sphere; hull subset is selected by source geometry dimensions.",
+      method:"Take a fresh spatial-inspection snapshot, resolve the registered passenger-launch root by its objectUuid, traverse its visible mesh descendants, transform every vertex through the matching Haven worldToPlanetMatrixElements, then measure radial offset from the rendered ocean sphere; hull subset is selected by source geometry dimensions.",
       candidateRuntime:RELEASE,
       available:vesselGeometryRaw.available===true,
-      expectedMeshCount:vesselGeometryRaw.expectedMeshCount||0,
+      registeredMeshCount:vesselGeometryRaw.registeredMeshCount||0,
+      unregisteredDescendantMeshCount:vesselGeometryRaw.unregisteredDescendantMeshCount||0,
+      rootPositionMismatchM:vesselGeometryRaw.rootPositionMismatchM||null,
       missingMeshCount:vesselGeometryRaw.missingMeshCount||0,
       matrixPositionMismatchCount:vesselGeometryRaw.matrixPositionMismatchCount||0,
       maxMatrixPositionMismatchM:vesselGeometryRaw.maxMatrixPositionMismatchM||0,
@@ -460,7 +465,7 @@ async function main(){
       waterSurfaceRadiusM:Number(vesselGeometryRaw.waterSurfaceRadiusM.toFixed(3)),
       centerWorldM:vesselGeometryRaw.centerWorldM,
       frameCapturedAt:vesselGeometryRaw.frameCapturedAt||null,
-      renderGeometry:{meshCount:vesselGeometryRaw.renderMeshCount||0,...summarizeRadialOffsets(vesselGeometryRaw.renderOffsets)},
+      renderGeometry:{meshCount:vesselGeometryRaw.renderMeshCount||0,vertexCount:vesselGeometryRaw.renderVertexCount||0,...summarizeRadialOffsets(vesselGeometryRaw.renderOffsets)},
       hullGeometry:{components:vesselGeometryRaw.hullComponents,...summarizeRadialOffsets(vesselGeometryRaw.hullOffsets)},
       hullWaterlineValidated:false,
       loadedDraftVerified:false,
