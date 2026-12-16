@@ -219,7 +219,7 @@ async function main(){
     });
     const transportKinds=new Set(["railway-bridge","railway-station","train-locomotive","train-tender","train-carriage","offshore-spaceport","coastal-port","space-station","vehicle","spacecraft","water-body","watercourse"]);
     const transportObjects=(report.objects||[]).filter(item=>transportKinds.has(item.kind)||/station|bridge|rail|platform|spaceport|dock|terminal|harbour|harbor|train|locomotive|launch|boat|watercraft|ship|vessel|spacecraft|rover/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
-    const waterMeshes=(report.meshInventory?.meshes||[]).filter(item=>/KR_HAVEN_GLOBAL_OCEAN|KR_HAVEN_LAKE_|KR_HAVEN_RIVER_|KR_HAVEN_SHORE|KR_HAVEN_DOCK/i.test([item.id,item.name,item.parentName].join(" ")));
+    const waterMeshes=(report.meshInventory?.meshes||[]).filter(item=>/KR_HAVEN_GLOBAL_OCEAN|KR_HAVEN_LAKE_|KR_HAVEN_RIVER_|KR_HAVEN_SHORE|DOCK/i.test([item.id,item.name,item.parentName].join(" ")));
     const waterSceneInventory={
       schema:"kepler-haven-water-scene-inventory/1",
       note:"Render-mesh geometry bounds in Haven planet-local coordinates; logical water records are reported separately and are not treated as placed geometry unless a mesh is present.",
@@ -229,7 +229,7 @@ async function main(){
         lakeMeshes:waterMeshes.filter(x=>/KR_HAVEN_LAKE_/i.test(x.name)).length,
         riverMeshes:waterMeshes.filter(x=>/KR_HAVEN_RIVER_/i.test(x.name)).length,
         shorelineMeshes:waterMeshes.filter(x=>/KR_HAVEN_SHORE/i.test([x.id,x.name,x.parentName].join(" "))).length,
-        dockMeshes:waterMeshes.filter(x=>/KR_HAVEN_DOCK/i.test([x.id,x.name,x.parentName].join(" "))).length,
+        dockMeshes:waterMeshes.filter(x=>/DOCK/i.test([x.id,x.name,x.parentName].join(" "))).length,
         meshesWithPlanetLocalBounds:waterMeshes.filter(x=>finiteVector(x.planetLocalBoundsM?.min,3)&&finiteVector(x.planetLocalBoundsM?.max,3)).length
       }
     };
