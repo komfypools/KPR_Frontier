@@ -34,6 +34,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if (!/world[ -]space/i.test(survey.source?.coordinateFrame || "") || !/not yet normalized/i.test(survey.source?.caveat || "")) errors.push("Survey coordinate-frame caveat is missing.");
   }
   const captureErrors=[];
+  const captureWarnings=[];
   if(candidateCapture){
     if(candidateCapture.schema!=="kepler-haven-m8-geospatial-capture/1")captureErrors.push("Candidate capture schema is unsupported.");
     if(candidateCapture.capture?.candidateRuntime!==plan?.candidateRuntime)captureErrors.push("Candidate capture runtime does not match the master plan.");
@@ -51,7 +52,11 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(atlas?.legacyAnchorProbes?.settlement?.length!==81||atlas?.legacyAnchorProbes?.offshorePort?.length!==81)captureErrors.push("Higher-resolution local terrain probes are incomplete.");
     if(atlas?.provisionalCoastalCandidateSiteSearch?.samples?.length!==289||atlas?.summary?.candidateSiteSamples!==289)captureErrors.push("Provisional coastal candidate-site terrain grid is incomplete.");
     const water=candidateCapture.waterSceneInventory;
-    if(water?.schema!=="kepler-haven-water-scene-inventory/1"||water.summary?.oceanMeshes<1||water.summary?.lakeMeshes!==10||water.summary?.riverMeshes!==16||water.summary?.shorelineMeshes<1||water.summary?.dockMeshes<1||water.summary?.meshesWithPlanetLocalBounds!==water.meshes?.length)captureErrors.push("Rendered ocean, lake, river and shoreline geometry inventory is incomplete.");
+    if(water?.schema!=="kepler-haven-water-scene-inventory/1"||!Array.isArray(water.meshes)||water.summary?.oceanMeshes<1||water.summary?.lakeMeshes!==10||water.summary?.riverMeshes!==16||!Number.isInteger(water.summary?.shorelineMeshes)||!Number.isInteger(water.summary?.dockMeshes)||water.summary?.meshesWithPlanetLocalBounds!==water.meshes.length)captureErrors.push("Rendered water-scene geometry inventory evidence is missing or internally inconsistent.");
+    else {
+      if(water.summary.shorelineMeshes===0)captureWarnings.push("No dedicated shoreline render meshes are currently present; shoreline representation remains a Haven build requirement.");
+      if(water.summary.dockMeshes===0)captureWarnings.push("No dedicated dock render meshes are currently present; port/berthing geometry remains a Haven build requirement.");
+    }
     const transportKinds=new Set((candidateCapture.transportFeatures||[]).map(item=>item.kind));
     for(const kind of ["railway-station","railway-bridge","coastal-port","offshore-spaceport","vehicle"])if(!transportKinds.has(kind))captureErrors.push("Transport feature inventory is missing kind: "+kind);
     if(atlas?.equatorialCorridorContext?.samples?.length!==72)captureErrors.push("Equatorial corridor terrain context is incomplete.");
@@ -65,8 +70,9 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(!gameplay?.observations?.railwayAfterBridgeTest?.ok||postBridge?.bridges?.activePassages?.length!==0||postBridge?.bridges?.bridges?.some(item=>item.open))captureErrors.push("Railway state was not restored after the bridge-passage test.");
     if(!Array.isArray(candidateCapture.transportFeatures)||candidateCapture.transportFeatures.length===0)captureErrors.push("No transport/port feature identities were captured.");
   }
-  const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:candidateCapture?.spatialReport?.meshInventory?.totals?.meshes||0,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
+  const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,warnings:captureWarnings,missingWaterGeometry:candidateCapture?{shorelineMeshes:candidateCapture.waterSceneInventory?.summary?.shorelineMeshes??null,dockMeshes:candidateCapture.waterSceneInventory?.summary?.dockMeshes??null}:null,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:candidateCapture?.spatialReport?.meshInventory?.totals?.meshes||0,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
   if(candidateCapture&&captureErrors.length)errors.push(...captureErrors.map(message=>"Candidate capture: "+message));
+  if(candidateCapture&&captureWarnings.length)warnings.push(...captureWarnings);
   const pending = (plan?.planningGates || []).filter(x => x.status !== "PASS");
   for (const gate of pending) warnings.push(gate.id + " " + gate.name + " is " + gate.status + ".");
   const blockers = pending.map(x => ({id:x.id,name:x.name,requiredEvidence:x.requiredEvidence || []}));
