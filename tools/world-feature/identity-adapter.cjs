@@ -184,13 +184,13 @@ function createWorldFeatureIdentityAdapter(options) {
     const expectedId = deterministicFeatureId(identitySpec);
     if (definition.id !== expectedId) throw new Error("Definition ID does not match the deterministic reservation for its stable authored key.");
     if (definition.parentId !== null && !world.get(definition.parentId)) throw new Error("Parent must be registered in One World before its child.");
-    const reservation = reserve(identitySpec, definition);
+    const reservation = reserve(identitySpec);
     const existing = world.get(reservation.id);
     if (existing) {
       const metadata = existing.metadata || {};
       if (metadata.worldFeatureIdentityKey !== reservation.key) throw new Error("One World already contains this ID with a different identity key.");
       if (object.uuid && existing.objectUuid && object.uuid !== existing.objectUuid) throw new Error("One World identity is already bound to a different render object.");
-      if (reservation.status !== "registered") persist(records.map(item => item.id === reservation.id ? { ...item, status: "registered" } : item));
+      if (reservation.status !== "registered") persist(records.map(item => item.id === reservation.id ? { ...item, status: "registered", definition: JSON.parse(JSON.stringify(definition)) } : item));
       return { entity: normalizeWorldSnapshot(existing), reservation: getReservation(reservation.id), reused: true };
     }
     const entity = world.register(object, {
@@ -200,7 +200,7 @@ function createWorldFeatureIdentityAdapter(options) {
     });
     const confirmed = world.get(reservation.id);
     if (!entity || !confirmed || confirmed.id !== reservation.id) throw new Error("One World registration did not satisfy the identity postcondition.");
-    const next = records.map(item => item.id === reservation.id ? { ...item, status: "registered" } : item);
+    const next = records.map(item => item.id === reservation.id ? { ...item, status: "registered", definition: JSON.parse(JSON.stringify(definition)) } : item);
     persist(next);
     return { entity: normalizeWorldSnapshot(confirmed), reservation: getReservation(reservation.id), reused: false };
   }
