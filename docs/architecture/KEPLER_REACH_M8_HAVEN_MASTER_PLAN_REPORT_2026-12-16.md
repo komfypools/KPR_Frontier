@@ -93,3 +93,18 @@ No legacy dimensions, offsets, bridge clearances, or parcel positions are adopte
 - M4 remains the active development branch; PR #7 remains open and unmerged.
 - No merge to `main`, CDN publication, live External Javascript setting change, permanent Haven build, parcel assignment, or clean-slate reset is authorized or claimed.
 - `coordinateAssignmentsApproved`, `liveWorldChangesAuthorized`, and `resetExecutionAuthorized` remain false.
+
+## M8-C preliminary source-level dependency scan
+
+A static scan of the unchanged 0.6.195 candidate adds this verified inventory:
+
+- Lemmy's Ranch shop catalog: Ranch Soda (8), Space Jerky (12), Trail Rations (18), Haven Souvenir (25).
+- Moon Man's Rx catalog: Personal Jetpack (85), Herbal Speed Tonic (20), Location Beacon (30), Pocket Star Map (25).
+- Sancho's Armory catalog: Frontier Sidearm (60), Pulse Carbine (110), Shock Baton (35).
+- The shared purchase path debits the common credits balance and adds the purchased item to the Ranch inventory ledger.
+- One explicit quest is present: `observatory-run` / “A Message from Lemmy”; it requires visiting the North Pole Observatory and returning to Lemmy, then awards 75 credits.
+- Character registry entries are Explorer, Benis, Moon Man and Sancho. Moon Man and Sancho currently declare `getBody: () => null`, so these character records do not supply physical NPC bodies.
+- Candidate source names “Whizz's Dance House”; the literal legacy name “Whiz Waffle Hut” is not present in the candidate source.
+- The latest spatial capture has no registered settlement/building entities and does not reconcile these named shop/venue references as registered building entities.
+
+This is a preliminary source inventory, not a complete dependency disposition. M8-C remains IN PROGRESS until quest/economy/NPC schedules and interactions are mapped to stable world-feature IDs and each legacy feature receives a reviewed retain/redesign/relocate/retire decision.
