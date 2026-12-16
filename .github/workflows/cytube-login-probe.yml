@@ -1,6 +1,11 @@
 name: CyTube automation account login probe
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cytube-login-probe.yml"
+      - "tools/spacetool/cytube-login-probe.cjs"
   workflow_dispatch:
     inputs:
       target_url:
