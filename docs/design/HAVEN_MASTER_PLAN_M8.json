@@ -54,7 +54,7 @@
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
       "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "captureRuntime": "0.6.195",
-      "capturedAt": "2026-12-16T04:01:23.771Z",
+      "capturedAt": "2026-12-16T05:57:12.503Z",
       "spatialInventory": {
         "activeWorldEntities": 1796,
         "inspectedEntities": 1790,
@@ -97,8 +97,8 @@
       },
       "waterSceneInventory": {
         "oceanMeshes": 1,
-        "lakeMeshes": 0,
-        "riverMeshes": 0,
+        "lakeMeshes": 10,
+        "riverMeshes": 16,
         "shorelineMeshes": 0,
         "dockMeshes": 16,
         "meshesWithPlanetLocalBounds": 43
@@ -115,8 +115,8 @@
         "railwayBridges": 203,
         "coastalPorts": 1,
         "offshoreSpaceports": 1,
-        "vehicles": 5,
-        "transportFeatureRecords": 906
+        "vehicles": 6,
+        "transportFeatureRecords": 977
       },
       "bridgePassageAcceptance": {
         "passed": true,
@@ -124,14 +124,13 @@
         "railwayRestoredAfterTest": true
       },
       "knownGaps": [
-        "Spatial inspection coverage is registered-inventory-only and does not confirm every rendered mesh or every collision instance.",
-        "Current spatial inventory reports zero registered settlement and building entities; reconcile against the historical three-building register.",
-        "No dedicated shoreline render meshes were observed.",
-        "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location.",
-        "Dedicated shoreline render meshes were not observed; coastlines are represented by terrain/water systems and require explicit design treatment."
+        "Spatial entity inventory covers all 1,796 active records (1,790 Object3D entries and six explicitly accounted non-Object3D records); render-mesh AABBs are verified for all 4,967 meshes, but triangle-level intersection and collider parity are not established.",
+        "The historical three-building register has been reconciled against the current runtime: those legacy IDs are not current registered buildings and remain reference-only.",
+        "No dedicated shoreline render meshes were observed; coastlines are represented by terrain and water systems and require explicit design treatment.",
+        "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
       ],
-      "captureRunId": 49714593581,
-      "sourceCommit": "0ad0d1035f3516e3efac4477a9184ee088c26cac",
+      "captureRunId": 49730475334,
+      "sourceCommit": "e01adf5d9eb7eb7462eee14b3e591d92d291820d",
       "releaseSha256": "f80cb2c95d65857e02aa820a374bb7548f60dde5d6e2a041f76a9cd0deaf5c84",
       "renderMeshBoundsCoverage": {
         "renderMeshes": 4967,
