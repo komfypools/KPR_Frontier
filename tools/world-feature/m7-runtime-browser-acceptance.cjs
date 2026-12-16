@@ -58,6 +58,65 @@ async function main(){
    for(const mesh of [crossingA,crossingB,separatedA,separatedB]){ports.scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}
    if(triangleHit.status!=="intersecting"||triangleMiss.status!=="separated-triangles"||!triangleMiss.boundsOverlap||triangleHit.trianglePairsTested<1||triangleMiss.trianglePairsTested<1)
     throw Error("Triangle-level geometry validator failed live Three.js intersection/separation probes: "+JSON.stringify({triangleHit,triangleMiss}));
+   function collectRegisteredMeshes(roots){
+    const found=[],seen=new Set();
+    for(const root of roots||[]){
+     const visit=object=>{
+      if(object?.isMesh!==true||!object.geometry?.attributes?.position||seen.has(object.uuid))return;
+      seen.add(object.uuid);found.push(object);
+     };
+     if(typeof root?.traverse==="function")root.traverse(visit);else visit(root);
+    }
+    return found;
+   }
+   function geometryTriangleCount(mesh){
+    const geometry=mesh.geometry,available=geometry.index?geometry.index.count:geometry.attributes.position.count;
+    const start=Math.max(0,geometry.drawRange?.start||0),count=Number.isFinite(geometry.drawRange?.count)?Math.min(available-start,geometry.drawRange.count):available-start;
+    return Math.floor(Math.max(0,count)/3);
+   }
+   function worldBounds(mesh){
+    mesh.updateWorldMatrix(true,false);
+    const geometry=mesh.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
+    if(mesh.isInstancedMesh!==true)return geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+    const union=new THREE.Box3().makeEmpty(),instanceMatrix=new THREE.Matrix4();
+    for(let i=0;i<mesh.count;i++){
+     mesh.getMatrixAt(i,instanceMatrix);
+     union.union(geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld.clone().multiply(instanceMatrix)));
+    }
+    return union;
+   }
+   function auditRegisteredPairs(left,right,sameRegistry,label){
+    const candidates=[],leftMeshes=collectRegisteredMeshes(left),rightMeshes=sameRegistry?leftMeshes:collectRegisteredMeshes(right);
+    let broadphasePairs=0,unsupportedPairs=0;
+    for(let i=0;i<leftMeshes.length;i++)for(let j=sameRegistry?i+1:0;j<rightMeshes.length;j++){
+     const a=leftMeshes[i],b=rightMeshes[j];if(a===b)continue;
+     const trianglesA=geometryTriangleCount(a),trianglesB=geometryTriangleCount(b);
+     if(!trianglesA||!trianglesB)continue;
+     const boundsA=worldBounds(a),boundsB=worldBounds(b);if(!boundsA.intersectsBox(boundsB))continue;
+     broadphasePairs++;
+     const unsupported=a.isSkinnedMesh===true||b.isSkinnedMesh===true||
+      (Array.isArray(a.morphTargetInfluences)&&a.morphTargetInfluences.some(v=>Number.isFinite(v)&&Math.abs(v)>1e-9))||
+      (Array.isArray(b.morphTargetInfluences)&&b.morphTargetInfluences.some(v=>Number.isFinite(v)&&Math.abs(v)>1e-9));
+     if(unsupported){unsupportedPairs++;continue;}
+     const instancesA=a.isInstancedMesh===true?a.count:1,instancesB=b.isInstancedMesh===true?b.count:1;
+     const estimatedWork=trianglesA*trianglesB*Math.max(1,instancesA)*Math.max(1,instancesB);
+     if(trianglesA>256||trianglesB>256||estimatedWork>50000)continue;
+     candidates.push({a,b,trianglesA,trianglesB,estimatedWork});
+    }
+    candidates.sort((a,b)=>a.estimatedWork-b.estimatedWork||String(a.a.uuid).localeCompare(String(b.a.uuid))||String(a.b.uuid).localeCompare(String(b.b.uuid)));
+    const sample=candidates.slice(0,8).map(pair=>{
+     const result=window.__m7Triangle.validateMeshTriangleIntersection(THREE,pair.a,pair.b,{maxTrianglePairTests:50000});
+     return{a:{uuid:pair.a.uuid,stableOwnerId:ownerByUuid.get(pair.a.uuid)||null,triangles:pair.trianglesA},b:{uuid:pair.b.uuid,stableOwnerId:ownerByUuid.get(pair.b.uuid)||null,triangles:pair.trianglesB},estimatedWork:pair.estimatedWork,result};
+    });
+    return{label,leftMeshCount:leftMeshes.length,rightMeshCount:rightMeshes.length,broadphasePairs,eligiblePairCount:candidates.length,unsupportedPairs,sampledPairCount:sample.length,sample};
+   }
+   const liveInventory=api.spatialInspection.inspect().meshInventory?.meshes||[];
+   const ownerByUuid=new Map(liveInventory.map(item=>[item.uuid,item.stableOwnerId]));
+   const registeredColliderAudit=auditRegisteredPairs(ports.solidColliders,null,true,"registered-collider/collider");
+   const registeredSupportAudit=auditRegisteredPairs(ports.solidColliders,ports.walkableSurfaces,false,"registered-collider/walkable-support");
+   const geometrySamples=[...registeredColliderAudit.sample,...registeredSupportAudit.sample];
+   const geometrySampleResolved=geometrySamples.length>0&&geometrySamples.every(item=>!["inconclusive-limit"].includes(item.result.status));
+   if(!geometrySampleResolved)throw Error("Registered Haven geometry sample was empty or inconclusive: "+JSON.stringify({registeredColliderAudit,registeredSupportAudit}));
    const bridge=window.__m7Bridge.createWorldFeatureRuntimeBridge({THREE,scene:ports.scene,registerPhysicalWorldEntity:ports.registerPhysicalWorldEntity,removeWorldEntity:ports.removeWorldEntity,registerWalkableSurface:ports.registerWalkableSurface,solidColliders:ports.solidColliders,walkableSurfaces:ports.walkableSurfaces,invalidateCollision:ports.invalidateCollision,actions:ports.actions});
    const storageKey="kepler-m7-acceptance-"+crypto.randomUUID(),browserIdentity=api.world.identity.create({storage:localStorage,storageKey});
    const identity={
@@ -103,7 +162,7 @@ async function main(){
     if(replace.state!=="active"||replace.revision!==2)throw Error("Feature replacement did not advance revision.");
     if(afterReplace.colliders.length!==1||afterReplace.supports.length!==1||afterReplace.navigation.length!==1||afterReplace.interactions.length!==1)throw Error("Replacement leaked runtime resources.");
     const surveyAfterReplace=api.spatialInspection.inspect();if(!surveyAfterReplace.objects.some(x=>x.id===featureId))throw Error("Surveyor lost feature after replacement.");
-    const exported={schema:"kepler-m7-surveyor-export/1",exportedAt:new Date().toISOString(),runtime:api.version,feature:{id:featureId,name:definition.name,kind:definition.kind,bodyId:"haven",parentId:rootId,expectedPlanetLocalPositionM:[12,0,-8]},surveyorObject:identified,surveyorCoverage:survey.coverage,checks:{stableIdentity:true,oneWorldRegistration:true,surveyorIdentification:true,planetLocalPositionVerified:true,colliderRegistered:true,supportRegistered:true,navigationRegistered:true,interactionRegistered:true,deterministicReplacement:true,replacementNoResourceLeak:true}};
+    const exported={schema:"kepler-m7-surveyor-export/1",exportedAt:new Date().toISOString(),runtime:api.version,feature:{id:featureId,name:definition.name,kind:definition.kind,bodyId:"haven",parentId:rootId,expectedPlanetLocalPositionM:[12,0,-8]},surveyorObject:identified,surveyorCoverage:survey.coverage,checks:{stableIdentity:true,oneWorldRegistration:true,surveyorIdentification:true,planetLocalPositionVerified:true,colliderRegistered:true,supportRegistered:true,navigationRegistered:true,interactionRegistered:true,deterministicReplacement:true,replacementNoResourceLeak:true,triangleLevelRegisteredGeometrySample:geometrySampleResolved},registeredGeometryAudit:{colliderCollider:registeredColliderAudit,colliderWalkableSupport:registeredSupportAudit,interpretation:"Sampled triangle-surface intersection outcomes only; intersections are observations, not automatically defects, and do not establish volume penetration."}};
     const retired=await lifecycle.retire(featureId);active=false;
     const afterRetire=bridge.diagnostics();
     const postRetirementMeshes=api.spatialInspection.inspect().meshInventory.meshes.filter(mesh=>mesh.stableOwnerId===featureId);
