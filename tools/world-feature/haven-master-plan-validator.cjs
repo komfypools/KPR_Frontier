@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-function validatePlan(plan, survey) {
+function validatePlan(plan, survey, candidateCapture = null) {
   const errors = [];
   const warnings = [];
   const requiredDistricts = ["haven-civic-heart","haven-commercial-core","haven-culture-recreation","haven-residential-reservation","haven-workshop-logistics","haven-green-ecological","haven-arrival-interchange","haven-port-spaceport"];
@@ -33,16 +33,41 @@ function validatePlan(plan, survey) {
     if (survey.source?.reportCoverage?.complete !== false || survey.source?.reportCoverage?.registeredInventoryOnly !== true) errors.push("Initial survey coverage caveats changed; review the evidence classification.");
     if (!/world[ -]space/i.test(survey.source?.coordinateFrame || "") || !/not yet normalized/i.test(survey.source?.caveat || "")) errors.push("Survey coordinate-frame caveat is missing.");
   }
+  const captureErrors=[];
+  if(candidateCapture){
+    if(candidateCapture.schema!=="kepler-haven-m8-geospatial-capture/1")captureErrors.push("Candidate capture schema is unsupported.");
+    if(candidateCapture.capture?.candidateRuntime!==plan?.candidateRuntime)captureErrors.push("Candidate capture runtime does not match the master plan.");
+    if(candidateCapture.runtimeLoaded!==plan?.candidateRuntime)captureErrors.push("Candidate runtime was not confirmed in the browser.");
+    if(candidateCapture.pageErrors?.length)captureErrors.push("Candidate browser capture contains page errors.");
+    const spatial=candidateCapture.spatialReport,frame=spatial?.coordinateFrames?.havenPlanet;
+    if(spatial?.schema!=="kepler-spatial-inspection/3")captureErrors.push("Candidate spatial inspection schema is missing.");
+    if(!frame||frame.bodyId!=="haven"||frame.coordinateFrame!=="haven-planet-local"||!Array.isArray(frame.worldMatrixElements)||frame.worldMatrixElements.length!==16)captureErrors.push("Authoritative Haven planet-local transform is missing.");
+    if(!spatial?.inventoryReconciliation?.accountingComplete)captureErrors.push("Spatial entity inventory accounting is incomplete.");
+    if(!spatial?.meshInventory?.available||!Number.isFinite(spatial.meshInventory.totals?.meshes)||spatial.meshInventory.totals.meshes<=0)captureErrors.push("Render-scene mesh inventory is unavailable.");
+    if(!Array.isArray(spatial?.objects)||spatial.objects.length===0)captureErrors.push("Candidate spatial report contains no registered entities.");
+    else if(spatial.objects.some(item=>!Array.isArray(item.planetLocalPositionM)||item.planetLocalPositionM.length!==3||item.planetLocalPositionM.some(value=>!Number.isFinite(value))))captureErrors.push("One or more registered entities lack finite planet-local coordinates.");
+    const atlas=candidateCapture.terrainAtlas;
+    if(atlas?.schema!=="kepler-haven-terrain-atlas/1"||atlas.summary?.globalSamples<600||atlas.globalGrid?.samples?.length<600)captureErrors.push("Global terrain/slope atlas is incomplete.");
+    if(atlas?.legacyAnchorProbes?.settlement?.length!==81||atlas?.legacyAnchorProbes?.offshorePort?.length!==81)captureErrors.push("Higher-resolution local terrain probes are incomplete.");
+    if(atlas?.equatorialCorridorContext?.samples?.length!==72)captureErrors.push("Equatorial corridor terrain context is incomplete.");
+    const gameplay=candidateCapture.gameplayDependencies;
+    if(!Array.isArray(gameplay?.actions)||gameplay.actions.length===0)captureErrors.push("Runtime gameplay action registry is missing.");
+    if(!Array.isArray(gameplay?.characters)||!Array.isArray(gameplay?.controllables)||!Array.isArray(gameplay?.destinations)||!Array.isArray(gameplay?.vehicles))captureErrors.push("Runtime character, controllable, destination or vehicle inventories are missing.");
+    if(!Array.isArray(candidateCapture.transportFeatures)||candidateCapture.transportFeatures.length===0)captureErrors.push("No transport/port feature identities were captured.");
+  }
+  const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:candidateCapture?.spatialReport?.meshInventory?.totals?.meshes||0,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
   const pending = (plan?.planningGates || []).filter(x => x.status !== "PASS");
   for (const gate of pending) warnings.push(gate.id + " " + gate.name + " is " + gate.status + ".");
   const blockers = pending.map(x => ({id:x.id,name:x.name,requiredEvidence:x.requiredEvidence || []}));
-  return {schema:"kepler-haven-master-plan-validation/1",status:errors.length ? "INVALID" : (blockers.length ? "IN_PROGRESS" : "PASS"),valid:errors.length===0,errors,warnings,blockers,inventory:survey ? {stations:survey.stations?.length||0,bridges:survey.bridges?.length||0,buildings:survey.existingBuildings?.length||0,portNodes:survey.portAndMaritimeNodes?.length||0,sourceRuntime:survey.source?.runtimeRelease||null} : null,coordinateAssignmentsApproved:plan?.coordinateAssignmentsApproved===true};
+  return {schema:"kepler-haven-master-plan-validation/1",status:errors.length ? "INVALID" : (blockers.length ? "IN_PROGRESS" : "PASS"),valid:errors.length===0,errors,warnings,blockers,candidateCapture:candidateCaptureEvidence,inventory:survey ? {stations:survey.stations?.length||0,bridges:survey.bridges?.length||0,buildings:survey.existingBuildings?.length||0,portNodes:survey.portAndMaritimeNodes?.length||0,sourceRuntime:survey.source?.runtimeRelease||null} : null,coordinateAssignmentsApproved:plan?.coordinateAssignmentsApproved===true};
 }
 if (require.main === module) {
   const root = path.resolve(__dirname,"../..");
   const planPath = process.argv[2] || path.join(root,"docs/design/HAVEN_MASTER_PLAN_M8.json");
   const surveyPath = process.argv[3] || path.join(root,"docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json");
-  const result = validatePlan(JSON.parse(fs.readFileSync(planPath,"utf8")),JSON.parse(fs.readFileSync(surveyPath,"utf8")));
+  const capturePath = process.argv[4] || path.join(root,"docs/reports/spatial/m8/haven-m8-geospatial-latest.json");
+  const candidateCapture = fs.existsSync(capturePath) ? JSON.parse(fs.readFileSync(capturePath,"utf8")) : null;
+  const result = validatePlan(JSON.parse(fs.readFileSync(planPath,"utf8")),JSON.parse(fs.readFileSync(surveyPath,"utf8")),candidateCapture);
   process.stdout.write(JSON.stringify(result,null,2)+"\\n");
   if (!result.valid) process.exitCode = 1;
 }
