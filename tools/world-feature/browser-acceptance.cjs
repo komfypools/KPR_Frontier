@@ -72,11 +72,27 @@ async function main() {
       typeof window.KeplerReach.world.acceptanceCheck === "function" && window.KeplerReach.geography &&
       typeof window.KeplerReach.geography.tangentFrame === "function" && window.KeplerReach.world.identity &&
       typeof window.KeplerReach.world.identity.create === "function"));
-    if (loadedVersion !== RELEASE || !acceptanceApiReady) {
-      report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical " + RELEASE_FILE };
-      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: RELEASE_PATH });
-    } else report.runtimeInjection = { required: false, source: "room already loaded " + RELEASE_FILE };
+    report.runtimeInjection = { required: true, replacedVersion: loadedVersion, source: "checked-out canonical " + RELEASE_FILE };
+    await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+    await page.evaluate(() => {
+      const records = [];
+      const nativeAdd = window.addEventListener;
+      const nativeRemove = window.removeEventListener;
+      window.addEventListener = function(type, listener, options) {
+        if (type === "resize" || type === "orientationchange") records.push({ type, listener, name: listener && listener.name || "", removed: false });
+        return nativeAdd.call(this, type, listener, options);
+      };
+      window.removeEventListener = function(type, listener, options) {
+        const record = records.findLast(item => item.type === type && item.listener === listener && !item.removed);
+        if (record) record.removed = true;
+        return nativeRemove.call(this, type, listener, options);
+      };
+      window.__KR_M4_TEARDOWN_PROBE__ = {
+        records,
+        restore() { window.addEventListener = nativeAdd; window.removeEventListener = nativeRemove; }
+      };
+    });
+    await page.addScriptTag({ path: RELEASE_PATH });
 
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
@@ -915,6 +931,30 @@ async function main() {
       } catch (error) {
         report.checks.browserIdentityCatalogIntegrity = { pass: false, error: String(error && error.message || error) };
       }
+      try {
+        report.checks.runtimeTeardown = await page.evaluate(() => {
+          const api = window.KeplerReach;
+          const probe = window.__KR_M4_TEARDOWN_PROBE__;
+          if (!api || typeof api.destroy !== "function" || !probe) return { pass:false, reason:"Runtime or listener probe unavailable." };
+          const timeClient = api.world && api.world.time && api.world.time.authorityClient;
+          if (!timeClient || typeof timeClient.status !== "function") return { pass:false, reason:"Public time client status API unavailable." };
+          const before = timeClient.status();
+          let destroyError = null;
+          try { api.destroy(); } catch (error) { destroyError = String(error && error.message || error); }
+          const expected = probe.records.filter(item => ["handleMobileOrientationChange","handleMobileControlResize","resize"].includes(item.name));
+          const requiredNames = ["handleMobileOrientationChange","handleMobileControlResize","resize"];
+          const byName = Object.fromEntries(requiredNames.map(name => [name, expected.filter(item => item.name === name)]));
+          const listenersRemoved = requiredNames.every(name => byName[name].length > 0 && byName[name].every(item => item.removed));
+          const after = timeClient.status();
+          probe.restore();
+          return {
+            pass: !destroyError && before.running === true && after.running === false && listenersRemoved,
+            beforeRunning: before.running, afterRunning: after.running, destroyError,
+            listenerCounts: Object.fromEntries(requiredNames.map(name => [name, byName[name].length])),
+            allOwnedListenersRemoved: listenersRemoved
+          };
+        });
+      } catch (error) { report.checks.runtimeTeardown = { pass:false, error:String(error && error.message || error) }; }
       try { await page.screenshot({ path: path.join(OUT, "m3-runtime.png"), fullPage: false }); } catch (_) {}
       try {
         const key = "__m3_browser_storage_probe_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
