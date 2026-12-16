@@ -428,7 +428,8 @@
     // may anchor their world position to a live Object3D plus local offset.
     if (profile.spatialRoot !== undefined) e.spatialRoot = profile.spatialRoot;
     if (profile.spatialOffset !== undefined) e.spatialOffset = worldVector(profile.spatialOffset);
-    e.parentId = profile.parentId !== undefined ? profile.parentId : (e.parentId || null);\n    if(profile.parentId!==undefined){e.logicalParentId=profile.parentId;e.logicalParentExplicit=true;}
+    e.parentId = profile.parentId !== undefined ? profile.parentId : (e.parentId || null);
+    if(profile.parentId!==undefined){e.logicalParentId=profile.parentId;e.logicalParentExplicit=true;}
     const incomingTags = Array.isArray(profile.tags) ? profile.tags.map(String) : [];
     e.tags = profile.replaceTags
       ? Array.from(new Set(incomingTags))
@@ -1816,13 +1817,16 @@ function createBrowserWorldCoordinateAdapter(options = {}) {
   function composeMatrix4(parent,child){return matrix4(parent).multiply(matrix4(child));}
   function bodyLocalToWorld(bodyRootMatrix,bodyLocalM){const m=bodyRootMatrix&&bodyRootMatrix.isMatrix4?bodyRootMatrix:matrix4(bodyRootMatrix);return new THREE.Vector3(...bodyLocalM).applyMatrix4(m).toArray();}
   function worldToBodyLocal(bodyRootMatrix,worldPositionM){const m=bodyRootMatrix&&bodyRootMatrix.isMatrix4?bodyRootMatrix:matrix4(bodyRootMatrix);if(Math.abs(m.determinant())<1e-10)throw new RangeError("Transform matrix is singular.");return new THREE.Vector3(...worldPositionM).applyMatrix4(m.clone().invert()).toArray();}
-  const toBodyLocal = input => geographicToBodyLocal(input);\n  const toEnu = (origin,point) => { const d=new THREE.Vector3(...point).sub(new THREE.Vector3(...origin.bodyLocalOriginM)); const b=origin.basisBodyLocal; return [d.dot(new THREE.Vector3(...b.east)),d.dot(new THREE.Vector3(...b.north)),d.dot(new THREE.Vector3(...b.up))]; };\n  function composeFeatureTransformChain(featureId,featureById,config={}){const chain=[],seen=new Set();let id=String(featureId),body=null;while(id){if(seen.has(id))throw new Error("Logical parent cycle detected at "+id+".");seen.add(id);const f=featureById.get(id);if(!f)throw new Error("Missing logical feature in transform chain: "+id+".");if(body&&f.bodyId&&body!==f.bodyId)throw new Error("Logical transform chain crosses body IDs.");body=f.bodyId||body;chain.push(f);id=f.parentId===null?null:String(f.parentId);}let result=new THREE.Matrix4();for(let i=chain.length-1;i>=0;i--){let t=chain[i].transform;if(t.frame==="local-enu"){if(typeof config.resolveTransform!=="function")throw new Error("Transform frame local-enu requires an explicit frame resolver.");t=config.resolveTransform(chain[i],chain[i+1]||null);}result.multiply(matrix4(t));}return result;}
+  const toBodyLocal = input => geographicToBodyLocal(input);
+  const toEnu = (origin,point) => { const d=new THREE.Vector3(...point).sub(new THREE.Vector3(...origin.bodyLocalOriginM)); const b=origin.basisBodyLocal; return [d.dot(new THREE.Vector3(...b.east)),d.dot(new THREE.Vector3(...b.north)),d.dot(new THREE.Vector3(...b.up))]; };
+  function composeFeatureTransformChain(featureId,featureById,config={}){const chain=[],seen=new Set();let id=String(featureId),body=null;while(id){if(seen.has(id))throw new Error("Logical parent cycle detected at "+id+".");seen.add(id);const f=featureById.get(id);if(!f)throw new Error("Missing logical feature in transform chain: "+id+".");if(body&&f.bodyId&&body!==f.bodyId)throw new Error("Logical transform chain crosses body IDs.");body=f.bodyId||body;chain.push(f);id=f.parentId===null?null:String(f.parentId);}let result=new THREE.Matrix4();for(let i=chain.length-1;i>=0;i--){let t=chain[i].transform;if(t.frame==="local-enu"){if(typeof config.resolveTransform!=="function")throw new Error("Transform frame local-enu requires an explicit frame resolver.");t=config.resolveTransform(chain[i],chain[i+1]||null);}result.multiply(matrix4(t));}return result;}
   return Object.freeze({geographicToBodyLocal,bodyLocalToGeographic,bodyLocalToWorld,worldToBodyLocal,matrix4,composeMatrix4,composeFeatureTransformChain,toBodyLocal,toEnu});
 }
 const WorldFeatureRuntimeService = Object.freeze({
   surveyOriginStore: createBrowserSurveyOriginStore(),
   identity: Object.freeze({ create: createBrowserWorldFeatureIdentityAdapter }),
-  createIdentityAdapter(options = {}) { return createBrowserWorldFeatureIdentityAdapter({ ...options, surveyOriginStore: options.surveyOriginStore || WorldFeatureRuntimeService.surveyOriginStore }); },\n  coordinates: Object.freeze({ createAdapter: createBrowserWorldCoordinateAdapter, toBodyLocal, toEnu, tangentFrame(direction) { return bodyLocalTangentFrame(direction); } })
+  createIdentityAdapter(options = {}) { return createBrowserWorldFeatureIdentityAdapter({ ...options, surveyOriginStore: options.surveyOriginStore || WorldFeatureRuntimeService.surveyOriginStore }); },
+  coordinates: Object.freeze({ createAdapter: createBrowserWorldCoordinateAdapter, toBodyLocal, toEnu, tangentFrame(direction) { return bodyLocalTangentFrame(direction); } })
 });
 // Owns the physical-body ledger while publishing each body into the
 // authoritative One World entity registry. It does not duplicate world
