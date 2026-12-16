@@ -1684,9 +1684,11 @@ function validateBrowserWorldFeatureCatalog(features) {
     const radius=Math.hypot(planetWorld.position.x,planetWorld.position.z);
     havenOrbitLine=new THREE.Mesh(new THREE.TorusGeometry(radius,.28,4,256),new THREE.MeshBasicMaterial({color:0x7894a8,transparent:true,opacity:.16,depthWrite:false}));
     havenOrbitLine.rotation.x=Math.PI/2;havenOrbitLine.position.y=planetWorld.position.y;havenOrbitLine.name="KR_HAVEN_SOLAR_ORBIT_LINE";havenOrbitRoot.add(havenOrbitLine);
+    WorldService.registerEntity(havenOrbitLine,{id:"haven.solar-orbit.visual",kind:"orbital-visualization",name:"Haven Solar Orbit Path",tags:["haven","orbit","survey-visible"],persistence:"world",metadata:{bodyId:"haven",visualOnly:true,geometry:"torus"}});
     const stopRadius=Math.hypot(station.position.x,station.position.z);
     lastStopOrbitLine=new THREE.Mesh(new THREE.TorusGeometry(stopRadius,.22,4,192),new THREE.MeshBasicMaterial({color:0x7894a8,transparent:true,opacity:.18,depthWrite:false}));
     lastStopOrbitLine.rotation.x=Math.PI/2;lastStopOrbitLine.position.y=station.position.y;lastStopOrbitLine.name="KR_LAST_STOP_ORBIT_LINE";lastStopOrbitRoot.add(lastStopOrbitLine);
+    WorldService.registerEntity(lastStopOrbitLine,{id:"last-stop.orbit.visual",kind:"orbital-visualization",name:"Last Stop Orbit Path",tags:["last-stop","orbit","survey-visible"],persistence:"world",metadata:{bodyId:"haven",visualOnly:true,geometry:"torus"}});
   }
   function advanceAstronomy(delta){
     if(!havenOrbitRoot||!planetWorld)return;
@@ -12362,7 +12364,9 @@ const HAVEN_DEM_EMBED = {
     asteroidBelt.userData.dummy = dummy;
 
     asteroidBelt.position.copy(planetCenter);
+    asteroidBelt.name="KR_HAVEN_ASTEROID_BELT";
     scene.add(asteroidBelt);
+    WorldService.registerEntity(asteroidBelt,{id:"haven.asteroid-belt",kind:"asteroid-field",name:"Haven Asteroid Belt",tags:["haven","asteroid-field","instanced-geometry"],persistence:"world",metadata:{bodyId:"haven",instanceCount:asteroidBelt.count,geometry:"dodecahedron",representation:"instanced-mesh"}});
   }
 
   function getAsteroidWorldMatrix(instanceId, outMatrix) {
@@ -12483,6 +12487,7 @@ const HAVEN_DEM_EMBED = {
 
   function createMoon() {
     const orbit = new THREE.Group();
+    orbit.name="KR_LUNA_ORBIT";
     orbit.position.copy(planetCenter);
     moonWorld = new THREE.Group();
     moonWorld.position.set(1050,12,0);
@@ -12528,8 +12533,10 @@ const HAVEN_DEM_EMBED = {
     }
 
     const orbitLine=new THREE.Mesh(new THREE.TorusGeometry(345,0.22,4,160),new THREE.MeshBasicMaterial({color:0x526b7b,transparent:true,opacity:0.22}));
+    orbitLine.name="KR_LUNA_ORBIT_LINE";
     orbitLine.rotation.x=Math.PI/2; orbit.add(orbitLine);
     scene.add(orbit); moonOrbit=orbit;
+    WorldService.registerEntity(orbitLine,{id:"luna.orbit.visual",kind:"orbital-visualization",name:"Luna Orbit Path",tags:["luna","orbit","survey-visible"],persistence:"world",metadata:{bodyId:"luna",visualOnly:true,geometry:"torus"}});
     try { installLunaMineField(); } catch (err) { console.warn("[Kepler Reach] Luna mine install failed", err); }
   }
 
@@ -12593,8 +12600,10 @@ const HAVEN_DEM_EMBED = {
     );
 
     glow.position.copy(sun.position);
-
+    glow.name="KR_SOL_CORONA";
+    glow.userData.krSceneRole="stellar-corona";
     scene.add(glow);
+    WorldService.registerEntity(glow,{id:"sol.corona",kind:"stellar-corona",name:"Sol Corona",tags:["sol","star","stellar-atmosphere","survey-visible"],persistence:"world",metadata:{bodyId:"sol",visualOnly:true,geometry:"sphere",radiusM:43}});
   }
 
   // ============================================================
