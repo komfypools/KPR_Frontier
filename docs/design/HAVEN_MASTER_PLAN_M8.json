@@ -54,7 +54,7 @@
       "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
       "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "captureRuntime": "0.6.195",
-      "capturedAt": "2026-12-16T02:36:34.817Z",
+      "capturedAt": "2026-12-16T02:49:30.346Z",
       "spatialInventory": {
         "activeWorldEntities": 1791,
         "inspectedEntities": 1785,
@@ -89,8 +89,8 @@
         "lakeMeshes": 10,
         "riverMeshes": 16,
         "shorelineMeshes": 0,
-        "dockMeshes": 0,
-        "geometryBoundsComplete": true
+        "dockMeshes": 16,
+        "meshesWithPlanetLocalBounds": 43
       },
       "runtimeDependencies": {
         "actions": 40,
@@ -116,8 +116,8 @@
         "Spatial inspection coverage is registered-inventory-only and does not confirm every rendered mesh or every collision instance.",
         "Current spatial inventory reports zero registered settlement and building entities; reconcile against the historical three-building register.",
         "No dedicated shoreline render meshes were observed.",
-        "No dedicated dock render meshes were observed.",
-        "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
+        "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location.",
+        "Dedicated shoreline render meshes were not observed; coastlines are represented by terrain/water systems and require explicit design treatment."
       ]
     },
     "transportTopology": {
@@ -313,9 +313,9 @@
       },
       "openIssues": [
         "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
-        "No dedicated dock or shoreline render meshes were observed in the current scene inventory.",
         "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
-        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance."
+        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance.",
+        "Dock geometry is present (16 mesh objects across the mainland shipping dock and last-stop dock scene); passenger/freight access, berthing envelope, fendering and vessel clearance still require engineering review."
       ]
     },
     "gameplayDependencyRegister": {
@@ -1194,7 +1194,6 @@
       "openIssues": [
         "Spatial coverage remains registered-inventory-only; mesh-level confirmation is incomplete.",
         "Settlement/building inventory reconciliation remains unresolved.",
-        "No dedicated shoreline or dock meshes were observed.",
         "Candidate coastal location requires terrain, transport, ecology and engineering review before parcel assignment."
       ]
     },
@@ -1212,13 +1211,14 @@
       "completedEvidence": [
         "Current runtime spatial capture contains stable IDs and Haven planet-local positions for 12 railway stations and 203 railway bridges.",
         "Current runtime records one coastal port, one offshore spaceport and five vehicles.",
-        "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed."
+        "Read-only railway observation and temporary bridge-passage acceptance passed; all passages were cleaned up and bridges restored closed.",
+        "Rendered water-scene inventory confirms 16 dock meshes, one global ocean mesh, 10 lake meshes and 16 river meshes; all 43 captured water/dock meshes have planet-local bounds."
       ],
       "openIssues": [
         "Moving-vessel hull geometry does not yet establish actual beam and air-draft envelopes.",
-        "No dedicated dock or shoreline render meshes were observed in the current scene inventory.",
         "Passenger, freight, maintenance and emergency route separation has not yet been proven with geometric route data.",
-        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance."
+        "Station platform walkability is registered, but accessible boarding and egress envelopes need explicit acceptance.",
+        "Dock geometry is present (16 mesh objects across the mainland shipping dock and last-stop dock scene); passenger/freight access, berthing envelope, fendering and vessel clearance still require engineering review."
       ]
     },
     {
