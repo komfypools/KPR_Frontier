@@ -32,4 +32,6 @@ jobs:
         run: node --version
 
       - name: Run release integrity and syntax tests
+        env:
+          KEPLER_RELEASE_UNDER_TEST: "0.6.196"
         run: npm test
