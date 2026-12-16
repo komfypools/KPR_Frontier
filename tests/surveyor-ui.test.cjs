@@ -123,6 +123,8 @@ test("browser acceptance audits actual registered collider and support triangle 
     "auditRegisteredPairs(ports.solidColliders,ports.walkableSurfaces,false",
     "registeredColliderAudit",
     "registeredSupportAudit",
+    "leftUuids=new Set(leftMeshes.map(mesh=>mesh.uuid))",
+    "ownerName:item.ownerName||null",
     "triangleLevelRegisteredGeometrySample:geometrySampleResolved",
     "mesh.isInstancedMesh!==true"
   ]) assert.ok(harnessSource.includes(marker), "Missing registered geometry audit marker: " + marker);
