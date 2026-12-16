@@ -3,10 +3,10 @@ name: CyTube release CDN preflight
 on:
   workflow_dispatch:
     inputs:
-      release_url:
-        description: "Exact External Javascript URL to verify"
+      release_version:
+        description: "Exact published v0.6.xxx release to verify"
         required: true
-        default: "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.191.js"
+        default: "0.6.191"
         type: string
 
 permissions:
@@ -19,22 +19,23 @@ jobs:
     steps:
       - name: Verify canonical release URL and payload
         env:
-          RELEASE_URL: ${{ inputs.release_url }}
+          RELEASE_VERSION: \${{ inputs.release_version }}
         run: |
           set -euo pipefail
-          case "$RELEASE_URL" in
-            https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.191.js) ;;
-            *) echo "Refusing unexpected release URL: $RELEASE_URL"; exit 1 ;;
-          esac
+          if [[ ! "\${RELEASE_VERSION}" =~ ^0\.6\.[0-9]{3}$ ]]; then
+            echo "Expected an exact version in the form 0.6.xxx."
+            exit 1
+          fi
+          RELEASE_URL="https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v\${RELEASE_VERSION}.js"
           curl --fail --location --silent --show-error \
             --retry 3 --retry-delay 2 \
             --dump-header response-headers.txt \
             --output release.js \
-            "$RELEASE_URL"
+            "\${RELEASE_URL}"
           test -s release.js
-          grep -Fq "KEPLER REACH 0.6.191" release.js
+          grep -Fq "KEPLER REACH \${RELEASE_VERSION}" release.js
           echo "CDN_STATUS=PASS"
-          echo "RELEASE_URL=$RELEASE_URL"
+          echo "RELEASE_URL=\${RELEASE_URL}"
           echo "RELEASE_BYTES=$(wc -c < release.js)"
           echo "RELEASE_SHA256=$(sha256sum release.js | cut -d' ' -f1)"
           echo "RELEASE_HEADER=$(head -n 3 release.js | tr '\n' ' ')"
@@ -44,7 +45,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cytube-cdn-preflight-${{ github.run_id }}
+          name: cytube-cdn-preflight-\${{ github.run_id }}
           path: |
             release.js
             response-headers.txt
