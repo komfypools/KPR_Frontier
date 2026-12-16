@@ -303,6 +303,7 @@ async function main() {
       const before=api.world.size;
       const built=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const registered=api.world.get(id);
+      const rolesRegistered={collider:api.world.roles.collider.has(id),support:api.world.roles.support.has(id),navigation:api.world.roles.navigation.has(id),interaction:api.world.roles.interaction.has(id)};
       const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
       const rebuiltReservation=identity.getReservation(id);
@@ -325,7 +326,7 @@ async function main() {
       const failureAbsent=!api.world.get(failureId);
       const noSceneOrphan=renderObjects.every(object=>!api.world.render.contains(object));
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
-      const pass=!!built.entity&&!!registered&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&
+      const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -339,7 +340,7 @@ async function main() {
         failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&api.world.size===before&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
         !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
-      return {pass,built:!!built.entity,registered:!!registered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,
+      return {pass,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,counters};
     });
