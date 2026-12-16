@@ -124,7 +124,7 @@ test("browser acceptance audits actual registered collider and support triangle 
     "registeredColliderAudit",
     "registeredSupportAudit",
     "triangleLevelRegisteredGeometrySample:geometrySampleResolved",
-    "per-instance world transforms"
+    "mesh.isInstancedMesh!==true"
   ]) assert.ok(harnessSource.includes(marker), "Missing registered geometry audit marker: " + marker);
 });
 
