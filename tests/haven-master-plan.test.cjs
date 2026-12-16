@@ -92,7 +92,7 @@ function validCandidateCapture(){
       equatorialCorridorContext:{samples:Array(72).fill({})}
     },
     gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
-    waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(27).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,shorelineMeshes:0,dockMeshes:0,meshesWithPlanetLocalBounds:27}},
+    waterSceneInventory:{schema:"kepler-haven-water-scene-inventory/1",meshes:Array(43).fill({planetLocalBoundsM:{min:[0,0,0],max:[1,1,1]}}),summary:{oceanMeshes:1,lakeMeshes:10,riverMeshes:16,shorelineMeshes:0,dockMeshes:16,meshesWithPlanetLocalBounds:43}},
     transportFeatures:[{id:"haven-station-0",kind:"railway-station"},{id:"haven-bridge-0",kind:"railway-bridge"},{id:"haven-port",kind:"coastal-port"},{id:"haven-spaceport",kind:"offshore-spaceport"},{id:"haven-vehicle",kind:"vehicle"}]
   };
 }
@@ -104,7 +104,7 @@ test("M8 candidate capture is accepted only when frame, terrain, transport and g
   assert.equal(result.candidateCapture.transportFeatures,5);
   assert.equal(result.candidateCapture.valid,true);
   assert.ok(result.candidateCapture.warnings.some(x=>x.includes("shoreline")));
-  assert.ok(result.candidateCapture.warnings.some(x=>x.includes("dock")));
+  assert.equal(result.candidateCapture.warnings.some(x=>x.includes("dock")),false);
 });
 test("M8 candidate capture fails closed when planet-local coordinates or terrain atlas are incomplete",()=>{
   const broken=validCandidateCapture();
