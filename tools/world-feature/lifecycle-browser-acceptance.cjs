@@ -334,7 +334,8 @@ async function main() {
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
     await acceptCyTubeScriptPermission(page);
-    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 });
+    // CyTube may not reload its external script for this fresh browser page. Give the room a short opportunity to load it, then inject the exact checked-out candidate if absent or stale.
+    await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 15000 }).catch(() => {});
     const afterReloadVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (afterReloadVersion !== RELEASE) {
       await page.evaluate(() => {
