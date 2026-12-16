@@ -101,7 +101,10 @@ test("M8 candidate capture is accepted only when frame, terrain, transport and g
   assert.equal(result.candidateCapture.available,true);
   assert.equal(result.candidateCapture.valid,true,result.candidateCapture.errors.join("; "));
   assert.equal(result.candidateCapture.globalTerrainSamples,612);
-  assert.equal(result.candidateCapture.transportFeatures,1);
+  assert.equal(result.candidateCapture.transportFeatures,5);
+  assert.equal(result.candidateCapture.valid,true);
+  assert.ok(result.candidateCapture.warnings.some(x=>x.includes("shoreline")));
+  assert.ok(result.candidateCapture.warnings.some(x=>x.includes("dock")));
 });
 test("M8 candidate capture fails closed when planet-local coordinates or terrain atlas are incomplete",()=>{
   const broken=validCandidateCapture();
