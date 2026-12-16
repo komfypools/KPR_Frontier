@@ -106,9 +106,83 @@ async function main(){
     const validation=validateCapture(report);
     result.validation=validation;
     if(!validation.pass)throw new Error("M8 geospatial capture validation failed: "+validation.errors.join("; "));
+    const gameplayDependencies=await page.evaluate(()=>{
+      const api=window.KeplerReach,agent=api.agent.describe();
+      return {
+        actions:api.actions.list(true),
+        characters:api.characters.list(),
+        controllables:agent.controllables||[],
+        destinations:api.navigation.destinations(),
+        vehicles:api.vehicles.lifecycle.list(),
+        geographyContract:api.geography.describe(),
+        agentCapabilities:agent.capabilities||null
+      };
+    });
+    const terrainAtlas=await page.evaluate(()=>{
+      const api=window.KeplerReach,frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet;
+      const elements=frame.worldMatrixElements,radius=frame.radiusM,model=api.geography.model;
+      const transform=(p)=>[
+        elements[0]*p[0]+elements[4]*p[1]+elements[8]*p[2]+elements[12],
+        elements[1]*p[0]+elements[5]*p[1]+elements[9]*p[2]+elements[13],
+        elements[2]*p[0]+elements[6]*p[1]+elements[10]*p[2]+elements[14]
+      ];
+      const sample=(lat,lon,kind,id)=>{
+        const direction=model.directionFromLatLon(lat,lon);
+        const world=transform([direction[0]*radius,direction[1]*radius,direction[2]*radius]);
+        return {sampleType:kind,sampleId:id||null,...api.geography.at({body:"haven",position:world})};
+      };
+      const global=[];
+      for(let lat=-80;lat<=80;lat+=10)for(let lon=-180;lon<180;lon+=10)global.push(sample(lat,lon,"global-10-degree-grid"));
+      const local=(anchor,kind)=>{
+        const out=[];
+        for(let lat=-2;lat<=2.0001;lat+=0.5)for(let lon=-2;lon<=2.0001;lon+=0.5)out.push(sample(anchor.latitude+lat,anchor.longitude+lon,kind));
+        return out;
+      };
+      const settlement={latitude:0.12*180/Math.PI,longitude:0.08*180/Math.PI};
+      const port={latitude:0.02*180/Math.PI,longitude:1.75*180/Math.PI};
+      const equator=[];
+      for(let lon=-180;lon<180;lon+=5)equator.push(sample(0,lon,"equatorial-corridor-context"));
+      let shorelineTransitions=0;
+      for(let row=0;row<17;row++)for(let col=0;col<36;col++){
+        const index=row*36+col,next=index+1,below=index+36;
+        if(col<35&&global[index].land!==global[next].land)shorelineTransitions++;
+        if(row<16&&global[index].land!==global[below].land)shorelineTransitions++;
+      }
+      return {
+        schema:"kepler-haven-terrain-atlas/1",
+        sampling:"Deterministic geography.at() queries against the candidate runtime's authoritative Haven terrain model.",
+        globalGrid:{latitudeStepDegrees:10,longitudeStepDegrees:10,samples:global},
+        legacyAnchorProbes:{
+          note:"These probes use source-derived legacy anchor centers solely to inspect local terrain; they do not reserve or approve parcels.",
+          settlement:local(settlement,"legacy-settlement-terrain-probe"),
+          offshorePort:local(port,"legacy-port-terrain-probe")
+        },
+        equatorialCorridorContext:{latitudeDegrees:0,longitudeStepDegrees:5,samples:equator},
+        summary:{
+          globalSamples:global.length,
+          settlementSamples:81,
+          portSamples:81,
+          equatorialSamples:equator.length,
+          landSamples:global.filter(x=>x.land).length,
+          oceanSamples:global.filter(x=>!x.land).length,
+          coarseShorelineTransitions:shorelineTransitions,
+          terrainModel:api.geography.describe()
+        }
+      };
+    });
+    const transportObjects=(report.objects||[]).filter(item=>/station|bridge|rail|platform|spaceport|port|dock|terminal|harbour|harbor/i.test([item.id,item.name,item.kind,...(item.tags||[])].join(" ")));
+    const transportFeatures=await page.evaluate(items=>items.map(item=>{
+      try{return {id:item.id,name:item.name,kind:item.kind,tags:item.tags,planetLocalPositionM:item.planetLocalPositionM,planetLocalBoundsM:item.planetLocalBoundsM,geography:window.KeplerReach.geography.at({body:"haven",position:item.worldPositionM})};}
+      catch(error){return {id:item.id,name:item.name,error:String(error&&error.message||error)};}
+    }),transportObjects);
+    result.terrainAtlas=terrainAtlas;
+    result.gameplayDependencies=gameplayDependencies;
+    result.transportFeatures=transportFeatures;
+    if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
+    if(!gameplayDependencies.actions.length)throw new Error("No runtime gameplay actions were captured.");
     if(result.pageErrors.length)throw new Error("Browser page errors occurred: "+result.pageErrors.join("; "));
     result.finishedAt=new Date().toISOString();
-    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,limitations:report.limitations};
+    result.capture={candidateRuntime:RELEASE,sourceCommit:process.env.GITHUB_SHA||null,browser:"Chromium headless / SwiftShader",viewport:{width:1600,height:1000},coordinateFrame:report.coordinateFrames.havenPlanet,counts:report.counts,coverage:report.coverage,inventoryReconciliation:report.inventoryReconciliation,terrainAtlasSummary:terrainAtlas.summary,gameplayActionCount:gameplayDependencies.actions.length,characterCount:gameplayDependencies.characters.length,transportFeatureCount:transportFeatures.length,limitations:report.limitations};
     result.spatialReport=report;
     const filename="haven-m8-geospatial-"+result.finishedAt.replace(/[:.]/g,"-")+".json";
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
