@@ -1,12 +1,14 @@
 # KEPLER REACH M3 Identity and Coordinate Adapter — Engineering Report
 
-**Date:** 2026-12-13  
+**Original report date:** 2026-12-13  
+**Latest acceptance update:** 2026-12-16  
 **Repository:** komfypools/KPR_Frontier  
 **Branch:** main  
-**Runtime baseline:** v0.6.193  
-**Source blob:** e832d5a59df809be3c8657332503e52670bbb421  
+**Approved package baseline:** v0.6.195 (locked; unchanged)  
+**M3 runtime candidate:** v0.6.196  
+**Candidate source blob:** ffab4e994780628b1cfcfd230b888576435b5c1a  
 **Preceding M1 audit baseline:** v0.6.192 (preserved)  
-**Milestone status:** M3 TECHNICAL ACCEPTANCE PASSED — durable identity-catalog transform reconstruction, authoritative One World parent/body-root context, local-ENU position/orientation conversion, and full static/browser regressions are verified. Live External Javascript URL/admin update was not performed and remains a separate deployment verification.
+**Milestone status:** M3 COMPLETE — authenticated live CyTube browser acceptance passed on candidate v0.6.196; durable identity graph, browser semantic validation, One World transform reconstruction, local-ENU conversion, reload recovery, retirement and rollback are verified. The room's saved External Javascript URL was not changed; candidate promotion remains a separate deployment decision.
 
 ## 1. M3 objective
 
@@ -208,6 +210,39 @@ The reconstruction path:
 
 **M3 technical acceptance criteria are met.** The identity catalog remains allocation metadata, and One World remains the only live entity registry and transform authority. The adapter reconstructs transforms from durable definitions in the context of current One World parent/body-root transforms; it does not create a parallel runtime registry or mutate production structures.
 
-The browser workflow navigated to the actual CyTube room origin, accepted and remembered its special-feature permission prompt, then injected the checked-out PR source for acceptance testing. It did not authenticate as the dedicated LLM account or save a new External Javascript URL in channel admin settings. No live room configuration, release deployment, or permanent world content was changed. That operational URL/admin verification remains separate from the completed M3 technical acceptance and must be performed only with an authenticated session and explicit deployment authorization.
+This 2026-12-15 browser workflow navigated to the actual CyTube room origin and injected the checked-out PR source, but did not authenticate as the dedicated room account or save a new External Javascript URL. That limitation was addressed by the authenticated 2026-12-16 acceptance recorded in section 14. No permanent world content was changed. That operational URL/admin verification remains separate from the completed M3 technical acceptance and must be performed only with an authenticated session and explicit deployment authorization.
 
 During harness development, intermediate runs exposed and corrected test-fixture defects (assuming a page-global `THREE`, incomplete Object3D-compatible test doubles, missing origin-store injection, and a Luna fixture defaulting to Haven). The final acceptance evidence above is from the corrected harness and is the authoritative result.
+
+
+
+## 14. Authenticated live CyTube acceptance and M3 closure — 2026-12-16
+
+### Tested release and evidence
+
+- Approved package baseline: `0.6.195`; `package.json` remains locked to this version. It was not silently advanced.
+- Candidate runtime: `v-0-6-XXX/KEPLER-REACH_v0.6.196.js`; source blob `ffab4e994780628b1cfcfd230b888576435b5c1a`.
+- Full static verification: [run #49772747735](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747735) — PASS, 277 tests, 0 failures.
+- M3 candidate contract and browser syntax validation: [run #49772747736](https://github.com/komfypools/KPR_Frontier/actions/runs/49772747736) — PASS.
+- Authenticated live browser acceptance: [run #49772497669](https://github.com/komfypools/KPR_Frontier/actions/runs/49772497669) — PASS against the actual `https://cytu.be/r/Kepler-Frontier` room.
+- The GitHub Actions browser used the configured CyTube account secrets to authenticate, reached the room's channel UI, detected the actual special-feature permission prompt, checked Remember, clicked Allow, and injected the checked-out v0.6.196 candidate into that authenticated room page. The workflow did not save or change the room's External Javascript URL field; the candidate was exercised as a test injection, not permanently deployed.
+- Browser acceptance passed 21/21 checks, including runtime readiness, Three.js hierarchy, geographic axes/tangent/boundaries, durable Haven/Luna survey origins, local-ENU registration, geographic/body-local/world conversion, authoritative One World parent/body-root transform reconstruction, parentage separation, identity reload/reuse, tombstone retirement, identity graph cycle/cross-body rejection, semantic-validator parity, semantic registration guards, storage-failure rollback, duplicate-ID rejection and fixture cleanup.
+- Semantic-validator parity: 58/58 cases matched the canonical Node validator.
+- Browser report: `pass=true`, zero page errors, no remaining test fixtures, and One World entity count returned to 1,817 after cleanup.
+
+### Runtime defects discovered and corrected by the live loop
+
+1. The browser adapter initially referenced an out-of-scope tangent-frame helper. A browser-native top-level tangent-frame function now validates input and returns numeric east/north/up vectors.
+2. Scene traversal registered Sancho's NPC under a render-derived ID before the authored `haven:npc:sancho` registration. Automatic registration now uses the authored NPC identity when present, eliminating the duplicate-object initialization failure.
+3. The permission helper incorrectly required extra dialog wording that the actual CyTube prompt did not display. It now detects the real prompt title and verifies the Allow/Remember controls.
+4. Browser identity catalog loading now rejects duplicate IDs/keys, missing parents, parent cycles, cross-body parentage, active children of retired parents, and non-body roots.
+5. Durable retirement is leaf-first and persists the tombstone before removing the One World entity. Storage failure leaves the live entity intact.
+6. Registration rollback restores a durable `reserved` definition after removing a partially registered One World entity, allowing safe retry after reload.
+7. The browser adapter now exposes the canonical semantic validator; registration validates deterministic IDs and the full semantic catalog before any reservation or One World mutation. Parity is verified against the Node validator.
+8. The browser acceptance runner waits for asynchronous game initialization before asserting live-session readiness.
+
+### M3 disposition and next gate
+
+**M3 is accepted and closed.** The tested browser identity adapter delegates live entity ownership and transforms to One World; durable reservations/origins are persistence metadata, not a second world registry. The browser acceptance does not certify physical collision/support/navigation registration parity, full feature-owned GPU/listener/timer teardown, actor/body support context, or production content. Those remain M4/M5/M6 gates.
+
+**Next milestone: M4 transactional construction and lifecycle.** Extend the verified identity-registration rollback into an atomic feature-owned transaction across render objects, physical registrations, support/navigation/interaction entries, DOM/global listeners, timers, asynchronous work and GPU resources. No built-environment reset or demolition is authorized by this M3 acceptance.
