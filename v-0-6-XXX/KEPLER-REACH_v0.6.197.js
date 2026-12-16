@@ -5082,6 +5082,21 @@ const FaunaWorldPublicationService = (() => {
   const velocity = { x: 0, y: 0, z: 0 };
   const keys = Object.create(null);
   const cleanup = [];
+  const runtimeTimeouts = new Set();
+  function scheduleRuntimeTimeout(callback, delay) {
+    let handle = null;
+    handle = setTimeout(() => {
+      runtimeTimeouts.delete(handle);
+      if (!destroyed) callback();
+    }, delay);
+    runtimeTimeouts.add(handle);
+    return handle;
+  }
+  function clearRuntimeTimeout(handle) {
+    if (handle === null || handle === undefined) return;
+    clearTimeout(handle);
+    runtimeTimeouts.delete(handle);
+  }
 
 // Shared analytical terrain and registered walkable-support queries.
 // This adapter owns no registry, gravity, collision, or movement state.
@@ -5748,8 +5763,8 @@ const FaunaBehaviorService = (() => {
   function showModeHint(message) {
     modeHint.textContent = message;
     modeHint.style.display = "block";
-    if (modeHintTimer) clearTimeout(modeHintTimer);
-    modeHintTimer = setTimeout(() => { modeHint.style.display = "none"; }, 4200);
+    clearRuntimeTimeout(modeHintTimer);
+    modeHintTimer = scheduleRuntimeTimeout(() => { modeHint.style.display = "none"; }, 4200);
   }
 
   function placeTopAction(button) {
@@ -6275,9 +6290,9 @@ const FaunaBehaviorService = (() => {
     if (statusPanel.textContent !== message) statusPanel.textContent = message;
     statusPanel.style.color = error ? "#ff7777" : "#a9c5d9";
     statusPanel.style.display = "block";
-    if (statusTimer) clearTimeout(statusTimer);
+    clearRuntimeTimeout(statusTimer);
     if (!error) {
-      statusTimer = setTimeout(() => { statusPanel.style.display = "none"; }, 4200);
+      statusTimer = scheduleRuntimeTimeout(() => { statusPanel.style.display = "none"; }, 4200);
     }
     const hudStatus = document.getElementById("kr-status");
     if (hudStatus && hudStatus.textContent !== message) hudStatus.textContent = message;
@@ -6608,8 +6623,8 @@ const FaunaBehaviorService = (() => {
     }
     digButton.style.filter = "brightness(1.45)";
     if(onFoot) fireRayGun(); else fireMiningLaser();
-    if (digHoldTimer) clearTimeout(digHoldTimer);
-    digHoldTimer = setTimeout(() => {
+    clearRuntimeTimeout(digHoldTimer);
+    digHoldTimer = scheduleRuntimeTimeout(() => {
       digHoldTimer = null;
       sellMinedOre();
     }, 650);
@@ -6680,8 +6695,8 @@ const FaunaBehaviorService = (() => {
 
   let mobileControlLayoutTimer = null;
   const handleMobileOrientationChange = () => {
-    if (mobileControlLayoutTimer !== null) clearTimeout(mobileControlLayoutTimer);
-    mobileControlLayoutTimer = setTimeout(() => {
+    clearRuntimeTimeout(mobileControlLayoutTimer);
+    mobileControlLayoutTimer = scheduleRuntimeTimeout(() => {
       mobileControlLayoutTimer = null;
       if (!destroyed) applyMobileControlLayout();
     }, 120);
@@ -10244,9 +10259,9 @@ const HAVEN_DEM_EMBED = {
     }
     window.__KR_INSPECT_SPAWN__ = applySanchosInspectSpawn;
     applySanchosInspectSpawn("immediate");
-    setTimeout(function () { applySanchosInspectSpawn("t0"); }, 0);
-    setTimeout(function () { applySanchosInspectSpawn("t500"); }, 500);
-    setTimeout(function () { applySanchosInspectSpawn("t1500"); }, 1500);
+    scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t0"); }, 0);
+    scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t500"); }, 500);
+    scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t1500"); }, 1500);
 
     // ------------------------------------------------------------
     // PLANET-SPECIFIC FLORA // v0.3.10
@@ -13123,7 +13138,7 @@ const HAVEN_DEM_EMBED = {
       habitatGateButton.disabled=true;
       habitatGateButton.style.opacity="0.72";
       // The release confirmation is temporary; the habitat remains open.
-      setTimeout(()=>{if(habitatGateButton)habitatGateButton.style.display="none";},5000);
+      scheduleRuntimeTimeout(()=>{if(habitatGateButton)habitatGateButton.style.display="none";},5000);
     }
     setStatus("HABITAT GATES OPEN // GRAZERS ARE EXPLORING HAVEN");
   }
@@ -20159,6 +20174,8 @@ const GuidedCaptureService = (() => {
       CameraNavigationService.cancel("RUNTIME_DESTROYED");
       HavenTimeAuthorityClient.stop();
       destroyed = true;
+      for (const timer of runtimeTimeouts) clearTimeout(timer);
+      runtimeTimeouts.clear();
 
       cancelAnimationFrame(animationFrame);
 
