@@ -1,0 +1,33 @@
+name: CyTube Internal JS phone performance loader validation
+
+on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "tools/spacetool/cytube-internal-performance-loader.js"
+      - "tests/spacetool-internal-performance-loader.test.cjs"
+      - ".github/workflows/spacetool-internal-performance-loader.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/spacetool/cytube-internal-performance-loader.js"
+      - "tests/spacetool-internal-performance-loader.test.cjs"
+      - ".github/workflows/spacetool-internal-performance-loader.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-loader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check tools/spacetool/cytube-internal-performance-loader.js
+      - name: Run loader behavior tests
+        run: node --test tests/spacetool-internal-performance-loader.test.cjs
