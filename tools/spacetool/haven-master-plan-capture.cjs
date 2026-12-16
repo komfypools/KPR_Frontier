@@ -62,8 +62,8 @@ function auditOrientedOverlaps(records){
   const missingObjectCount=items.filter(x=>!x.valid).length;
   const unsupportedShearCount=items.filter(x=>x.unsupportedShear).length;
   const overlappingBridgePairs=[],overlappingStationPairs=[];
-  for(const p of port)for(const b of bridge)if(obbIntersects(p,b))overlappingBridgePairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,bridgeId:b.ownerId,bridgeUuid:b.uuid,bridgeMeshName:b.meshName,bridgeStableOwnerId:b.stableOwnerId,portGeometry:p.geometryType,bridgeGeometry:b.geometryType,portCenterWorldM:p.centerWorldM,bridgeCenterWorldM:b.centerWorldM,portHalfExtentsM:p.halfExtentsM,bridgeHalfExtentsM:b.halfExtentsM});
-  for(const p of port)for(const st of station)if(obbIntersects(p,st))overlappingStationPairs.push({portUuid:p.uuid,portMeshName:p.meshName,stationId:st.ownerId,stationUuid:st.uuid,stationMeshName:st.meshName,portGeometry:p.geometryType,stationGeometry:st.geometryType});
+  for(const p of port)for(const b of bridge)if(obbIntersects(p,b))overlappingBridgePairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portOwnerObjectName:p.ownerObjectName,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,portRegisteredWalkable:p.registeredWalkable,bridgeId:b.ownerId,bridgeUuid:b.uuid,bridgeMeshName:b.meshName,bridgeStableOwnerId:b.stableOwnerId,bridgeOwnerKind:b.ownerKind,bridgeOwnerObjectName:b.ownerObjectName,bridgeParentName:b.parentName,bridgeRegisteredCollider:b.registeredCollider,bridgeRegisteredWalkable:b.registeredWalkable,portGeometry:p.geometryType,bridgeGeometry:b.geometryType,portCenterWorldM:p.centerWorldM,bridgeCenterWorldM:b.centerWorldM,portHalfExtentsM:p.halfExtentsM,bridgeHalfExtentsM:b.halfExtentsM});
+  for(const p of port)for(const st of station)if(obbIntersects(p,st))overlappingStationPairs.push({portUuid:p.uuid,portMeshName:p.meshName,portStableOwnerId:p.stableOwnerId,portOwnerKind:p.ownerKind,portParentName:p.parentName,portRegisteredCollider:p.registeredCollider,stationId:st.ownerId,stationUuid:st.uuid,stationMeshName:st.meshName,stationOwnerKind:st.ownerKind,stationParentName:st.parentName,portGeometry:p.geometryType,stationGeometry:st.geometryType});
   return {
     schema:"kepler-oriented-overlap-audit/1",
     method:"15-axis oriented bounding-box separating-axis test using live Three.js matrixWorld and each mesh geometry's local bounding box; conservative OBB test, not triangle-level intersection.",
@@ -217,7 +217,7 @@ async function main(){
       const isBridge=affectedBridgeIds.includes(owner);
       const isStation=owner==="haven-station-3";
       if(!isSpaceport&&!isBridge&&!isStation)return [];
-      return [{uuid:item.uuid,role:isSpaceport?"spaceport":isBridge?"bridge":"station",ownerId:isSpaceport?"l-astrolabe":owner,stableOwnerId:item.stableOwnerId||"",meshName:item.name||"",parentName:item.parentName||"",geometryType:item.geometry?.type||"unknown"}];
+      return [{uuid:item.uuid,role:isSpaceport?"spaceport":isBridge?"bridge":"station",ownerId:isSpaceport?"l-astrolabe":owner,stableOwnerId:item.stableOwnerId||"",meshName:item.name||"",parentName:item.parentName||"",ownerKind:item.ownerKind||"",ownerObjectName:item.ownerObjectName||"",registeredCollider:item.registeredCollider===true,registeredWalkable:item.registeredWalkable===true,geometryType:item.geometry?.type||"unknown"}];
     });
     const orientedBounds=await page.evaluate(records=>{
       const api=window.KeplerReach,ports=api.world.features.runtimePorts(),scene=ports.scene;
