@@ -1,0 +1,46 @@
+name: M8 Haven master-plan validation
+
+on:
+  push:
+    branches: [m4-transactional-world-feature-lifecycle]
+    paths:
+      - "docs/design/HAVEN_MASTER_PLAN_M8.json"
+      - "docs/design/HAVEN_MASTER_SITE_PLAN_2026-12-12.md"
+      - "docs/reports/spatial/HAVEN_GEOGRAPHIC_TRANSPORT_SURVEY_2026-12-12.json"
+      - "tools/world-feature/haven-master-plan-validator.cjs"
+      - "tests/haven-master-plan.test.cjs"
+      - ".github/workflows/m8-master-plan-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/design/HAVEN_MASTER_PLAN_M8.json"
+      - "tools/world-feature/haven-master-plan-validator.cjs"
+      - "tests/haven-master-plan.test.cjs"
+      - ".github/workflows/m8-master-plan-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m8-master-plan-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-m8:
+    name: M8 master-plan evidence and consistency
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check M8 validator
+        run: node --check tools/world-feature/haven-master-plan-validator.cjs
+      - name: Validate M8 planning package and evidence
+        run: node tools/world-feature/haven-master-plan-validator.cjs
+      - name: Run M8 master-plan regression tests
+        run: node --test tests/haven-master-plan.test.cjs
+      - name: Run complete repository test suite
+        run: npm test
