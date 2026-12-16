@@ -116,3 +116,16 @@ test("v0.6.195 includes the Sancho Armory rebuild and stable One World identitie
     assert.ok(source.includes(marker), "Missing v0.6.195 Sancho rebuild marker: " + marker);
   }
 });
+
+test("M4 development candidate 0.6.197 exists and contains cancellable time polling and owned mobile listeners", () => {
+  const candidate = path.join(releaseDirectory, "KEPLER-REACH_v0.6.197.js");
+  assert.ok(fs.existsSync(candidate), "Missing M4 development candidate 0.6.197");
+  const source = fs.readFileSync(candidate, "utf8");
+  assert.match(source, /KEPLER REACH 0\.6\.197/);
+  assert.ok(source.includes('version: "0.6.197"'));
+  assert.ok(source.includes("HavenTimeAuthorityClient.stop();"));
+  assert.ok(source.includes("const syncGeneration = generation;"));
+  assert.ok(source.includes("if (running && startGeneration === generation) scheduleNext();"));
+  assert.ok(source.includes('window.removeEventListener("orientationchange", handleMobileOrientationChange)'));
+  assert.ok(source.includes('window.removeEventListener("resize", handleMobileControlResize)'));
+});

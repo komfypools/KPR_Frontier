@@ -4,7 +4,7 @@
 **Repository:** `komfypools/KPR_Frontier`  
 **Branch:** `main`  
 **Architecture authority:** [Unified World Architecture Implementation Contract](KEPLER_REACH_UNIFIED_WORLD_ARCHITECTURE_2026-12-12.md)  
-**Status:** M0–M3 accepted; M3 browser-runtime integration passed against the authenticated live CyTube room on candidate v0.6.196. Candidate header/runtime version consistency is now regression-tested. M4 transactional lifecycle foundation and failure-injection tests are in progress. Package baseline v0.6.195 remains locked; candidate v0.6.196 has not been promoted to the room's saved External Javascript URL.
+**Status:** M0–M3 accepted; M3 browser-runtime integration passed against the authenticated live CyTube room on candidate v0.6.196. Candidate header/runtime version consistency is now regression-tested. M4 transactional lifecycle foundation and failure-injection tests are in progress. Package baseline v0.6.195 remains locked; v0.6.196 is the verified M3 candidate; v0.6.197 is the current M4 runtime-hardening candidate and has not been promoted to the room's saved External Javascript URL.
 
 ## 1. Mission
 
@@ -31,7 +31,7 @@ The work is milestone-gated. Each milestone has a concrete deliverable, verifica
 | M1 | Current-release source/API audit | COMPLETE — OWNER ACCEPTED | Release-aligned source map and architecture gap matrix |
 | M2 | Canonical feature contract and semantic validator | COMPLETE — OWNER ACCEPTED | Schema, semantic validator, fixtures, CLI checks and CI report |
 | M3 | Identity graph and coordinate/transform adapter | COMPLETE — LIVE BROWSER ACCEPTED (2026-12-16) | Browser-persistent identity graph, semantic validation, One World registration, logical parentage, body-local/ENU transforms and rollback/retirement evidence |
-| M4 | Transactional construction and lifecycle | NEXT — READY TO START | Feature-owned atomic construction/rebuild/retire across render, physical, navigation, interaction and resource lifecycles |
+| M4 | Transactional construction and lifecycle | IN PROGRESS | Feature-owned atomic construction/rebuild/retire across render, physical, navigation, interaction and resource lifecycles |
 | M5 | Physical registration and actor-context correctness | PLANNED | Verified parity across One World, collision, support, navigation and interaction consumers |
 | M6 | Survey, evidence and performance acceptance | PLANNED | Repeatable feature-level reports, coverage declarations and measured budgets |
 | M7 | Complete vertical-slice feature | PLANNED | One disposable representative feature built, inspected, traversed, interacted with, rebuilt and removed |

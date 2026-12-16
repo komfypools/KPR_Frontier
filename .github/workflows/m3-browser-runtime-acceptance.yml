@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.196.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "tools/world-feature/browser-acceptance.cjs"
       - ".github/workflows/m3-browser-runtime-acceptance.yml"
   pull_request:
@@ -49,7 +49,7 @@ jobs:
           M3_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
           CYTUBE_USERNAME: ${{ secrets.CYTUBE_USERNAME }}
           CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
-          KEPLER_RELEASE_UNDER_TEST: "0.6.196"
+          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
         run: node tools/world-feature/browser-acceptance.cjs
       - name: Upload M3 browser evidence
         if: always()

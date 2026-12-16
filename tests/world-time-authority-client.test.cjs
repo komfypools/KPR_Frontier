@@ -6,7 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v" + JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version + ".js");
+const releaseVersion = process.env.KEPLER_RELEASE_UNDER_TEST || JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version;
+const releasePath = path.join(__dirname, "..", "v-0-6-XXX", "KEPLER-REACH_v" + releaseVersion + ".js");
 const source = fs.readFileSync(releasePath, "utf8");
 
 function loadAuthorityClient() {
@@ -17,7 +18,7 @@ function loadAuthorityClient() {
   const clientStart = source.indexOf("// PUBLIC HTTPS WORLD-TIME CLIENT", epochStart);
   const calendarStart = source.indexOf("const HavenCalendarModel", clientStart);
   assert.ok(mathStart >= 0 && clockStart > mathStart && epochStart > astronomyStart && clientStart > epochStart && calendarStart > clientStart);
-  const sandbox = { performance: { now: () => 0 }, setTimeout, clearTimeout };
+  const sandbox = { performance: { now: () => 0 }, setTimeout, clearTimeout, AbortController };
   vm.runInNewContext(
     source.slice(mathStart, clockStart) +
     source.slice(clockStart, astronomyStart) +
@@ -145,4 +146,71 @@ test("authority sequence remains monotonic when a provider changes", async () =>
   });
   assert.equal(first.authorityId, second.authorityId);
   assert.ok(second.sequence > first.sequence);
+});
+
+test("stop aborts an in-flight authority request and prevents startup rescheduling", async () => {
+  const sandbox = loadAuthorityClient();
+  const client = sandbox.HavenTimeAuthorityClient;
+  const scheduled = [];
+  sandbox.setTimeout = fn => { scheduled.push(fn); return scheduled.length; };
+  sandbox.clearTimeout = () => {};
+  let requestSignal = null;
+  const starting = client.start({
+    providers: [{ id: "cancel-test", endpoint: "https://time.example/now" }],
+    fetchImpl: async (_url, options) => {
+      requestSignal = options.signal;
+      return new Promise((_resolve, reject) => {
+        options.signal.addEventListener("abort", () => {
+          const error = new Error("request aborted");
+          error.name = "AbortError";
+          reject(error);
+        }, { once: true });
+      });
+    }
+  });
+  await Promise.resolve();
+  assert.ok(requestSignal);
+  client.stop();
+  const result = await starting;
+  assert.equal(requestSignal.aborted, true);
+  assert.equal(result.error, "SYNC_CANCELLED");
+  assert.equal(client.status().running, false);
+  assert.equal(scheduled.length, 0);
+});
+
+test("a queued poll callback cannot restart polling after stop", async () => {
+  const sandbox = loadAuthorityClient();
+  const client = sandbox.HavenTimeAuthorityClient;
+  const scheduled = [];
+  sandbox.setTimeout = fn => { scheduled.push(fn); return scheduled.length; };
+  sandbox.clearTimeout = () => {};
+  let fetchCount = 0;
+  const result = await client.start({
+    providers: [{ id: "poll-test", endpoint: "https://time.example/now" }],
+    fetchImpl: async () => {
+      fetchCount += 1;
+      const epoch = sandbox.HavenWorldTimeConfig.realEpochUnixMs;
+      return { ok: true, json: async () => ({ unix_ms: epoch + 1000 }) };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(scheduled.length, 1);
+  client.stop();
+  await scheduled[0]();
+  assert.equal(fetchCount, 1);
+  assert.equal(scheduled.length, 1);
+  assert.equal(client.status().running, false);
+});
+
+test("runtime destroy stops the public time client and removes mobile global listeners", () => {
+  const destroyAt = source.lastIndexOf("    destroy() {");
+  const destroyEnd = source.indexOf("\n    }\n  };", destroyAt);
+  const destroyBody = source.slice(destroyAt, destroyEnd);
+  assert.ok(destroyAt >= 0 && destroyEnd > destroyAt);
+  assert.ok(destroyBody.includes("HavenTimeAuthorityClient.stop();"));
+  assert.ok(source.includes('window.addEventListener("orientationchange", handleMobileOrientationChange)'));
+  assert.ok(source.includes('window.removeEventListener("orientationchange", handleMobileOrientationChange)'));
+  assert.ok(source.includes('window.addEventListener("resize", handleMobileControlResize)'));
+  assert.ok(source.includes('window.removeEventListener("resize", handleMobileControlResize)'));
+  assert.ok(source.includes("mobileControlLayoutTimer !== null"));
 });
