@@ -85,9 +85,10 @@ function validCandidateCapture(){
     },
     terrainAtlas:{
       schema:"kepler-haven-terrain-atlas/1",
-      summary:{globalSamples:612},
+      summary:{globalSamples:612,candidateSiteSamples:289},
       globalGrid:{samples:Array(612).fill({land:true})},
       legacyAnchorProbes:{settlement:Array(81).fill({}),offshorePort:Array(81).fill({})},
+      provisionalCoastalCandidateSiteSearch:{samples:Array(289).fill({})},
       equatorialCorridorContext:{samples:Array(72).fill({})}
     },
     gameplayDependencies:{actions:[{name:"shop.open"}],characters:[],controllables:[],destinations:[],vehicles:[],observations:{railway:{available:true,result:{bridges:{activePassages:[],bridges:[]}}},bridgePassageAcceptance:{result:{ok:true,result:{pass:true,checks:{temporaryPassageCleanedUp:true}}}},railwayAfterBridgeTest:{ok:true,result:{bridges:{activePassages:[],bridges:[]}}}}},
