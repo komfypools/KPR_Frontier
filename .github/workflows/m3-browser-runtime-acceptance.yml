@@ -47,6 +47,8 @@ jobs:
         env:
           M3_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
           M3_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+          CYTUBE_USERNAME: ${{ secrets.CYTUBE_USERNAME }}
+          CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
           KEPLER_RELEASE_UNDER_TEST: "0.6.196"
         run: node tools/world-feature/browser-acceptance.cjs
       - name: Upload M3 browser evidence
