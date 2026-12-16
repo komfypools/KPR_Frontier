@@ -38,7 +38,7 @@
     "candidateSurvey": {
       "path": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
       "runtime": "0.6.195",
-      "status": "CAPTURED_PARTIAL_PENDING_HIGH_RESOLUTION_AND_WATER_GEOMETRY_RERUN",
+      "status": "CAPTURED_REQUIRES_PLANNING_REVIEW",
       "outputs": [
         "authoritative Haven planet-local transform",
         "registered entity local positions and conservative local bounds",
@@ -51,7 +51,74 @@
         "runtime action, character, controllable, destination and vehicle inventories",
         "read-only railway observation and temporary bridge passage acceptance with cleanup"
       ],
-      "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review."
+      "caveat": "This candidate capture supplements but does not silently replace the historical 0.6.179 baseline; acceptance requires successful capture, validation and review.",
+      "capturePath": "docs/reports/spatial/m8/haven-m8-geospatial-latest.json",
+      "captureRuntime": "0.6.195",
+      "capturedAt": "2026-12-16T02:36:34.817Z",
+      "spatialInventory": {
+        "activeWorldEntities": 1791,
+        "inspectedEntities": 1785,
+        "inventoryAccountingComplete": true,
+        "renderMeshes": 4967,
+        "solidColliders": 192,
+        "walkableSurfaces": 706,
+        "coverageComplete": false,
+        "meshLevelConfirmation": false
+      },
+      "terrainSurvey": {
+        "globalSamples": 612,
+        "settlementProbeSamples": 81,
+        "legacyPortProbeSamples": 81,
+        "provisionalCoastalCandidateSamples": 289,
+        "candidateLandSamples": 181,
+        "candidateOceanSamples": 108,
+        "lowestObservedSlopeDegrees": 0.23,
+        "equatorialSamples": 72
+      },
+      "provisionalCoastalProbe": {
+        "status": "SEARCH_ONLY_NOT_A_PARCEL",
+        "latitudeDegrees": 1.645916,
+        "longitudeDegrees": 101.767614,
+        "land": true,
+        "landform": "rolling-hills",
+        "slopeDegrees": 0.29,
+        "elevationM": 1.45
+      },
+      "waterSceneInventory": {
+        "oceanMeshes": 1,
+        "lakeMeshes": 10,
+        "riverMeshes": 16,
+        "shorelineMeshes": 0,
+        "dockMeshes": 0,
+        "geometryBoundsComplete": true
+      },
+      "runtimeDependencies": {
+        "actions": 40,
+        "characters": 4,
+        "controllables": 1,
+        "destinations": 6,
+        "vehicles": 5
+      },
+      "transportInventory": {
+        "railwayStations": 12,
+        "railwayBridges": 203,
+        "coastalPorts": 1,
+        "offshoreSpaceports": 1,
+        "vehicles": 5,
+        "transportFeatureRecords": 906
+      },
+      "bridgePassageAcceptance": {
+        "passed": true,
+        "temporaryPassageCleanedUp": true,
+        "railwayRestoredAfterTest": true
+      },
+      "knownGaps": [
+        "Spatial inspection coverage is registered-inventory-only and does not confirm every rendered mesh or every collision instance.",
+        "Current spatial inventory reports zero registered settlement and building entities; reconcile against the historical three-building register.",
+        "No dedicated shoreline render meshes were observed.",
+        "No dedicated dock render meshes were observed.",
+        "The provisional coastal probe is a terrain search result only and is not an approved parcel or port location."
+      ]
     }
   },
   "districts": [
@@ -246,13 +313,25 @@
     {
       "id": "M8-A",
       "name": "Current-runtime geospatial atlas",
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "requiredEvidence": [
         "capture on candidate runtime 0.6.195",
         "planet transform or stable planet-local/geodetic coordinates with matrix round-trip validation",
         "global terrain elevation and slope samples plus higher-resolution local site probes",
         "water/shoreline context and land/ocean classification",
         "registered and render-scene inventory coverage"
+      ],
+      "completedEvidence": [
+        "Candidate runtime 0.6.195 captured in a headless Chromium session.",
+        "Haven planet-local transform and per-object coordinate round-trip checks passed.",
+        "612 global terrain samples, 81 settlement probes, 81 legacy port probes, 289 provisional coastal search samples and 72 equatorial samples archived.",
+        "Land/ocean classifications and render-scene water inventory archived."
+      ],
+      "openIssues": [
+        "Spatial coverage remains registered-inventory-only; mesh-level confirmation is incomplete.",
+        "Settlement/building inventory reconciliation remains unresolved.",
+        "No dedicated shoreline or dock meshes were observed.",
+        "Candidate coastal location requires terrain, transport, ecology and engineering review before parcel assignment."
       ]
     },
     {
