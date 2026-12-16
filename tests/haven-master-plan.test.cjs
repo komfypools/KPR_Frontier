@@ -214,6 +214,8 @@ test("M8-B transport topology audit reconciles 0.6.195 geometry and retains unre
   assert.equal(audit.railway.routeSegments,720);
   assert.equal(audit.railway.referenceCircumferenceM,2073.451);
   assert.equal(audit.railway.stationAngularSpacingDegrees,30);
+  assert.equal(audit.railway.waterBridgeSpanCount,203);
+  assert.equal(Object.values(audit.railway.bridgeTypeCounts).reduce((sum,value)=>sum+value,0),203);
   assert.equal(audit.railway.trackGaugeM,4.6);
   assert.equal(audit.railway.navigationChannelWidthM,18);
   assert.equal(audit.railway.bridgeClearanceM,5.8);
