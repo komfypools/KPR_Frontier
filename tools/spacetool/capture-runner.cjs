@@ -69,8 +69,7 @@ async function acceptCyTubeScriptPermission(page) {
   }, undefined, { timeout: 12000 }).catch(() => {});
   const result = await page.evaluate(() => {
     const text = document.body && document.body.innerText || "";
-    const prompt = /This channel has special features that require your permission to run/i.test(text)
-      && /third-party website/i.test(text);
+    const prompt = /This channel has special features that require your permission to run/i.test(text);
     if (!prompt) return { promptDetected: false, remembered: false, clickedAllow: false };
 
     const visible = el => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
