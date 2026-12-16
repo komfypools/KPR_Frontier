@@ -144,10 +144,11 @@ Existing evidence and decisions:
 - Approved package baseline remains v0.6.195; v0.6.196 remains the accepted M3 candidate; v0.6.197 is the M4 development candidate. No production room URL has been changed.
 - The browser runtime now exposes one transactional WorldFeature lifecycle adapter backed by the existing identity adapter and One World registry. It owns render, collider, support, navigation, interaction, listener, timer, GPU and resource stages.
 - Construction rollback restores identity reservations; rebuild updates persistent identity definitions and One World metadata; retirement is idempotent and reverse-ordered.
-- Deterministic M4/identity/time-client CI: PASS 52/52 (run 49929582702).
-- Full release verification against candidate v0.6.197: PASS 303/303 (run 49929582786).
-- Runtime teardown now owns delayed UI/spawn timers, cancels pending agent waits, stops the public time client, removes mobile/global listeners and cancels the animation frame; the browser-facing runtime snapshot exposes pending owned timers/waits for acceptance.
-- Live CyTube browser acceptance of the integrated M4 lifecycle, including real role registration, injected rollback, reparenting, repeated teardown and pending async-wait cancellation, is running (run 49929582657); M4 remains IN PROGRESS until this acceptance and any required follow-up fixes pass.
+- Full release verification against candidate v0.6.197: PASS 304/304 (run 49930137367).
+- Runtime teardown owns delayed UI/spawn timers, cancels pending agent waits, stops the public time client, removes mobile/global listeners and cancels the animation frame; the browser-facing runtime snapshot exposes pending owned timers/waits for acceptance.
+- The browser lifecycle factory now enforces one shared lifecycle manager per persistent identity adapter; independent stage sets for the same identity are rejected.
+- Latest M4 deterministic lifecycle/identity/time-client CI, including the single-manager regression test, is running (run 49930110815; follow-up run 49930137432 queued).
+- Live CyTube browser acceptance of the integrated M4 lifecycle, including real role registration, injected rollback, reparenting, repeated teardown, timer cleanup and pending async-wait cancellation, is running (run 49930137479); M4 remains IN PROGRESS until this acceptance and any required follow-up fixes pass.
 
 ### M5 — Physical registration and actor-context correctness
 
