@@ -104,6 +104,19 @@ test("Surveyor assigns stable world identities to every formerly unresolved scen
   }
 });
 
+test("browser acceptance validates true triangle intersections and AABB-overlap separations", () => {
+  for (const marker of [
+    '["tools/spatial/triangle-geometry-validator.cjs","validateMeshTriangleIntersection","__m7Triangle"]',
+    "triangleHit.status!==\"intersecting\"",
+    "triangleMiss.status!==\"separated-triangles\"",
+    "exported.checks.triangleLevelGeometryValidation=true",
+    "triangleCollisionValidation:false"
+  ]) {
+    const haystack = marker === "triangleCollisionValidation:false" ? source : harnessSource;
+    assert.ok(haystack.includes(marker), "Missing triangle geometry acceptance marker: " + marker);
+  }
+});
+
 test("Surveyor rejects blank coordinate fields instead of silently navigating to zero", () => {
   assert.ok(source.includes("blank fields are not treated as zero"));
   assert.ok(source.includes("All coordinate fields must contain finite numbers."));
