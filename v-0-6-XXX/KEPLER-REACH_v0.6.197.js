@@ -19674,10 +19674,10 @@ const GuidedCaptureService = (() => {
       remove: removeWorldEntity,
       refresh: refreshWorldEntities,
       roles: Object.freeze({
-        collider: Object.freeze({register:registerWorldCollider}),
-        support: Object.freeze({register:registerWalkableSurface}),
-        navigation: Object.freeze({register:registerWorldNavigationObstacle}),
-        interaction: Object.freeze({register:registerWorldInteractionVolume})
+        collider: Object.freeze({register:registerWorldCollider,has(id){const e=worldEntities.get(String(id));return !!(e&&solidColliders.includes(e.object));}}),
+        support: Object.freeze({register:registerWalkableSurface,has(id){const e=worldEntities.get(String(id));return !!(e&&walkableSurfaces.includes(e.object));}}),
+        navigation: Object.freeze({register:registerWorldNavigationObstacle,has(id){const e=worldEntities.get(String(id));return !!(e&&e.tags.includes("navigation-obstacle"));}}),
+        interaction: Object.freeze({register:registerWorldInteractionVolume,has(id){const e=worldEntities.get(String(id));return !!(e&&e.tags.includes("interactable"));}})
       }),
       identity: Object.freeze({
         create(options = {}) { return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:options.surveyOriginStore||WorldFeatureRuntimeService.surveyOriginStore}); }
