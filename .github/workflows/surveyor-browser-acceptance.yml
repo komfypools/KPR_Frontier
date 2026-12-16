@@ -27,7 +27,7 @@ permissions:
 
 concurrency:
   group: surveyor-browser-acceptance
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser-acceptance:
