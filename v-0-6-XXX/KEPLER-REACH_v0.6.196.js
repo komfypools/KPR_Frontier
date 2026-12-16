@@ -19173,6 +19173,7 @@ const GuidedCaptureService = (() => {
 
   window.KeplerReach = {
     version: CONFIG.version,
+    worldFeature: WorldFeatureRuntimeService,
     cameraDirector: CameraModeDirector,
     cameraNavigation: CameraNavigationService,
     guidedCapture: GuidedCaptureService,
@@ -19225,6 +19226,30 @@ const GuidedCaptureService = (() => {
       get size() { return worldEntities.size; },
       register: registerWorldEntity, registerPhysical: registerPhysicalWorldEntity, get: getWorldEntity, list: listWorldEntities,
       query: queryWorldEntities,
+      remove: removeWorldEntity,
+      refresh: refreshWorldEntities,
+      identity: Object.freeze({
+        create(options = {}) { return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:options.surveyOriginStore||WorldFeatureRuntimeService.surveyOriginStore}); }
+      }),
+      coordinates: Object.freeze({
+        createSurveyOriginStore(options = {}) { return createBrowserSurveyOriginStore(options); },
+        createIdentityAdapter(options = {}) { const store=options.surveyOriginStore||createBrowserSurveyOriginStore({storage:options.storage,storageKey:options.originStorageKey}); return createBrowserWorldFeatureIdentityAdapter({...options,surveyOriginStore:store}); },
+        createAdapter(options = {}) { return createBrowserWorldCoordinateAdapter({...options,surveyOriginStore:options.surveyOriginStore||WorldFeatureRuntimeService.surveyOriginStore}); }
+      }),
+      acceptanceCheck() {
+        const root=new THREE.Group(),parent=new THREE.Group(),child=new THREE.Object3D();
+        root.position.set(10,20,30);root.rotation.set(0.1,0.2,0.3);root.scale.set(1.5,1.5,1.5);
+        parent.position.set(2,3,4);parent.rotation.set(0.2,-0.1,0.15);
+        child.position.set(-1,5,2);root.add(parent);parent.add(child);root.updateWorldMatrix(true,true);
+        const point=child.getWorldPosition(new THREE.Vector3()).toArray();
+        const matrix=new THREE.Matrix4().compose(root.position,new THREE.Quaternion().setFromEuler(root.rotation),root.scale)
+          .multiply(new THREE.Matrix4().compose(parent.position,new THREE.Quaternion().setFromEuler(parent.rotation),parent.scale))
+          .multiply(new THREE.Matrix4().makeTranslation(child.position.x,child.position.y,child.position.z));
+        const expected=new THREE.Vector3().applyMatrix4(matrix).toArray();
+        const pass=point.every((value,index)=>Math.abs(value-expected[index])<1e-8);
+        root.clear();
+        return {pass,point,expected,worldRevision};
+      },
       colliders(options={}) { return WorldService.queryEntities({...options,tag:"collision"}); },
       supports(options={}) { return WorldService.queryEntities({...options,tag:"walkable"}); },
       gravityFields(options={}) { return WorldService.queryEntities({...options,tag:"gravity-field"}); },
@@ -19545,6 +19570,7 @@ const GuidedCaptureService = (() => {
       schema: HavenCoordinateModel.schema,
       convention: HavenCoordinateModel.convention,
       model: HavenCoordinateModel,
+      tangentFrame(direction) { return bodyLocalTangentFrame(direction); },
       at(options={}) { return getGeographicPositionAt(options.body, options.position); },
       current() { const frame=getControlFrame(); return frame ? getCurrentGeographicPosition(frame) : {ready:false,reason:"PLAYER_FRAME_UNAVAILABLE"}; },
       describe() { return {schema:HavenCoordinateModel.schema,units:"metres and degrees",latitude:"geocentric, -90 to +90",longitude:"east-positive, -180 inclusive to +180 exclusive",altitude:"metres above deterministic terrain surface",bodyLocalAxes:{north:"+Y",primeMeridian:"+X",east:"+Z"}}; }
