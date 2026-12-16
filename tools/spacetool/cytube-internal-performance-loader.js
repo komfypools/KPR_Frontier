@@ -6,7 +6,7 @@
  */
 (() => {
   "use strict";
-  const probeUrl = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@a4c898a08a01562b016e4b4a85c7dca5c0f7a52f/tools/spacetool/phone-performance-diagnostic.js";
+  const probeUrl = "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@b95f0dce9d38bbd91224da4d1788ab347e796ffe/tools/spacetool/phone-performance-diagnostic.js";
   if (window.__KR_PHONE_PERF_LOADER) return;
   window.__KR_PHONE_PERF_LOADER = true;
 
