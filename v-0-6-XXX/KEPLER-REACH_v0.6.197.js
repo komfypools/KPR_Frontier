@@ -19693,6 +19693,11 @@ const GuidedCaptureService = (() => {
       query: queryWorldEntities,
       remove: removeWorldEntity,
       refresh: refreshWorldEntities,
+      render: Object.freeze({
+        add(object){if(!object||!object.isObject3D)throw new TypeError("The render facade accepts Three.js Object3D instances only.");scene.add(object);return object;},
+        remove(object){if(object&&object.parent)object.parent.remove(object);return true;},
+        contains(object){return !!(object&&object.parent===scene);}
+      }),
       roles: Object.freeze({
         collider: Object.freeze({register:registerWorldCollider,has(id){const e=worldEntities.get(String(id));return !!(e&&solidColliders.includes(e.object));}}),
         support: Object.freeze({register:registerWalkableSurface,has(id){const e=worldEntities.get(String(id));return !!(e&&walkableSurfaces.includes(e.object));}}),
