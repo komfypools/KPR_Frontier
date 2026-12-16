@@ -9,7 +9,7 @@ function stableJson(value) {
 function createWorldFeatureLifecycleAdapter(options) {
   const config=options||{}, identity=config.identityAdapter, world=config.world, journal=config.journal, stages=config.stages||{};
   const active=new Map(), pending=new Map(), now=typeof config.now==="function"?config.now:Date.now;
-  if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markRetired!=="function") throw new TypeError("A WorldFeature identity adapter is required.");
+  if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markRetired!=="function"||typeof identity.markReserved!=="function"||typeof identity.updateDefinition!=="function") throw new TypeError("A WorldFeature identity adapter with reservation recovery and definition updates is required.");
   if(!world||typeof world.remove!=="function") throw new TypeError("The authoritative One World remove API is required.");
   if(!journal||typeof journal.write!=="function") throw new TypeError("A durable lifecycle journal is required.");
   if(!stages.render||typeof stages.render.create!=="function"||typeof stages.render.remove!=="function") throw new TypeError("A render stage with create/remove is required.");
@@ -31,12 +31,14 @@ function createWorldFeatureLifecycleAdapter(options) {
         else if(result&&typeof result.rollback==="function"){undo.push(result.rollback);if(Object.prototype.hasOwnProperty.call(result,"handle"))nextHandles[n]=result.handle;}
         else throw new Error("Stage "+n+" rebuild must return a rollback function or {handle, rollback}.");
       }
+      identity.updateDefinition(existing.id,definition);
       const nextRevision=existing.revision+1;
       record(existing.id,"active",nextRevision,definition,nextHandles);
       existing.definition=JSON.parse(JSON.stringify(definition));existing.fingerprint=fingerprint;existing.handles=nextHandles;existing.revision=nextRevision;
       return {id:existing.id,reused:false,rebuilt:true,entity:existing.entity,handles:{...nextHandles}};
     }catch(error){
       const rollbackErrors=[];for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push(e.message);}}
+      try{identity.updateDefinition(existing.id,existing.definition);}catch(e){rollbackErrors.push("identity: "+e.message);}
       try{record(existing.id,rollbackErrors.length?"cleanup-required":"active",existing.revision+1,existing.definition,existing.handles,{rollbackErrors});}catch(e){rollbackErrors.push(e.message);}
       if(rollbackErrors.length)error.message+=" Rebuild rollback incomplete: "+rollbackErrors.join("; ");
       throw error;
@@ -78,6 +80,7 @@ function createWorldFeatureLifecycleAdapter(options) {
       return {id,reused:false,entity,handles:{...handles}};
     }catch(error){
       const cleanupErrors=cleanupStack(stack);
+      if(!cleanupErrors.length){try{identity.markReserved(id);}catch(e){cleanupErrors.push({stage:"identity-recovery",message:e.message});}}
       try{if(cleanupErrors.length)record(id,"cleanup-required",++revision,definition,handles,{cleanupErrors});else if(typeof journal.remove==="function")journal.remove(id);}catch(e){cleanupErrors.push({stage:"journal",message:e.message});}
       if(cleanupErrors.length){pending.set(id,{id,definition,handles,cleanup:stack,revision});error.cleanupErrors=cleanupErrors;error.message+=" Rollback incomplete: "+cleanupErrors.map(x=>x.stage+": "+x.message).join("; ");}else pending.delete(id);
       throw error;
@@ -106,7 +109,7 @@ function createWorldFeatureLifecycleAdapter(options) {
   return Object.freeze({
     build,
     rebuild(input){const id=String(input&&input.id||input&&input.definition&&input.definition.id),item=active.get(id);if(!item)throw new Error("Cannot rebuild a feature that is not active.");const errors=validateFeature(input.definition);if(errors.length)throw new Error("WorldFeature definition rejected: "+errors.map(x=>x.message).join(" | "));return rebuild(item,input.definition,stableJson(input.definition));},
-    retryCleanup(id){const key=String(id),item=pending.get(key);if(!item)return{ id:key,cleaned:false,missing:true };const errors=cleanupStack(item.cleanup);if(errors.length){record(key,"cleanup-required",item.revision+1,item.definition,item.handles,{cleanupErrors:errors});return{id:key,cleaned:false,errors};}pending.delete(key);if(typeof journal.remove==="function")journal.remove(key);return{id:key,cleaned:true};},
+    retryCleanup(id){const key=String(id),item=pending.get(key);if(!item)return{ id:key,cleaned:false,missing:true };const errors=cleanupStack(item.cleanup);if(errors.length){record(key,"cleanup-required",item.revision+1,item.definition,item.handles,{cleanupErrors:errors});return{id:key,cleaned:false,errors};}identity.markReserved(key);pending.delete(key);if(typeof journal.remove==="function")journal.remove(key);return{id:key,cleaned:true};},
     retire,
     get(id){const item=active.get(String(id));return item?{id:item.id,definition:JSON.parse(JSON.stringify(item.definition)),entity:item.entity,handles:{...item.handles}}:null;},
     list(){return Array.from(active.keys());},
