@@ -109,6 +109,18 @@ function auditOrientedOverlaps(records){
   };
 }
 
+
+function radialOffsetFromSphere(point,center,radius){
+  if(!Array.isArray(point)||!Array.isArray(center)||point.length!==3||center.length!==3||!point.every(Number.isFinite)||!center.every(Number.isFinite)||!Number.isFinite(radius)||radius<=0)return null;
+  return Math.hypot(point[0]-center[0],point[1]-center[1],point[2]-center[2])-radius;
+}
+function summarizeRadialOffsets(offsets){
+  const values=(Array.isArray(offsets)?offsets:[]).filter(Number.isFinite);
+  if(!values.length)return {available:false,vertexCount:0,minRadialOffsetM:null,maxRadialOffsetM:null,maxAboveWaterSurfaceM:null,maxBelowWaterSurfaceM:null};
+  const min=Math.min(...values),max=Math.max(...values);
+  return {available:true,vertexCount:values.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3)),maxAboveWaterSurfaceM:Number(Math.max(0,max).toFixed(3)),maxBelowWaterSurfaceM:Number(Math.max(0,-min).toFixed(3))};
+}
+
 function triangleIntersectsTriangle(a,b,epsilon=1e-7){
   if(!Array.isArray(a)||!Array.isArray(b)||a.length!==3||b.length!==3||[...a,...b].some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return false;
   const sub=(x,y)=>[x[0]-y[0],x[1]-y[1],x[2]-y[2]];
@@ -391,6 +403,54 @@ async function main(){
     },orientedOverlapAudit.overlappingBridgePairs);
     const triangleOverlapAudit=auditTriangleOverlaps(orientedOverlapAudit,overlapTriangleMeshes,orientedBounds);
 
+    const vesselGeometryRaw=await page.evaluate(frame=>{
+      const api=window.KeplerReach,scene=api.world.features.runtimePorts().scene;
+      scene.updateMatrixWorld(true);
+      let boat=null;scene.traverse(object=>{if(object&&object.name==="KR_HAVEN_EIGHT_PERSON_PASSENGER_LAUNCH")boat=object;});
+      if(!boat)return {available:false,reason:"PASSENGER_LAUNCH_NOT_FOUND",renderOffsets:[],hullOffsets:[],hullComponents:[],waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
+      boat.updateWorldMatrix(true,true);
+      const renderOffsets=[],hullOffsets=[],hullComponents=[];
+      let renderMeshCount=0;
+      boat.traverse(object=>{
+        const geometry=object&&object.geometry,position=geometry&&geometry.getAttribute&&geometry.getAttribute("position");
+        if(!geometry||!position||!object.matrixWorld)return;
+        const e=object.matrixWorld.elements,parameters=geometry.parameters||{};
+        const isHullBox=geometry.type==="BoxGeometry"&&Math.abs(Number(parameters.width)-7.8)<1e-6&&Math.abs(Number(parameters.height)-2.3)<1e-6&&Math.abs(Number(parameters.depth)-24)<1e-6;
+        const isBowCone=geometry.type==="ConeGeometry"&&Math.abs(Number(parameters.radius)-4)<1e-6&&Math.abs(Number(parameters.height)-5.8)<1e-6;
+        const isHull=isHullBox||isBowCone;
+        const offsets=[];
+        for(let i=0;i<position.count;i++){
+          const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+          const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
+          const offset=Math.hypot(wx-frame.originWorldM[0],wy-frame.originWorldM[1],wz-frame.originWorldM[2])-(frame.radiusM-.85);
+          if(Number.isFinite(offset)){offsets.push(offset);renderOffsets.push(offset);if(isHull)hullOffsets.push(offset);}
+        }
+        renderMeshCount++;
+        if(isHull&&offsets.length){
+          const min=Math.min(...offsets),max=Math.max(...offsets);
+          hullComponents.push({geometryType:geometry.type,parameters:{...parameters},localPositionM:object.position?object.position.toArray():null,vertexCount:offsets.length,minRadialOffsetM:Number(min.toFixed(3)),maxRadialOffsetM:Number(max.toFixed(3))});
+        }
+      });
+      return {available:renderOffsets.length>0,renderMeshCount,renderOffsets,hullOffsets,hullComponents,waterSurfaceRadiusM:frame.radiusM-.85,centerWorldM:frame.originWorldM};
+    },report.coordinateFrames.havenPlanet);
+    const vesselGeometryAudit={
+      schema:"kepler-vessel-geometry-audit/1",
+      method:"World-space mesh vertex radial offsets from Haven's rendered spherical ocean surface; the hull subset is selected from the source BoxGeometry and ConeGeometry dimensions.",
+      candidateRuntime:RELEASE,
+      available:vesselGeometryRaw.available===true,
+      reason:vesselGeometryRaw.reason||null,
+      waterSurfaceRadiusM:Number(vesselGeometryRaw.waterSurfaceRadiusM.toFixed(3)),
+      centerWorldM:vesselGeometryRaw.centerWorldM,
+      renderGeometry:{meshCount:vesselGeometryRaw.renderMeshCount||0,...summarizeRadialOffsets(vesselGeometryRaw.renderOffsets)},
+      hullGeometry:{components:vesselGeometryRaw.hullComponents,...summarizeRadialOffsets(vesselGeometryRaw.hullOffsets)},
+      hullWaterlineValidated:false,
+      loadedDraftVerified:false,
+      airDraftVerified:false,
+      result:vesselGeometryRaw.available?"RENDER_GEOMETRY_ONLY":"INCOMPLETE",
+      limitation:"Rendered vertex extents do not establish displacement, loaded draft, trim, dynamic wave response or approved air draft."
+    };
+
+
     const terrainAtlas=await page.evaluate(()=>{
       const api=window.KeplerReach,frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet;
       const elements=frame.worldMatrixElements,radius=frame.radiusM,model=api.geography.model;
@@ -490,6 +550,7 @@ async function main(){
     result.transportSupportCoverage=transportCoverage;
     result.orientedOverlapAudit=orientedOverlapAudit;
     result.triangleOverlapAudit=triangleOverlapAudit;
+    result.vesselGeometryAudit=vesselGeometryAudit;
     if(terrainAtlas.summary.globalSamples<600)throw new Error("Terrain atlas has fewer than 600 global samples.");
     if(terrainAtlas.summary.candidateSiteSamples!==289)throw new Error("Provisional coastal candidate-site search did not produce all 289 terrain samples.");
     if(!terrainAtlas.provisionalCoastalCandidateSiteSearch.probeCenter)throw new Error("No land-based provisional coastal search center was identified; no parcel has been selected or approved.");
@@ -510,9 +571,9 @@ async function main(){
     }
     fs.writeFileSync(path.join(OUT,filename),JSON.stringify(result,null,2)+"\n",{flag:"wx"});
     fs.writeFileSync(path.join(OUT,"latest.json"),JSON.stringify(result,null,2)+"\n");
-    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,orientedOverlapAudit,triangleOverlapAudit,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
+    process.stdout.write(JSON.stringify({status:"PASS",filename,objects:validation.objectsChecked,counts:report.counts,transportSupportCoverage:transportCoverage,orientedOverlapAudit,triangleOverlapAudit,vesselGeometryAudit,planetFrame:report.coordinateFrames.havenPlanet},null,2)+"\n");
     await context.close();
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error(error&&error.stack||String(error));process.exitCode=1;});
-module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,obbIntersectionDetails,auditOrientedOverlaps,triangleIntersectsTriangle,pointInsideObb,auditTriangleOverlaps};
+module.exports={validateCapture,applyMatrix,finiteVector,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,obbIntersectionDetails,auditOrientedOverlaps,triangleIntersectsTriangle,pointInsideObb,auditTriangleOverlaps,radialOffsetFromSphere,summarizeRadialOffsets};

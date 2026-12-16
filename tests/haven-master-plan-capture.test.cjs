@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps,triangleIntersectsTriangle,auditTriangleOverlaps}=require("../tools/spacetool/haven-master-plan-capture.cjs");
+const {validateCapture,applyMatrix,selectTransportObjects,validateTransportFeatureCoverage,obbIntersects,auditOrientedOverlaps,triangleIntersectsTriangle,auditTriangleOverlaps,radialOffsetFromSphere,summarizeRadialOffsets}=require("../tools/spacetool/haven-master-plan-capture.cjs");
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function report(overrides={}){
   return {
@@ -30,6 +30,18 @@ test("oriented overlap audit fails closed when live mesh transforms are missing 
   assert.equal(audit.result,"INCOMPLETE");
   assert.equal(audit.missingObjectCount,1);
   assert.equal(audit.unsupportedShearCount,1);
+});
+
+
+test("vessel render-waterline summary distinguishes above-surface and submerged geometry",()=>{
+  assert.equal(radialOffsetFromSphere([0,0,12],[0,0,10],1),1);
+  assert.equal(radialOffsetFromSphere([0,0,8],[0,0,10],1),1);
+  assert.equal(radialOffsetFromSphere([0,0,10],[0,0,10],1),-1);
+  assert.deepEqual(summarizeRadialOffsets([1.25,-2.5,.5,0]),{
+    available:true,vertexCount:4,minRadialOffsetM:-2.5,maxRadialOffsetM:1.25,
+    maxAboveWaterSurfaceM:1.25,maxBelowWaterSurfaceM:2.5
+  });
+  assert.equal(summarizeRadialOffsets([]).available,false);
 });
 
 test("triangle-level SAT detects coplanar and non-coplanar mesh intersections without accepting separated triangles",()=>{
