@@ -47,6 +47,8 @@ jobs:
         env:
           SPACETOOL_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
           SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
+          CYTUBE_USERNAME: ${{ secrets.CYTUBE_USERNAME }}
+          CYTUBE_PASSWORD: ${{ secrets.CYTUBE_PASSWORD }}
           SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
         run: node tools/spacetool/haven-master-plan-capture.cjs
       - name: Archive survey report on the development branch
