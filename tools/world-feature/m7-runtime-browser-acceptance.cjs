@@ -147,6 +147,7 @@ async function main(){
    const rootSpec={bodyId:"haven",kind:"body",authoredKey:"m7-runtime-root",template:"m7-runtime",parentId:null},rootId=await browserIdentity.deterministicId(rootSpec);
    const makeDefinition=(id,name,kind,parentId,pos,bounds)=>({schema:"kepler-world-feature/1",id,name,kind,version:1,parentId,bodyId:"haven",coordinateFrame:"body-local",units:"m",transform:{frame:"body-local",positionM:pos,rotationQuaternion:[0,0,0,1],scale:[1,1,1]},bounds:{frame:"body-local",aabb:bounds},physical:{collision:[],support:[],navigation:[],interactions:[]},lifecycle:{state:"defined",removalPolicy:"reject-if-children"}});
    const rootDef=makeDefinition(rootId,"M7 Acceptance Root","body",null,[0,0,0],{min:[-1,-1,-1],max:[1,1,1]});
+   const worldEntitiesBefore = api.world.size;
    const frame=api.spatialInspection.inspect().coordinateFrames.havenPlanet,rootObject=new THREE.Group();rootObject.name="M7 Acceptance Root";rootObject.matrixAutoUpdate=false;rootObject.matrix.fromArray(frame.worldMatrixElements);rootObject.matrixWorldNeedsUpdate=true;ports.scene.add(rootObject);
    await browserIdentity.register({spec:rootSpec,object:rootObject,definition:rootDef,name:rootDef.name});
    const authoredKey="m7-disposable-platform",template="m7-runtime",spec={bodyId:"haven",kind:"platform",authoredKey,template,parentId:rootId},featureId=await browserIdentity.deterministicId(spec);
@@ -159,7 +160,7 @@ async function main(){
     createSupportSurface(){const m=new THREE.Mesh(new THREE.BoxGeometry(4,.1,4),new THREE.MeshBasicMaterial({transparent:true,opacity:0}));m.name="M7 Platform Support";return m;}
    });
    const lifecycle=window.__m7Lifecycle.createWorldFeatureLifecycle({identity,resources,swapResources:window.__m7Resources.createAtomicWorldFeatureSwap()});
-   const baseline={colliders:ports.solidColliders.length,supports:ports.walkableSurfaces.length,worldEntities:api.world.size};
+   const baseline={colliders:ports.solidColliders.length,supports:ports.walkableSurfaces.length,worldEntities:worldEntitiesBefore};
    let active=false;
    try{
     const first=await lifecycle.construct({definition,object:featureObject,authoredKey,template,metadata:{actionSpec:{name:"m7.runtime.activate.r1",description:"Temporary M7 acceptance interaction",run:()=>({ok:true})}}});active=true;
