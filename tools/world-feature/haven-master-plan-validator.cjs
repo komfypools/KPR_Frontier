@@ -36,6 +36,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
   }
   const captureErrors=[];
   const captureWarnings=[];
+  let renderMeshes=null;
+  let renderMeshBoundsMissing=null;
   if(candidateCapture){
     if(candidateCapture.schema!=="kepler-haven-m8-geospatial-capture/1")captureErrors.push("Candidate capture schema is unsupported.");
     if(candidateCapture.capture?.candidateRuntime!==plan?.candidateRuntime)captureErrors.push("Candidate capture runtime does not match the master plan.");
@@ -46,8 +48,8 @@ function validatePlan(plan, survey, candidateCapture = null) {
     if(!frame||frame.bodyId!=="haven"||frame.coordinateFrame!=="haven-planet-local"||!Array.isArray(frame.worldMatrixElements)||frame.worldMatrixElements.length!==16)captureErrors.push("Authoritative Haven planet-local transform is missing.");
     if(!spatial?.inventoryReconciliation?.accountingComplete)captureErrors.push("Spatial entity inventory accounting is incomplete.");
     const meshInventory=spatial?.meshInventory;
-    const renderMeshes=meshInventory?.meshes;
-    const renderMeshBoundsMissing=Array.isArray(renderMeshes)?renderMeshes.filter(item=>
+    renderMeshes=meshInventory?.meshes;
+    renderMeshBoundsMissing=Array.isArray(renderMeshes)?renderMeshes.filter(item=>
       !finiteVector(item.planetLocalBoundsM?.min,3)||!finiteVector(item.planetLocalBoundsM?.max,3)||
       !finiteVector(item.worldBoundsM?.min,3)||!finiteVector(item.worldBoundsM?.max,3)||
       item.boundsVerified!==true
