@@ -2277,8 +2277,8 @@ function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
     const errors=await cleanupStack(item.cleanup);
     if(errors.length){await write(key,"cleanup-required",item.revision+2,item.definition,item.handles,{cleanupErrors:errors});throw new Error("Feature teardown incomplete: "+errors.map(x=>x.stage+": "+x.message).join("; "));}
     await identity.markRetired(key);
-    active.delete(key);
     await write(key,"retired",item.revision+2,item.definition,{});
+    active.delete(key);
     return {id:key,retired:true,reused:false};
   }
   async function retryCleanup(id){
