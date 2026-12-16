@@ -1854,7 +1854,7 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
   function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(records.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
   function remove(id){const key=String(id),entity=getWorldEntity(key);if(!entity)return false;if(identityRecords.some(r=>r.parentId===key&&r.status!=="retired"&&getWorldEntity(r.id)))throw new Error("Cannot remove an identity with active logical children.");const removed=removeWorldEntity(key);if(removed){const record=getReservation(key);if(record&&record.status!=="retired")markRetired(key);}return !!removed;}
   function list(){return records.map(x=>clone(x));}
-  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,remove,list,get persistent(){return true;},get world(){return WorldService;}});
+  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,lookup,getReservation,markRetired,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
 }
 function createBrowserWorldCoordinateAdapter(options = {}) {
   const originStore=options.surveyOriginStore||null;
