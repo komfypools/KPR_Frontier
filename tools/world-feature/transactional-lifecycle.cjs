@@ -8,16 +8,16 @@ function stableJson(value) {
 }
 function createWorldFeatureLifecycleAdapter(options) {
   const config=options||{}, identity=config.identityAdapter, world=config.world, journal=config.journal, stages=config.stages||{};
-  const active=new Map(), now=typeof config.now==="function"?config.now:Date.now;
+  const active=new Map(), pending=new Map(), now=typeof config.now==="function"?config.now:Date.now;
   if(!identity||typeof identity.reserve!=="function"||typeof identity.registerFeature!=="function"||typeof identity.markRetired!=="function") throw new TypeError("A WorldFeature identity adapter is required.");
   if(!world||typeof world.remove!=="function") throw new TypeError("The authoritative One World remove API is required.");
   if(!journal||typeof journal.write!=="function") throw new TypeError("A durable lifecycle journal is required.");
   if(!stages.render||typeof stages.render.create!=="function"||typeof stages.render.remove!=="function") throw new TypeError("A render stage with create/remove is required.");
   for(const name of STAGE_ORDER){const stage=stages[name];if(stage&&(typeof stage.create!=="function"||typeof stage.remove!=="function"))throw new TypeError("Lifecycle stage "+name+" must implement create/remove.");}
   function record(id,state,revision,definition,handles,metadata){
-    journal.write({id,state,revision,resourceNames:STAGE_ORDER.filter(n=>Object.prototype.hasOwnProperty.call(handles,n)),definition:JSON.parse(JSON.stringify(definition)),metadata:{updatedAt:now(),...(metadata||{})}});
+    journal.write({id,state,revision,resourceNames:STAGE_ORDER.filter(n=>Object.prototype.hasOwnProperty.call(handles,n)).concat(handles.identity?["one-world-entity"]:[]),definition:JSON.parse(JSON.stringify(definition)),metadata:{updatedAt:now(),...(metadata||{})}});
   }
-  function cleanupStack(stack){const errors=[];for(let i=stack.length-1;i>=0;i--){try{stack[i].run();}catch(error){errors.push({stage:stack[i].name,message:error.message});}}return errors;}
+  function cleanupStack(stack){const errors=[];for(let i=stack.length-1;i>=0;i--){if(stack[i].done)continue;try{stack[i].run();stack[i].done=true;}catch(error){errors.push({stage:stack[i].name,message:error.message});}}return errors;}
   function rebuild(existing,definition,fingerprint){
     if(definition.parentId!==existing.definition.parentId)throw new Error("Rebuild cannot change immutable logical parentage.");
     const names=STAGE_ORDER.filter(n=>Object.prototype.hasOwnProperty.call(existing.handles,n));
@@ -56,17 +56,17 @@ function createWorldFeatureLifecycleAdapter(options) {
     try{
       record(id,"constructing",revision,definition,handles,context.metadata);
       const render=stages.render.create(definition,context);if(render==null)throw new Error("Render stage returned no owned handle.");
-      handles.render=render;stack.push({name:"render",run:()=>stages.render.remove(render,context)});
+      handles.render=render;stack.push({name:"render",done:false,run:()=>stages.render.remove(render,context)});
       record(id,"constructing",++revision,definition,handles,context.metadata);
       const registration=identity.registerFeature({definition,object:render,authoredKey,template});
       entity=registration&&registration.entity;if(!entity||entity.id!==id)throw new Error("One World identity registration did not return the reserved entity.");
-      stack.push({name:"identity",run:()=>world.remove(id)});
+      handles.identity=entity;stack.push({name:"identity",done:false,run:()=>world.remove(id)});
       record(id,"registered",++revision,definition,handles,context.metadata);
       for(const name of STAGE_ORDER.slice(1)){
         const stage=stages[name];if(!stage)continue;
         const handle=stage.create(definition,{...context,entity});
         if(handle==null)continue;
-        handles[name]=handle;stack.push({name,run:()=>stage.remove(handle,{...context,entity})});
+        handles[name]=handle;stack.push({name,done:false,run:()=>stage.remove(handle,{...context,entity})});
         record(id,"registered",++revision,definition,handles,context.metadata);
       }
       const item={id,definition:JSON.parse(JSON.stringify(definition)),fingerprint,handles,entity,cleanup:stack,revision,authoredKey,template};
@@ -75,7 +75,7 @@ function createWorldFeatureLifecycleAdapter(options) {
     }catch(error){
       const cleanupErrors=cleanupStack(stack);
       try{if(cleanupErrors.length)record(id,"cleanup-required",++revision,definition,handles,{cleanupErrors});else if(typeof journal.remove==="function")journal.remove(id);}catch(e){cleanupErrors.push({stage:"journal",message:e.message});}
-      if(cleanupErrors.length){error.cleanupErrors=cleanupErrors;error.message+=" Rollback incomplete: "+cleanupErrors.map(x=>x.stage+": "+x.message).join("; ");}
+      if(cleanupErrors.length){pending.set(id,{id,definition,handles,cleanup:stack,revision});error.cleanupErrors=cleanupErrors;error.message+=" Rollback incomplete: "+cleanupErrors.map(x=>x.stage+": "+x.message).join("; ");}else pending.delete(id);
       throw error;
     }
   }
@@ -98,6 +98,7 @@ function createWorldFeatureLifecycleAdapter(options) {
   return Object.freeze({
     build,
     rebuild(input){const id=String(input&&input.id||input&&input.definition&&input.definition.id),item=active.get(id);if(!item)throw new Error("Cannot rebuild a feature that is not active.");const errors=validateFeature(input.definition);if(errors.length)throw new Error("WorldFeature definition rejected: "+errors.map(x=>x.message).join(" | "));return rebuild(item,input.definition,stableJson(input.definition));},
+    retryCleanup(id){const key=String(id),item=pending.get(key);if(!item)return{ id:key,cleaned:false,missing:true };const errors=cleanupStack(item.cleanup);if(errors.length){record(key,"cleanup-required",item.revision+1,item.definition,item.handles,{cleanupErrors:errors});return{id:key,cleaned:false,errors};}pending.delete(key);if(typeof journal.remove==="function")journal.remove(key);return{id:key,cleaned:true};},
     retire,
     get(id){const item=active.get(String(id));return item?{id:item.id,definition:JSON.parse(JSON.stringify(item.definition)),entity:item.entity,handles:{...item.handles}}:null;},
     list(){return Array.from(active.keys());},
