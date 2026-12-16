@@ -53,6 +53,7 @@ function validatePlan(plan, survey, candidateCapture = null) {
     const gameplay=candidateCapture.gameplayDependencies;
     if(!Array.isArray(gameplay?.actions)||gameplay.actions.length===0)captureErrors.push("Runtime gameplay action registry is missing.");
     if(!Array.isArray(gameplay?.characters)||!Array.isArray(gameplay?.controllables)||!Array.isArray(gameplay?.destinations)||!Array.isArray(gameplay?.vehicles))captureErrors.push("Runtime character, controllable, destination or vehicle inventories are missing.");
+    if(!gameplay?.observations?.railway?.available||!gameplay.observations.railway.result)captureErrors.push("Read-only frontier railway observation is missing.");
     if(!Array.isArray(candidateCapture.transportFeatures)||candidateCapture.transportFeatures.length===0)captureErrors.push("No transport/port feature identities were captured.");
   }
   const candidateCaptureEvidence={available:!!candidateCapture,valid:!!candidateCapture&&captureErrors.length===0,errors:captureErrors,globalTerrainSamples:candidateCapture?.terrainAtlas?.summary?.globalSamples||0,registeredEntities:candidateCapture?.spatialReport?.objects?.length||0,renderMeshes:candidateCapture?.spatialReport?.meshInventory?.totals?.meshes||0,gameplayActions:candidateCapture?.gameplayDependencies?.actions?.length||0,transportFeatures:candidateCapture?.transportFeatures?.length||0};
