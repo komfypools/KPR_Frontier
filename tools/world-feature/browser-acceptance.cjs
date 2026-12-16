@@ -20,6 +20,37 @@ function storageState() {
   if (!state || !Array.isArray(state.cookies) || !Array.isArray(state.origins)) throw new Error("Invalid Playwright storage state.");
   return state;
 }
+async function authenticateCyTube(page) {
+  const username=process.env.CYTUBE_USERNAME,password=process.env.CYTUBE_PASSWORD;
+  if(!username||!password)throw new Error("Authenticated live CyTube acceptance requires CYTUBE_USERNAME and CYTUBE_PASSWORD secrets.");
+  const already=await page.locator("#logout").isVisible().catch(()=>false);
+  if(already)return {attempted:false,authenticated:true,method:"existing authenticated browser session"};
+  const clickExact=async text=>{
+    const candidates=[page.getByRole("link",{name:text,exact:true}),page.getByRole("button",{name:text,exact:true}),page.getByText(text,{exact:true})];
+    for(const locator of candidates){if(await locator.first().isVisible().catch(()=>false)){await locator.first().click();await page.waitForTimeout(500);return true;}}
+    return false;
+  };
+  await clickExact("Account");
+  await clickExact("Login");
+  const visible=locator=>locator.first().isVisible().catch(()=>false);
+  const userCandidates=[page.locator('input[name="username"]'),page.locator('input[name="login"]'),page.locator("#login"),page.locator("#username"),page.locator('input[autocomplete="username"]'),page.locator('input[type="text"]')];
+  const passCandidates=[page.locator('input[name="password"]'),page.locator("#password"),page.locator('input[autocomplete="current-password"]'),page.locator('input[type="password"]')];
+  let user=null,pass=null;
+  for(const candidate of userCandidates){if(await visible(candidate)){user=candidate.first();break;}}
+  for(const candidate of passCandidates){if(await visible(candidate)){pass=candidate.first();break;}}
+  if(!user||!pass)throw new Error("CyTube login form did not expose the expected username and password fields.");
+  await user.fill(username);await pass.fill(password);
+  const form=pass.locator("xpath=ancestor::form[1]");
+  let submit=form.getByRole("button",{name:/^log ?in$/i}).first();
+  if(!(await submit.isVisible().catch(()=>false)))submit=form.locator('button[type="submit"],input[type="submit"]').first();
+  if(!(await submit.isVisible().catch(()=>false)))submit=page.getByRole("button",{name:/^log ?in$/i}).first();
+  if(!(await submit.isVisible().catch(()=>false)))throw new Error("CyTube login submit control was not found.");
+  await submit.click();await page.waitForTimeout(2500);
+  await page.goto(TARGET,{waitUntil:"domcontentloaded",timeout:120000});await page.waitForTimeout(5000);
+  const authenticated=await page.locator("#logout").isVisible().catch(()=>false);
+  if(!authenticated)throw new Error("CyTube did not confirm the authenticated session after login.");
+  return {attempted:true,authenticated:true,method:"GitHub Actions credential login"};
+}
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const { chromium } = require("playwright");
@@ -33,6 +64,7 @@ async function main() {
     page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
     const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
+    report.authentication = await authenticateCyTube(page);
     report.permission = await acceptCyTubeScriptPermission(page);
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 120000 }).catch(() => {});
     const loadedVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
