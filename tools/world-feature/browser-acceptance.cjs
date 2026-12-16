@@ -365,7 +365,7 @@ async function main() {
       const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId);
       const reparentGraphConsistent=childReservation.parentId===districtBId&&childEntity.parentId===districtBId&&reparentObjects.get(buildingId).parent===reparentObjects.get(districtBId);
       await lifecycle2.retire(rootId,{policy:"cascade"});
-      const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>!api.world.render.contains(object));
+      const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
       const pass=!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
@@ -638,13 +638,43 @@ async function main() {
     const reloadedIdentityReady = await page.evaluate(() => !!(window.KeplerReach && window.KeplerReach.world &&
       window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
       window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"));
-    if (!reloadedIdentityReady) {
-      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: RELEASE_PATH });
-    }
-    await page.waitForFunction(() => !!(window.KeplerReach && window.KeplerReach.world &&
-      window.KeplerReach.world.identity && typeof window.KeplerReach.world.identity.create === "function" &&
-      window.KeplerReach.world.coordinates && typeof window.KeplerReach.world.coordinates.createSurveyOriginStore === "function"), undefined, { timeout: 180000 });
+    await page.evaluate(value => { window.__KR_M4_PREVIOUS_IDENTITY_READY__ = value; }, reloadedIdentityReady);
+    await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
+    await page.evaluate(() => {
+      const records = [];
+      const nativeAdd = window.addEventListener;
+      const nativeRemove = window.removeEventListener;
+      window.addEventListener = function(type, listener, options) {
+        if (type === "resize" || type === "orientationchange") records.push({ type, listener, name: listener && listener.name || "", removed: false });
+        return nativeAdd.call(this, type, listener, options);
+      };
+      window.removeEventListener = function(type, listener, options) {
+        const record = records.findLast(item => item.type === type && item.listener === listener && !item.removed);
+        if (record) record.removed = true;
+        return nativeRemove.call(this, type, listener, options);
+      };
+      window.__KR_M4_TEARDOWN_PROBE__ = {
+        records,
+        restore() { window.addEventListener = nativeAdd; window.removeEventListener = nativeRemove; }
+      };
+    });
+    await page.addScriptTag({ path: RELEASE_PATH });
+    await page.waitForFunction(expected => {
+      const api=window.KeplerReach;
+      return !!(api&&api.version===expected&&api.destroy&&api.world&&api.world.identity&&
+        api.world.features&&typeof api.world.features.createLifecycleAdapter==="function"&&
+        api.world.render&&typeof api.world.render.createBoxMesh==="function"&&
+        api.physics&&api.physics.time&&api.physics.time.authorityClient);
+    }, RELEASE, { timeout: 180000 });
+    await page.waitForFunction(() => {
+      const live=window.KeplerReach&&window.KeplerReach.live&&window.KeplerReach.live.session;
+      return !!(live&&typeof live.snapshot==="function"&&live.snapshot().ready);
+    }, undefined, { timeout: 120000 }).catch(() => {});
+    report.checks.browserRuntimeReload = await page.evaluate(expected => ({
+      pass:!!(window.KeplerReach&&window.KeplerReach.version===expected),
+      previousIdentityApiReady:!!window.__KR_M4_PREVIOUS_IDENTITY_READY__,
+      version:window.KeplerReach&&window.KeplerReach.version
+    }), RELEASE);
     report.checks.browserSurveyOriginReload = await page.evaluate(({storageKey,originId,lunaOriginId,enu}) => {
       const api=window.KeplerReach;
       if(!api.world.coordinates||typeof api.world.coordinates.createSurveyOriginStore!=="function")return {pass:false,reason:"Survey-origin API missing after reload."};
