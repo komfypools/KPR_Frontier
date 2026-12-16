@@ -11,11 +11,12 @@ const source = fs.readFileSync(
   "utf8"
 );
 const pinnedProbe =
-  "https://raw.githubusercontent.com/komfypools/KPR_Frontier/351bb735ba8f692d4a4f9a7431b54702cf71b507/tools/spacetool/phone-performance-probe.js";
+  "https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@351bb735ba8f692d4a4f9a7431b54702cf71b507/tools/spacetool/phone-performance-probe.js";
 
 function harness(initial = {}) {
   const appended = [];
   const alerts = [];
+  const intervals = [];
   const window = { ...initial };
   const head = { appendChild(node) { appended.push(node); } };
   const document = {
@@ -26,33 +27,66 @@ function harness(initial = {}) {
       return {};
     }
   };
-  vm.runInNewContext(source, { window, document, alert: message => alerts.push(message) });
-  return { window, appended, alerts };
+  const context = {
+    window,
+    document,
+    alert: message => alerts.push(message),
+    setInterval(callback, delay) {
+      const timer = { callback, delay, cleared: false };
+      intervals.push(timer);
+      return timer;
+    },
+    clearInterval(timer) { timer.cleared = true; }
+  };
+  vm.runInNewContext(source, context);
+  return { window, appended, alerts, intervals };
 }
 
-test("loads the exact immutable read-only phone probe", () => {
+test("waits for the populated External JS world, then loads pinned jsDelivr probe", () => {
   const result = harness();
+  assert.equal(result.appended.length, 0, "must not race the External JS runtime");
+  assert.equal(result.intervals.length, 1);
+  assert.equal(result.intervals[0].delay, 250);
+
+  result.window.KeplerReach = { world: { size: 1790 } };
+  result.intervals[0].callback();
+
+  assert.equal(result.intervals[0].cleared, true);
   assert.equal(result.appended.length, 1);
   assert.equal(result.appended[0].src, pinnedProbe);
   assert.equal(result.appended[0].async, true);
-  assert.equal(result.window.__KR_PHONE_PERF_LOADER, true);
   assert.deepEqual(result.alerts, []);
 });
 
-test("does not append a second probe loader in the same page", () => {
+test("does not start a second loader in the same page", () => {
   const result = harness({ __KR_PHONE_PERF_LOADER: true });
+  assert.equal(result.intervals.length, 0);
   assert.equal(result.appended.length, 0);
 });
 
-test("allows retry after a script-load failure", () => {
+test("allows retry after a CDN script-load failure", () => {
   const result = harness();
+  result.window.KeplerReach = { world: { size: 1790 } };
+  result.intervals[0].callback();
   result.appended[0].onerror();
   assert.equal(result.window.__KR_PHONE_PERF_LOADER, false);
   assert.equal(result.alerts.length, 1);
-  assert.match(result.alerts[0], /could not load/i);
+  assert.match(result.alerts[0], /jsDelivr/i);
 });
 
-test("contains no game-world, entity, or room-setting mutation hooks", () => {
-  assert.doesNotMatch(source, /KeplerReach|\.world\s*\.|External.?JavaScript|channelSettings/i);
+test("times out clearly if the External JS world never becomes ready", () => {
+  const result = harness();
+  for (let i = 0; i < 240; i++) result.intervals[0].callback();
+  assert.equal(result.intervals[0].cleared, true);
+  assert.equal(result.appended.length, 0);
+  assert.equal(result.window.__KR_PHONE_PERF_LOADER, false);
+  assert.match(result.alerts[0], /still initializing/i);
+});
+
+test("uses only read-only runtime readiness checks and a pinned probe URL", () => {
+  assert.match(source, /window\.KeplerReach/);
+  assert.match(source, /api\.world\.size > 0/);
+  assert.match(source, /cdn\.jsdelivr\.net/);
   assert.match(source, /351bb735ba8f692d4a4f9a7431b54702cf71b507/);
+  assert.doesNotMatch(source, /External.?JavaScript|channelSettings|\.world\.add|\.world\.remove/i);
 });
