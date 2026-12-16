@@ -55,7 +55,7 @@ async function main(){
    const separatedB=triangleMesh([2,2,0,1,2,0,2,1,0],"M7 Coplanar Separation B");
    const triangleHit=window.__m7Triangle.validateMeshTriangleIntersection(THREE,crossingA,crossingB);
    const triangleMiss=window.__m7Triangle.validateMeshTriangleIntersection(THREE,separatedA,separatedB);
-   for(const mesh of [crossingA,crossingB,separatedA,separatedB])ports.scene.remove(mesh);
+   for(const mesh of [crossingA,crossingB,separatedA,separatedB]){ports.scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}
    if(triangleHit.status!=="intersecting"||triangleMiss.status!=="separated-triangles"||!triangleMiss.boundsOverlap||triangleHit.trianglePairsTested<1||triangleMiss.trianglePairsTested<1)
     throw Error("Triangle-level geometry validator failed live Three.js intersection/separation probes: "+JSON.stringify({triangleHit,triangleMiss}));
    const bridge=window.__m7Bridge.createWorldFeatureRuntimeBridge({THREE,scene:ports.scene,registerPhysicalWorldEntity:ports.registerPhysicalWorldEntity,removeWorldEntity:ports.removeWorldEntity,registerWalkableSurface:ports.registerWalkableSurface,solidColliders:ports.solidColliders,walkableSurfaces:ports.walkableSurfaces,invalidateCollision:ports.invalidateCollision,actions:ports.actions});
