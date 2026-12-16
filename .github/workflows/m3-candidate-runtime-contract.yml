@@ -33,5 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Parse candidate browser runtime
+        run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.196.js
       - name: Validate isolated adapters and candidate runtime integration
         run: node --test tests/world-feature-semantic-validator.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs tests/world-feature-runtime-contract.test.cjs
