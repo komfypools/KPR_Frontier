@@ -31,5 +31,8 @@ jobs:
       - name: Report Node.js version
         run: node --version
 
+      - name: Syntax-check CyTube deployment automation
+        run: node --check tools/spacetool/cytube-deploy-release.cjs
+
       - name: Run release integrity and syntax tests
         run: npm test
