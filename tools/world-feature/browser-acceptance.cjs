@@ -577,7 +577,11 @@ async function main() {
         const inside=[x,y+0.38,z+0.5],exitTo=[x,y+0.38,z+6];
         blockedExit=api.creatures.resolveStep({from:inside,to:exitTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const collisionBlocksBackWall=!!(blockedExit&&blockedExit.blocked&&blockedExit.position[2]<exitTo[2]-0.25);
-        roofObservation=api.creatures.observe({position:[x,y+4.28,z],up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,lookAhead:0,includeSupport:true});
+        const roofActorId=token+"-roof-observer",roofActor=api.world.render.createGroup("M7 roof observer");
+        roofActor.position.set(x,y+4.28,z);
+        api.creatures.register({id:roofActorId,actor:roofActor,bodyId:"haven",species:"acceptance-test",ecology:"diagnostic",persistence:"session"});
+        roofObservation=api.creatures.observe({actor:roofActor,position:[x,y+4.28,z],up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,lookAhead:0,includeSupport:true});
+        api.creatures.remove(roofActorId);
         const roofWalkable=!!(roofObservation&&roofObservation.support&&roofObservation.support.grounded&&roofObservation.support.supportId===roleIds.support[1]);
         interactionSnapshot=api.world.interactions.query({center:[x,y+1,z-4.5],radius:2.5});
         const doorInteractable=Array.isArray(interactionSnapshot.interactionVolumes)&&interactionSnapshot.interactionVolumes.some(item=>item.id===roleIds.interactions[0]);
