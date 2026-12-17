@@ -721,6 +721,9 @@ async function main() {
       surveyMeasurementStatus=await page.locator("#kr-surveyor-measure-status").innerText();
     }
     if(!surveyMeasurementStatus.includes("MEASURED DISTANCE"))throw new Error("Candidate Surveyor could not record a distinct two-point world measurement.");
+    await page.bringToFront();
+    await page.waitForFunction(()=>document.visibilityState==="visible"&&document.hasFocus(),undefined,{timeout:10000});
+    report.checks.surveyorPerformanceBrowserState=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState}));
     await page.locator("#kr-surveyor-performance").click();
     await page.waitForFunction(()=>{
       const value=document.querySelector("#kr-surveyor-performance-status")?.textContent||"";
