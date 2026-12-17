@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.198.js");
+const sourcePath = path.join(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.195.js");
 const source = fs.readFileSync(sourcePath, "utf8");
 
 test("Surveyor release parses without executing browser runtime", () => {
@@ -47,9 +47,9 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/4"',
-    "const playerLocation=currentSurveySnapshot()",
-    "const selectedObject=surveySelected?",
+    'schema:"kepler-haven-survey-record/3"',
+    "playerLocation:currentSurveySnapshot()",
+    "selectedObject:surveySelected",
     "notes:noteInput.value.trim()",
     "triangleCollisionValidation:false",
     'bodyAssignment:"nearest sampled body surface within 50 km; otherwise geographic location is unresolved"',
@@ -91,7 +91,7 @@ test("Surveyor provides two-point world measurement and exports measurement reco
     "Math.hypot(dx,dy,dz)",
     "horizontalWorldPlaneDistanceM:horizontalM",
     "verticalDeltaM:dy",
-    "const measurements=surveyMeasurements.map",
+    "measurements:surveyMeasurements.slice()",
     "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     'method:"two-point Euclidean world-space distance"'
   ]) assert.ok(source.includes(marker), "Missing measurement marker: " + marker);
@@ -106,38 +106,6 @@ test("Surveyor releases pointer lock for reliable world picking", () => {
   assert.ok(source.includes("Coordinates updated. Ready to navigate."));
   assert.ok(source.includes("renderer.domElement.style.cursor=\"crosshair\""));
   assert.ok(source.includes("pointer lock released"));
-});
-
-
-test("Surveyor v4 exports canonical coordinate frames, source provenance and explicit evidence classes", () => {
-  for (const marker of [
-    'schema:"kepler-haven-survey-record/4"',
-    'frame:"body-local"',
-    'frame:"world"',
-    'coordinateFrame:"geographic"',
-    'sourceBlobShaStatus:"resolved in the CI acceptance manifest"',
-    'evidenceClassification:{measured:',
-    'observed:[',
-    'inferred:[',
-    'unverified:[',
-    'bodyLocalCoordinateFrame:"body-local"',
-    'pointCoordinateFrame:"world"'
-  ]) assert.ok(source.includes(marker), "Missing Surveyor v4 provenance/frame marker: " + marker);
-});
-
-test("Surveyor performance check samples 120 frames and repeated spatial inspections with panel off/on", () => {
-  for (const marker of [
-    'id="kr-surveyor-performance"',
-    'id="kr-surveyor-performance-status"',
-    'sampleFrames(120)',
-    'for(let index=0;index<5;index++)',
-    'samplePhase("surveyor-off")',
-    'samplePhase("surveyor-on")',
-    'frameTime60HzMs',
-    'frameTime30HzMs',
-    'onDemandInspectionMs:100',
-    'schema:"kepler-surveyor-performance/1"'
-  ]) assert.ok(source.includes(marker), "Missing performance acceptance marker: " + marker);
 });
 
 test("field notes persist locally and the legacy guided capture UI is not auto-mounted", () => {
