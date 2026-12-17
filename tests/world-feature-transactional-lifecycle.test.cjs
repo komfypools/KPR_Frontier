@@ -43,3 +43,17 @@ test("successful reparent persists the new parent in each child's lifecycle jour
   assert.equal(h.definitions.get("haven.building.child").parentId,"haven.body.other");
   assert.equal(saved.definition.parentId,"haven.body.other","journal must persist the new logical parent");
 });
+
+test("failed reparent journal commit restores child identity and durable parentage",()=>{
+  const h=harness();
+  h.adapter.build({definition:feature("haven.body.root"),authoredKey:"root"});
+  h.adapter.build({definition:feature("haven.building.child","haven.body.root"),authoredKey:"child"});
+  h.opts.failJournalState="active";h.opts.failJournalOnce=true;
+  let undone=0;
+  assert.throws(()=>h.adapter.retire("haven.body.root",{policy:"reparent",newParentId:"haven.body.other",reparentFeature(){return()=>{undone++;};}}),/journal write active/);
+  assert.equal(undone,1);
+  assert.equal(h.adapter.get("haven.building.child").definition.parentId,"haven.body.root");
+  assert.equal(h.definitions.get("haven.building.child").parentId,"haven.body.root");
+  assert.equal(h.log.get("haven.building.child").definition.parentId,"haven.body.root");
+  assert.ok(h.adapter.get("haven.body.root"));
+});
