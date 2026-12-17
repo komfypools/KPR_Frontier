@@ -162,7 +162,7 @@ async function main() {
     },{x,y});
     await dispatchMeasurementPoint(measureX, measureY);
     let measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
-    for (const offset of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10]) {
+    for (const offset of [64, -64, 96, -96, 128, -128]) {
       if (measurementStatusText.includes("MEASURED DISTANCE")) break;
       await dispatchMeasurementPoint(measureX + offset, measureY);
       measurementStatusText = await page.locator("#kr-surveyor-measure-status").innerText();
