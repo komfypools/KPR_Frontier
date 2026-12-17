@@ -146,3 +146,17 @@ test("M4 development candidate 0.6.197 exists and contains cancellable time poll
 
 
 });
+
+test("v0.6.198 architecture acceptance candidate enforces declared physical roles and durable lifecycle journals", () => {
+  const candidate = path.join(releaseDirectory, "KEPLER-REACH_v0.6.198.js");
+  assert.ok(fs.existsSync(candidate), "Missing v0.6.198 architecture acceptance candidate");
+  const source = fs.readFileSync(candidate, "utf8");
+  assert.match(source, /KEPLER REACH 0\\.6\\.198/);
+  assert.ok(source.includes('version: "0.6.198"'));
+  assert.ok(source.includes("A durable lifecycle journal with write/get/remove is required."));
+  assert.ok(source.includes("WorldFeature declares required physical."));
+  assert.ok(source.includes("Required lifecycle stage "));
+  assert.ok(source.includes('const ROLE_STAGE=Object.freeze({physical:"collision",support:"support",navigation:"navigation",interactions:"interactions"})'));
+  assert.ok(source.includes('Object.prototype.hasOwnProperty.call(item.handles,n)||requiredRoleComponents(definition,n).length>0'));
+  assert.doesNotThrow(() => new vm.Script(source, { filename: "KEPLER-REACH_v0.6.198.js" }));
+});
