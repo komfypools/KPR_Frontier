@@ -688,6 +688,8 @@ async function main() {
     };
 
     const surveyorToggle=page.locator('button[aria-label="Open SpaceTool navigation and spatial inspection"]');
+    await page.bringToFront();
+    await page.waitForFunction(()=>document.visibilityState==="visible",undefined,{timeout:5000});
     await page.waitForSelector("#kr-world-info",{state:"attached",timeout:30000});
     if(!(await surveyorToggle.isVisible()))throw new Error("Surveyor toggle is not visible in the candidate runtime.");
     await surveyorToggle.click();
