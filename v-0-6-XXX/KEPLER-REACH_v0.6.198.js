@@ -3808,9 +3808,10 @@ const CreatureActorService = (() => {
         // Compare independent samples at the same authored surface probe. The
         // movement-resolved actor point can briefly straddle the terrain/sole
         // tolerance and is not a stable location for measuring the field itself.
-        const terrainDiagnostic=ActorSupportQueryService.sampleSurface(probe,bodyId);
+        const diagnosticPoint=target.position.clone();
+        const terrainDiagnostic=ActorSupportQueryService.sampleSurface(diagnosticPoint,bodyId);
         const terrainNormal=terrainDiagnostic&&terrainDiagnostic.terrainNormal?terrainDiagnostic.terrainNormal.clone().normalize():null;
-        const gravity=queryGravityField(probe,bodyId),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
+        const gravity=queryGravityField(diagnosticPoint,bodyId),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
         const supportNow=ActorSupportQueryService.sampleFootSupport(actorWorldPosition,nextUp,{bodyId,maxRise:0.35,maxDrop:0.35});
         const supportOk=!!(supportNow&&supportNow.grounded&&supportNow.supportId===terrainSupportId);
         if(!supportOk)allSupport=false;
