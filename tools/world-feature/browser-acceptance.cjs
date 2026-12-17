@@ -96,6 +96,17 @@ async function main() {
         records,
         restore() { window.addEventListener = nativeAdd; window.removeEventListener = nativeRemove; }
       };
+      const nativeRaf = window.requestAnimationFrame.bind(window);
+      const rafProbe = { scheduled: 0, callbacks: 0, lastTimestamp: null };
+      window.requestAnimationFrame = callback => {
+        rafProbe.scheduled++;
+        return nativeRaf(timestamp => {
+          rafProbe.callbacks++;
+          rafProbe.lastTimestamp = timestamp;
+          callback(timestamp);
+        });
+      };
+      window.__KR_BROWSER_RAF_PROBE__ = rafProbe;
     });
     await page.addScriptTag({ path: RELEASE_PATH });
 
@@ -696,9 +707,26 @@ async function main() {
     await page.waitForSelector("#kr-surveyor-performance",{state:"visible",timeout:15000});
     await page.locator("#kr-surveyor-use-current").click();
     await page.locator("#kr-surveyor-go-to").click();
-    await page.waitForFunction(()=>{const status=document.querySelector("#kr-surveyor-go-to-status")?.textContent||"";return /^ARRIVED/.test(status)||/^GO TO FAILED:/.test(status);},undefined,{timeout:30000});
-    const surveyorNavigationStatus=await page.locator("#kr-surveyor-go-to-status").innerText();
-    report.checks.surveyorNavigation={pass:surveyorNavigationStatus.startsWith("ARRIVED"),status:surveyorNavigationStatus};
+    let surveyorNavigationStatus = "";
+    try {
+      await page.waitForFunction(()=>{
+        const status=document.querySelector("#kr-surveyor-go-to-status")?.textContent||"";
+        return /^ARRIVED/.test(status)||/^GO TO FAILED:/.test(status);
+      },undefined,{timeout:12000});
+      surveyorNavigationStatus=await page.locator("#kr-surveyor-go-to-status").innerText();
+      report.checks.surveyorNavigation={pass:surveyorNavigationStatus.startsWith("ARRIVED"),status:surveyorNavigationStatus};
+    } catch (navigationWaitError) {
+      const diagnostics=await page.evaluate(()=>({
+        status:document.querySelector("#kr-surveyor-go-to-status")?.textContent||null,
+        visibilityState:document.visibilityState,
+        hasFocus:document.hasFocus(),
+        readyState:document.readyState,
+        animationFrameProbe:window.__KR_BROWSER_RAF_PROBE__?{...window.__KR_BROWSER_RAF_PROBE__}:null,
+        canvas:document.querySelector("canvas")?{width:document.querySelector("canvas").width,height:document.querySelector("canvas").height,rect:(()=>{const r=document.querySelector("canvas").getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};})()}:null
+      }));
+      report.checks.surveyorNavigation={pass:false,status:diagnostics.status,diagnostics};
+      throw new Error("Surveyor navigation did not reach a terminal state: "+JSON.stringify(diagnostics));
+    }
     if(!report.checks.surveyorNavigation.pass)throw new Error("Surveyor navigation failed: "+surveyorNavigationStatus);
     const nearbyCount=await page.locator("#kr-surveyor-nearby button").count();
     if(nearbyCount<1)throw new Error("Candidate Surveyor found no nearby registered entities for canonical-ID export acceptance.");
