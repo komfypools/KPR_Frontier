@@ -337,7 +337,13 @@ async function main() {
         remove(object){api.world.render.remove(object);},
         rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
       }};
-      const lifecycle2=api.world.features.createLifecycleAdapter({identityAdapter:identity2,stages:reparentStages});
+      const lifecycleRecords=new Map();
+      const lifecycleJournal={
+        async write(record){lifecycleRecords.set(record.id,JSON.parse(JSON.stringify(record)));},
+        async get(id){return lifecycleRecords.get(String(id))||null;},
+        async remove(id){return lifecycleRecords.delete(String(id));}
+      };
+      const lifecycle2=api.world.features.createLifecycleAdapter({identityAdapter:identity2,stages:reparentStages,journal:lifecycleJournal});
       const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-reparent-root",template:"world-root",parentId:null};
       const rootId=await identity2.deterministicId(rootSpec);
       const childSpec=(kind,key,parentId)=>({bodyId:"haven",kind,authoredKey:token+"-"+key,template:kind+"-v1",parentId});
@@ -365,8 +371,9 @@ async function main() {
           return()=>{if(object.parent)object.parent.remove(object);if(oldParent)oldParent.add(object);object.position.copy(oldPosition);};
         }
       });
-      const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId);
+      const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId),childLifecycleRecord=lifecycleRecords.get(buildingId);
       const reparentGraphConsistent=childReservation.parentId===districtBId&&childEntity.parentId===districtBId&&reparentObjects.get(buildingId).parent===reparentObjects.get(districtBId);
+      const reparentJournalConsistent=!!(childLifecycleRecord&&childLifecycleRecord.definition.parentId===districtBId&&childLifecycleRecord.state==="active");
       await lifecycle2.retire(rootId,{policy:"cascade"});
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);
@@ -382,12 +389,12 @@ async function main() {
         counters.timerCreated===2&&counters.timerRemoved===2&&
         counters.gpuCreated===2&&counters.gpuRemoved===2&&
         counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
-        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentWorldRestored&&api.world.size===before&&
+        failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentJournalConsistent&&reparentWorldRestored&&api.world.size===before&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
         !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
       return {pass,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
-        failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentWorldRestored,counters};
+        failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
     });
     if(!report.checks.transactionalWorldFeatureLifecycle.pass)throw new Error("Browser transactional WorldFeature construction/rebuild/rollback/retirement did not restore the live world.");
     report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
