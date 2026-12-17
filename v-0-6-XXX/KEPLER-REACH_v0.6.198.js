@@ -832,6 +832,7 @@
       spatialRoot:field.root,
       spatialOffset:field.center||[0,0,0],
       metadata:{
+        bodyId:bodyId||null,
         shape:String(field.shape||"unknown"),
         priority:Number(field.priority)||0,
         radius:Number.isFinite(Number(field.radius))?Number(field.radius):null,
@@ -3846,7 +3847,7 @@ const FaunaWorldPublicationService = (() => {
     if(!id)return null;
     const physics=creature.group.userData&&creature.group.userData.krPhysicsProfile||{};
     return CreatureActorService.register({
-      id,actor:creature.group,species:creature.kind||"unknown",ecology:"planetary",
+      id,actor:creature.group,bodyId:creature.bodyId||"haven",species:creature.kind||"unknown",ecology:"planetary",
       massKg:physics.massKg??1,densityKgM3:physics.densityKgM3??980,
       structuralStrength:physics.structuralStrength??0.6,
       material:"living-organism",tags:[String(creature.kind||"unknown")],
@@ -5431,7 +5432,7 @@ const FaunaPhysicsObservationService = (() => {
       const groundDweller=creature.kind!=="mote";
       try{
         creature.physicsObservation=ActorPhysicsService.observe({
-          actor:creature.group,up:up.toArray(),forward:forward.toArray(),
+          actor:creature.group,bodyId:creature.bodyId||creature.group.userData&&creature.group.userData.krBodyId||"haven",up:up.toArray(),forward:forward.toArray(),
           radius:creature.kind==="grazer"?0.62:(creature.kind==="hopper"?0.38:0.22),
           height:creature.kind==="grazer"?1.9:(creature.kind==="hopper"?1.15:0.55),
           lookAhead:groundDweller?3.5:0,includeSupport:groundDweller,limit:8,
@@ -20263,7 +20264,7 @@ const GuidedCaptureService = (() => {
       registerSupportSurface(mesh,id){return registerWalkableSurface(mesh,id);},
       registerBody(object,profile){return PhysicalBodyRegistryService.register(object,profile);},
       registerGravityField(id,field){return registerGravityField(id,field);},
-      gravityAt(position){const v=queryGravityField(position);return v?{field:v.id,kind:v.kind,magnitude:v.magnitude,up:{x:v.up.x,y:v.up.y,z:v.up.z}}:null;},
+      gravityAt(position,bodyId){const v=queryGravityField(position,bodyId);return v?{field:v.id,bodyId:v.bodyId||null,kind:v.kind,magnitude:v.magnitude,up:{x:v.up.x,y:v.up.y,z:v.up.z}}:null;},
       astronomy:{havenDaySeconds:HavenAstronomyModel.defaults.havenDaySeconds,havenYearDays:HavenAstronomyModel.defaults.havenYearDays,havenYearSeconds:HavenAstronomyModel.defaults.havenDaySeconds*HavenAstronomyModel.defaults.havenYearDays,axialTiltDegrees:HavenAstronomyModel.defaults.axialTiltDegrees,lunaOrbitDays:HavenAstronomyModel.defaults.lunaOrbitDays,lastStopOrbitDays:HavenAstronomyModel.defaults.lastStopOrbitDays,legacyFramePeriods:{havenDaySeconds:HAVEN_DAY_SECONDS,havenYearSeconds:HAVEN_YEAR_SECONDS,lunaOrbitSeconds:LUNA_ORBIT_SECONDS,lastStopOrbitSeconds:LAST_STOP_ORBIT_SECONDS},model:HavenAstronomyModel,worldTimeMath:WorldTimeMath,worldClock:WorldClockService,orbitalTimeScale:"timestamp-derived when authority is synchronized; legacy local fallback while unsynchronized; freeze when stale"},
       simulation:{fixedStepScheduler:FixedStepScheduler},
       time:{config:HavenWorldTimeConfig,worldSecondsAtAuthorityUnixMs:HavenWorldTimeConfig.worldSecondsAtAuthorityUnixMs,calendar:HavenCalendarModel,authorityClient:HavenTimeAuthorityClient,schedules:HavenScheduleModel},
