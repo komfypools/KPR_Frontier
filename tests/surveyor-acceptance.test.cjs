@@ -6,11 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 const runnerPath = path.join(__dirname, "../tools/spacetool/surveyor-acceptance.cjs");
 const workflowPath = path.join(__dirname, "../.github/workflows/surveyor-browser-acceptance.yml");
-test("live Surveyor Playwright acceptance runner parses and targets v0.6.195", () => {
+test("live Surveyor Playwright acceptance runner parses and targets active candidate v0.6.197", () => {
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
-  assert.ok(source.includes('const RELEASE = "0.6.195"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v0.6.195.js") })'));
+  assert.ok(source.includes('const RELEASE = process.env.KEPLER_RELEASE_UNDER_TEST || "0.6.197"'));
+  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v" + RELEASE + ".js") })'));
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
