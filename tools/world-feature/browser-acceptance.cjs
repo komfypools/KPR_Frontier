@@ -259,7 +259,6 @@ async function main() {
       const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
       const spec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
-      if(rootIdentity.id!=="haven"||rootIdentity.kind!=="body"||rootIdentity.status!=="registered")throw new Error("Canonical Haven body identity was not adopted as the registered root.");
       const id=await identity.deterministicId(spec);
       const makeDefinition=(name,featureId=id,roleSuffix="")=>({
         schema:"kepler-world-feature/1",id:featureId,name,kind:"body",version:1,parentId:null,bodyId:"haven",
@@ -486,6 +485,7 @@ async function main() {
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
       if(typeof identity.adoptBodyRoot!=="function")throw new Error("Canonical body-root identity adoption is unavailable.");
       const rootIdentity=await identity.adoptBodyRoot("haven");
+      if(rootIdentity.id!=="haven"||rootIdentity.kind!=="body"||rootIdentity.status!=="registered")throw new Error("Canonical Haven body identity was not adopted as the registered root.");
       const bodyRootEntity=api.world.get("haven");
       if(!bodyRootEntity||bodyRootEntity.kind!=="planet"||!bodyRootEntity.transform||
          typeof api.world.render.attachToEntity!=="function")
