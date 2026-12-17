@@ -483,8 +483,14 @@ async function main() {
       const originKey="__"+token+"-origins",identityKey="__"+token+"-identity",journalKey="__"+token+"-journal";
       const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
-      const spec={bodyId:"haven",kind:"building",authoredKey:token+"-workshop",template:"disposable-ranch-workshop",parentId:null};
+      const bodySpec={bodyId:"haven",kind:"body",authoredKey:token+"-body-root",template:"disposable-test-body",parentId:null};
+      const bodyRootId=await identity.deterministicId(bodySpec);
+      const spec={bodyId:"haven",kind:"building",authoredKey:token+"-workshop",template:"disposable-ranch-workshop",parentId:bodyRootId};
       const id=await identity.deterministicId(spec);
+      const bodyRootDefinition={schema:"kepler-world-feature/1",id:bodyRootId,name:"Disposable Haven Test Body Root",kind:"body",version:1,parentId:null,bodyId:"haven",
+        coordinateFrame:"body-local",units:"m",transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},lifecycle:{state:"defined",removalPolicy:"cascade"}};
       const roleIds={
         collision:[id+"-wall-left",id+"-wall-right",id+"-wall-back",id+"-wall-front-left",id+"-wall-front-right"],
         support:[id+"-floor",id+"-roof"],
@@ -492,7 +498,7 @@ async function main() {
         interactions:[id+"-door-interaction"]
       };
       const definition=(position,version)=>({
-        schema:"kepler-world-feature/1",id,name:"Disposable Haven Ranch Workshop",kind:"building",version,parentId:null,bodyId:"haven",
+        schema:"kepler-world-feature/1",id,name:"Disposable Haven Ranch Workshop",kind:"building",version,parentId:bodyRootId,bodyId:"haven",
         coordinateFrame:"body-local",units:"m",
         transform:{frame:"body-local",positionM:position,rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
         bounds:{frame:"body-local",aabb:{min:[-5,-0.5,-5],max:[5,5,5]}},
@@ -518,7 +524,7 @@ async function main() {
         {id:roleIds.collision[4],position:[2.5,2,-4],scale:[3,4,0.3]}
       ];
       const counters={renderCreated:0,renderRemoved:0,collisionCreated:0,collisionRemoved:0,supportCreated:0,supportRemoved:0,navigationCreated:0,navigationRemoved:0,interactionCreated:0,interactionRemoved:0};
-      const rootObjects=[],roleObjects=[];
+      const rootObjects=[],roleObjects=[];let bodyRootObject=null;
       const makeBox=(root,name,position,scale)=>{
         const mesh=api.world.render.createBoxMesh(name);
         mesh.name=name;mesh.position.set(position[0],position[1],position[2]);mesh.scale.set(scale[0],scale[1],scale[2]);
@@ -526,7 +532,7 @@ async function main() {
       };
       const stages={
         render:{
-          create(def){const root=api.world.render.createGroup(def.name);root.position.fromArray(def.transform.positionM);root.userData.m7DisposableHavenSlice=true;api.world.render.add(root);rootObjects.push(root);counters.renderCreated++;return root;},
+          create(def){const root=api.world.render.createGroup(def.name);root.position.fromArray(def.transform.positionM);root.userData.m7DisposableHavenSlice=true;if(def.kind==="body"){api.world.render.add(root);bodyRootObject=root;}else{if(!bodyRootObject)throw new Error("Disposable body root must be built before its child feature.");bodyRootObject.add(root);}rootObjects.push(root);counters.renderCreated++;return root;},
           remove(root){api.world.render.remove(root);counters.renderRemoved++;},
           rebuild(root,def){const previous=root.position.clone();root.position.fromArray(def.transform.positionM);return()=>root.position.copy(previous);}
         },
@@ -556,13 +562,15 @@ async function main() {
       };
       const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal});
       const before=api.world.size,buildStart=performance.now();
-      let built=false,retired=false,buildMs=null,rebuildMs=null,retireMs=null,inspection=null,inspectionMs=null;
+      let bodyRootBuilt=false,built=false,retired=false,bodyRootRetired=false,buildMs=null,rebuildMs=null,retireMs=null,inspection=null,inspectionMs=null;
       let entry=null,blockedExit=null,roofObservation=null,interactionSnapshot=null,navigationCheck=null,afterRebuildEntry=null;
-      let rebuildDefinition=null,retireResult=null,featureRecord=null,roleInventory=[];
+      let rebuildDefinition=null,retireResult=null,bodyRootRetireResult=null,featureRecord=null,roleInventory=[];
       let error=null,cleanupError=null;
       try{
+        const bodyResult=await lifecycle.build({spec:bodySpec,definition:bodyRootDefinition});bodyRootBuilt=!!bodyResult.entity;
+        if(!bodyRootBuilt)throw new Error("Disposable Haven body root was not registered.");
         const result=await lifecycle.build({spec,definition:definition(rootPosition,1)});built=!!result.entity;buildMs=Number((performance.now()-buildStart).toFixed(3));
-        const root=rootObjects[0],x=root.position.x,y=root.position.y,z=root.position.z;
+        const bodyRoot=rootObjects[0],root=rootObjects[1],x=root.position.x,y=root.position.y,z=root.position.z;
         const from=[x,y+0.38,z-6],to=[x,y+0.38,z+0.5];
         entry=api.creatures.resolveStep({from,to,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const interiorEntryPass=!!(entry&&!entry.invalidResolution&&!entry.blocked&&entry.support&&entry.support.grounded&&entry.support.supportId===roleIds.support[0]&&Math.hypot(entry.position[0]-to[0],entry.position[1]-to[1],entry.position[2]-to[2])<0.2);
@@ -596,16 +604,18 @@ async function main() {
           performance:{buildMs,rebuildMs,spatialInspectionMs:inspectionMs,featureMeshCount:roleInventory.length,worldEntitiesBefore:before,worldEntitiesAfterBuild:api.world.size},
           limitations:["Temporary browser acceptance feature only; it is retired before the test ends.","Performance timings are single-run observations, not budgets or statistically stable benchmarks.","Coordinate frame is body-local and this fixture uses the current Haven body-root identity transform.","AABB inspection is inventory evidence, not triangle-level penetration testing."]
         };
-        const retireStart=performance.now();retireResult=await lifecycle.retire(id,{policy:"cascade"});retireMs=Number((performance.now()-retireStart).toFixed(3));retired=retireResult.retired===true;
+        const retireStart=performance.now();retireResult=await lifecycle.retire(id,{policy:"cascade"});retired=retireResult.retired===true;
+        bodyRootRetireResult=await lifecycle.retire(bodyRootId,{policy:"cascade"});bodyRootRetired=bodyRootRetireResult.retired===true;retireMs=Number((performance.now()-retireStart).toFixed(3));
         const remaining=[...Object.values(roleIds.collision),...roleIds.support,...roleIds.navigation,...roleIds.interactions].some(componentId=>api.world.get(componentId)||api.world.roles.collider.has(componentId)||api.world.roles.support.has(componentId)||api.world.roles.navigation.has(componentId)||api.world.roles.interaction.has(componentId));
-        const cleanup=retired&&!api.world.get(id)&&!api.world.render.contains(root)&&roleObjects.every(mesh=>mesh.parent===null)&&api.world.size===before;
+        const cleanup=retired&&bodyRootRetired&&!api.world.get(id)&&!api.world.get(bodyRootId)&&!api.world.render.contains(root)&&!api.world.render.contains(bodyRoot)&&roleObjects.every(mesh=>mesh.parent===null)&&api.world.size===before;
         evidence.performance.retireMs=retireMs;evidence.performance.worldEntitiesAfterRetirement=api.world.size;
-        evidence.cleanup={retired,remainingRoleRegistrations:remaining,worldRestored:api.world.size===before,sceneRootRemoved:!api.world.render.contains(root)};
+        evidence.cleanup={retired,bodyRootRetired,remainingRoleRegistrations:remaining,worldRestored:api.world.size===before,sceneRootRemoved:!api.world.render.contains(bodyRoot)};
         return {pass:pass&&cleanup&&!remaining,evidence,checks,buildMs,rebuildMs,retireMs,cleanup:evidence.cleanup,
           movement:{entry,blockedExit,roofObservation},interactionSnapshot,navigationCheck,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation},roleInventoryIds:roleInventory.map(item=>item&&item.id)};
       }catch(failure){error=String(failure&&failure.message||failure);return {pass:false,error,built,retired,buildMs,rebuildMs,retireMs,entry,blockedExit,roofObservation,interactionSnapshot,navigationCheck,inspectionSummary:inspection&&{counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation}};}
       finally{
-        if(built&&!retired){try{await lifecycle.retire(id,{policy:"cascade"});}catch(failure){cleanupError=String(failure&&failure.message||failure);}}
+        if(built&&!retired){try{await lifecycle.retire(id,{policy:"cascade"});retired=true;}catch(failure){cleanupError=String(failure&&failure.message||failure);}}
+        if(bodyRootBuilt&&!bodyRootRetired){try{await lifecycle.retire(bodyRootId,{policy:"cascade"});bodyRootRetired=true;}catch(failure){cleanupError=(cleanupError?cleanupError+"; ":"")+String(failure&&failure.message||failure);}}
         localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem(journalKey);
         if(cleanupError)error=(error?error+"; ":"")+"cleanup: "+cleanupError;
       }
