@@ -321,7 +321,7 @@ async function main() {
       const registered=api.world.get(id);
       const roleIds={collision:id+"-collision",support:id+"-support",navigation:id+"-navigation",interaction:id+"-interaction"};
       const rolesRegistered={collider:api.world.roles.collider.has(roleIds.collision),support:api.world.roles.support.has(roleIds.support),navigation:api.world.roles.navigation.has(roleIds.navigation),interaction:api.world.roles.interaction.has(roleIds.interaction)};
-      const declaredRoleParity=Object.entries(roleIds).every(([role,componentId])=>{const component=makeDefinition("parity").physical[role==="collision"?"collision":role].find(item=>item.id===componentId);return !!component&&component.ownerId===id;});
+      const declaredRoleParity=Object.entries(roleIds).every(([role,componentId])=>{const roleName={collision:"collision",support:"support",navigation:"navigation",interaction:"interactions"}[role];const component=makeDefinition("parity").physical[roleName].find(item=>item.id===componentId);return !!component&&component.ownerId===id;});
       const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
       const rebuiltReservation=identity.getReservation(id);
