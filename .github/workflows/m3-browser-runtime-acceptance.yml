@@ -27,7 +27,7 @@ permissions:
 
 concurrency:
   group: m3-browser-runtime-acceptance
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   browser-acceptance:
