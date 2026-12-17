@@ -3601,7 +3601,7 @@ const CreatureActorService = (() => {
     if(!id)throw new TypeError("Creature planetarySurfaceSupportAcceptanceCheck requires a unique test id.");
     const bodyId=normalizeBodyContextId(spec.bodyId||spec.body||"haven");
     if(bodyId!=="haven"&&bodyId!=="luna")throw new TypeError("Planetary support acceptance bodyId must be haven or luna.");
-    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:surfaceRoot;
+    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:planetWorld;
     const terrainSupportId="terrain:"+surfaceBody;
     if(!THREE||!scene||!surfaceRoot)throw new Error("Requested planetary terrain is not ready. Wait for the world to finish loading.");
     const report={schema:"kepler-creature-planetary-surface-support-acceptance/1",id,startedAt:new Date().toISOString(),
@@ -3687,7 +3687,7 @@ const CreatureActorService = (() => {
     if(!id)throw new TypeError("Creature planetaryWalkOrientationAcceptanceCheck requires a unique test id.");
     const bodyId=normalizeBodyContextId(spec.bodyId||spec.body||"haven");
     if(bodyId!=="haven"&&bodyId!=="luna")throw new TypeError("Planetary walk acceptance bodyId must be haven or luna.");
-    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:surfaceRoot;
+    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:planetWorld;
     const terrainSupportId="terrain:"+surfaceBody;
     if(!THREE||!scene||!surfaceRoot)throw new Error("Requested planetary terrain is not ready. Wait for the world to finish loading.");
     const stepCount=6,stepArcM=5,totalArcM=stepCount*stepArcM;
@@ -3701,8 +3701,9 @@ const CreatureActorService = (() => {
     let actorRegistered=false;
     try {
       if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
-      activeSurfaceBody="haven";surfaceRoot.updateWorldMatrix(true,false);
-      const radius=Number(CONFIG.planetRadius);
+      // Deliberately leave global context on the other body to verify actor context.
+      activeSurfaceBody=bodyId==="luna"?"haven":"moon";surfaceRoot.updateWorldMatrix(true,false);
+      const radius=Number(surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius);
       if(!Number.isFinite(radius)||radius<=0)throw new Error("Haven planetary radius is unavailable.");
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
@@ -5288,16 +5289,17 @@ const ActorSupportQueryService = (() => {
       // Registered supports may be attached to rotating stations, elevators, or
       // other moving structures. Refresh their complete parent transform chain
       // before raycasting so support hits and face normals use the current frame.
-      for (const supportMesh of walkableSurfaces) {
-        if(bodyContext&&supportMesh&&supportMesh.userData&&supportMesh.userData.krBodyId&&
-          normalizeBodyContextId(supportMesh.userData.krBodyId)!==bodyContext)continue;
+      const eligibleSupports=walkableSurfaces.filter(supportMesh=>
+        !bodyContext||!supportMesh||!supportMesh.userData||!supportMesh.userData.krBodyId||
+        normalizeBodyContextId(supportMesh.userData.krBodyId)===bodyContext);
+      for (const supportMesh of eligibleSupports) {
         if (supportMesh && supportMesh.parent) supportMesh.updateWorldMatrix(true, false);
       }
       const origin = worldPosition.clone().addScaledVector(gravityUp, maxRise + AVATAR_SOLE_CLEARANCE + 0.08);
       walkSurfaceRaycaster.set(origin, gravityUp.clone().negate());
       walkSurfaceRaycaster.near = 0;
       walkSurfaceRaycaster.far = maxRise + maxDrop + AVATAR_SOLE_CLEARANCE + 0.08;
-      const hits = walkSurfaceRaycaster.intersectObjects(walkableSurfaces, false);
+      const hits = walkSurfaceRaycaster.intersectObjects(eligibleSupports, false);
       supportSampleStats.raycasts++;
       supportSampleStats.raycastHits+=hits.length;
       for (const hit of hits) {
