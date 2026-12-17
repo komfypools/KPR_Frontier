@@ -108,3 +108,16 @@ test("radial planetary gravity remains active below the reference sphere", () =>
   assert.ok(candidateSource.includes("if(altitude > field.influenceRadius)continue;"));
   assert.ok(!candidateSource.includes("if(altitude < -2 || altitude > field.influenceRadius)continue;"));
 });
+
+test("actor body context is explicit across gravity and support queries", () => {
+  const candidatePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.198.js");
+  const candidateSource = fs.readFileSync(candidatePath, "utf8");
+  assert.ok(candidateSource.includes("function resolveActorBodyContext(options={})"));
+  assert.ok(candidateSource.includes("queryGravityField(pos,bodyId)"));
+  assert.ok(candidateSource.includes("sampleFootSupport(pos,gravityUp,{bodyId,"));
+  assert.ok(candidateSource.includes("function sampleSurface(worldPosition,bodyContext)"));
+  assert.ok(candidateSource.includes("const terrain = sampleSurface(worldPosition,bodyContext||activeSurfaceBody);"));
+  assert.ok(candidateSource.includes("function registerWalkableSurface(mesh, id, bodyContext)"));
+  assert.ok(candidateSource.includes("actor.userData.krBodyId=bodyId"));
+  assert.ok(candidateSource.includes('bodyId:"luna"'));
+});
