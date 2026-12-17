@@ -2299,7 +2299,26 @@ function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
           catch(error){await externalRollback();throw error;}
         }
       }catch(error){const failures=[];for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){failures.push(String(e&&e.message||e));}}if(failures.length)error.message+=" Reparent rollback incomplete: "+failures.join("; ");throw error;}
-      for(const child of children){child.definition.parentId=options.newParentId;child.fingerprint=stable(child.definition);}
+      const previous=children.map(child=>({child,definition:clone(child.definition),fingerprint:child.fingerprint,revision:child.revision}));
+      try{
+        for(const child of children){
+          child.definition.parentId=options.newParentId;
+          child.fingerprint=stable(child.definition);
+          child.revision++;
+          await write(child.id,"active",child.revision,child.definition,child.handles,{reparentedFrom:key});
+        }
+      }catch(error){
+        const failures=[];
+        for(let i=previous.length-1;i>=0;i--){
+          const prior=previous[i],child=prior.child;
+          child.definition=prior.definition;child.fingerprint=prior.fingerprint;child.revision=prior.revision;
+          try{await write(child.id,"active",prior.revision,prior.definition,child.handles,{reparentRollback:true});}
+          catch(e){failures.push("journal "+child.id+": "+String(e&&e.message||e));}
+        }
+        for(let i=undo.length-1;i>=0;i--){try{await undo[i]();}catch(e){failures.push("reparent "+String(e&&e.message||e));}}
+        if(failures.length)error.message+=" Reparent commit rollback incomplete: "+failures.join("; ");
+        throw error;
+      }
     }else if(policy==="cascade"){for(const child of children)await retire(child.id,{policy:"cascade"});}
     else if(policy!=="reject-if-children"&&policy!=="reparent"&&policy!=="cascade")throw new RangeError("Unsupported removal policy: "+String(policy));
     await write(key,"retiring",item.revision+1,item.definition,item.handles);
