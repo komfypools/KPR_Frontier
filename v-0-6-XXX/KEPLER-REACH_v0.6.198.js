@@ -3619,7 +3619,11 @@ const CreatureActorService = (() => {
       activeSurfaceBody=bodyId==="luna"?"haven":"moon";
       surfaceRoot.updateWorldMatrix(true,false);
       const radius=Number(surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius);
-      if(!Number.isFinite(radius)||radius<=0)throw new Error("Haven planetary radius is unavailable.");
+      if(!Number.isFinite(radius)||radius<=0)throw new Error("Requested planetary radius is unavailable.");
+      // Keep each orientation change below five degrees on small bodies too.
+      stepArcM=Math.min(5,radius*THREE.MathUtils.degToRad(4));
+      totalArcM=stepCount*stepArcM;
+      report.requestedSurfaceArcM=totalArcM;report.stepArcM=stepArcM;
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
       const worldRotation=surfaceRoot.getWorldQuaternion(new THREE.Quaternion());
@@ -3691,7 +3695,7 @@ const CreatureActorService = (() => {
     const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:planetWorld;
     const terrainSupportId="terrain:"+surfaceBody;
     if(!THREE||!scene||!surfaceRoot)throw new Error("Requested planetary terrain is not ready. Wait for the world to finish loading.");
-    const stepCount=6,stepArcM=5,totalArcM=stepCount*stepArcM;
+    const stepCount=6;let stepArcM=5,totalArcM=stepCount*stepArcM;
     const report={schema:"kepler-creature-planetary-walk-orientation-acceptance/1",id,startedAt:new Date().toISOString(),
       body:bodyId,requestedSurfaceArcM:totalArcM,stepArcM,stepCount,
       checks:{planetAvailable:false,creatureRegistered:false,initialSupportAcquired:false,allMovementStepsResolved:false,
@@ -3812,7 +3816,7 @@ const CreatureActorService = (() => {
       report.departureSupport=departed?{grounded:!!departed.grounded,supportId:departed.supportId||null}:null;
       report.checks.supportLostAfterDeparture=!departed;
       if(!report.checks.supportLostAfterDeparture)throw new Error("Creature still reported support four metres above the final surface.");
-      report.supportTest="six shared movement steps over a 30 metre curved Haven surface arc with per-step radial orientation tracking";
+      report.supportTest="six shared movement steps over a "+Number(totalArcM.toFixed(3))+" metre curved "+bodyId+" surface arc with per-step radial orientation tracking";
     } catch(error){report.error=String(error&&error.message||error);}
     finally {
       if(actorRegistered){try{remove(id);}catch(e){report.creatureCleanupError=String(e&&e.message||e);}}
