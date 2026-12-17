@@ -321,7 +321,7 @@ async function main() {
       const guardId=await guardIdentity.deterministicId(guardSpec),renderCountBeforeGuard=counters.renderCreated;
       let missingRequiredStageRejected=false;
       try{await guardLifecycle.build({spec:guardSpec,definition:makeDefinition("M4 missing-stage guard",guardId)});}
-      catch(error){missingRequiredStageRejected=/required physical\\.collision components.*stage physical is not configured/.test(error.message);}
+      catch(error){missingRequiredStageRejected=error.message.includes("required physical.collision components")&&error.message.includes("stage physical is not configured");}
       const lifecyclePreflightGuards={pass:missingJournalRejected&&missingRequiredStageRejected&&!guardIdentity.getReservation(guardId)&&counters.renderCreated===renderCountBeforeGuard,missingJournalRejected,missingRequiredStageRejected,noReservationBeforeStageCheck:!guardIdentity.getReservation(guardId),noRenderBeforeStageCheck:counters.renderCreated===renderCountBeforeGuard};
       localStorage.removeItem(guardIdentityKey);localStorage.removeItem(guardJournalKey);
       const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal:lifecycleJournal});
