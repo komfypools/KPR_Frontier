@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.195.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
       - ".github/workflows/surveyor-browser-acceptance.yml"
   workflow_dispatch:
     inputs:
       target_url:
-        description: "CyTube room URL running KEPLER REACH v0.6.195"
+        description: "CyTube room URL running KEPLER REACH v0.6.197"
         required: true
         default: "https://cytu.be/r/Kepler-Frontier"
         type: string
@@ -41,6 +41,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run Surveyor against live CyTube room
         env:
+          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
           SPACETOOL_TARGET_URL: ${{ inputs.target_url || 'https://cytu.be/r/Kepler-Frontier' }}
           SPACETOOL_STORAGE_STATE_B64: ${{ secrets.SPACETOOL_STORAGE_STATE_B64 }}
           SPACETOOL_ALLOWED_HOSTS: ${{ vars.SPACETOOL_ALLOWED_HOSTS || 'cytu.be' }}
