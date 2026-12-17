@@ -241,17 +241,28 @@ async function main() {
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
       const spec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
       const id=await identity.deterministicId(spec);
-      const makeDefinition=name=>({
-        schema:"kepler-world-feature/1",id,name,kind:"body",version:1,parentId:null,bodyId:"haven",
+      const makeDefinition=(name,featureId=id)=>({
+        schema:"kepler-world-feature/1",id:featureId,name,kind:"body",version:1,parentId:null,bodyId:"haven",
         coordinateFrame:"body-local",units:"m",
         transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
         bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
-        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        physical:{
+          collision:[{id:featureId+"-collision",role:"solid",ownerId:featureId,required:true}],
+          support:[{id:featureId+"-support",role:"walkable",ownerId:featureId,required:true}],
+          navigation:[{id:featureId+"-navigation",role:"obstacle",ownerId:featureId,required:true}],
+          interactions:[{id:featureId+"-interaction",role:"volume",ownerId:featureId,required:true}]
+        },
         lifecycle:{state:"defined",removalPolicy:"cascade"}
       });
       const counters={renderCreated:0,renderRemoved:0,physicalCreated:0,physicalRemoved:0,supportCreated:0,supportRemoved:0,navigationCreated:0,navigationRemoved:0,interactionCreated:0,interactionRemoved:0,listenerCreated:0,listenerRemoved:0,timerCreated:0,timerRemoved:0,gpuCreated:0,gpuRemoved:0,resourcesCreated:0,resourcesRemoved:0};
-      const renderObjects=[];
+      const renderObjects=[],roleObjects=[];
       const noopRebuild=()=>()=>{};
+      const makeJournal=key=>({
+        async write(record){const raw=localStorage.getItem(key);const data=raw?JSON.parse(raw):{schema:"kepler-world-feature-lifecycle-journal/1",records:[]};const records=data.records.filter(item=>item.id!==record.id);records.push(JSON.parse(JSON.stringify(record)));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));},
+        async get(id){const raw=localStorage.getItem(key);if(!raw)return null;const data=JSON.parse(raw);return data.records.find(item=>item.id===String(id))||null;},
+        async remove(id){const raw=localStorage.getItem(key);if(!raw)return false;const data=JSON.parse(raw);const records=data.records.filter(item=>item.id!==String(id));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));return records.length!==data.records.length;}
+      });
+      const lifecycleJournal=makeJournal("__"+token+"-lifecycle");
       const stages={
         render:{
           create(def){const object=api.world.render.createBoxMesh(def.name);object.userData.m4LifecycleFixture=true;api.world.render.add(object);renderObjects.push(object);counters.renderCreated++;return object;},
@@ -259,23 +270,23 @@ async function main() {
           rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
         },
         physical:{
-          create(def,context){api.world.roles.collider.register(context.handles.render,{id:def.id});counters.physicalCreated++;return context.handles.render;},
-          remove(){counters.physicalRemoved++;},
+          create(def){const handles=def.physical.collision.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.physicalCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.physicalRemoved+=handles.length;},
           rebuild:noopRebuild
         },
         support:{
-          create(def,context){api.world.roles.support.register(context.handles.render,def.id+"-support");counters.supportCreated++;return context.handles.render;},
-          remove(){counters.supportRemoved++;},
+          create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.registerEntity(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
           rebuild:noopRebuild
         },
         navigation:{
-          create(def,context){api.world.roles.navigation.register(context.handles.render,{id:def.id});counters.navigationCreated++;return context.handles.render;},
-          remove(){counters.navigationRemoved++;},
+          create(def){const handles=def.physical.navigation.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.navigationCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.navigationRemoved+=handles.length;},
           rebuild:noopRebuild
         },
         interactions:{
-          create(def,context){api.world.roles.interaction.register(context.handles.render,{id:def.id});counters.interactionCreated++;return context.handles.render;},
-          remove(){counters.interactionRemoved++;},
+          create(def){const handles=def.physical.interactions.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.interactionCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.interactionRemoved+=handles.length;},
           rebuild:noopRebuild
         },
         listeners:{
@@ -299,16 +310,18 @@ async function main() {
           rebuild(handle){const old=handle.active;handle.active=true;return()=>{handle.active=old;};}
         }
       };
-      const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages});
-      const sameLifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages});
+      const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal:lifecycleJournal});
+      const sameLifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal:lifecycleJournal});
       const singleManager=sameLifecycle===lifecycle;
       let duplicateManagerRejected=false;
-      try{api.world.features.createLifecycleAdapter({identityAdapter:identity,stages:{...stages}});}
+      try{api.world.features.createLifecycleAdapter({identityAdapter:identity,stages:{...stages},journal:lifecycleJournal});}
       catch(error){duplicateManagerRejected=/Only one WorldFeature lifecycle adapter/.test(error.message);}
       const before=api.world.size;
       const built=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const registered=api.world.get(id);
-      const rolesRegistered={collider:api.world.roles.collider.has(id),support:api.world.roles.support.has(id),navigation:api.world.roles.navigation.has(id),interaction:api.world.roles.interaction.has(id)};
+      const roleIds={collision:id+"-collision",support:id+"-support",navigation:id+"-navigation",interaction:id+"-interaction"};
+      const rolesRegistered={collider:api.world.roles.collider.has(roleIds.collision),support:api.world.roles.support.has(roleIds.support),navigation:api.world.roles.navigation.has(roleIds.navigation),interaction:api.world.roles.interaction.has(roleIds.interaction)};
+      const declaredRoleParity=Object.entries(roleIds).every(([role,componentId])=>{const component=makeDefinition("parity").physical[role==="collision"?"collision":role].find(item=>item.id===componentId);return !!component&&component.ownerId===id;});
       const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
       const rebuiltReservation=identity.getReservation(id);
@@ -323,12 +336,12 @@ async function main() {
       const originalResourceCreate=stages.resources.create;
       stages.resources.create=function(){throw new Error("injected browser resource failure");};
       let failureObserved=false;
-      try{await lifecycle.build({spec:failureSpec,definition:{...makeDefinition("M4 rollback feature"),id:failureId}});}
+      try{await lifecycle.build({spec:failureSpec,definition:makeDefinition("M4 rollback feature",failureId)});}
       catch(error){failureObserved=/injected browser resource failure/.test(error.message);}
       finally{stages.resources.create=originalResourceCreate;}
       const failureReservation=identity.getReservation(failureId);
       const failureAbsent=!api.world.get(failureId);
-      const noSceneOrphan=renderObjects.every(object=>!api.world.render.contains(object));
+      const noSceneOrphan=[...renderObjects,...roleObjects].every(object=>!api.world.render.contains(object));
       const reparentKey="__"+token+"-reparent-identities";
       const identity2=api.world.identity.create({storageKey:reparentKey,surveyOriginStore:originStore});
       const reparentObjects=new Map();
@@ -377,8 +390,8 @@ async function main() {
       await lifecycle2.retire(rootId,{policy:"cascade"});
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);
-      localStorage.removeItem(identityKey);localStorage.removeItem(originKey);
-      const pass=singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
+      localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem("__"+token+"-lifecycle");
+      const pass=singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -390,8 +403,9 @@ async function main() {
         counters.gpuCreated===2&&counters.gpuRemoved===2&&
         counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
         failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentJournalConsistent&&reparentWorldRestored&&api.world.size===before&&
-        !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id)&&
-        !api.world.roles.collider.has(failureId)&&!api.world.roles.support.has(failureId)&&!api.world.roles.navigation.has(failureId)&&!api.world.roles.interaction.has(failureId);
+        Object.values(roleIds).every(componentId=>!api.world.get(componentId))&&
+        [failureId+"-collision",failureId+"-support",failureId+"-navigation",failureId+"-interaction"].every(componentId=>!api.world.get(componentId))&&
+        !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id);
       return {pass,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
