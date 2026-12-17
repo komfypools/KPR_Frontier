@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.198.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
       - "tests/surveyor-acceptance-version.test.cjs"
       - "tests/surveyor-acceptance.test.cjs"
