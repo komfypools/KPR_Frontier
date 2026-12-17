@@ -569,12 +569,13 @@
     const radius=Math.max(0.05,Number(options.radius)||0.45);
     const height=Math.max(radius*2,Number(options.height)||2);
     const lookAhead=Math.max(0,Math.min(30,Number(options.lookAhead)||Math.max(1.5,radius*3)));
-    const gravity=queryGravityField(pos);
+    const bodyId=resolveActorBodyContext(options);
+    const gravity=queryGravityField(pos,bodyId);
     const gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():upVector.clone();
     const gravityVector=gravity?gravityUp.clone().multiplyScalar(-Math.max(0,Number(gravity.magnitude)||0)):new THREE.Vector3();
     let support=null;
     if(options.includeSupport!==false){
-      try{support=sampleFootSupport(pos,gravityUp,{maxRise:Number.isFinite(options.maxRise)?Math.max(0,options.maxRise):0.65,maxDrop:Number.isFinite(options.maxDrop)?Math.max(0,options.maxDrop):1.5,preferredSupportObject:options.preferredSupportObject||null});}
+      try{support=sampleFootSupport(pos,gravityUp,{bodyId,maxRise:Number.isFinite(options.maxRise)?Math.max(0,options.maxRise):0.65,maxDrop:Number.isFinite(options.maxDrop)?Math.max(0,options.maxDrop):1.5,preferredSupportObject:options.preferredSupportObject||null});}
       catch(error){support=null;}
     }
     const right=new THREE.Vector3().crossVectors(forwardVector,gravityUp);
@@ -792,10 +793,32 @@
     });
   })();
 
+  function normalizeBodyContextId(value){
+    const id=String(value||"").trim().toLowerCase();
+    if(id==="moon"||id==="luna")return "luna";
+    if(id==="haven")return "haven";
+    return id||null;
+  }
+  function inferObjectBodyContext(object){
+    let node=object;
+    while(node){
+      if(node===moonWorld)return "luna";
+      if(node===planetWorld)return "haven";
+      node=node.parent;
+    }
+    return object&&object.userData?normalizeBodyContextId(object.userData.krBodyId):null;
+  }
+  function resolveActorBodyContext(options={}){
+    const actor=options.actor||options.source||null;
+    return normalizeBodyContextId(options.bodyId||options.bodyContext||
+      (actor&&actor.userData&&(actor.userData.krBodyId||actor.userData.bodyId))||
+      inferObjectBodyContext(actor)||activeSurfaceBody);
+  }
   function registerGravityField(id,field){
     if(!id||!field||!field.root)throw new Error("Gravity fields require an id and transform root.");
     const key=String(id);
-    const record={id:key,...field};
+    const bodyId=normalizeBodyContextId(field.bodyId||inferObjectBodyContext(field.root));
+    const record={id:key,...field,bodyId};
     gravityFields.set(key,record);
     // Gravity volumes are first-class One World entities. Their live force
     // calculation remains in queryGravityField; the registry owns identity,
@@ -819,12 +842,14 @@
     });
     return record;
   }
-  function queryGravityField(worldPosition){
+  function queryGravityField(worldPosition,bodyContext){
     if(!worldPosition)return null;
     const point=worldPosition.isVector3?worldPosition:new THREE.Vector3(Number(worldPosition.x),Number(worldPosition.y),Number(worldPosition.z));
     if(![point.x,point.y,point.z].every(Number.isFinite))return null;
     let best=null;
+    const contextId=normalizeBodyContextId(bodyContext);
     for(const field of gravityFields.values()){
+      if(contextId&&field.bodyId&&normalizeBodyContextId(field.bodyId)!==contextId)continue;
       const root=field.root;if(!root)continue;root.updateWorldMatrix(true,false);
       const local=root.worldToLocal(point.clone());
       if(field.shape==="box"){
@@ -883,10 +908,10 @@
   }
   function registerCorePhysics(){
     const massFromGravity=(g,r)=>g*r*r/PHYSICS_G;
-    if(planetWorld){const massKg=massFromGravity(BODY_PHYSICS.haven.gravity,CONFIG.planetRadius),densityKgM3=massKg/((4/3)*Math.PI*Math.pow(CONFIG.planetRadius,3));PhysicalBodyRegistryService.register(planetWorld,{id:"haven",kind:"planet",massKg,densityKgM3,material:"rock-water"});registerGravityField("haven-surface",{root:planetWorld,shape:"radial",radius:CONFIG.planetRadius,massKg,influenceRadius:7200,priority:1});}
-    if(moonWorld){const massKg=massFromGravity(BODY_PHYSICS.moon.gravity,CONFIG.moonRadius),densityKgM3=massKg/((4/3)*Math.PI*Math.pow(CONFIG.moonRadius,3));PhysicalBodyRegistryService.register(moonWorld,{id:"luna",kind:"moon",massKg,densityKgM3,material:"rock"});registerGravityField("luna-surface",{root:moonWorld,shape:"radial",radius:CONFIG.moonRadius,massKg,influenceRadius:900,priority:1});}
-    if(station){PhysicalBodyRegistryService.register(station,{id:"last-stop",kind:"space-station",massKg:24000000,densityKgM3:4200,material:"steel-composite"});registerGravityField("last-stop-deck",{root:station,shape:"box",bounds:{minX:-41,maxX:154,minY:4.5,maxY:90,minZ:-47,maxZ:47},magnitude:9.8,priority:20});}
-    if(solarHabitatStation){PhysicalBodyRegistryService.register(solarHabitatStation,{id:"solar-commons",kind:"space-station",massKg:78000000,densityKgM3:3900,material:"steel-glass"});registerGravityField("solar-commons-dock",{root:solarHabitatStation,shape:"box",bounds:{minX:46,maxX:162,minY:4.5,maxY:90,minZ:-52,maxZ:190},magnitude:9.8,priority:20});}
+    if(planetWorld){const massKg=massFromGravity(BODY_PHYSICS.haven.gravity,CONFIG.planetRadius),densityKgM3=massKg/((4/3)*Math.PI*Math.pow(CONFIG.planetRadius,3));PhysicalBodyRegistryService.register(planetWorld,{id:"haven",kind:"planet",massKg,densityKgM3,material:"rock-water"});registerGravityField("haven-surface",{root:planetWorld,bodyId:"haven",shape:"radial",radius:CONFIG.planetRadius,massKg,influenceRadius:7200,priority:1});}
+    if(moonWorld){const massKg=massFromGravity(BODY_PHYSICS.moon.gravity,CONFIG.moonRadius),densityKgM3=massKg/((4/3)*Math.PI*Math.pow(CONFIG.moonRadius,3));PhysicalBodyRegistryService.register(moonWorld,{id:"luna",kind:"moon",massKg,densityKgM3,material:"rock"});registerGravityField("luna-surface",{root:moonWorld,bodyId:"luna",shape:"radial",radius:CONFIG.moonRadius,massKg,influenceRadius:900,priority:1});}
+    if(station){PhysicalBodyRegistryService.register(station,{id:"last-stop",kind:"space-station",massKg:24000000,densityKgM3:4200,material:"steel-composite"});registerGravityField("last-stop-deck",{root:station,bodyId:"last-stop",shape:"box",bounds:{minX:-41,maxX:154,minY:4.5,maxY:90,minZ:-47,maxZ:47},magnitude:9.8,priority:20});}
+    if(solarHabitatStation){PhysicalBodyRegistryService.register(solarHabitatStation,{id:"solar-commons",kind:"space-station",massKg:78000000,densityKgM3:3900,material:"steel-glass"});registerGravityField("solar-commons-dock",{root:solarHabitatStation,bodyId:"solar-commons",shape:"box",bounds:{minX:46,maxX:162,minY:4.5,maxY:90,minZ:-52,maxZ:190},magnitude:9.8,priority:20});}
     if(ship)VehicleWorldIdentityService.register(ship,{id:"space-rv",kind:"spacecraft",role:"spacecraft",controllable:true,massKg:18000,densityKgM3:950,material:"aluminium-composite"});
     if(playerAvatar)PhysicalBodyRegistryService.register(playerAvatar,{id:"player",kind:"character",massKg:85,densityKgM3:985,material:"living"});
     if(centralStar)PhysicalBodyRegistryService.register(centralStar,{id:"sol",kind:"star",massKg:1.989e30,densityKgM3:1408,material:"plasma"});
@@ -3236,7 +3261,9 @@ const CreatureActorService = (() => {
     const species=String(spec.species||spec.kind||"creature").trim().toLowerCase();
     if(!species)throw new TypeError("Creature registration requires a species name.");
     const tags=Array.from(new Set(["actor","living-actor","fauna",species,...(Array.isArray(spec.tags)?spec.tags.map(String):[])]));
-    const metadata={species,ecology:String(spec.ecology||"external"),...(spec.metadata&&typeof spec.metadata==="object"?spec.metadata:{})};
+    const bodyId=normalizeBodyContextId(spec.bodyId||actor.userData&&actor.userData.krBodyId);
+    if(bodyId){actor.userData=actor.userData||{};actor.userData.krBodyId=bodyId;}
+    const metadata={species,ecology:String(spec.ecology||"external"),...(bodyId?{bodyId}:{}),...(spec.metadata&&typeof spec.metadata==="object"?spec.metadata:{})};
     return PhysicalBodyRegistryService.register(actor,{
       id,kind:"animal",worldKind:"fauna",
       massKg:spec.massKg??1,densityKgM3:spec.densityKgM3??980,
@@ -5166,10 +5193,14 @@ const ActorSupportQueryService = (() => {
     const north = east.clone().cross(radial).normalize();
     return Object.freeze({east,north,up:radial});
   }
-  function sampleSurface(worldPosition) {
-    const surfaceRoot=activeSurfaceBody==="moon"&&moonWorld?moonWorld:planetWorld;
-    const surfaceRadius=activeSurfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius;
-    const profile=activeSurfaceBody==="moon"?moonTerrainProfile:terrainProfile;
+  function sampleSurface(worldPosition,bodyContext) {
+    const bodyId=normalizeBodyContextId(bodyContext||activeSurfaceBody);
+    if(bodyId!=="haven"&&bodyId!=="luna")return null;
+    const surfaceBody=bodyId==="luna"?"moon":"haven";
+    const surfaceRoot=surfaceBody==="moon"&&moonWorld?moonWorld:planetWorld;
+    if(!surfaceRoot)return null;
+    const surfaceRadius=surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius;
+    const profile=surfaceBody==="moon"?moonTerrainProfile:terrainProfile;
     const local = surfaceRoot.worldToLocal(worldPosition.clone());
     const radial = local.clone().normalize();
     const terrain = profile(radial.x, radial.y, radial.z);
@@ -5179,7 +5210,7 @@ const ActorSupportQueryService = (() => {
     if (east.lengthSq() < 1e-7) east.set(1, 0, 0);
     east.normalize();
     const north = radial.clone().cross(east).normalize();
-    const sampleAngle = activeSurfaceBody==="moon" ? (1.0/CONFIG.moonRadius) : 0.006;
+    const sampleAngle = surfaceBody==="moon" ? (1.0/CONFIG.moonRadius) : 0.006;
     const sampleAt = direction => {
       const n = radial.clone().addScaledVector(direction, sampleAngle).normalize();
       return profile(n.x, n.y, n.z).elevation;
@@ -5204,7 +5235,7 @@ const ActorSupportQueryService = (() => {
     const terrainSurfaceWorld = surfaceWorld.clone().addScaledVector(radialUpWorld, -AVATAR_SOLE_CLEARANCE);
     const terrainSample = {
       schema: "kepler-terrain-sample/1",
-      body: activeSurfaceBody === "moon" ? "moon" : "haven",
+      body: surfaceBody === "moon" ? "moon" : "haven",
       coordinateSpace: "world",
       position: worldPosition.toArray(),
       surfacePosition: terrainSurfaceWorld.toArray(),
@@ -5235,11 +5266,12 @@ const ActorSupportQueryService = (() => {
   function sampleFootSupport(worldPosition, up, options) {
     options = options || {};
     supportSampleStats.samples++;
+    const bodyContext=normalizeBodyContextId(options.bodyId||options.bodyContext);
     const gravityUp = up && up.isVector3 ? up.clone().normalize() : new THREE.Vector3(0,1,0);
     const maxRise = options.maxRise === undefined ? 0.55 : Math.max(0, options.maxRise);
     const maxDrop = options.maxDrop === undefined ? 1.25 : Math.max(0, options.maxDrop);
-    const terrain = sampleSurface(worldPosition);
-    const terrainDelta = terrain.position.clone().sub(worldPosition).dot(gravityUp);
+    const terrain = sampleSurface(worldPosition,bodyContext||activeSurfaceBody);
+    const terrainDelta = terrain ? terrain.position.clone().sub(worldPosition).dot(gravityUp) : Infinity;
     let best = null, bestDistance = Infinity;
     const preferredSupportObject = options.preferredSupportObject || null;
     if (walkableSurfaces.length) {
@@ -5247,6 +5279,8 @@ const ActorSupportQueryService = (() => {
       // other moving structures. Refresh their complete parent transform chain
       // before raycasting so support hits and face normals use the current frame.
       for (const supportMesh of walkableSurfaces) {
+        if(bodyContext&&supportMesh&&supportMesh.userData&&supportMesh.userData.krBodyId&&
+          normalizeBodyContextId(supportMesh.userData.krBodyId)!==bodyContext)continue;
         if (supportMesh && supportMesh.parent) supportMesh.updateWorldMatrix(true, false);
       }
       const origin = worldPosition.clone().addScaledVector(gravityUp, maxRise + AVATAR_SOLE_CLEARANCE + 0.08);
@@ -5296,9 +5330,9 @@ const ActorSupportQueryService = (() => {
       supportSampleStats.structuralSelections++;
       return best;
     }
-    if (terrainDelta <= maxRise && terrainDelta >= -maxDrop) {
+    if (terrain&&terrainDelta <= maxRise && terrainDelta >= -maxDrop) {
       supportSampleStats.terrainFallbacks++;
-      terrain.supportId = "terrain:" + activeSurfaceBody;
+      terrain.supportId = "terrain:" + (bodyContext||(activeSurfaceBody==="moon"?"moon":"haven"));
       terrain.supportObject = null;
       return terrain;
     }
@@ -5321,7 +5355,7 @@ const PhysicalActorMovementService = (() => {
         const actor=options.source||options.actorId||"unspecified actor";
         throw new TypeError("Actor movement requires finite world-space from/to positions (source="+actor+", from="+JSON.stringify(from)+", to="+JSON.stringify(to)+").");
       }
-      const fromPosition=new THREE.Vector3(...from),desired=new THREE.Vector3(...to),gravity=queryGravityField(fromPosition);
+      const fromPosition=new THREE.Vector3(...from),desired=new THREE.Vector3(...to),bodyId=resolveActorBodyContext(options),gravity=queryGravityField(fromPosition,bodyId);
       let up=worldVector(options.up);if(!up||!up.every(Number.isFinite)||up.length!==3)up=gravity&&gravity.up?gravity.up.toArray():[0,1,0];
       const upVector=new THREE.Vector3(...up);if(!Number.isFinite(upVector.lengthSq())||upVector.lengthSq()<1e-8)upVector.set(0,1,0);else upVector.normalize();
       const profile={radius:Math.max(0.05,Number(options.radius)||PLAYER_CAPSULE.radius),height:Math.max(0.1,Number(options.height)||PLAYER_CAPSULE.height),
@@ -5337,12 +5371,12 @@ const PhysicalActorMovementService = (() => {
       }
       let support=null;
       if(options.support===true){
-        try{support=sampleFootSupport(position,upVector,{maxRise:Number.isFinite(options.maxRise)?Math.max(0,options.maxRise):0.65,maxDrop:Number.isFinite(options.maxDrop)?Math.max(0,options.maxDrop):1.5});}catch(_){support=null;}
+        try{support=sampleFootSupport(position,upVector,{bodyId,maxRise:Number.isFinite(options.maxRise)?Math.max(0,options.maxRise):0.65,maxDrop:Number.isFinite(options.maxDrop)?Math.max(0,options.maxDrop):1.5});}catch(_){support=null;}
         if(support&&support.position&&finite3(support.position.toArray()))position.copy(support.position);
         else if(support) support=null;
       }
       if(!finite3(position.toArray())){position.copy(fromPosition);invalidResolution=true;support=null;}
-      const g=queryGravityField(position);
+      const g=queryGravityField(position,bodyId);
       return {position:position.toArray(),requested:desired.toArray(),resolved:position.toArray(),blocked:invalidResolution||position.distanceTo(desired)>0.025,boundaryAdjusted:!invalidResolution&&options.boundaries!==false&&position.distanceTo(beforeBoundary)>0.025,
         invalidResolution,
         gravity:g?{fieldId:g.id,magnitudeMS2:g.magnitude,up:g.up.toArray()}:null,
@@ -12851,9 +12885,11 @@ const HAVEN_DEM_EMBED = {
 
 
 
-  function registerWalkableSurface(mesh, id) {
+  function registerWalkableSurface(mesh, id, bodyContext) {
     if (!mesh || !mesh.isObject3D) throw new Error("A walkable support must be a Three.js Object3D.");
     mesh.userData = mesh.userData || {};
+    const supportBodyId=normalizeBodyContextId(bodyContext||inferObjectBodyContext(mesh));
+    if(supportBodyId)mesh.userData.krBodyId=supportBodyId;
     mesh.userData.krWalkableSurface = String(id || mesh.name || ("support-" + walkableSurfaces.length));
     if (!walkableSurfaces.includes(mesh)) walkableSurfaces.push(mesh);
     // Reuse an existing collider/structure identity when this same mesh is
