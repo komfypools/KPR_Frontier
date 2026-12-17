@@ -33,12 +33,9 @@ async function main() {
     await page.waitForFunction(() => !!window.KeplerReach, undefined, { timeout: 90000 }).catch(() => {});
     const existingVersion = await page.evaluate(() => window.KeplerReach && window.KeplerReach.version || null);
     if (existingVersion !== RELEASE) {
-      report.runtimeInjection = { required: true, replacedExistingRuntime: existingVersion, source: "checked-out v" + RELEASE + " release file injected into the live CyTube page by Playwright" };
-      await page.evaluate(() => { if (window.KeplerReach && typeof window.KeplerReach.destroy === "function") window.KeplerReach.destroy(); });
-      await page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v" + RELEASE + ".js") });
-    } else {
-      report.runtimeInjection = { required: false, source: "CyTube room already loaded v" + RELEASE };
+      throw new Error("Live CyTube runtime mismatch: expected v" + RELEASE + " but observed " + String(existingVersion) + ". Refusing to inject or replace the room's script during live acceptance.");
     }
+    report.runtimeInjection = { required: false, source: "verified live CyTube runtime; no script injection or replacement performed" };
     await page.waitForFunction(expected => {
       const api = window.KeplerReach;
       return !!(api && api.version === expected && api.cameraNavigation && typeof api.cameraNavigation.navigate === "function" && api.spatialInspection && typeof api.spatialInspection.inspect === "function");
