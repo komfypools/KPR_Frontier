@@ -54,7 +54,7 @@ async function main() {
       }
       return { button: button.outerHTML, chain, buttonStyle: button.getAttribute("style"), rootExists: !!document.querySelector("#kr-root"), canvasCount: document.querySelectorAll("canvas").length, worldPanelExists: !!document.querySelector("#kr-world-info"), panelStyle: document.querySelector("#kr-world-info") && document.querySelector("#kr-world-info").getAttribute("style") };
     });
-    await page.screenshot({ path: path.join(OUT, "before-panel-open.png"), fullPage: false, animations: "disabled" });
+    try { await page.screenshot({ path: path.join(OUT, "before-panel-open.png"), fullPage: false, animations: "disabled", timeout: 120000 }); report.initialScreenshot = { captured: true }; } catch (error) { report.initialScreenshot = { captured: false, warning: String(error && error.message || error).slice(0, 500) }; }
     if (!(await toggle.isVisible())) throw new Error("SpaceTool button is still hidden after the diagnostic panel was created: " + JSON.stringify(report.toggleDiagnostic));
     await toggle.click();
     await page.waitForSelector("#kr-world-info", { state: "visible", timeout: 30000 });
