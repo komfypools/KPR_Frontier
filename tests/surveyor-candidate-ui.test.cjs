@@ -47,9 +47,9 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/3"',
-    "playerLocation:currentSurveySnapshot()",
-    "selectedObject:surveySelected",
+    'schema:"kepler-haven-survey-record/4"',
+    "const playerLocation=currentSurveySnapshot()",
+    "const selectedObject=surveySelected?",
     "notes:noteInput.value.trim()",
     "triangleCollisionValidation:false",
     'bodyAssignment:"nearest sampled body surface within 50 km; otherwise geographic location is unresolved"',
@@ -91,7 +91,7 @@ test("Surveyor provides two-point world measurement and exports measurement reco
     "Math.hypot(dx,dy,dz)",
     "horizontalWorldPlaneDistanceM:horizontalM",
     "verticalDeltaM:dy",
-    "measurements:surveyMeasurements.slice()",
+    "const measurements=surveyMeasurements.map",
     "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     'method:"two-point Euclidean world-space distance"'
   ]) assert.ok(source.includes(marker), "Missing measurement marker: " + marker);
