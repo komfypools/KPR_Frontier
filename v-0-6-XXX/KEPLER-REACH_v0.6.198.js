@@ -18752,7 +18752,7 @@ function createWorldInfoPanel() {
       const samplePhase=async label=>{
         const frameIntervals=await sampleFrames(120);
         const inspectionTimes=[],inspectionReports=[];
-        for(let index=0;index<5;index++){const started=performance.now();const report=KeplerReach.spatialInspection.inspect({category:"all"});inspectionTimes.push(performance.now()-started);inspectionReports.push(report);}
+        for(let index=0;index<5;index++){const started=performance.now();const report=window.KeplerReach.spatialInspection.inspect({category:"all"});inspectionTimes.push(performance.now()-started);inspectionReports.push(report);}
         const info=renderer&&renderer.info?renderer.info:null,gl=renderer&&renderer.getContext?renderer.getContext():null;
         let rendererName=null;try{const extension=gl&&gl.getExtension("WEBGL_debug_renderer_info");if(extension)rendererName=gl.getParameter(extension.UNMASKED_RENDERER_WEBGL);}catch(_){}
         const memory=performance&&performance.memory?{usedJSHeapSize:performance.memory.usedJSHeapSize,totalJSHeapSize:performance.memory.totalJSHeapSize,jsHeapSizeLimit:performance.memory.jsHeapSizeLimit}:null;
@@ -18795,6 +18795,7 @@ function createWorldInfoPanel() {
       surveyMeasurements.length=0;
       surveyNearbyEntities=[];
       surveyNearbyCenter=null;
+      surveyPerformance=null;performanceStatus.textContent="Inspection reset. Performance report cleared.";
       identifyEnabled=false;
       measureEnabled=false;
       updateSurveyPointerMode();
@@ -18818,10 +18819,10 @@ function createWorldInfoPanel() {
          if(playerLocation&&playerLocation.ready){playerLocation.coordinateFrame="body-local";playerLocation.worldPositionFrame="world";playerLocation.geographicCoordinateFrame="geographic";playerLocation.units="m";}
          const selectedObject=surveySelected?{...surveySelected,coordinateFrame:"world",worldPositionFrame:"world",bodyLocalPositionM:surveySelected.geographic&&surveySelected.geographic.bodyLocalPositionM||null,bodyLocalCoordinateFrame:"body-local",units:"m"}:null;
          const nearbyEntities=surveyNearbyEntities.map(entity=>({...entity,coordinateFrame:"world",worldPositionFrame:"world",units:"m"}));
-         const measurements=surveyMeasurements.map(item=>({...item,coordinateFrame:"world",pointCoordinateFrame:"world",units:"m"}));
+         const measurements=surveyMeasurements.map(item=>({...item,coordinateFrame:"world",pointCoordinateFrame:"world",units:"m",pointA:{...item.pointA,coordinateFrame:"world",units:"m"},pointB:{...item.pointB,coordinateFrame:"world",units:"m"}}));
          const releaseFile="v-0-6-XXX/KEPLER-REACH_v"+CONFIG.version+".js";
          const report={schema:"kepler-haven-survey-record/4",capturedAt:new Date().toISOString(),runtimeRelease:CONFIG.version,
-           source:{repository:"https://github.com/komfypools/KPR_Frontier",releaseFile,sourceUrl:"https://github.com/komfypools/KPR_Frontier/blob/main/"+releaseFile,revision:"versioned-release-file; immutable after acceptance"},
+           source:{repository:"https://github.com/komfypools/KPR_Frontier",releaseFile,sourceUrl:"https://github.com/komfypools/KPR_Frontier/blob/main/"+releaseFile,sourceBlobSha:null,sourceBlobShaStatus:"resolved in the CI acceptance manifest",revision:"versioned release filename"},
            room:{origin:location.origin,path:location.pathname},playerLocation,
            inspectionTarget:{body:bodyInput.value,latitudeDegrees:latitudeInput.value.trim()?Number(latitudeInput.value):null,longitudeDegrees:longitudeInput.value.trim()?Number(longitudeInput.value):null,altitudeM:altitudeInput.value.trim()?Number(altitudeInput.value):null,coordinateFrame:"geographic",altitudeReference:"deterministic terrain",units:"degrees and metres"},
            selectedObject,nearbyEntities,nearbySearchCenterM:surveyNearbyCenter?surveyNearbyCenter.toArray():null,nearbySearchCenterCoordinateFrame:"world",nearbySearchRadiusM:250,
@@ -18839,7 +18840,7 @@ function createWorldInfoPanel() {
              evidenceClassification:{measured:["playerLocation.bodyLocalPositionM","playerLocation.worldPositionM","selectedObject.worldPositionM","measurements[].distanceM"],
                observed:["selectedObject.stableId","selectedObject.identityResolution","selectedObject.identityConfidence","registered collider/walkable ancestry"],
                inferred:["selectedObject.geographic.region","selectedObject.geographic.landform","nearest-body surface assignment"],
-               unverified:["unregistered scene objects","triangle-level collision/penetration","complete scene coverage"]}}}; altitude above deterministic terrain",bodyLocal:"metres relative to the rotating body's local frame",world:"metres in runtime world frame",gridCell:"100 m body-local Cartesian index; not an ENU parcel grid"},coverage:{selection:"nearest pickable raycast hit; invisible ancestors and invisible materials are excluded",identity:"stable IDs only from registered world entities or explicit component-owner metadata; unresolved UUIDs are session diagnostics only",identityConfidence:"exact entity and explicit owner are high; registered ancestor is medium; unresolved mesh has no stable identity",aabb:"world-space axis-aligned broad-phase bounds; dimensions are AABB extents, not oriented dimensions",collisionMembership:"ancestry membership in registered collider/walkable collections; does not prove solver behavior",triangleCollisionValidation:false,bodyAssignment:"nearest sampled body surface within 50 km; otherwise geographic location is unresolved"}};
+                unverified:["unregistered scene objects","triangle-level collision/penetration","complete scene coverage"]}}};
         const blob=new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json;charset=utf-8"});
         const url=URL.createObjectURL(blob),anchor=document.createElement("a");
         anchor.href=url;anchor.download="kepler-survey-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";anchor.style.display="none";
