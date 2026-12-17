@@ -1,0 +1,13 @@
+{
+  "schema": "kepler-reach-release-state/1",
+  "packageBaselineRelease": "0.6.195",
+  "candidateRelease": "0.6.198",
+  "candidatePath": "v-0-6-XXX/KEPLER-REACH_v0.6.198.js",
+  "branch": "main",
+  "releaseStatus": "development-candidate",
+  "deployedToLiveRoom": false,
+  "lastVerifiedLiveRoomRelease": "0.6.197",
+  "liveRoom": "https://cytu.be/r/Kepler-Frontier",
+  "nextRelease": "0.6.199",
+  "note": "Do not update the live External Javascript URL or mark a release until M6 evidence/performance acceptance and remaining architecture gates are complete."
+}
