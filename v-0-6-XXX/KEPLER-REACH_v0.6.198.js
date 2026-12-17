@@ -5345,7 +5345,7 @@ const ActorSupportQueryService = (() => {
     }
     if (terrain&&terrainDelta <= maxRise && terrainDelta >= -maxDrop) {
       supportSampleStats.terrainFallbacks++;
-      terrain.supportId = "terrain:" + (bodyContext||(activeSurfaceBody==="moon"?"moon":"haven"));
+      terrain.supportId = "terrain:" + (bodyContext==="luna"?"moon":(bodyContext||(activeSurfaceBody==="moon"?"moon":"haven")));
       terrain.supportObject = null;
       return terrain;
     }
