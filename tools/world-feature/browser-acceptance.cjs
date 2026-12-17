@@ -515,8 +515,22 @@ async function main() {
         async get(featureId){const raw=localStorage.getItem(key);if(!raw)return null;const data=JSON.parse(raw);return data.records.find(item=>item.id===String(featureId))||null;},
         async remove(featureId){const raw=localStorage.getItem(key);if(!raw)return false;const data=JSON.parse(raw);const records=data.records.filter(item=>item.id!==String(featureId));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));return records.length!==data.records.length;}
       });
-      const journal=makeJournal(journalKey),THREE=window.THREE;
-      if(!THREE)throw new Error("Three.js transform primitives are unavailable for the Haven vertical slice.");
+      const journal=makeJournal(journalKey);
+      const rotate=(q,v)=>{
+        const [x,y,z,w]=q,[vx,vy,vz]=v;
+        const tx=2*(y*vz-z*vy),ty=2*(z*vx-x*vz),tz=2*(x*vy-y*vx);
+        return [vx+w*tx+(y*tz-z*ty),vy+w*ty+(z*tx-x*tz),vz+w*tz+(x*ty-y*tx)];
+      };
+      const normalize=v=>{const length=Math.hypot(...v);if(!(length>1e-12))throw new Error("Cannot normalize a zero-length tangent vector.");return v.map(value=>value/length);};
+      const quaternionFromBasis=(xAxis,yAxis,zAxis)=>{
+        const m00=xAxis[0],m01=yAxis[0],m02=zAxis[0],m10=xAxis[1],m11=yAxis[1],m12=zAxis[1],m20=xAxis[2],m21=yAxis[2],m22=zAxis[2];
+        const trace=m00+m11+m22;let x,y,z,w;
+        if(trace>0){const s=Math.sqrt(trace+1)*2;w=.25*s;x=(m21-m12)/s;y=(m02-m20)/s;z=(m10-m01)/s;}
+        else if(m00>m11&&m00>m22){const s=Math.sqrt(1+m00-m11-m22)*2;w=(m21-m12)/s;x=.25*s;y=(m01+m10)/s;z=(m02+m20)/s;}
+        else if(m11>m22){const s=Math.sqrt(1+m11-m00-m22)*2;w=(m02-m20)/s;x=(m01+m10)/s;y=.25*s;z=(m12+m21)/s;}
+        else{const s=Math.sqrt(1+m22-m00-m11)*2;w=(m10-m01)/s;x=(m02+m20)/s;y=(m12+m21)/s;z=.25*s;}
+        return normalize([x,y,z,w]);
+      };
       const havenPhysics=api.physics.bodiesByName.haven;
       const bodyRadius=havenPhysics.escapeVelocity*havenPhysics.escapeVelocity/(2*havenPhysics.surfaceGravity);
       const candidateCoordinates=[[26.814595,-18.711287]];
@@ -535,8 +549,7 @@ async function main() {
         const nearbySupports=api.world.supports({center:positionWorld,radius:18});
         if(nearbyColliders.length||nearbySupports.length)continue;
         const tangent=api.geography.tangentFrame(direction);
-        const basis=new THREE.Matrix4().makeBasis(new THREE.Vector3(...tangent.east),new THREE.Vector3(...tangent.up),new THREE.Vector3(...tangent.north));
-        const rotation=new THREE.Quaternion().setFromRotationMatrix(basis).toArray();
+        const rotation=quaternionFromBasis(tangent.east,tangent.up,tangent.north);
         const verification=api.geography.at({body:"haven",position:positionWorld});
         if(!verification||Math.abs(Number(verification.altitudeM)+0.25)>1)continue;
         placement={position,rotation,tangent,latitudeDegrees,longitudeDegrees,terrain,verification};
@@ -597,9 +610,10 @@ async function main() {
       let error=null,cleanupError=null;
       try{
         const result=await lifecycle.build({spec,definition:definition(rootPosition,rootRotation,1)});built=!!result.entity;buildMs=Number((performance.now()-buildStart).toFixed(3));
-        const root=rootObjects[0],rootEntity=api.world.get(id),renderParentConsistent=!!(rootEntity&&rootEntity.parentId==="haven"&&rootEntity.renderParentId==="haven"),x=root.position.x,y=root.position.y,z=root.position.z;
-        const localToWorld=local=>root.localToWorld(new THREE.Vector3(...local)).toArray();
-        const up=new THREE.Vector3(0,1,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize().toArray();
+        const root=rootObjects[0],rootEntity=api.world.get(id),renderParentConsistent=!!(rootEntity&&rootEntity.parentId==="haven"&&rootEntity.renderParentId==="haven");
+        const localToWorld=local=>coordinates.bodyLocalToWorld(api.world.get(id).transform,local);
+        const rootWorldOrigin=localToWorld([0,0,0]),x=rootWorldOrigin[0],y=rootWorldOrigin[1],z=rootWorldOrigin[2];
+        const up=normalize(rotate(rootEntity.transform.quaternion,[0,1,0]));
         const from=localToWorld([0,0.38,-6]),to=localToWorld([0,0.38,0.5]);
         entry=api.creatures.resolveStep({from,to,up,bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const interiorEntryPass=!!(entry&&!entry.invalidResolution&&!entry.blocked&&entry.support&&entry.support.grounded&&entry.support.supportId===roleIds.support[0]&&Math.hypot(entry.position[0]-to[0],entry.position[1]-to[1],entry.position[2]-to[2])<0.2);
