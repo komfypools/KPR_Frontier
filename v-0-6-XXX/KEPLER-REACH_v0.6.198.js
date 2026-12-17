@@ -18009,7 +18009,7 @@ const ControllableRegistryService = (() => {
     const navigationEntities=WorldService.queryEntities({tag:"navigation-obstacle",limit:5000});
     const candidates=new Map();
     for(const object of solidColliders)if(object)candidates.set(object,{object,role:"collision"});
-    for(const entity of navigationEntities)if(entity&&entity.object&&!candidates.has(entity.object))candidates.set(entity.object,{object:entity.object,role:"navigation"});
+    for(const entity of navigationEntities){const record=entity&&worldEntities.get(entity.id),object=record&&record.object;if(object&&!candidates.has(object))candidates.set(object,{object,role:"navigation"});}
     if(!candidates.size)return {verified:false,reason:"REGISTERED_OBSTACLE_SET_EMPTY"};
     const from=new THREE.Vector3(...previous.positionM),to=new THREE.Vector3(...current.positionM),delta=to.clone().sub(from),distance=delta.length();if(distance<0.05)return {verified:true,blocked:false};
     const raycaster=new THREE.Raycaster(from,delta.normalize(),0.05,Math.max(0.05,distance-0.2));let hit=null;
