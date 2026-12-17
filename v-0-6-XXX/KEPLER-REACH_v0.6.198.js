@@ -19984,7 +19984,24 @@ const GuidedCaptureService = (() => {
                 geometries: renderer.info.memory.geometries,
                 textures: renderer.info.memory.textures
               } : null,
-              sceneChildren: scene && Array.isArray(scene.children) ? scene.children.length : null
+              sceneChildren: scene && Array.isArray(scene.children) ? scene.children.length : null,
+              sceneStats: (() => {
+                let meshes = 0, visibleMeshes = 0, instancedMeshes = 0, skinnedMeshes = 0, renderables = 0;
+                const geometries = new Set(), materials = new Set();
+                if (scene && typeof scene.traverse === "function") scene.traverse(object => {
+                  if (object.isMesh) {
+                    meshes++;
+                    if (object.visible) visibleMeshes++;
+                    if (object.isInstancedMesh) instancedMeshes++;
+                    if (object.isSkinnedMesh) skinnedMeshes++;
+                    if (object.geometry && object.geometry.uuid) geometries.add(object.geometry.uuid);
+                    const list = Array.isArray(object.material) ? object.material : [object.material];
+                    for (const material of list) if (material && material.uuid) materials.add(material.uuid);
+                  }
+                  if (object.isMesh || object.isPoints || object.isLine || object.isLineSegments) renderables++;
+                });
+                return { meshes, visibleMeshes, instancedMeshes, skinnedMeshes, renderables, uniqueGeometries: geometries.size, uniqueMaterials: materials.size };
+              })()
             };
           })()
         };
