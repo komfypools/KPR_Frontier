@@ -10,6 +10,7 @@ on:
       - "tests/world-feature-identity-adapter.test.cjs"
       - ".github/workflows/m4-transactional-lifecycle.yml"
       - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.198.js"
       - "tests/world-time-authority-client.test.cjs"
       - "tools/world-feature/browser-acceptance.cjs"
   pull_request:
