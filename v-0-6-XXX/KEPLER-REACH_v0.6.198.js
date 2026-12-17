@@ -3767,7 +3767,12 @@ const CreatureActorService = (() => {
         const actualUp=new THREE.Vector3(0,1,0).applyQuaternion(actor.getWorldQuaternion(new THREE.Quaternion())).normalize();
         const upError=THREE.MathUtils.radToDeg(actualUp.angleTo(nextUp));
         const orientationStep=THREE.MathUtils.radToDeg(currentUp.angleTo(nextUp));
-        const gravity=queryGravityField(actorWorldPosition,bodyId),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
+        // Compare independent samples at the same authored surface probe. The
+        // movement-resolved actor point can briefly straddle the terrain/sole
+        // tolerance and is not a stable location for measuring the field itself.
+        const terrainDiagnostic=ActorSupportQueryService.sampleSurface(probe,bodyId);
+        const terrainNormal=terrainDiagnostic&&terrainDiagnostic.terrainNormal?terrainDiagnostic.terrainNormal.clone().normalize():null;
+        const gravity=queryGravityField(probe,bodyId),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
         const supportNow=ActorSupportQueryService.sampleFootSupport(actorWorldPosition,nextUp,{bodyId,maxRise:0.35,maxDrop:0.35});
         const supportOk=!!(supportNow&&supportNow.grounded&&supportNow.supportId===terrainSupportId);
         if(!supportOk)allSupport=false;
@@ -3776,7 +3781,7 @@ const CreatureActorService = (() => {
         maxOrientationStepDegrees=Math.max(maxOrientationStepDegrees,orientationStep);
         maxUpTrackingErrorDegrees=Math.max(maxUpTrackingErrorDegrees,upError);
         maxTerrainSlopeDegrees=Math.max(maxTerrainSlopeDegrees,Number(target.slopeDegrees)||0);
-        const terrainVsGravity=target.terrainNormal&&gravityUp?THREE.MathUtils.radToDeg(target.terrainNormal.angleTo(gravityUp)):null;
+        const terrainVsGravity=terrainNormal&&gravityUp?THREE.MathUtils.radToDeg(terrainNormal.angleTo(gravityUp)):null;
         const gravityVsRadial=gravityUp?THREE.MathUtils.radToDeg(gravityUp.angleTo(nextUp)):null;
         if(terrainVsGravity!==null){terrainNormalSamples++;maxTerrainNormalVsGravityDegrees=Math.max(maxTerrainNormalVsGravityDegrees,terrainVsGravity);}
         if(gravityVsRadial!==null){gravitySamples++;maxGravityVsRadialDegrees=Math.max(maxGravityVsRadialDegrees,gravityVsRadial);}
@@ -3785,7 +3790,7 @@ const CreatureActorService = (() => {
           grounded:supportOk,supportId:supportNow&&supportNow.supportId||null,position:actorWorldPosition.toArray(),
           radialUp:nextUp.toArray(),actorUp:actualUp.toArray(),orientationStepDegrees:Number(orientationStep.toFixed(5)),
           actorUpTrackingErrorDegrees:Number(upError.toFixed(5)),
-          terrainNormal:target.terrainNormal?target.terrainNormal.toArray():null,gravityUp:gravityUp?gravityUp.toArray():null,
+          terrainNormal:terrainNormal?terrainNormal.toArray():null,gravityUp:gravityUp?gravityUp.toArray():null,
           terrainNormalVsGravityDegrees:terrainVsGravity===null?null:Number(terrainVsGravity.toFixed(5)),
           gravityUpVsRadialDegrees:gravityVsRadial===null?null:Number(gravityVsRadial.toFixed(5)),
           terrainSlopeDegrees:Number((target.slopeDegrees||0).toFixed(5)),movementBlocked:!!movement.blocked});
@@ -3811,11 +3816,14 @@ const CreatureActorService = (() => {
       if(!report.checks.gravityAndTerrainNormalsDistinguished)throw new Error("Terrain-normal or gravity-up diagnostics were unavailable for one or more walk steps.");
       if(maxGravityVsRadialDegrees>0.25)throw new Error("Gravity-up diverged from sampled planetary radial-up.");
       const finalPosition=actor.getWorldPosition(new THREE.Vector3());
-      const departure=finalPosition.clone().addScaledVector(currentUp,4);
+      // Move well clear of terrain and test loss of planetary-terrain support.
+      // A different registered platform may legitimately be nearby, so it must
+      // not be mistaken for retained terrain support.
+      const departure=finalPosition.clone().addScaledVector(currentUp,20);
       const departed=ActorSupportQueryService.sampleFootSupport(departure,currentUp,{bodyId,maxRise:0.5,maxDrop:1.5});
       report.departureSupport=departed?{grounded:!!departed.grounded,supportId:departed.supportId||null}:null;
-      report.checks.supportLostAfterDeparture=!departed;
-      if(!report.checks.supportLostAfterDeparture)throw new Error("Creature still reported support four metres above the final surface.");
+      report.checks.supportLostAfterDeparture=!(departed&&departed.supportId===terrainSupportId);
+      if(!report.checks.supportLostAfterDeparture)throw new Error("Creature still reported planetary terrain support twenty metres above the final surface.");
       report.supportTest="six shared movement steps over a "+Number(totalArcM.toFixed(3))+" metre curved "+bodyId+" surface arc with per-step radial orientation tracking";
     } catch(error){report.error=String(error&&error.message||error);}
     finally {
