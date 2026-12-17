@@ -16555,12 +16555,26 @@ const KineticFieldFlightService = (() => {
       // ========================================================
 
       createWorldInfoPanel();
+      function reportFrameFault(error) {
+        const faultNow = performance.now();
+        while (frameFaults.length && faultNow - frameFaults[0] > 3000) frameFaults.shift();
+        frameFaults.push(faultNow);
+        const faultMessage = error && error.message ? error.message : String(error);
+        console.error("[Kepler Reach] Frame fault:", error);
+        if (frameFaults.length >= 5) {
+          cancelAnimationFrame(animationFrame);
+          setStatus("RENDER LOOP ERROR: " + faultMessage, true);
+          console.error("[Kepler Reach] Render loop stopped after repeated faults.");
+        } else {
+          setStatus("FRAME FAULT // RECOVERING: " + faultMessage);
+        }
+      }
       function animate(time) {
         if (destroyed) return;
         animationFrame = requestAnimationFrame(animate);
+        const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0;
+        lastTime = time;
         try {
-          const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0;
-          lastTime = time;
           // The semi has its own short-lived shared-intent command stream. Run its
           // physics adapter directly in the main frame loop so its scheduling does
           // not depend on whichever actor currently wins controllable arbitration.
@@ -16606,22 +16620,21 @@ const KineticFieldFlightService = (() => {
           updateNavigation();
           updateHUD();
           updateWorldInfoPanel(time);
-          CameraNavigationService.update(delta);
-          // Legacy calibration UI is no longer auto-mounted; field inspection lives in Surveyor.
-          renderer.render(scene, camera);
         } catch (error) {
-          // v0.4.06: one transient fault no longer ends the session; a burst of faults does.
-          const faultNow = performance.now();
-          while (frameFaults.length && faultNow - frameFaults[0] > 3000) frameFaults.shift();
-          frameFaults.push(faultNow);
-          const faultMessage = error && error.message ? error.message : String(error);
-          console.error("[Kepler Reach] Frame fault:", error);
-          if (frameFaults.length >= 5) {
-            cancelAnimationFrame(animationFrame);
-            setStatus("RENDER LOOP ERROR: " + faultMessage, true);
-            console.error("[Kepler Reach] Render loop stopped after repeated faults.");
-          } else {
-            setStatus("FRAME FAULT // RECOVERING: " + faultMessage);
+          reportFrameFault(error);
+        } finally {
+          // Camera navigation must advance after gameplay camera controllers even
+          // when an unrelated gameplay subsystem faults earlier in this frame.
+          try {
+            CameraNavigationService.update(delta);
+          } catch (navigationError) {
+            reportFrameFault(navigationError);
+          }
+          // Keep rendering isolated too: a render fault must not starve navigation.
+          try {
+            renderer.render(scene, camera);
+          } catch (renderError) {
+            reportFrameFault(renderError);
           }
         }
       }
