@@ -10,7 +10,7 @@ const runner = fs.readFileSync(path.join(root, "tools/spacetool/surveyor-accepta
 const workflow = fs.readFileSync(path.join(root, ".github/workflows/surveyor-browser-acceptance.yml"), "utf8");
 
 test("Surveyor live acceptance targets the active 0.6.197 candidate by default", () => {
-  assert.match(runner, /const RELEASE = process\\.env\\.KEPLER_RELEASE_UNDER_TEST \\|\\| "0\\.6\\.197"/);
+  assert.ok(runner.includes('const RELEASE = process.env.KEPLER_RELEASE_UNDER_TEST || "0.6.197";'));
   assert.ok(runner.includes('"KEPLER-REACH_v" + RELEASE + ".js"'));
   assert.ok(!runner.includes("v0.6.195 release file injected"));
   assert.ok(workflow.includes('KEPLER_RELEASE_UNDER_TEST: "0.6.197"'));
