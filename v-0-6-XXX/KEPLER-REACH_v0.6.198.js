@@ -13588,6 +13588,8 @@ const CameraNavigationService = (() => {
   let active = null;
   let heldPose = null;
   let sequence = 0;
+  let updateCount = 0;
+  let lastUpdateDeltaSeconds = null;
 
   function vector3(value, label) {
     const values = Array.isArray(value)
@@ -13656,7 +13658,13 @@ const CameraNavigationService = (() => {
       forwardM: pose.forward.toArray(),
       mode: CameraModeDirector.get().mode,
       navigating: !!active,
-      held: !!heldPose
+      held: !!heldPose,
+      navigationProgress: active ? {
+        elapsedMs: active.elapsedMs,
+        durationMs: active.durationMs,
+        fraction: active.durationMs > 0 ? Math.min(1, active.elapsedMs / active.durationMs) : 1
+      } : null,
+      updateDiagnostics: { count: updateCount, lastDeltaSeconds: lastUpdateDeltaSeconds }
     };
   }
 
@@ -13719,6 +13727,9 @@ const CameraNavigationService = (() => {
   }
 
   function update(deltaSeconds) {
+    updateCount++;
+    const numericDelta = Number(deltaSeconds);
+    lastUpdateDeltaSeconds = Number.isFinite(numericDelta) ? numericDelta : null;
     if (!camera || destroyed) return;
     if (active) {
       const request = active;
