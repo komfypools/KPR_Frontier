@@ -19873,6 +19873,16 @@ const GuidedCaptureService = (() => {
         createGroup(name){const object=new THREE.Group();if(name)object.name=String(name);return object;},
         createBoxMesh(name){const geometry=new THREE.BoxGeometry(1,1,1),material=new THREE.MeshBasicMaterial();const object=new THREE.Mesh(geometry,material);if(name)object.name=String(name);return object;},
         add(object){if(!object||!object.isObject3D)throw new TypeError("The render facade accepts Three.js Object3D instances only.");scene.add(object);return object;},
+        attachToEntity(object,parentId){
+          if(!object||!object.isObject3D)throw new TypeError("The render facade accepts Three.js Object3D instances only.");
+          const id=String(parentId||""),parent=worldEntities.get(id);
+          if(!id||!parent||parent.lifecycle!=="active"||!parent.object||!parent.object.isObject3D)
+            throw new Error("Render parent must be an active One World entity with an Object3D representation.");
+          for(let cursor=parent.object;cursor;cursor=cursor.parent)if(cursor===object)
+            throw new Error("Render attachment would create an Object3D parent cycle.");
+          parent.object.add(object);
+          return true;
+        },
         remove(object){if(object&&object.parent)object.parent.remove(object);return true;},
         contains(object){return !!(object&&object.parent===scene);}
       }),
