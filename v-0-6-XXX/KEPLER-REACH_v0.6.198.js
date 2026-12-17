@@ -5013,7 +5013,7 @@ const FaunaWorldPublicationService = (() => {
       const cx=(mnx+mxx)*0.5,cy=(mny+mxy)*0.5,cz=(mnz+mxz)*0.5,abx=B.x-A.x,aby=B.y-A.y,abz=B.z-A.z,len2=abx*abx+aby*aby+abz*abz;
       let t=len2>1e-12?((cx-A.x)*abx+(cy-A.y)*aby+(cz-A.z)*abz)/len2:0;t=Math.max(0,Math.min(1,t));
       const qx=A.x+abx*t,qy=A.y+aby*t,qz=A.z+abz*t;
-      const faces=[[mxx-qx,1,0,0],[qx-mnx,-1,0,0],[mxy-qy,0,1,0],[qy-mny,0,-1,0],[mxz-qz,0,0,1],[qz-mxz,0,0,-1]];
+      const faces=[[mxx-qx,1,0,0],[qx-mnx,-1,0,0],[mxy-qy,0,1,0],[qy-mny,0,-1,0],[mxz-qz,0,0,1],[qz-mnz,0,0,-1]];
       let face=faces[0];for(let k=1;k<6;k++)if(Math.abs(faces[k][0])<Math.abs(face[0]))face=faces[k];
       const depth=Math.abs(face[0]),normal=s.m.set(face[1],face[2],face[3]).applyNormalMatrix(rec.nm).normalize(),against=moveDir&&moveDir.isVector3?-moveDir.dot(normal):0;
       if(depth<bestDepth-1e-5||(Math.abs(depth-bestDepth)<=1e-5&&against>bestAgainst)){if(!bestNormal)bestNormal=new THREE.Vector3();bestNormal.copy(normal);bestDepth=depth;bestAgainst=against;}
