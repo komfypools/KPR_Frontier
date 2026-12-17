@@ -519,7 +519,8 @@ async function main() {
       if(!THREE)throw new Error("Three.js transform primitives are unavailable for the Haven vertical slice.");
       const havenPhysics=api.physics.bodiesByName.haven;
       const bodyRadius=havenPhysics.escapeVelocity*havenPhysics.escapeVelocity/(2*havenPhysics.surfaceGravity);
-      const candidateCoordinates=[[26.814595,-18.711287],[12,70],[-22,120],[35,-130],[-45,20],[60,100],[0,-150],[18,150],[-30,-70],[48,45],[5,30],[-60,-120],[72,10],[10,-90],[-15,45],[40,140],[25,80],[-35,-150],[55,-40],[0,45]];
+      const candidateCoordinates=[[26.814595,-18.711287]];
+      for(const latitude of [-60,-45,-30,-15,0,15,30,45,60])for(const longitude of [-150,-120,-90,-60,-30,0,30,60,90,120,150])candidateCoordinates.push([latitude,longitude]);
       let placement=null;
       for(const [latitudeDegrees,longitudeDegrees] of candidateCoordinates){
         const direction=api.geography.model.directionFromLatLon(latitudeDegrees,longitudeDegrees);
@@ -539,7 +540,7 @@ async function main() {
         placement={position,rotation,tangent,latitudeDegrees,longitudeDegrees,terrain,verification};
         break;
       }
-      if(!placement)throw new Error("No empty, walkable Haven land candidate was found for the disposable building.");
+      if(!placement)throw new Error("No empty, walkable Haven land candidate was found for the disposable building after checking 100 deterministic coordinates.");
       const rootPosition=placement.position.slice(),rootRotation=placement.rotation.slice();
       const rebuildPosition=rootPosition.map((value,index)=>value+placement.tangent.east[index]*20);
       const geometryDefs=[
