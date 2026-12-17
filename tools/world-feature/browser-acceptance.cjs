@@ -786,7 +786,7 @@ async function main() {
     }catch(error){rafBaseline={error:String(error&&error.message||error)};}
     finally{await rafBaselinePage.close().catch(()=>{});await page.bringToFront();}
     await page.waitForFunction(()=>document.visibilityState==="visible"&&document.hasFocus(),undefined,{timeout:10000});
-    report.checks.surveyorPerformanceBrowserState=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState,rafBaseline:rafBaseline}));
+    report.checks.surveyorPerformanceBrowserState=await page.evaluate(baseline=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState,rafBaseline:baseline}),rafBaseline);
     await page.locator("#kr-surveyor-performance").click();
     await page.waitForFunction(()=>{
       const value=document.querySelector("#kr-surveyor-performance-status")?.textContent||"";
