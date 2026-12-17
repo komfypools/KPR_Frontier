@@ -3923,6 +3923,11 @@ const FaunaWorldPublicationService = (() => {
   let scene = null;
   let camera = null;
   let renderer = null;
+  const surfaceOcclusionState = {
+    active: false, body: null, root: null, rootChildCount: -1,
+    entries: [], lastBuildMs: 0, lastUpdateMs: 0,
+    lastDurationMs: 0, culledMeshes: 0, cameraAltitudeM: null
+  };
 
   // Modular asset state is deliberately independent of the current
   // procedural scene. No external model is requested unless registered.
@@ -16581,6 +16586,120 @@ const KineticFieldFlightService = (() => {
           setStatus("FRAME FAULT // RECOVERING: " + faultMessage);
         }
       }
+      function measureFrameTask(timings, name, callback) {
+        const startedAt = performance.now();
+        try { return callback(); }
+        finally { timings[name] = performance.now() - startedAt; }
+      }
+      function restoreSurfaceOcclusion() {
+        for (const entry of surfaceOcclusionState.entries) {
+          if (entry.culled && entry.object && entry.object.parent) entry.object.visible = entry.restoreVisible;
+          entry.culled = false;
+        }
+        surfaceOcclusionState.active = false;
+        surfaceOcclusionState.body = null;
+        surfaceOcclusionState.root = null;
+        surfaceOcclusionState.rootChildCount = -1;
+        surfaceOcclusionState.entries = [];
+        surfaceOcclusionState.culledMeshes = 0;
+        surfaceOcclusionState.cameraAltitudeM = null;
+      }
+      function surfaceCullHasDynamicAncestor(object, root) {
+        let current = object;
+        while (current && current !== root) {
+          const data = current.userData || {};
+          if (data.krDynamic || data.krNPC || data.krCreature || data.krVehicle ||
+              data.krTrain || data.krMovingSupport || data.krPlayerAvatar ||
+              data.krInteractive || data.krSurfaceCullExempt) return true;
+          current = current.parent;
+        }
+        return false;
+      }
+      function buildSurfaceOcclusionEntries(root, now) {
+        root.updateWorldMatrix(true, true);
+        const inverseRoot = root.matrixWorld.clone().invert();
+        const entries = [];
+        root.traverse(object => {
+          if (!object.isMesh || object.isInstancedMesh || object.isSkinnedMesh ||
+              !object.geometry || surfaceCullHasDynamicAncestor(object, root)) return;
+          if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+          const bounds = object.geometry.boundingSphere;
+          if (!bounds) return;
+          const relativeMatrix = inverseRoot.clone().multiply(object.matrixWorld);
+          const localCenter = bounds.center.clone().applyMatrix4(relativeMatrix);
+          const localRadius = bounds.radius * relativeMatrix.getMaxScaleOnAxis();
+          entries.push({
+            object, localCenter, localRadius,
+            restoreVisible: object.visible, culled: false
+          });
+        });
+        surfaceOcclusionState.root = root;
+        surfaceOcclusionState.rootChildCount = root.children.length;
+        surfaceOcclusionState.entries = entries;
+        surfaceOcclusionState.lastBuildMs = now;
+      }
+      function updateSurfaceOcclusionVisibility() {
+        const now = performance.now();
+        const body = activeSurfaceBody === "moon" ? "moon" : "haven";
+        const root = body === "moon" ? moonWorld : planetWorld;
+        const enabled = !!onFoot && !stationInteriorMode && !!root && !!camera &&
+          (CameraModeDirector.get().mode === "walk" || CameraModeDirector.get().mode === "kinetic");
+        if (!enabled) {
+          if (surfaceOcclusionState.active || surfaceOcclusionState.entries.length) restoreSurfaceOcclusion();
+          return;
+        }
+        if (surfaceOcclusionState.root !== root ||
+            surfaceOcclusionState.rootChildCount !== root.children.length ||
+            now - surfaceOcclusionState.lastBuildMs > 10000) {
+          if (surfaceOcclusionState.entries.length) restoreSurfaceOcclusion();
+          buildSurfaceOcclusionEntries(root, now);
+        }
+        if (now - surfaceOcclusionState.lastUpdateMs < 250) return;
+        const startedAt = performance.now();
+        root.updateWorldMatrix(true, true);
+        camera.updateWorldMatrix(true, false);
+        const inverseRoot = root.matrixWorld.clone().invert();
+        const cameraLocal = camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverseRoot);
+        const cameraRadius = cameraLocal.length();
+        const surface = sampleSurface(playerAvatar.position);
+        const surfaceLocal = surface && surface.position
+          ? surface.position.clone().applyMatrix4(inverseRoot)
+          : null;
+        const surfaceRadius = surfaceLocal && surfaceLocal.length() > 0
+          ? surfaceLocal.length()
+          : (body === "moon" ? CONFIG.moonRadius : CONFIG.planetRadius);
+        if (!Number.isFinite(cameraRadius) || cameraRadius <= surfaceRadius + 0.25) {
+          surfaceOcclusionState.active = false;
+          surfaceOcclusionState.body = body;
+          surfaceOcclusionState.culledMeshes = 0;
+          surfaceOcclusionState.cameraAltitudeM = null;
+          surfaceOcclusionState.lastUpdateMs = now;
+          return;
+        }
+        const cameraDirection = cameraLocal.normalize();
+        const horizonPlane = (surfaceRadius * surfaceRadius / cameraRadius) - 10;
+        let culledMeshes = 0;
+        for (const entry of surfaceOcclusionState.entries) {
+          const object = entry.object;
+          if (!object || !object.parent || !entry.restoreVisible) continue;
+          const shouldCull = entry.localCenter.dot(cameraDirection) + entry.localRadius < horizonPlane;
+          if (shouldCull && !entry.culled) {
+            entry.restoreVisible = object.visible;
+            object.visible = false;
+            entry.culled = true;
+          } else if (!shouldCull && entry.culled) {
+            object.visible = entry.restoreVisible;
+            entry.culled = false;
+          }
+          if (entry.culled) culledMeshes++;
+        }
+        surfaceOcclusionState.active = true;
+        surfaceOcclusionState.body = body;
+        surfaceOcclusionState.culledMeshes = culledMeshes;
+        surfaceOcclusionState.cameraAltitudeM = cameraRadius - surfaceRadius;
+        surfaceOcclusionState.lastUpdateMs = now;
+        surfaceOcclusionState.lastDurationMs = performance.now() - startedAt;
+      }
       function animate(time) {
         if (destroyed) return;
         animationFrame = requestAnimationFrame(animate);
@@ -16590,11 +16709,13 @@ const KineticFieldFlightService = (() => {
         lastTime = time;
         let navigationUpdateMs = 0;
         let renderMs = 0;
+        let surfaceOcclusionMs = 0;
+        const subsystemTimings = {};
         try {
           // The semi has its own short-lived shared-intent command stream. Run its
           // physics adapter directly in the main frame loop so its scheduling does
           // not depend on whichever actor currently wins controllable arbitration.
-          WingedSpaceSemiMovementService.update(delta); // Outer render-loop guard handles and reports any exception.
+          measureFrameTask(subsystemTimings, "semiMovement", () => WingedSpaceSemiMovementService.update(delta));
           if (onFoot && !buggyMode) {
             navReadout.style.width = "auto";
             navReadout.style.maxWidth = "min(360px, calc(100% - 16px))";
@@ -16611,31 +16732,33 @@ const KineticFieldFlightService = (() => {
           solidFrame++;
           resetSolidCollisionStats();
           resetSupportSampleStats();
-          advanceAstronomy(delta);
-          if (havenEquatorialFrontier) havenEquatorialFrontier.update(time, delta);
-          applyAgentControls(time);
-          if (buggyMode) updateBuggy(delta);
-           else if (wingedSpaceSemiMode) updateWingedSpaceSemiHuman(delta);
-          else if (onFoot) updateOnFoot(delta);
-          else if (shipParked) {
-            // PARK is a true position/attitude hold, not a velocity damper.
-            if (parkedShipPosition) ship.position.copy(parkedShipPosition);
-            if (parkedShipQuaternion) ship.quaternion.copy(parkedShipQuaternion);
-            velocity.x = velocity.y = velocity.z = 0;
-            updateFlightCamera(delta);
-          } else updateFlight(delta);
-          updateEcologyHarvestInteraction();
-          updateAmbientFauna(time);
-          updateSaloonPerformers(time);
-          updateLastStopPerformers(time);
-          updateSolarCommonsLife(time);
-          CharacterAnimationService.update(time);
-          updateEquipment(delta,time);
-          restoreAgentControls();
-          runControllables(delta);
-          updateNavigation();
-          updateHUD();
-          updateWorldInfoPanel(time);
+          measureFrameTask(subsystemTimings, "astronomy", () => advanceAstronomy(delta));
+          measureFrameTask(subsystemTimings, "frontier", () => { if (havenEquatorialFrontier) havenEquatorialFrontier.update(time, delta); });
+          measureFrameTask(subsystemTimings, "agentControls", () => applyAgentControls(time));
+          measureFrameTask(subsystemTimings, "movement", () => {
+            if (buggyMode) updateBuggy(delta);
+            else if (wingedSpaceSemiMode) updateWingedSpaceSemiHuman(delta);
+            else if (onFoot) updateOnFoot(delta);
+            else if (shipParked) {
+              // PARK is a true position/attitude hold, not a velocity damper.
+              if (parkedShipPosition) ship.position.copy(parkedShipPosition);
+              if (parkedShipQuaternion) ship.quaternion.copy(parkedShipQuaternion);
+              velocity.x = velocity.y = velocity.z = 0;
+              updateFlightCamera(delta);
+            } else updateFlight(delta);
+          });
+          measureFrameTask(subsystemTimings, "ecologyInteraction", () => updateEcologyHarvestInteraction());
+          measureFrameTask(subsystemTimings, "ambientFauna", () => updateAmbientFauna(time));
+          measureFrameTask(subsystemTimings, "saloonPerformers", () => updateSaloonPerformers(time));
+          measureFrameTask(subsystemTimings, "lastStopPerformers", () => updateLastStopPerformers(time));
+          measureFrameTask(subsystemTimings, "solarCommonsLife", () => updateSolarCommonsLife(time));
+          measureFrameTask(subsystemTimings, "characterAnimation", () => CharacterAnimationService.update(time));
+          measureFrameTask(subsystemTimings, "equipment", () => updateEquipment(delta,time));
+          measureFrameTask(subsystemTimings, "restoreAgentControls", () => restoreAgentControls());
+          measureFrameTask(subsystemTimings, "controllables", () => runControllables(delta));
+          measureFrameTask(subsystemTimings, "navigationHud", () => updateNavigation());
+          measureFrameTask(subsystemTimings, "hud", () => updateHUD());
+          measureFrameTask(subsystemTimings, "worldInfoPanel", () => updateWorldInfoPanel(time));
         } catch (error) {
           reportFrameFault(error);
         } finally {
@@ -16648,6 +16771,13 @@ const KineticFieldFlightService = (() => {
             reportFrameFault(navigationError);
           }
           navigationUpdateMs = performance.now() - navigationStartedAt;
+          const surfaceOcclusionStartedAt = performance.now();
+          try {
+            updateSurfaceOcclusionVisibility();
+          } catch (surfaceOcclusionError) {
+            reportFrameFault(surfaceOcclusionError);
+          }
+          surfaceOcclusionMs = performance.now() - surfaceOcclusionStartedAt;
           // Keep rendering isolated too: a render fault must not starve navigation.
           const renderStartedAt = performance.now();
           try {
@@ -16662,8 +16792,10 @@ const KineticFieldFlightService = (() => {
             deltaMs: delta * 1000,
             gameplayMs: Math.max(0, totalMs - navigationUpdateMs - renderMs),
             navigationMs: navigationUpdateMs,
+            surfaceOcclusionMs,
             renderMs,
-            totalMs
+            totalMs,
+            subsystems: subsystemTimings
           });
           if (frameTimingSamples.length > 120) frameTimingSamples.shift();
         }
@@ -19969,6 +20101,14 @@ const GuidedCaptureService = (() => {
           pendingAsyncWaits: runtimeWaiters.size,
           animationFramePending: animationFrame !== 0,
           timeAuthorityRunning: HavenTimeAuthorityClient.status().running,
+          surfaceOcclusion: {
+            active: surfaceOcclusionState.active,
+            body: surfaceOcclusionState.body,
+            candidates: surfaceOcclusionState.entries.length,
+            culledMeshes: surfaceOcclusionState.culledMeshes,
+            lastDurationMs: surfaceOcclusionState.lastDurationMs,
+            cameraAltitudeM: surfaceOcclusionState.cameraAltitudeM
+          },
           frameTiming: (() => {
             const recent = frameTimingSamples.slice(-30);
             const maximum = key => recent.reduce((value, sample) => Math.max(value, Number(sample[key]) || 0), 0);
@@ -19976,7 +20116,7 @@ const GuidedCaptureService = (() => {
             return {
               sampleCount: frameTimingSamples.length,
               recent,
-              averageMs: { interval: average("intervalMs"), gameplay: average("gameplayMs"), navigation: average("navigationMs"), render: average("renderMs"), total: average("totalMs") },
+              averageMs: { interval: average("intervalMs"), gameplay: average("gameplayMs"), navigation: average("navigationMs"), render: average("renderMs"), surfaceOcclusion: average("surfaceOcclusionMs"), total: average("totalMs") },
               maximumMs: { interval: maximum("intervalMs"), gameplay: maximum("gameplayMs"), navigation: maximum("navigationMs"), render: maximum("renderMs"), total: maximum("totalMs") },
               renderer: renderer && renderer.info ? {
                 drawCalls: renderer.info.render.calls,
