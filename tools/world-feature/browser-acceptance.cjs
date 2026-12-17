@@ -310,6 +310,20 @@ async function main() {
           rebuild(handle){const old=handle.active;handle.active=true;return()=>{handle.active=old;};}
         }
       };
+      const guardIdentityKey="__"+token+"-guard-identities",guardJournalKey="__"+token+"-guard-journal";
+      const guardIdentity=api.world.identity.create({storageKey:guardIdentityKey,surveyOriginStore:originStore});
+      let missingJournalRejected=false;
+      try{api.world.features.createLifecycleAdapter({identityAdapter:guardIdentity,stages:{render:stages.render}});}
+      catch(error){missingJournalRejected=/durable lifecycle journal/.test(error.message);}
+      const guardJournal=makeJournal(guardJournalKey);
+      const guardLifecycle=api.world.features.createLifecycleAdapter({identityAdapter:guardIdentity,stages:{render:stages.render},journal:guardJournal});
+      const guardSpec={bodyId:"haven",kind:"body",authoredKey:token+"-guard-root",template:"world-root",parentId:null};
+      const guardId=await guardIdentity.deterministicId(guardSpec),renderCountBeforeGuard=counters.renderCreated;
+      let missingRequiredStageRejected=false;
+      try{await guardLifecycle.build({spec:guardSpec,definition:makeDefinition("M4 missing-stage guard",guardId)});}
+      catch(error){missingRequiredStageRejected=/required physical\\.collision components.*stage physical is not configured/.test(error.message);}
+      const lifecyclePreflightGuards={pass:missingJournalRejected&&missingRequiredStageRejected&&!guardIdentity.getReservation(guardId)&&counters.renderCreated===renderCountBeforeGuard,missingJournalRejected,missingRequiredStageRejected,noReservationBeforeStageCheck:!guardIdentity.getReservation(guardId),noRenderBeforeStageCheck:counters.renderCreated===renderCountBeforeGuard};
+      localStorage.removeItem(guardIdentityKey);localStorage.removeItem(guardJournalKey);
       const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal:lifecycleJournal});
       const sameLifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal:lifecycleJournal});
       const singleManager=sameLifecycle===lifecycle;
@@ -386,7 +400,7 @@ async function main() {
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);localStorage.removeItem(reparentKey+"-journal");
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem("__"+token+"-lifecycle");
-      const pass=singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
+      const pass=lifecyclePreflightGuards.pass&&singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -401,7 +415,7 @@ async function main() {
         Object.values(roleIds).every(componentId=>!api.world.get(componentId))&&
         [failureId+"-collision",failureId+"-support",failureId+"-navigation",failureId+"-interaction"].every(componentId=>!api.world.get(componentId))&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id);
-      return {pass,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
+      return {pass,lifecyclePreflightGuards,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
     });
