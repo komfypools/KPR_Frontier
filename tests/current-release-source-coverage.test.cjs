@@ -43,6 +43,17 @@ test("core runtime model tests target the package's current release", () => {
   }
 });
 
+
+test("candidate-specific Surveyor tests target the declared development candidate", () => {
+  const manifestPath = path.join(root, "docs", "architecture", "KEPLER_REACH_CURRENT_CANDIDATE.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const candidateTestPath = path.join(__dirname, "surveyor-candidate-ui.test.cjs");
+  const candidateTest = fs.readFileSync(candidateTestPath, "utf8");
+  assert.ok(candidateTest.includes("KEPLER-REACH_v" + manifest.candidateRelease + ".js"));
+  assert.equal(manifest.releaseStatus, "development-candidate");
+  assert.equal(manifest.deployedToLiveRoom, false);
+});
+
 test("M3 browser acceptance resolves the package's current runtime release", () => {
   const runnerPath = path.join(root, "tools", "world-feature", "browser-acceptance.cjs");
   const runner = fs.readFileSync(runnerPath, "utf8");
