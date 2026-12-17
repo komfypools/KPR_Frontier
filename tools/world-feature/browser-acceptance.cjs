@@ -239,11 +239,14 @@ async function main() {
           typeof api.creatures.planetaryWalkOrientationAcceptanceCheck!=="function")
         return {pass:false,reason:"Shared actor/support acceptance diagnostics are unavailable."};
       const token="m5-actor-support-"+Date.now().toString(36);
-      const moving=api.creatures.movingSupportAcceptanceCheck({id:token+"-moving"});
-      const planetary=api.creatures.planetarySurfaceSupportAcceptanceCheck({id:token+"-surface"});
-      const orientation=api.creatures.planetaryWalkOrientationAcceptanceCheck({id:token+"-orientation"});
-      return {pass:moving.pass===true&&planetary.pass===true&&orientation.pass===true,
-        movingSupport:moving,planetarySurface:planetary,planetaryWalkOrientation:orientation};
+      const moving=api.creatures.movingSupportAcceptanceCheck({id:token+"-moving",bodyId:"haven"});
+      const planetary=api.creatures.planetarySurfaceSupportAcceptanceCheck({id:token+"-haven-surface",bodyId:"haven"});
+      const orientation=api.creatures.planetaryWalkOrientationAcceptanceCheck({id:token+"-haven-orientation",bodyId:"haven"});
+      const lunaSurface=api.creatures.planetarySurfaceSupportAcceptanceCheck({id:token+"-luna-surface",bodyId:"luna"});
+      const lunaOrientation=api.creatures.planetaryWalkOrientationAcceptanceCheck({id:token+"-luna-orientation",bodyId:"luna"});
+      return {pass:moving.pass===true&&planetary.pass===true&&orientation.pass===true&&lunaSurface.pass===true&&lunaOrientation.pass===true,
+        movingSupport:moving,planetarySurface:planetary,planetaryWalkOrientation:orientation,
+        lunaSurface,lunaOrientation};
     });
     if(!report.checks.physicalActorAndMovingSupport.pass)
       throw new Error("Physical actor traversal, planetary support, or moving-support acceptance failed.");
