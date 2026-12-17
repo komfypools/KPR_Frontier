@@ -350,13 +350,8 @@ async function main() {
         remove(object){api.world.render.remove(object);},
         rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
       }};
-      const lifecycleRecords=new Map();
-      const lifecycleJournal={
-        async write(record){lifecycleRecords.set(record.id,JSON.parse(JSON.stringify(record)));},
-        async get(id){return lifecycleRecords.get(String(id))||null;},
-        async remove(id){return lifecycleRecords.delete(String(id));}
-      };
-      const lifecycle2=api.world.features.createLifecycleAdapter({identityAdapter:identity2,stages:reparentStages,journal:lifecycleJournal});
+      const lifecycleJournal2=makeJournal(reparentKey+"-journal");
+      const lifecycle2=api.world.features.createLifecycleAdapter({identityAdapter:identity2,stages:reparentStages,journal:lifecycleJournal2});
       const rootSpec={bodyId:"haven",kind:"body",authoredKey:token+"-reparent-root",template:"world-root",parentId:null};
       const rootId=await identity2.deterministicId(rootSpec);
       const childSpec=(kind,key,parentId)=>({bodyId:"haven",kind,authoredKey:token+"-"+key,template:kind+"-v1",parentId});
@@ -384,12 +379,12 @@ async function main() {
           return()=>{if(object.parent)object.parent.remove(object);if(oldParent)oldParent.add(object);object.position.copy(oldPosition);};
         }
       });
-      const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId),childLifecycleRecord=lifecycleRecords.get(buildingId);
+      const childReservation=identity2.getReservation(buildingId),childEntity=api.world.get(buildingId),childLifecycleRecord=await lifecycleJournal2.get(buildingId);
       const reparentGraphConsistent=childReservation.parentId===districtBId&&childEntity.parentId===districtBId&&reparentObjects.get(buildingId).parent===reparentObjects.get(districtBId);
       const reparentJournalConsistent=!!(childLifecycleRecord&&childLifecycleRecord.definition.parentId===districtBId&&childLifecycleRecord.state==="active");
       await lifecycle2.retire(rootId,{policy:"cascade"});
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
-      localStorage.removeItem(reparentKey);
+      localStorage.removeItem(reparentKey);localStorage.removeItem(reparentKey+"-journal");
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem("__"+token+"-lifecycle");
       const pass=singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
