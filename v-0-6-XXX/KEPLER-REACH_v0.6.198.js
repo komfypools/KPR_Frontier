@@ -3509,6 +3509,7 @@ const CreatureActorService = (() => {
     const id=String(spec.id||"").trim();
     if(!id)throw new TypeError("Creature movingSupportAcceptanceCheck requires a unique test id.");
     if(!THREE||!scene)throw new Error("Three.js scene is not ready. Wait for the world to finish loading.");
+    const bodyId=normalizeBodyContextId(spec.bodyId||"haven");
     const surfaceId=id+":moving-surface";
     const surfaceWorldId="support:"+surfaceId;
     const from=Array.isArray(spec.from)&&spec.from.length===3?spec.from.map(Number):[10000,10000,10000];
@@ -3535,16 +3536,16 @@ const CreatureActorService = (() => {
       surface.userData=surface.userData||{};surface.userData.krAcceptanceSupport=true;
       scene.add(surface);surfaceAddedToScene=true;
       surface.updateMatrix();surface.updateWorldMatrix(true,false);
-      registerWalkableSurface(surface,surfaceId);surfaceRegistered=true;
+      registerWalkableSurface(surface,surfaceId,bodyId);surfaceRegistered=true;
       report.checks.surfaceRegistered=walkableSurfaces.includes(surface)&&worldEntities.has(surfaceWorldId);
       if(!report.checks.surfaceRegistered)throw new Error("Temporary moving support was not published to the shared support registry.");
       actor.position.set(from[0],from[1],from[2]);
       scene.add(actor);
-      register({id,actor,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary","moving-support"],persistence:"session"});
+      register({id,actor,bodyId,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary","moving-support"],persistence:"session"});
       actorRegistered=true;
       report.checks.creatureRegistered=list({limit:10000}).some(item=>item&&item.id===id);
       if(!report.checks.creatureRegistered)throw new Error("Temporary creature was not visible in One World.");
-      const initial=resolveStep({from,to:from,up:up.toArray(),radius:0.3,height:1.2,support:true,maxRise:0.2,maxDrop:1.5,boundaries:false});
+      const initial=resolveStep({from,to:from,up:up.toArray(),bodyId,radius:0.3,height:1.2,support:true,maxRise:0.2,maxDrop:1.5,boundaries:false});
       report.initialMovement=initial;
       report.checks.initialSupportAcquired=!!(initial&&initial.support&&initial.support.grounded&&initial.support.supportId===surfaceId);
       if(!report.checks.initialSupportAcquired)throw new Error("Creature did not acquire the temporary moving platform.");
@@ -3572,7 +3573,7 @@ const CreatureActorService = (() => {
       report.checks.relativeOffsetPreserved=beforeLocal.distanceTo(afterLocal)<0.002;
       if(!report.checks.actorCarried)throw new Error("Shared carryActorWithSupport did not carry the creature by the platform translation.");
       if(!report.checks.relativeOffsetPreserved)throw new Error("Creature's platform-local position changed during support carry.");
-      const afterSupport=ActorSupportQueryService.sampleFootSupport(afterWorld,up,{maxRise:0.25,maxDrop:0.25,preferredSupportObject:surface});
+      const afterSupport=ActorSupportQueryService.sampleFootSupport(afterWorld,up,{bodyId,maxRise:0.25,maxDrop:0.25,preferredSupportObject:surface});
       report.afterSupport=afterSupport?{grounded:!!afterSupport.grounded,supportId:afterSupport.supportId||null,
         position:afterSupport.position.toArray(),slopeDegrees:afterSupport.slopeDegrees}:null;
       report.checks.supportRetainedAfterCarry=!!(afterSupport&&afterSupport.grounded&&afterSupport.supportObject===surface&&afterSupport.supportId===surfaceId);
@@ -3598,9 +3599,13 @@ const CreatureActorService = (() => {
   function planetarySurfaceSupportAcceptanceCheck(spec={}) {
     const id=String(spec.id||"").trim();
     if(!id)throw new TypeError("Creature planetarySurfaceSupportAcceptanceCheck requires a unique test id.");
-    if(!THREE||!scene||!planetWorld)throw new Error("Haven planetary terrain is not ready. Wait for the world to finish loading.");
+    const bodyId=normalizeBodyContextId(spec.bodyId||spec.body||"haven");
+    if(bodyId!=="haven"&&bodyId!=="luna")throw new TypeError("Planetary support acceptance bodyId must be haven or luna.");
+    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:surfaceRoot;
+    const terrainSupportId="terrain:"+surfaceBody;
+    if(!THREE||!scene||!surfaceRoot)throw new Error("Requested planetary terrain is not ready. Wait for the world to finish loading.");
     const report={schema:"kepler-creature-planetary-surface-support-acceptance/1",id,startedAt:new Date().toISOString(),
-      body:"haven",requestedSurfaceArcM:10,
+      body:bodyId,requestedSurfaceArcM:10,
       checks:{planetAvailable:false,creatureRegistered:false,initialSupportAcquired:false,curvedSurfaceSampleAcquired:false,
         surfaceNormalChanged:false,movementResolved:false,supportRetainedAfterMove:false,supportLostAfterDeparture:false,creatureRemoved:false},
       supportTest:"not-run",pass:false,error:null};
@@ -3609,57 +3614,58 @@ const CreatureActorService = (() => {
     let actorRegistered=false;
     try {
       if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
-      activeSurfaceBody="haven";
-      planetWorld.updateWorldMatrix(true,false);
-      const radius=Number(CONFIG.planetRadius);
+      // Deliberately leave global context on the other body to verify actor context.
+      activeSurfaceBody=bodyId==="luna"?"haven":"moon";
+      surfaceRoot.updateWorldMatrix(true,false);
+      const radius=Number(surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius);
       if(!Number.isFinite(radius)||radius<=0)throw new Error("Haven planetary radius is unavailable.");
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
-      const worldRotation=planetWorld.getWorldQuaternion(new THREE.Quaternion());
+      const worldRotation=surfaceRoot.getWorldQuaternion(new THREE.Quaternion());
       const initialUp=localDirection.clone().applyQuaternion(worldRotation).normalize();
-      const initialProbe=planetWorld.localToWorld(localDirection.clone().multiplyScalar(radius+20));
-      const initial=ActorSupportQueryService.sampleFootSupport(initialProbe,initialUp,{maxRise:25,maxDrop:25});
+      const initialProbe=surfaceRoot.localToWorld(localDirection.clone().multiplyScalar(radius+20));
+      const initial=ActorSupportQueryService.sampleFootSupport(initialProbe,initialUp,{bodyId,maxRise:25,maxDrop:25});
       report.initialSupport=initial?{grounded:!!initial.grounded,supportId:initial.supportId||null,
         position:initial.position.toArray(),up:initial.up.toArray(),slopeDegrees:initial.slopeDegrees}:null;
-      report.checks.initialSupportAcquired=!!(initial&&initial.grounded&&initial.supportId==="terrain:haven");
+      report.checks.initialSupportAcquired=!!(initial&&initial.grounded&&initial.supportId===terrainSupportId);
       if(!report.checks.initialSupportAcquired)throw new Error("External creature could not acquire support from Haven's planetary terrain provider.");
       actor.position.copy(initial.position);
       actor.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),initial.up.clone());
       actor.updateMatrix();actor.updateWorldMatrix(true,false);
       scene.add(actor);
-      register({id,actor,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary","planetary-surface"],persistence:"session"});
+      register({id,actor,bodyId,species:"acceptance-test",ecology:"diagnostic",tags:["diagnostic","temporary","planetary-surface"],persistence:"session"});
       actorRegistered=true;
       report.checks.creatureRegistered=list({limit:10000}).some(item=>item&&item.id===id);
       if(!report.checks.creatureRegistered)throw new Error("Temporary planetary creature was not visible in One World.");
       const axis=new THREE.Vector3().crossVectors(localDirection,new THREE.Vector3(0,0,1)).normalize();
       const arcM=10, angle=arcM/radius;
       const targetDirection=localDirection.clone().applyAxisAngle(axis,angle).normalize();
-      const targetProbe=planetWorld.localToWorld(targetDirection.clone().multiplyScalar(radius+20));
+      const targetProbe=surfaceRoot.localToWorld(targetDirection.clone().multiplyScalar(radius+20));
       const targetUp=targetDirection.clone().applyQuaternion(worldRotation).normalize();
-      const target=ActorSupportQueryService.sampleFootSupport(targetProbe,targetUp,{maxRise:25,maxDrop:25});
+      const target=ActorSupportQueryService.sampleFootSupport(targetProbe,targetUp,{bodyId,maxRise:25,maxDrop:25});
       report.curvedSurfaceSample=target?{grounded:!!target.grounded,supportId:target.supportId||null,
         position:target.position.toArray(),up:target.up.toArray(),slopeDegrees:target.slopeDegrees}:null;
-      report.checks.curvedSurfaceSampleAcquired=!!(target&&target.grounded&&target.supportId==="terrain:haven");
+      report.checks.curvedSurfaceSampleAcquired=!!(target&&target.grounded&&target.supportId===terrainSupportId);
       if(!report.checks.curvedSurfaceSampleAcquired)throw new Error("Haven terrain provider did not return support at the second curved-surface location.");
       const normalAngle=THREE.MathUtils.radToDeg(initial.up.angleTo(target.up));
       report.surfaceNormalChangeDegrees=normalAngle;
       report.checks.surfaceNormalChanged=normalAngle>0.1;
       if(!report.checks.surfaceNormalChanged)throw new Error("The two planetary support samples did not produce measurably different radial up vectors.");
-      const movement=resolveStep({from:initial.position.toArray(),to:target.position.toArray(),up:initial.up.toArray(),
+      const movement=resolveStep({from:initial.position.toArray(),to:target.position.toArray(),up:initial.up.toArray(),bodyId,
         radius:0.3,height:1.2,support:true,maxRise:2,maxDrop:2,boundaries:false});
       report.movement=movement;
       report.checks.movementResolved=!!(movement&&movement.support&&movement.support.grounded&&
-        movement.support.supportId==="terrain:haven"&&new THREE.Vector3(...movement.position).distanceTo(target.position)<0.15);
+        movement.support.supportId===terrainSupportId&&new THREE.Vector3(...movement.position).distanceTo(target.position)<0.15);
       if(!report.checks.movementResolved)throw new Error("Shared actor movement did not resolve the creature onto the second planetary terrain location.");
       actor.position.fromArray(movement.position);actor.updateMatrix();actor.updateWorldMatrix(true,false);
       const movedPosition=actor.getWorldPosition(new THREE.Vector3());
-      const retained=ActorSupportQueryService.sampleFootSupport(movedPosition,target.up,{maxRise:0.3,maxDrop:0.3});
+      const retained=ActorSupportQueryService.sampleFootSupport(movedPosition,target.up,{bodyId,maxRise:0.3,maxDrop:0.3});
       report.retainedSupport=retained?{grounded:!!retained.grounded,supportId:retained.supportId||null,
         position:retained.position.toArray(),up:retained.up.toArray()}:null;
-      report.checks.supportRetainedAfterMove=!!(retained&&retained.grounded&&retained.supportId==="terrain:haven");
+      report.checks.supportRetainedAfterMove=!!(retained&&retained.grounded&&retained.supportId===terrainSupportId);
       if(!report.checks.supportRetainedAfterMove)throw new Error("Creature did not retain analytical planetary terrain support after movement.");
       const offSurface=movedPosition.clone().addScaledVector(target.up,4);
-      const departed=ActorSupportQueryService.sampleFootSupport(offSurface,target.up,{maxRise:0.5,maxDrop:1.5});
+      const departed=ActorSupportQueryService.sampleFootSupport(offSurface,target.up,{bodyId,maxRise:0.5,maxDrop:1.5});
       report.departureSupport=departed?{grounded:!!departed.grounded,supportId:departed.supportId||null}:null;
       report.checks.supportLostAfterDeparture=!departed;
       if(!report.checks.supportLostAfterDeparture)throw new Error("Creature still reported terrain support after being moved four metres clear of the surface.");
@@ -3679,10 +3685,14 @@ const CreatureActorService = (() => {
   function planetaryWalkOrientationAcceptanceCheck(spec={}) {
     const id=String(spec.id||"").trim();
     if(!id)throw new TypeError("Creature planetaryWalkOrientationAcceptanceCheck requires a unique test id.");
-    if(!THREE||!scene||!planetWorld)throw new Error("Haven planetary terrain is not ready. Wait for the world to finish loading.");
+    const bodyId=normalizeBodyContextId(spec.bodyId||spec.body||"haven");
+    if(bodyId!=="haven"&&bodyId!=="luna")throw new TypeError("Planetary walk acceptance bodyId must be haven or luna.");
+    const surfaceBody=bodyId==="luna"?"moon":"haven",surfaceRoot=surfaceBody==="moon"?moonWorld:surfaceRoot;
+    const terrainSupportId="terrain:"+surfaceBody;
+    if(!THREE||!scene||!surfaceRoot)throw new Error("Requested planetary terrain is not ready. Wait for the world to finish loading.");
     const stepCount=6,stepArcM=5,totalArcM=stepCount*stepArcM;
     const report={schema:"kepler-creature-planetary-walk-orientation-acceptance/1",id,startedAt:new Date().toISOString(),
-      body:"haven",requestedSurfaceArcM:totalArcM,stepArcM,stepCount,
+      body:bodyId,requestedSurfaceArcM:totalArcM,stepArcM,stepCount,
       checks:{planetAvailable:false,creatureRegistered:false,initialSupportAcquired:false,allMovementStepsResolved:false,
         supportRetainedThroughout:false,radialUpChanged:false,orientationTrackedRadialUp:false,orientationChangedSmoothly:false,
         gravityAndTerrainNormalsDistinguished:false,supportLostAfterDeparture:false,creatureRemoved:false},
@@ -3691,21 +3701,21 @@ const CreatureActorService = (() => {
     let actorRegistered=false;
     try {
       if(list({limit:10000}).some(item=>item&&item.id===id))throw new Error("Creature test id already exists.");
-      activeSurfaceBody="haven";planetWorld.updateWorldMatrix(true,false);
+      activeSurfaceBody="haven";surfaceRoot.updateWorldMatrix(true,false);
       const radius=Number(CONFIG.planetRadius);
       if(!Number.isFinite(radius)||radius<=0)throw new Error("Haven planetary radius is unavailable.");
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
-      const worldRotation=planetWorld.getWorldQuaternion(new THREE.Quaternion());
+      const worldRotation=surfaceRoot.getWorldQuaternion(new THREE.Quaternion());
       const axis=new THREE.Vector3().crossVectors(localDirection,new THREE.Vector3(0,0,1));
       if(axis.lengthSq()<1e-8)axis.set(1,0,0);axis.normalize();
       const initialUp=localDirection.clone().applyQuaternion(worldRotation).normalize();
-      const initialProbe=planetWorld.localToWorld(localDirection.clone().multiplyScalar(radius+20));
-      const initial=ActorSupportQueryService.sampleFootSupport(initialProbe,initialUp,{maxRise:25,maxDrop:25});
+      const initialProbe=surfaceRoot.localToWorld(localDirection.clone().multiplyScalar(radius+20));
+      const initial=ActorSupportQueryService.sampleFootSupport(initialProbe,initialUp,{bodyId,maxRise:25,maxDrop:25});
       report.initialSupport=initial?{grounded:!!initial.grounded,supportId:initial.supportId||null,
         position:initial.position.toArray(),up:initial.up.toArray(),terrainNormal:initial.terrainNormal?initial.terrainNormal.toArray():null,
         slopeDegrees:initial.slopeDegrees}:null;
-      report.checks.initialSupportAcquired=!!(initial&&initial.grounded&&initial.supportId==="terrain:haven");
+      report.checks.initialSupportAcquired=!!(initial&&initial.grounded&&initial.supportId===terrainSupportId);
       if(!report.checks.initialSupportAcquired)throw new Error("External creature could not acquire initial Haven terrain support.");
       actor.position.copy(initial.position);
       let currentUp=initial.up.clone().normalize();
@@ -3718,7 +3728,7 @@ const CreatureActorService = (() => {
         actor.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,back));
       };
       setActorFrame(currentUp,forward);actor.updateMatrix();actor.updateWorldMatrix(true,false);scene.add(actor);
-      register({id,actor,species:"acceptance-test",ecology:"diagnostic",
+      register({id,actor,bodyId,species:"acceptance-test",ecology:"diagnostic",
         tags:["diagnostic","temporary","planetary-walk-orientation"],persistence:"session"});
       actorRegistered=true;
       report.checks.creatureRegistered=list({limit:10000}).some(item=>item&&item.id===id);
@@ -3728,19 +3738,19 @@ const CreatureActorService = (() => {
       let maxTerrainNormalVsGravityDegrees=0,maxGravityVsRadialDegrees=0,terrainNormalSamples=0,gravitySamples=0,firstUp=null,lastUp=null;
       for(let index=1;index<=stepCount;index++){
         const direction=localDirection.clone().applyAxisAngle(axis,stepArcM*index/radius).normalize();
-        const probe=planetWorld.localToWorld(direction.clone().multiplyScalar(radius+20));
+        const probe=surfaceRoot.localToWorld(direction.clone().multiplyScalar(radius+20));
         const nextUp=direction.clone().applyQuaternion(worldRotation).normalize();
-        const target=ActorSupportQueryService.sampleFootSupport(probe,nextUp,{maxRise:25,maxDrop:25});
-        if(!target||!target.grounded||target.supportId!=="terrain:haven"){
+        const target=ActorSupportQueryService.sampleFootSupport(probe,nextUp,{bodyId,maxRise:25,maxDrop:25});
+        if(!target||!target.grounded||target.supportId!==terrainSupportId){
           allSupport=false;report.steps.push({index,arcMetres:stepArcM*index,supportAcquired:false});
           throw new Error("Haven support was not acquired at walk step "+index+".");
         }
         const from=actor.getWorldPosition(new THREE.Vector3());
-        const movement=resolveStep({from:from.toArray(),to:target.position.toArray(),up:currentUp.toArray(),
+        const movement=resolveStep({from:from.toArray(),to:target.position.toArray(),up:currentUp.toArray(),bodyId,
           radius:0.3,height:1.2,support:true,maxRise:2,maxDrop:2,boundaries:false});
         const moved=!!(movement&&Array.isArray(movement.position)&&movement.position.length===3&&
           movement.position.every(Number.isFinite)&&movement.support&&movement.support.grounded&&
-          movement.support.supportId==="terrain:haven");
+          movement.support.supportId===terrainSupportId);
         if(!moved){allMovement=false;throw new Error("Shared movement failed at walk step "+index+".");}
         actor.position.fromArray(movement.position);
         forward.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(currentUp,nextUp));
@@ -3751,9 +3761,9 @@ const CreatureActorService = (() => {
         const actualUp=new THREE.Vector3(0,1,0).applyQuaternion(actor.getWorldQuaternion(new THREE.Quaternion())).normalize();
         const upError=THREE.MathUtils.radToDeg(actualUp.angleTo(nextUp));
         const orientationStep=THREE.MathUtils.radToDeg(currentUp.angleTo(nextUp));
-        const gravity=queryGravityField(actorWorldPosition),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
-        const supportNow=ActorSupportQueryService.sampleFootSupport(actorWorldPosition,nextUp,{maxRise:0.35,maxDrop:0.35});
-        const supportOk=!!(supportNow&&supportNow.grounded&&supportNow.supportId==="terrain:haven");
+        const gravity=queryGravityField(actorWorldPosition,bodyId),gravityUp=gravity&&gravity.up?gravity.up.clone().normalize():null;
+        const supportNow=ActorSupportQueryService.sampleFootSupport(actorWorldPosition,nextUp,{bodyId,maxRise:0.35,maxDrop:0.35});
+        const supportOk=!!(supportNow&&supportNow.grounded&&supportNow.supportId===terrainSupportId);
         if(!supportOk)allSupport=false;
         if(upError>0.1)allOrientation=false;
         if(orientationStep>5)allSmooth=false;
@@ -3796,7 +3806,7 @@ const CreatureActorService = (() => {
       if(maxGravityVsRadialDegrees>0.25)throw new Error("Gravity-up diverged from sampled planetary radial-up.");
       const finalPosition=actor.getWorldPosition(new THREE.Vector3());
       const departure=finalPosition.clone().addScaledVector(currentUp,4);
-      const departed=ActorSupportQueryService.sampleFootSupport(departure,currentUp,{maxRise:0.5,maxDrop:1.5});
+      const departed=ActorSupportQueryService.sampleFootSupport(departure,currentUp,{bodyId,maxRise:0.5,maxDrop:1.5});
       report.departureSupport=departed?{grounded:!!departed.grounded,supportId:departed.supportId||null}:null;
       report.checks.supportLostAfterDeparture=!departed;
       if(!report.checks.supportLostAfterDeparture)throw new Error("Creature still reported support four metres above the final surface.");
