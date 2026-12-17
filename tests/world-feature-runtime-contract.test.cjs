@@ -123,4 +123,6 @@ test("actor body context is explicit across gravity and support queries", () => 
   assert.ok(candidateSource.includes("const eligibleSupports=walkableSurfaces.filter"));
   assert.ok(candidateSource.includes("intersectObjects(eligibleSupports, false)"));
   assert.ok(candidateSource.includes("stepArcM=Math.min(5,radius*THREE.MathUtils.degToRad(4));"));
+  assert.ok(candidateSource.includes("[mxz-qz,0,0,1],[qz-mnz,0,0,-1]"));
+  assert.ok(!candidateSource.includes("[mxz-qz,0,0,1],[qz-mxz,0,0,-1]"));
 });
