@@ -271,11 +271,11 @@ async function main() {
         },
         physical:{
           create(def){const handles=def.physical.collision.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.physicalCreated+=handles.length;return handles;},
-          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.physicalRemoved+=handles.length;},
+          remove(handles){for(const {component,mesh} of handles){api.world.removeEntity(component.id);api.world.render.remove(mesh);}counters.physicalRemoved+=handles.length;},
           rebuild:noopRebuild
         },
         support:{
-          create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.registerEntity(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
+          create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.registerPhysicalEntity(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
           rebuild:noopRebuild
         },
