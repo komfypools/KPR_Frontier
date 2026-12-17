@@ -10,7 +10,9 @@ test("live Surveyor Playwright acceptance runner parses and targets active candi
   const source = fs.readFileSync(runnerPath, "utf8");
   assert.doesNotThrow(() => new vm.Script(source, { filename: runnerPath }));
   assert.ok(source.includes('const RELEASE = process.env.KEPLER_RELEASE_UNDER_TEST || "0.6.197"'));
-  assert.ok(source.includes('page.addScriptTag({ path: path.join(ROOT, "v-0-6-XXX", "KEPLER-REACH_v" + RELEASE + ".js") })'));
+  assert.ok(source.includes('if (existingVersion !== RELEASE)'));
+  assert.ok(source.includes("Refusing to inject or replace the room\'s script during live acceptance."));
+  assert.ok(!source.includes("page.addScriptTag"));
   for (const selector of ["#kr-surveyor-go-to", "#kr-surveyor-identify", "#kr-surveyor-measure", "#kr-surveyor-measure-status", "#kr-surveyor-export", "#kr-surveyor-go-to-status"]) {
     assert.ok(source.includes(selector), "Acceptance runner must exercise " + selector);
   }
