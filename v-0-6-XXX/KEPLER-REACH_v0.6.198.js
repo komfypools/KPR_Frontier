@@ -2129,6 +2129,44 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     const record={...normalized,parentId,status:"reserved",createdAt:Date.now(),...(definition?{definition:clone(definition)}:{})};
     persist(identityRecords.concat(record));return {...record,reused:false};
   }
+  async function adoptBodyRoot(bodyValue){
+    const bodyId=normalizeBodyId(bodyValue),entity=WorldService.getEntity(bodyId),expectedKind=bodyId==="haven"?"planet":"moon";
+    if(!entity||entity.kind!==expectedKind||!entity.objectUuid)
+      throw new Error("Canonical body root must already exist in One World before its identity can be adopted.");
+    const prior=identityRecords.find(record=>record.id===bodyId);
+    if(prior){
+      if(prior.kind!=="body"||prior.bodyId!==bodyId||prior.parentId!==null)
+        throw new Error("Existing canonical body-root identity conflicts with the One World body.");
+      if(prior.status==="retired")throw new Error("A retired canonical body-root identity cannot be adopted.");
+      if(prior.definition)return clone(prior);
+      const radius=bodyId==="haven"?CONFIG.planetRadius:CONFIG.moonRadius;
+      const definition={schema:"kepler-world-feature/1",id:bodyId,name:bodyId==="haven"?"Haven":"Luna",kind:"body",version:1,parentId:null,bodyId,
+        coordinateFrame:"body-local",units:"m",template:"canonical-body-root",
+        transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-radius,-radius,-radius],max:[radius,radius,radius]}},
+        physical:{collision:[],support:[],navigation:[],interactions:[]},
+        lifecycle:{state:"defined",removalPolicy:"cascade"},metadata:{canonicalBodyRoot:true,worldEntityId:bodyId}};
+      const errors=WorldFeatureSemanticValidator.validateFeature(definition);
+      if(errors.length)throw new Error("Canonical body-root definition is invalid: "+errors.map(error=>error.ruleId+" at "+error.path).join("; "));
+      const updated=identityRecords.map(record=>record.id===bodyId?{...record,status:"registered",definition:clone(definition)}:record);
+      persist(updated);return clone(identityRecords.find(record=>record.id===bodyId));
+    }
+    const normalized=await digest({bodyId,kind:"body",authoredKey:"canonical-body-root",template:"canonical-body-root"});
+    if(identityRecords.some(record=>record.key===normalized.key))throw new Error("Canonical body-root identity key is already owned by another record.");
+    const radius=bodyId==="haven"?CONFIG.planetRadius:CONFIG.moonRadius;
+    const definition={schema:"kepler-world-feature/1",id:bodyId,name:bodyId==="haven"?"Haven":"Luna",kind:"body",version:1,parentId:null,bodyId,
+      coordinateFrame:"body-local",units:"m",template:"canonical-body-root",
+      transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+      bounds:{frame:"body-local",aabb:{min:[-radius,-radius,-radius],max:[radius,radius,radius]}},
+      physical:{collision:[],support:[],navigation:[],interactions:[]},
+      lifecycle:{state:"defined",removalPolicy:"cascade"},metadata:{canonicalBodyRoot:true,worldEntityId:bodyId}};
+    const errors=WorldFeatureSemanticValidator.validateFeature(definition);
+    if(errors.length)throw new Error("Canonical body-root definition is invalid: "+errors.map(error=>error.ruleId+" at "+error.path).join("; "));
+    const record={...normalized,id:bodyId,key:normalized.key,bodyId,kind:"body",template:"canonical-body-root",authoredKey:"canonical-body-root",
+      parentId:null,status:"registered",createdAt:Date.now(),definition:clone(definition),canonical:true};
+    persist(identityRecords.concat(record));
+    return clone(record);
+  }
   async function registerFeature(input){
     if(!input||!input.definition||!input.object)throw new TypeError("register requires spec, definition, and object.");
     const d=input.definition,definition=d,spec=input.spec||{bodyId:d.bodyId,kind:d.kind,authoredKey:input.authoredKey||d.authoredKey,template:input.template||d.template||"default",parentId:d.parentId};
@@ -2197,7 +2235,7 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     if(entity){entity.parentId=parent.id;entity.logicalParentId=parent.id;entity.logicalParentExplicit=true;entity.metadata={...(entity.metadata||{}),logicalParentId:parent.id};if(entity.metadata.worldFeatureDefinition)entity.metadata.worldFeatureDefinition={...entity.metadata.worldFeatureDefinition,parentId:parent.id};entity.updatedAt=Date.now();worldRevision++;}
     return ()=>reparent(record.id,oldParentId);
   }
-  function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(identityRecords.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
+  function markRetired(id){const x=getReservation(id);if(!x)throw new Error("Cannot retire an unknown feature identity.");if(x.kind==="body"&&x.parentId===null)throw new Error("Canonical body-root identities cannot be retired.");if(identityRecords.some(r=>r.parentId===x.id&&r.status!=="retired"))throw new Error("Cannot retire an identity with non-retired logical children.");persist(identityRecords.map(r=>r.id===x.id?{...r,status:"retired",retiredAt:Date.now()}:r));return getReservation(id);}
   function retire(id){const record=getReservation(id);if(!record)return null;const retired=markRetired(id);removeWorldEntity(String(id));return retired;}
   function remove(id){return !!retire(id);}
   function list(){return identityRecords.map(x=>clone(x));}
@@ -2209,7 +2247,7 @@ function createBrowserWorldFeatureIdentityAdapter(options = {}) {
     persist(identityRecords.map(r=>r.id===String(id)?{...r,status:"reserved"}:r));
     return getReservation(id);
   }
-  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,updateDefinition,reparent,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
+  load();return Object.freeze({schema,normalizeBodyId,deterministicId:async spec=>(await digest(spec)).id,reserve,adoptBodyRoot,register:registerFeature,registerFeature,validateFeature:WorldFeatureSemanticValidator.validateFeature,validateCatalog:WorldFeatureSemanticValidator.validateCatalog,lookup,getReservation,updateDefinition,reparent,markReserved,markRetired,retire,remove,list,surveyOriginStore: originStore,get persistent(){return true;},get world(){return WorldService;}});
 }
 const BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS = new WeakMap();
 function createBrowserWorldFeatureLifecycleAdapter(options = {}) {
