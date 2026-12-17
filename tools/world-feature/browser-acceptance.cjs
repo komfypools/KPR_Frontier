@@ -537,7 +537,7 @@ async function main() {
           rebuild(root,def){const previous=root.position.clone();root.position.fromArray(def.transform.positionM);return()=>root.position.copy(previous);}
         },
         physical:{
-          create(def,context){const root=context.handles.render;const handles=geometryDefs.map(item=>{const component=def.physical.collision.find(value=>value.id===item.id);const mesh=makeBox(root,item.id,item.position,item.scale);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.collisionCreated+=handles.length;return handles;},
+          create(def,context){const root=context.handles.render;const components=def.physical.collision||[];if(!components.length)return [];const handles=components.map(component=>{const item=geometryDefs.find(value=>value.id===component.id);if(!item)throw new Error("Missing disposable building collision geometry for "+component.id);const mesh=makeBox(root,component.id,item.position,item.scale);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.collisionCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.collisionRemoved+=handles.length;},
           rebuild(){return()=>{};}
         },
