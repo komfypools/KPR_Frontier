@@ -54,7 +54,12 @@ async function authenticateCyTube(page) {
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const { chromium } = require("playwright");
-  const report = { schema: "kepler-m3-browser-runtime-acceptance/1", startedAt: new Date().toISOString(), expectedRelease: RELEASE, targetOrigin: new URL(TARGET).origin, checks: {}, pageErrors: [], cleanup: { attempted: false, removed: [], remaining: [] } };
+  const sourcePath=process.env.KEPLER_SOURCE_PATH||("v-0-6-XXX/"+RELEASE_FILE);
+  const sourceCommit=process.env.KEPLER_SOURCE_COMMIT||null;
+  const sourceBlobSha=process.env.KEPLER_SOURCE_BLOB_SHA||null;
+  const source={repository:"https://github.com/komfypools/KPR_Frontier",release:RELEASE,path:sourcePath,commitSha:sourceCommit,blobSha:sourceBlobSha,
+    sourceUrl:sourceCommit?"https://github.com/komfypools/KPR_Frontier/blob/"+sourceCommit+"/"+sourcePath:"https://github.com/komfypools/KPR_Frontier/blob/main/"+sourcePath};
+  const report = { schema: "kepler-m3-browser-runtime-acceptance/1", startedAt: new Date().toISOString(), expectedRelease: RELEASE, source, targetOrigin: new URL(TARGET).origin, checks: {}, pageErrors: [], cleanup: { attempted: false, removed: [], remaining: [] } };
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader"] });
   let page;
   let fixtureIds = [];
@@ -674,6 +679,13 @@ async function main() {
     });
     if(!report.checks.disposableHavenVerticalSlice.pass)
       throw new Error("Disposable Haven construction, traversal, roof, collision, navigation, interaction or evidence acceptance failed.");
+    report.checks.disposableHavenVerticalSlice.evidence.runtimeRelease=RELEASE;
+    report.checks.disposableHavenVerticalSlice.evidence.source=source;
+    report.checks.disposableHavenVerticalSlice.evidence.coverage={
+      complete:false,registeredInventoryOnly:true,activeWorldEntityAccountingComplete:report.checks.disposableHavenVerticalSlice.evidence.spatialInspection.inventoryReconciliation.accountingComplete,
+      meshInventoryIncluded:true,unregisteredSceneObjects:"excluded",triangleLevelPenetration:"not tested",
+      classifications:{measured:["body-local transform","terrain elevation","slope","entity/mesh counts"],observed:["registered roles","actor traversal","interaction query","navigation obstacle query"],inferred:["landform and geographic region from terrain profile"],unverified:["unregistered scene coverage","triangle-level mesh penetration"]}
+    };
 
     const surveyorToggle=page.locator('button[aria-label="Open SpaceTool navigation and spatial inspection"]');
     await page.waitForSelector("#kr-world-info",{state:"attached",timeout:30000});
@@ -717,6 +729,8 @@ async function main() {
     const surveyExportPath=path.join(OUT,"surveyor-v4-export.json");
     await surveyDownload.saveAs(surveyExportPath);
     const surveyExport=JSON.parse(fs.readFileSync(surveyExportPath,"utf8"));
+    surveyExport.source.ciProvenance=source;
+    fs.writeFileSync(surveyExportPath,JSON.stringify(surveyExport,null,2)+"\n");
     const perf=surveyExport.performance,perfBudgets=perf&&perf.budgetResults;
     const bodyLocal=surveyExport.selectedObject&&surveyExport.selectedObject.bodyLocalPositionM;
     const surveyorChecks={
