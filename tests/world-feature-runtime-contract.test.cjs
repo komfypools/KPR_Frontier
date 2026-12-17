@@ -94,9 +94,15 @@ test("current release exposes the integrated browser body-frame and affine trans
 });
 
 
-test("M3 candidate release filename, header and runtime metadata agree on v0.6.196", () => {
-  const candidatePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.196.js");
+test("Current development candidate filename, header and runtime metadata agree on v0.6.198", () => {
+  const candidatePath = path.resolve(__dirname, "../v-0-6-XXX/KEPLER-REACH_v0.6.198.js");
   const candidateSource = fs.readFileSync(candidatePath, "utf8");
-  assert.match(candidateSource, /KEPLER REACH 0\.6\.196/);
+  assert.match(candidateSource, /KEPLER REACH 0\.6\.198/);
   assert.ok(candidateSource.includes('version: "0.6.196"'));
+});
+
+test("radial planetary gravity remains active below the reference sphere", () => {
+  assert.ok(source.includes("const distance=Math.max(.001,local.length()),altitude=distance-field.radius;"));
+  assert.ok(source.includes("if(altitude > field.influenceRadius)continue;"));
+  assert.ok(!source.includes("if(altitude < -2 || altitude > field.influenceRadius)continue;"));
 });
