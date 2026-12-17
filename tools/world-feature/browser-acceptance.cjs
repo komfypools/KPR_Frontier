@@ -377,7 +377,7 @@ async function main() {
       const navigationCheck=api.navigation.checkObstacles({positionM:[-5,0,0]},{positionM:[5,0,0]});
       const consumerParity={
         collision:api.world.colliders({center:[0,0,0],radius:20}).some(entity=>entity.id===roleIds.collision),
-        support:api.world.supports({center:[0,0,0],radius:20}).some(entity=>entity.id===roleIds.support)&&api.world.get(roleIds.support).object.userData.krBodyId==="haven",
+        support:api.world.supports({center:[0,0,0],radius:20}).some(entity=>entity.id===roleIds.support)&&roleObjects.some(mesh=>mesh.name===roleIds.support&&mesh.userData.krBodyId==="haven"),
         navigation:navigationCheck.verified===true&&navigationCheck.blocked===true&&navigationCheck.role==="navigation"&&navigationCheck.objectId===roleIds.navigation,
         interaction:Array.isArray(interactionSnapshot.interactionVolumes)&&interactionSnapshot.interactionVolumes.some(entity=>entity.id===roleIds.interaction)
       };
@@ -392,7 +392,7 @@ async function main() {
       const rebuiltNavigationCheck=api.navigation.checkObstacles({positionM:[-5,0,0]},{positionM:[5,0,0]});
       const rebuiltConsumerParity={
         collision:api.world.roles.collider.has(rebuiltRoleIds.collision)&&!api.world.roles.collider.has(roleIds.collision),
-        support:api.world.roles.support.has(rebuiltRoleIds.support)&&!api.world.roles.support.has(roleIds.support)&&api.world.get(rebuiltRoleIds.support).object.userData.krBodyId==="haven",
+        support:api.world.roles.support.has(rebuiltRoleIds.support)&&!api.world.roles.support.has(roleIds.support)&&roleObjects.some(mesh=>mesh.name===rebuiltRoleIds.support&&mesh.userData.krBodyId==="haven"),
         navigation:api.world.roles.navigation.has(rebuiltRoleIds.navigation)&&!api.world.roles.navigation.has(roleIds.navigation)&&rebuiltNavigationCheck.blocked&&rebuiltNavigationCheck.role==="navigation"&&rebuiltNavigationCheck.objectId===rebuiltRoleIds.navigation,
         interaction:api.world.roles.interaction.has(rebuiltRoleIds.interaction)&&!api.world.roles.interaction.has(roleIds.interaction)&&rebuiltInteractionSnapshot.interactionVolumes.some(entity=>entity.id===rebuiltRoleIds.interaction)&&!rebuiltInteractionSnapshot.interactionVolumes.some(entity=>entity.id===roleIds.interaction)
       };
