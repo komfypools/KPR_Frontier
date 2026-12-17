@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.198.js"
       - "tools/world-feature/browser-acceptance.cjs"
       - ".github/workflows/m3-browser-runtime-acceptance.yml"
   pull_request:
