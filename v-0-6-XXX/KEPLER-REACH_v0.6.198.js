@@ -835,7 +835,10 @@
         if(!best||c.priority>best.priority)best=c;
       }else if(field.shape==="radial"){
         const distance=Math.max(.001,local.length()),altitude=distance-field.radius;
-        if(altitude < -2 || altitude > field.influenceRadius)continue;
+        // A radial planetary field must remain active below the reference
+        // sphere as well as above it: terrain valleys and negative elevations
+        // are still on the same body's surface, not outside its gravity.
+        if(altitude > field.influenceRadius)continue;
         const up=local.clone().normalize().applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize();
         const magnitude=field.massKg>0?PHYSICS_G*field.massKg/Math.pow(Math.max(distance,field.radius),2):field.surfaceGravity*Math.pow(field.radius/Math.max(distance,field.radius),2);
         const c={id:field.id,kind:"radial",magnitude,up,priority:field.priority||0,altitude};
