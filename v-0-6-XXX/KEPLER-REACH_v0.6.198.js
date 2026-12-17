@@ -5514,7 +5514,22 @@ const FaunaPhysicsObservationService = (() => {
 // Uses the existing ambientFauna roster and shared movement/physics services.
 const FaunaBehaviorService = (() => {
   let faunaLastUpdateTime=0;
+  let lastProfile={creatureCount:0,herdCount:0,predatorCount:0,feedingResourceCount:0,terrainMs:0,physicsMs:0,observationMs:0,otherMs:0,totalMs:0};
+  let activeProfile=null;
+  function faunaTerrainProfile(x,y,z) {
+    const startedAt=performance.now();
+    let result;
+    if(HavenDEM.ready) {
+      const dem=HavenDEM.sample(x,y,z);
+      result=dem&&Number.isFinite(dem.gameElev)?{elevation:dem.gameElev}:terrainProfile(x,y,z);
+    } else result=terrainProfile(x,y,z);
+    if(activeProfile)activeProfile.terrainMs+=performance.now()-startedAt;
+    return result;
+  }
   function update(time) {
+    const profile={creatureCount:ambientFauna.length,herdCount:0,predatorCount:0,feedingResourceCount:0,terrainMs:0,physicsMs:0,observationMs:0,otherMs:0,totalMs:0};
+    const profileStartedAt=performance.now();
+    activeProfile=profile;
     const seconds=time*0.001;
     const deltaSeconds=faunaLastUpdateTime>0?THREE.MathUtils.clamp((time-faunaLastUpdateTime)*0.001,0,0.05):1/60;
     faunaLastUpdateTime=time;
@@ -5523,6 +5538,28 @@ const FaunaBehaviorService = (() => {
       : (onFoot && playerAvatar && planetWorld
         ? planetWorld.worldToLocal(playerAvatar.position.clone())
         : null);
+    const herdByParent=new Map(),stalkersByParent=new Map(),feedingResourcesByParent=new Map();
+    for(const candidate of ambientFauna){
+      if(!candidate.group||!candidate.group.parent||!candidate.locomotion)continue;
+      const parent=candidate.group.parent;
+      const targetMap=candidate.kind==="stalker"?stalkersByParent:
+        ((candidate.kind==="grazer"||candidate.kind==="hopper")?herdByParent:null);
+      if(targetMap){
+        let list=targetMap.get(parent);
+        if(!list){list=[];targetMap.set(parent,list);}
+        list.push(candidate);
+      }
+    }
+    for(const resource of ecologyResourceNodes.values()){
+      if(resource.depleted||!resource.object.parent||!["wild-berries","medicinal-herb"].includes(resource.resource))continue;
+      const parent=resource.object.parent;
+      let list=feedingResourcesByParent.get(parent);
+      if(!list){list=[];feedingResourcesByParent.set(parent,list);}
+      list.push(resource);
+    }
+    profile.herdCount=[...herdByParent.values()].reduce((sum,list)=>sum+list.length,0);
+    profile.predatorCount=[...stalkersByParent.values()].reduce((sum,list)=>sum+list.length,0);
+    profile.feedingResourceCount=[...feedingResourcesByParent.values()].reduce((sum,list)=>sum+list.length,0);
 
     for(const creature of ambientFauna){
       if(creature.kind!=="mote"){
@@ -5562,21 +5599,22 @@ const FaunaBehaviorService = (() => {
 
         const offset=havenEast.clone().multiplyScalar(x).addScaledVector(havenNorth,z);
         let normal=havenUp.clone().addScaledVector(offset,1/CONFIG.planetRadius).normalize();
-        const terrain=terrainProfile(normal.x,normal.y,normal.z);
+        const terrain=faunaTerrainProfile(normal.x,normal.y,normal.z);
         const parent=creature.group.parent;
         const anchor=creature.locomotion.position;
         let desiredLocal=normal.clone().multiplyScalar(CONFIG.planetRadius+terrain.elevation+(creature.kind==="hopper"?0.055:0.08));
         let feedingTarget=null,feedingDistance=Infinity;
         let predatorTarget=null,predatorDistance=Infinity,preyThreat=null,preyThreatDistance=Infinity;
         if(creature.kind==="stalker") {
-          for(const candidate of ambientFauna) {
-            if((candidate.kind!=="grazer"&&candidate.kind!=="hopper")||!candidate.group||!candidate.group.parent||candidate.group.parent!==parent)continue;
+          const prey=herdByParent.get(parent)||[];
+          for(const candidate of prey) {
+            if(candidate===creature||!candidate.group||candidate.group.parent!==parent)continue;
             const distance=anchor.distanceTo(candidate.locomotion.position);
             if(distance<predatorDistance){predatorDistance=distance;predatorTarget=candidate;}
           }
           if(predatorTarget&&predatorDistance<42) {
             const targetDirection=predatorTarget.locomotion.position.clone().normalize();
-            const targetTerrain=terrainProfile(targetDirection.x,targetDirection.y,targetDirection.z);
+            const targetTerrain=faunaTerrainProfile(targetDirection.x,targetDirection.y,targetDirection.z);
             desiredLocal.copy(targetDirection.multiplyScalar(CONFIG.planetRadius+targetTerrain.elevation+0.08));
             normal=predatorTarget.locomotion.position.clone().normalize();
             creature.state=predatorDistance<=3.6&&seconds<(creature.pounceUntilS||0)?"pouncing":"pursuing";
@@ -5589,18 +5627,19 @@ const FaunaBehaviorService = (() => {
             creature.predatorObservation={role:"predator",state:"patrolling",targetId:null,targetDistanceM:null,huntingCooldownHours:creature.huntingCooldownHours||0};
           }
         } else if(creature.kind==="grazer"||creature.kind==="hopper") {
-          for(const candidate of ambientFauna) {
-            if(candidate.kind!=="stalker"||!candidate.group||!candidate.group.parent||candidate.group.parent!==parent)continue;
+          const stalkers=stalkersByParent.get(parent)||[];
+          for(const candidate of stalkers) {
+            if(!candidate.group||candidate.group.parent!==parent)continue;
             const distance=anchor.distanceTo(candidate.locomotion.position);
             if(distance<preyThreatDistance){preyThreatDistance=distance;preyThreat=candidate;}
           }
-          const herd=ambientFauna.filter(candidate=>(candidate.kind==="grazer"||candidate.kind==="hopper")&&candidate!==creature&&candidate.group&&candidate.group.parent===parent&&candidate.locomotion);
+          const herd=herdByParent.get(parent)||[];
           let herdThreatPosition=null;
           if(preyThreat&&preyThreatDistance<25) {
             creature.herdAlarmUntilS=seconds+3.2;
             creature.herdThreatPosition=preyThreat.locomotion.position.toArray();
             creature.herdThreatId=preyThreat.id;
-            for(const member of herd)if(member.locomotion.position.distanceTo(anchor)<=24){
+            for(const member of herd)if(member!==creature&&member.locomotion.position.distanceTo(anchor)<=24){
               member.herdAlarmUntilS=Math.max(member.herdAlarmUntilS||0,seconds+3.2);
               member.herdThreatPosition=preyThreat.locomotion.position.toArray();
               member.herdThreatId=preyThreat.id;
@@ -5609,7 +5648,7 @@ const FaunaBehaviorService = (() => {
           } else if(seconds<(creature.herdAlarmUntilS||0)&&Array.isArray(creature.herdThreatPosition)) {
             herdThreatPosition=new THREE.Vector3(...creature.herdThreatPosition);
           } else {
-            for(const member of herd)if(seconds<(member.herdAlarmUntilS||0)&&Array.isArray(member.herdThreatPosition)&&anchor.distanceTo(member.locomotion.position)<24){
+            for(const member of herd)if(member!==creature&&seconds<(member.herdAlarmUntilS||0)&&Array.isArray(member.herdThreatPosition)&&anchor.distanceTo(member.locomotion.position)<24){
               herdThreatPosition=new THREE.Vector3(...member.herdThreatPosition);break;
             }
           }
@@ -5620,6 +5659,7 @@ const FaunaBehaviorService = (() => {
             away.normalize();
             let cohesion=new THREE.Vector3(),separation=new THREE.Vector3(),herdCount=0;
             for(const member of herd) {
+              if(member===creature)continue;
               const delta=member.locomotion.position.clone().sub(anchor),distance=delta.length();
               if(distance>24||distance<1e-4)continue;
               delta.addScaledVector(normal,-delta.dot(normal));
@@ -5630,18 +5670,18 @@ const FaunaBehaviorService = (() => {
             if(separation.lengthSq()>1e-6)separation.addScaledVector(normal,-separation.dot(normal)).normalize();
             const preferred=away.clone().addScaledVector(cohesion,0.24).addScaledVector(separation,0.52).normalize();
             const side=new THREE.Vector3().crossVectors(normal,preferred).normalize();
-            const currentTerrain=terrainProfile(normal.x,normal.y,normal.z);
+            const currentTerrain=faunaTerrainProfile(normal.x,normal.y,normal.z);
             let bestDirection=preferred.clone(),bestScore=-Infinity;
             for(const angle of [-0.9,-0.55,-0.25,0,0.25,0.55,0.9]) {
               const tangent=preferred.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle)).normalize();
               const probeDirection=normal.clone().addScaledVector(tangent,13/CONFIG.planetRadius).normalize();
-              const probeTerrain=terrainProfile(probeDirection.x,probeDirection.y,probeDirection.z);
+              const probeTerrain=faunaTerrainProfile(probeDirection.x,probeDirection.y,probeDirection.z);
               const slope=Math.abs(probeTerrain.elevation-currentTerrain.elevation)/13;
               const score=tangent.dot(away)*0.72+tangent.dot(cohesion)*0.2+tangent.dot(separation)*0.12-slope*0.28;
               if(score>bestScore){bestScore=score;bestDirection.copy(tangent);}
             }
             const escapeDirection=normal.clone().addScaledVector(bestDirection,Math.min(0.018,13/CONFIG.planetRadius)).normalize();
-            const escapeTerrain=terrainProfile(escapeDirection.x,escapeDirection.y,escapeDirection.z);
+            const escapeTerrain=faunaTerrainProfile(escapeDirection.x,escapeDirection.y,escapeDirection.z);
             desiredLocal.copy(escapeDirection.multiplyScalar(CONFIG.planetRadius+escapeTerrain.elevation+(creature.kind==="hopper"?0.055:0.08)));
             creature.state="fleeing";
             creature.fleeingUntilS=seconds+1.1;
@@ -5665,8 +5705,9 @@ const FaunaBehaviorService = (() => {
           }
         }
         if(creature.kind==="grazer"||creature.kind==="hopper"){
-          for(const resource of ecologyResourceNodes.values()){
-            if(resource.depleted||!resource.object.parent||resource.object.parent!==parent||!["wild-berries","medicinal-herb"].includes(resource.resource))continue;
+          const feedingResources=feedingResourcesByParent.get(parent)||[];
+          for(const resource of feedingResources){
+            if(resource.depleted||!resource.object.parent||resource.object.parent!==parent)continue;
             const distance=anchor.distanceTo(resource.object.position);
             if(distance<feedingDistance&&distance<28){feedingDistance=distance;feedingTarget=resource;}
           }
@@ -5677,7 +5718,7 @@ const FaunaBehaviorService = (() => {
               creature.feedingResourceId=feedingTarget.id;
             }else{
               const foodDirection=feedingTarget.object.position.clone().normalize();
-              const foodTerrain=terrainProfile(foodDirection.x,foodDirection.y,foodDirection.z);
+              const foodTerrain=faunaTerrainProfile(foodDirection.x,foodDirection.y,foodDirection.z);
               desiredLocal.copy(foodDirection.multiplyScalar(CONFIG.planetRadius+foodTerrain.elevation+(creature.kind==="hopper"?0.055:0.08)));
               creature.state="seeking-food";
               creature.feedingResourceId=feedingTarget.id;
@@ -5734,6 +5775,7 @@ const FaunaBehaviorService = (() => {
             }
           }
           const worldUp=normal.clone().transformDirection(parent.matrixWorld);
+          const physicsStartedAt=performance.now();
           const resolved=ActorPhysicsService.resolveStep({
             from:fromWorld.toArray(),to:toWorld.toArray(),up:worldUp.toArray(),
             radius:creature.kind==="grazer"?0.58:0.42,
@@ -5741,6 +5783,7 @@ const FaunaBehaviorService = (() => {
             maxSubstepDistance:0.12,exclude:creature.group,boundaries:false,
             strictOverlap:true,skin:0.08,source:"fauna:"+(creature.id||creature.kind||"unknown")
           });
+          profile.physicsMs+=performance.now()-physicsStartedAt;
           const actualWorld=new THREE.Vector3(...resolved.position);
           if(!finiteVector(actualWorld)){
             creature.locomotion.invalidTransform=true;
@@ -5800,7 +5843,13 @@ const FaunaBehaviorService = (() => {
         creature.group.quaternion.copy(creature.baseQuaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.sin(seconds*0.7+creature.phase)*0.08));
       }
     }
+    const observationStartedAt=performance.now();
     FaunaPhysicsObservationService.update(time,ambientFauna);
+    profile.observationMs=performance.now()-observationStartedAt;
+    profile.totalMs=performance.now()-profileStartedAt;
+    profile.otherMs=Math.max(0,profile.totalMs-profile.terrainMs-profile.physicsMs-profile.observationMs);
+    lastProfile={...profile};
+    activeProfile=null;
   }
 
   function getFaunaState(options={}) {
@@ -5840,7 +5889,7 @@ const FaunaBehaviorService = (() => {
       probeRateHz:physicsSnapshot.probeRateHz,lastProbeCount:physicsSnapshot.lastProbeCount,creatureCount:ambientFauna.length,returned:creatures.length,creatures};
   }
 
-  return {update,getFaunaState};
+  return {update,getFaunaState,snapshot:()=>({...lastProfile})};
 })();
   // ============================================================
   // ROOT CONTAINER
@@ -20101,6 +20150,7 @@ const GuidedCaptureService = (() => {
           pendingAsyncWaits: runtimeWaiters.size,
           animationFramePending: animationFrame !== 0,
           timeAuthorityRunning: HavenTimeAuthorityClient.status().running,
+          faunaProfile: FaunaBehaviorService.snapshot(),
           surfaceOcclusion: {
             active: surfaceOcclusionState.active,
             body: surfaceOcclusionState.body,
