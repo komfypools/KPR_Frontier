@@ -483,8 +483,12 @@ async function main() {
       const originKey="__"+token+"-origins",identityKey="__"+token+"-identity",journalKey="__"+token+"-journal";
       const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
-      const bodyRootEntity=api.world.get("haven"),bodyRootObject=bodyRootEntity&&bodyRootEntity.object;
-      if(!bodyRootObject)throw new Error("The canonical Haven One World body root is unavailable.");
+      const bodyRootEntity=api.world.get("haven");
+      if(!bodyRootEntity||bodyRootEntity.kind!=="planet"||!bodyRootEntity.transform||
+         typeof api.world.render.attachToEntity!=="function")
+        throw new Error("The canonical Haven One World body root or render-attachment API is unavailable.");
+      const coordinates=api.world.coordinates.createAdapter();
+      const bodyLocalToWorld=position=>coordinates.bodyLocalToWorld(bodyRootEntity.transform,position);
       const spec={bodyId:"haven",kind:"building",authoredKey:token+"-workshop",template:"disposable-ranch-workshop",parentId:"haven"};
       const id=await identity.deterministicId(spec);
       const roleIds={
@@ -521,12 +525,12 @@ async function main() {
       for(const [latitudeDegrees,longitudeDegrees] of candidateCoordinates){
         const direction=api.geography.model.directionFromLatLon(latitudeDegrees,longitudeDegrees);
         const probeLocal=direction.map(value=>value*bodyRadius);
-        const probe=bodyRootObject.localToWorld(new THREE.Vector3(...probeLocal)).toArray();
+        const probe=bodyLocalToWorld(probeLocal);
         const terrain=api.geography.at({body:"haven",position:probe});
         if(!terrain||terrain.land!==true||Number(terrain.slopeDegrees)>12)continue;
         const surfaceRadius=Number(terrain.bodyRadiusM)+Number(terrain.elevationM);
         const position=direction.map(value=>value*(surfaceRadius-0.25));
-        const positionWorld=bodyRootObject.localToWorld(new THREE.Vector3(...position)).toArray();
+        const positionWorld=bodyLocalToWorld(position);
         const nearbyColliders=api.world.colliders({center:positionWorld,radius:18});
         const nearbySupports=api.world.supports({center:positionWorld,radius:18});
         if(nearbyColliders.length||nearbySupports.length)continue;
@@ -557,7 +561,7 @@ async function main() {
       };
       const stages={
         render:{
-          create(def){const root=api.world.render.createGroup(def.name);root.position.fromArray(def.transform.positionM);root.quaternion.fromArray(def.transform.rotationQuaternion);root.userData.m7DisposableHavenSlice=true;bodyRootObject.add(root);rootObjects.push(root);counters.renderCreated++;return root;},
+          create(def){const root=api.world.render.createGroup(def.name);root.position.fromArray(def.transform.positionM);root.quaternion.fromArray(def.transform.rotationQuaternion);root.userData.m7DisposableHavenSlice=true;api.world.render.attachToEntity(root,def.parentId);rootObjects.push(root);counters.renderCreated++;return root;},
           remove(root){api.world.render.remove(root);counters.renderRemoved++;},
           rebuild(root,def){const previous=root.position.clone(),previousQuaternion=root.quaternion.clone();root.position.fromArray(def.transform.positionM);root.quaternion.fromArray(def.transform.rotationQuaternion);return()=>{root.position.copy(previous);root.quaternion.copy(previousQuaternion);};}
         },
@@ -593,7 +597,7 @@ async function main() {
       let error=null,cleanupError=null;
       try{
         const result=await lifecycle.build({spec,definition:definition(rootPosition,rootRotation,1)});built=!!result.entity;buildMs=Number((performance.now()-buildStart).toFixed(3));
-        const root=rootObjects[0],x=root.position.x,y=root.position.y,z=root.position.z;
+        const root=rootObjects[0],rootEntity=api.world.get(id),renderParentConsistent=!!(rootEntity&&rootEntity.parentId==="haven"&&rootEntity.renderParentId==="haven"),x=root.position.x,y=root.position.y,z=root.position.z;
         const localToWorld=local=>root.localToWorld(new THREE.Vector3(...local)).toArray();
         const up=new THREE.Vector3(0,1,0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).normalize().toArray();
         const from=localToWorld([0,0.38,-6]),to=localToWorld([0,0.38,0.5]);
@@ -627,7 +631,7 @@ async function main() {
         afterRebuildEntry=api.creatures.resolveStep({from:afterFrom,to:afterTo,up,bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const rebuiltTraversalPass=!!(rebuilt.rebuilt&&Math.hypot(rebuiltPosition[0]-rebuildPosition[0],rebuiltPosition[1]-rebuildPosition[1],rebuiltPosition[2]-rebuildPosition[2])<1e-6&&afterRebuildEntry&&!afterRebuildEntry.blocked&&afterRebuildEntry.support&&afterRebuildEntry.support.supportId===roleIds.support[0]);
         const checks={
-          built:built===true,interiorEntryPass,collisionBlocksBackWall,wallColliderVisible,sharedCollisionProbe:sharedCollisionProbe.pass===true,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
+          built:built===true,renderParentConsistent,interiorEntryPass,collisionBlocksBackWall,wallColliderVisible,sharedCollisionProbe:sharedCollisionProbe.pass===true,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
         };
         const pass=Object.values(checks).every(Boolean);
         const evidence={
