@@ -120,4 +120,7 @@ test("actor body context is explicit across gravity and support queries", () => 
   assert.ok(candidateSource.includes("function registerWalkableSurface(mesh, id, bodyContext)"));
   assert.ok(candidateSource.includes("actor.userData.krBodyId=bodyId"));
   assert.ok(candidateSource.includes('bodyId:"luna"'));
+  assert.ok(candidateSource.includes("const eligibleSupports=walkableSurfaces.filter"));
+  assert.ok(candidateSource.includes("intersectObjects(eligibleSupports, false)"));
+  assert.ok(candidateSource.includes("stepArcM=Math.min(5,radius*THREE.MathUtils.degToRad(4));"));
 });
