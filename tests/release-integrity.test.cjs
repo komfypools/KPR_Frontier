@@ -156,6 +156,9 @@ test("v0.6.198 architecture acceptance candidate enforces declared physical role
   assert.ok(source.includes("A durable lifecycle journal with write/get/remove is required."));
   assert.ok(source.includes("WorldFeature declares required physical."));
   assert.ok(source.includes("Required lifecycle stage "));
+  assert.ok(source.includes('interactionVolumes=all.filter(e=>e.tags.includes("interactable")||e.tags.includes("interaction"))'));
+  assert.ok(source.includes('REGISTERED_NAVIGATION_OBSTACLE'));
+  assert.ok(source.includes('checkObstacles(from,to){return havenRouteObstacleCheck(from,to);}'));
   assert.ok(source.includes('const ROLE_STAGE=Object.freeze({physical:"collision",support:"support",navigation:"navigation",interactions:"interactions"})'));
   assert.ok(source.includes('Object.prototype.hasOwnProperty.call(item.handles,n)||requiredRoleComponents(definition,n).length>0'));
   assert.doesNotThrow(() => new vm.Script(source, { filename: "KEPLER-REACH_v0.6.198.js" }));
