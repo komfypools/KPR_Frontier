@@ -336,6 +336,15 @@ async function main() {
       const roleIds={collision:id+"-collision",support:id+"-support",navigation:id+"-navigation",interaction:id+"-interaction"};
       const rolesRegistered={collider:api.world.roles.collider.has(roleIds.collision),support:api.world.roles.support.has(roleIds.support),navigation:api.world.roles.navigation.has(roleIds.navigation),interaction:api.world.roles.interaction.has(roleIds.interaction)};
       const declaredRoleParity=Object.entries(roleIds).every(([role,componentId])=>{const roleName={collision:"collision",support:"support",navigation:"navigation",interaction:"interactions"}[role];const component=makeDefinition("parity").physical[roleName].find(item=>item.id===componentId);return !!component&&component.ownerId===id;});
+      const interactionSnapshot=api.world.interactions.query({center:[0,0,0],radius:20});
+      const navigationCheck=api.navigation.checkObstacles({positionM:[-5,0,0]},{positionM:[5,0,0]});
+      const consumerParity={
+        collision:api.world.colliders({center:[0,0,0],radius:20}).some(entity=>entity.id===roleIds.collision),
+        support:api.world.supports({center:[0,0,0],radius:20}).some(entity=>entity.id===roleIds.support),
+        navigation:navigationCheck.verified===true&&navigationCheck.blocked===true&&navigationCheck.role==="navigation"&&navigationCheck.objectId===roleIds.navigation,
+        interaction:Array.isArray(interactionSnapshot.interactionVolumes)&&interactionSnapshot.interactionVolumes.some(entity=>entity.id===roleIds.interaction)
+      };
+      const gameplayConsumerParity=Object.values(consumerParity).every(Boolean);
       const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
       const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
       const rebuiltReservation=identity.getReservation(id);
@@ -400,7 +409,7 @@ async function main() {
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);localStorage.removeItem(reparentKey+"-journal");
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem("__"+token+"-lifecycle");
-      const pass=lifecyclePreflightGuards.pass&&singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
+      const pass=lifecyclePreflightGuards.pass&&singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&gameplayConsumerParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -415,7 +424,7 @@ async function main() {
         Object.values(roleIds).every(componentId=>!api.world.get(componentId))&&
         [failureId+"-collision",failureId+"-support",failureId+"-navigation",failureId+"-interaction"].every(componentId=>!api.world.get(componentId))&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id);
-      return {pass,lifecyclePreflightGuards,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
+      return {pass,lifecyclePreflightGuards,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,consumerParity,navigationCheck,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
     });
