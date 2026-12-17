@@ -232,6 +232,22 @@ async function main() {
     });
     if (!report.checks.browserSurveyOriginPersistence.pass) throw new Error("Browser survey-origin persistence, ENU conversion, or local-ENU registration failed.");
 
+    report.checks.physicalActorAndMovingSupport = await page.evaluate(() => {
+      const api=window.KeplerReach;
+      if(!api.creatures||typeof api.creatures.movingSupportAcceptanceCheck!=="function"||
+          typeof api.creatures.planetarySurfaceSupportAcceptanceCheck!=="function"||
+          typeof api.creatures.planetaryWalkOrientationAcceptanceCheck!=="function")
+        return {pass:false,reason:"Shared actor/support acceptance diagnostics are unavailable."};
+      const token="m5-actor-support-"+Date.now().toString(36);
+      const moving=api.creatures.movingSupportAcceptanceCheck({id:token+"-moving"});
+      const planetary=api.creatures.planetarySurfaceSupportAcceptanceCheck({id:token+"-surface"});
+      const orientation=api.creatures.planetaryWalkOrientationAcceptanceCheck({id:token+"-orientation"});
+      return {pass:moving.pass===true&&planetary.pass===true&&orientation.pass===true,
+        movingSupport:moving,planetarySurface:planetary,planetaryWalkOrientation:orientation};
+    });
+    if(!report.checks.physicalActorAndMovingSupport.pass)
+      throw new Error("Physical actor traversal, planetary support, or moving-support acceptance failed.");
+
     report.checks.transactionalWorldFeatureLifecycle = await page.evaluate(async () => {
       const api=window.KeplerReach;
       if(!api.world.features||typeof api.world.features.createLifecycleAdapter!=="function")return {pass:false,reason:"Browser transactional lifecycle adapter is unavailable."};
