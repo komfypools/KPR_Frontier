@@ -270,7 +270,7 @@ async function main() {
           rebuild(object,def){const old=object.name;object.name=def.name;return()=>{object.name=old;};}
         },
         physical:{
-          create(def){const handles=def.physical.collision.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.physicalCreated+=handles.length;return handles;},
+          create(def){const handles=def.physical.collision.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;mesh.position.set(0,10,0);api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.physicalCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.physicalRemoved+=handles.length;},
           rebuild:noopRebuild
         },
