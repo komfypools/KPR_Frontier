@@ -3620,10 +3620,6 @@ const CreatureActorService = (() => {
       surfaceRoot.updateWorldMatrix(true,false);
       const radius=Number(surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius);
       if(!Number.isFinite(radius)||radius<=0)throw new Error("Requested planetary radius is unavailable.");
-      // Keep each orientation change below five degrees on small bodies too.
-      stepArcM=Math.min(5,radius*THREE.MathUtils.degToRad(4));
-      totalArcM=stepCount*stepArcM;
-      report.requestedSurfaceArcM=totalArcM;report.stepArcM=stepArcM;
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
       const worldRotation=surfaceRoot.getWorldQuaternion(new THREE.Quaternion());
@@ -3709,7 +3705,11 @@ const CreatureActorService = (() => {
       // Deliberately leave global context on the other body to verify actor context.
       activeSurfaceBody=bodyId==="luna"?"haven":"moon";surfaceRoot.updateWorldMatrix(true,false);
       const radius=Number(surfaceBody==="moon"?CONFIG.moonRadius:CONFIG.planetRadius);
-      if(!Number.isFinite(radius)||radius<=0)throw new Error("Haven planetary radius is unavailable.");
+      if(!Number.isFinite(radius)||radius<=0)throw new Error("Requested planetary radius is unavailable.");
+      // Keep each orientation change below five degrees on small bodies too.
+      stepArcM=Math.min(5,radius*THREE.MathUtils.degToRad(4));
+      totalArcM=stepCount*stepArcM;
+      report.requestedSurfaceArcM=totalArcM;report.stepArcM=stepArcM;
       report.checks.planetAvailable=true;
       const localDirection=new THREE.Vector3(0.371,0.812,0.451).normalize();
       const worldRotation=surfaceRoot.getWorldQuaternion(new THREE.Quaternion());
