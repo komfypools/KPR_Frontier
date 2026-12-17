@@ -259,6 +259,7 @@ async function main() {
       const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
       const spec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
+      if(rootIdentity.id!=="haven"||rootIdentity.kind!=="body"||rootIdentity.status!=="registered")throw new Error("Canonical Haven body identity was not adopted as the registered root.");
       const id=await identity.deterministicId(spec);
       const makeDefinition=(name,featureId=id,roleSuffix="")=>({
         schema:"kepler-world-feature/1",id:featureId,name,kind:"body",version:1,parentId:null,bodyId:"haven",
@@ -483,6 +484,8 @@ async function main() {
       const originKey="__"+token+"-origins",identityKey="__"+token+"-identity",journalKey="__"+token+"-journal";
       const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
+      if(typeof identity.adoptBodyRoot!=="function")throw new Error("Canonical body-root identity adoption is unavailable.");
+      const rootIdentity=await identity.adoptBodyRoot("haven");
       const bodyRootEntity=api.world.get("haven");
       if(!bodyRootEntity||bodyRootEntity.kind!=="planet"||!bodyRootEntity.transform||
          typeof api.world.render.attachToEntity!=="function")
@@ -645,12 +648,12 @@ async function main() {
         afterRebuildEntry=api.creatures.resolveStep({from:afterFrom,to:afterTo,up,bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const rebuiltTraversalPass=!!(rebuilt.rebuilt&&Math.hypot(rebuiltPosition[0]-rebuildPosition[0],rebuiltPosition[1]-rebuildPosition[1],rebuiltPosition[2]-rebuildPosition[2])<1e-6&&afterRebuildEntry&&!afterRebuildEntry.blocked&&afterRebuildEntry.support&&afterRebuildEntry.support.supportId===roleIds.support[0]);
         const checks={
-          built:built===true,renderParentConsistent,interiorEntryPass,collisionBlocksBackWall,wallColliderVisible,sharedCollisionProbe:sharedCollisionProbe.pass===true,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
+          canonicalParentIdentity:rootIdentity.id==="haven"&&rootIdentity.kind==="body"&&rootIdentity.status==="registered",built:built===true,renderParentConsistent,interiorEntryPass,collisionBlocksBackWall,wallColliderVisible,sharedCollisionProbe:sharedCollisionProbe.pass===true,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
         };
         const pass=Object.values(checks).every(Boolean);
         const evidence={
           schema:"kepler-haven-feature-acceptance-evidence/1",featureId:id,name:"Disposable Haven Ranch Workshop",kind:"building",
-          bodyId:"haven",coordinateFrame:"body-local",units:"m",version:2,parentId:"haven",transform:rebuildDefinition.transform,geographicPlacement:{latitudeDegrees:placement.latitudeDegrees,longitudeDegrees:placement.longitudeDegrees,terrainElevationM:placement.terrain.elevationM,slopeDegrees:placement.terrain.slopeDegrees,landform:placement.terrain.landform,region:placement.terrain.region},
+          bodyId:"haven",coordinateFrame:"body-local",units:"m",version:2,parentId:"haven",parentIdentity:{id:rootIdentity.id,kind:rootIdentity.kind,status:rootIdentity.status,canonical:rootIdentity.canonical===true},transform:rebuildDefinition.transform,geographicPlacement:{latitudeDegrees:placement.latitudeDegrees,longitudeDegrees:placement.longitudeDegrees,terrainElevationM:placement.terrain.elevationM,slopeDegrees:placement.terrain.slopeDegrees,landform:placement.terrain.landform,region:placement.terrain.region},
           physicalRoleIds:roleIds,checks,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation,meshInventoryTotals:inspection.meshInventory.totals,featureBounds:featureRecord&&featureRecord.bounds},
           performance:{buildMs,rebuildMs,spatialInspectionMs:inspectionMs,featureMeshCount:roleInventory.length,worldEntitiesBefore:before,worldEntitiesAfterBuild:api.world.size},
           limitations:["Temporary browser acceptance feature only; it is retired before the test ends.","Performance timings are single-run observations, not budgets or statistically stable benchmarks.","Coordinate frame is body-local under a disposable identity body-root; placement uses the authoritative Haven terrain sampler and tangent frame.","AABB inspection is inventory evidence, not triangle-level penetration testing."]
