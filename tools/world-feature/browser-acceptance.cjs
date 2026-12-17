@@ -758,14 +758,49 @@ async function main() {
     if(!surveyMeasurementStatus.includes("MEASURED DISTANCE"))throw new Error("Candidate Surveyor could not record a distinct two-point world measurement.");
     await page.bringToFront();
     await page.waitForFunction(()=>document.visibilityState==="visible"&&document.hasFocus(),undefined,{timeout:10000});
-    report.checks.surveyorPerformanceBrowserState=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState}));
+    const rafBaselinePage=await context.newPage();
+    let rafBaseline=null;
+    try{
+      await rafBaselinePage.goto("about:blank");
+      await rafBaselinePage.bringToFront();
+      rafBaseline=await rafBaselinePage.evaluate(async()=>{
+        const intervals=[];let previous=null;const started=performance.now();
+        await new Promise(resolve=>{
+          const timeout=setTimeout(()=>resolve(false),10000);
+          const tick=now=>{
+            if(previous!==null)intervals.push(now-previous);
+            previous=now;
+            if(intervals.length>=120){clearTimeout(timeout);resolve(true);}
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+        const sorted=intervals.slice().sort((a,b)=>a-b);
+        return {
+          captured:intervals.length,required:120,durationMs:performance.now()-started,
+          meanIntervalMs:intervals.length?intervals.reduce((sum,value)=>sum+value,0)/intervals.length:null,
+          p95IntervalMs:sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null,
+          visibilityState:document.visibilityState,hasFocus:document.hasFocus()
+        };
+      });
+    }catch(error){rafBaseline={error:String(error&&error.message||error)};}
+    finally{await rafBaselinePage.close().catch(()=>{});await page.bringToFront();}
+    await page.waitForFunction(()=>document.visibilityState==="visible"&&document.hasFocus(),undefined,{timeout:10000});
+    report.checks.surveyorPerformanceBrowserState=await page.evaluate(()=>({visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState,rafBaseline:rafBaseline}));
     await page.locator("#kr-surveyor-performance").click();
     await page.waitForFunction(()=>{
       const value=document.querySelector("#kr-surveyor-performance-status")?.textContent||"";
       return value.includes("PERFORMANCE CHECK COMPLETE")||value.includes("PERFORMANCE CHECK FAILED");
     },undefined,{timeout:120000});
     const performanceStatus=await page.locator("#kr-surveyor-performance-status").innerText();
-    if(!performanceStatus.includes("PERFORMANCE CHECK COMPLETE"))throw new Error("Candidate Surveyor performance check failed: "+performanceStatus);
+    const performanceDiagnostics=await page.evaluate(()=>({
+      runtime:window.KeplerReach?.runtime?.snapshot?.()||null,
+      cameraNavigation:window.KeplerReach?.cameraNavigation?.snapshot?.()||null,
+      browser:{visibilityState:document.visibilityState,hasFocus:document.hasFocus(),readyState:document.readyState},
+      animationFrameProbe:window.__KR_BROWSER_RAF_PROBE__?{...window.__KR_BROWSER_RAF_PROBE__}:null
+    }));
+    report.checks.surveyorPerformance={status:performanceStatus,diagnostics:performanceDiagnostics};
+    if(!performanceStatus.includes("PERFORMANCE CHECK COMPLETE"))throw new Error("Candidate Surveyor performance check failed: "+performanceStatus+"; diagnostics="+JSON.stringify(performanceDiagnostics));
     const surveyDownloadPromise=page.waitForEvent("download",{timeout:15000});
     await page.locator("#kr-surveyor-export").click();
     const surveyDownload=await surveyDownloadPromise;
