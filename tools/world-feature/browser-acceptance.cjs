@@ -241,16 +241,16 @@ async function main() {
       const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
       const spec={bodyId:"haven",kind:"body",authoredKey:token+"-root",template:"world-root",parentId:null};
       const id=await identity.deterministicId(spec);
-      const makeDefinition=(name,featureId=id)=>({
+      const makeDefinition=(name,featureId=id,roleSuffix="")=>({
         schema:"kepler-world-feature/1",id:featureId,name,kind:"body",version:1,parentId:null,bodyId:"haven",
         coordinateFrame:"body-local",units:"m",
         transform:{frame:"body-local",positionM:[0,0,0],rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
         bounds:{frame:"body-local",aabb:{min:[-1,-1,-1],max:[1,1,1]}},
         physical:{
-          collision:[{id:featureId+"-collision",role:"solid",ownerId:featureId,required:true}],
-          support:[{id:featureId+"-support",role:"walkable",ownerId:featureId,required:true}],
-          navigation:[{id:featureId+"-navigation",role:"obstacle",ownerId:featureId,required:true}],
-          interactions:[{id:featureId+"-interaction",role:"volume",ownerId:featureId,required:true}]
+          collision:[{id:featureId+"-collision"+roleSuffix,role:"solid",ownerId:featureId,required:true}],
+          support:[{id:featureId+"-support"+roleSuffix,role:"walkable",ownerId:featureId,required:true}],
+          navigation:[{id:featureId+"-navigation"+roleSuffix,role:"obstacle",ownerId:featureId,required:true}],
+          interactions:[{id:featureId+"-interaction"+roleSuffix,role:"volume",ownerId:featureId,required:true}]
         },
         lifecycle:{state:"defined",removalPolicy:"cascade"}
       });
@@ -263,6 +263,24 @@ async function main() {
         async remove(id){const raw=localStorage.getItem(key);if(!raw)return false;const data=JSON.parse(raw);const records=data.records.filter(item=>item.id!==String(id));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));return records.length!==data.records.length;}
       });
       const lifecycleJournal=makeJournal("__"+token+"-lifecycle");
+      const rebindRoleHandles=(handles,components,register)=>{
+        if(handles.length!==components.length)throw new Error("Transactional role rebuild requires stable component cardinality.");
+        const previous=handles.map(handle=>({handle,component:handle.component,name:handle.mesh.name}));
+        const restore=()=>{
+          for(let index=previous.length-1;index>=0;index--){
+            const item=previous[index],current=item.handle.component;
+            if(current.id!==item.component.id){api.world.remove(current.id);item.handle.mesh.name=item.name;register(item.handle.mesh,item.component);item.handle.component=item.component;}
+          }
+        };
+        try{
+          for(let index=0;index<handles.length;index++){
+            const handle=handles[index],component=components[index];
+            if(handle.component.id===component.id&&handle.component.role===component.role&&handle.component.ownerId===component.ownerId)continue;
+            api.world.remove(handle.component.id);handle.mesh.name=component.id;register(handle.mesh,component);handle.component=component;
+          }
+        }catch(error){try{restore();}catch(rollbackError){error.message+=" Role rebuild rollback failed: "+rollbackError.message;}throw error;}
+        return restore;
+      };
       const stages={
         render:{
           create(def){const object=api.world.render.createBoxMesh(def.name);object.userData.m4LifecycleFixture=true;api.world.render.add(object);renderObjects.push(object);counters.renderCreated++;return object;},
@@ -272,22 +290,22 @@ async function main() {
         physical:{
           create(def){const handles=def.physical.collision.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;mesh.position.set(0,10,0);api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.physicalCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.physicalRemoved+=handles.length;},
-          rebuild:noopRebuild
+          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.collision,(mesh,component)=>api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role}));}
         },
         support:{
           create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
-          rebuild:noopRebuild
+          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.support,(mesh,component)=>{api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);});}
         },
         navigation:{
           create(def){const handles=def.physical.navigation.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.navigationCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.navigationRemoved+=handles.length;},
-          rebuild:noopRebuild
+          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.navigation,(mesh,component)=>api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role}));}
         },
         interactions:{
           create(def){const handles=def.physical.interactions.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.interactionCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.interactionRemoved+=handles.length;},
-          rebuild:noopRebuild
+          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.interactions,(mesh,component)=>api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role}));}
         },
         listeners:{
           create(){const handler=()=>{};window.addEventListener("m4-feature-lifecycle-probe",handler);counters.listenerCreated++;return handler;},
@@ -346,10 +364,19 @@ async function main() {
       };
       const gameplayConsumerParity=Object.values(consumerParity).every(Boolean);
       const repeated=await lifecycle.build({spec,definition:makeDefinition("M4 disposable feature")});
-      const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature")});
+      const rebuilt=await lifecycle.rebuild({id,definition:makeDefinition("M4 rebuilt feature",id,"-rebuilt")});
       const rebuiltReservation=identity.getReservation(id);
       const rebuiltEntity=api.world.get(id);
       const rebuildDefinitionPersisted=rebuiltReservation.definition&&rebuiltReservation.definition.name==="M4 rebuilt feature"&&rebuiltEntity.metadata.worldFeatureDefinition&&rebuiltEntity.metadata.worldFeatureDefinition.name==="M4 rebuilt feature";
+      const rebuiltRoleIds={collision:id+"-collision-rebuilt",support:id+"-support-rebuilt",navigation:id+"-navigation-rebuilt",interaction:id+"-interaction-rebuilt"};
+      const rebuiltInteractionSnapshot=api.world.interactions.query({center:[0,0,0],radius:20});
+      const rebuiltNavigationCheck=api.navigation.checkObstacles({positionM:[-5,0,0]},{positionM:[5,0,0]});
+      const rebuiltConsumerParity={
+        collision:api.world.roles.collider.has(rebuiltRoleIds.collision)&&!api.world.roles.collider.has(roleIds.collision),
+        support:api.world.roles.support.has(rebuiltRoleIds.support)&&!api.world.roles.support.has(roleIds.support),
+        navigation:api.world.roles.navigation.has(rebuiltRoleIds.navigation)&&!api.world.roles.navigation.has(roleIds.navigation)&&rebuiltNavigationCheck.blocked&&rebuiltNavigationCheck.role==="navigation"&&rebuiltNavigationCheck.objectId===rebuiltRoleIds.navigation,
+        interaction:api.world.roles.interaction.has(rebuiltRoleIds.interaction)&&!api.world.roles.interaction.has(roleIds.interaction)&&rebuiltInteractionSnapshot.interactionVolumes.some(entity=>entity.id===rebuiltRoleIds.interaction)&&!rebuiltInteractionSnapshot.interactionVolumes.some(entity=>entity.id===roleIds.interaction)
+      };
       const retired=await lifecycle.retire(id,{policy:"cascade"});
       const repeatedRetired=await lifecycle.retire(id);
       const after=api.world.size;
@@ -409,7 +436,7 @@ async function main() {
       const reparentWorldRestored=api.world.size===beforeReparent&&[rootId,districtAId,districtBId,buildingId].every(id=>!api.world.get(id))&&Array.from(reparentObjects.values()).every(object=>object.parent===null&&!api.world.render.contains(object));
       localStorage.removeItem(reparentKey);localStorage.removeItem(reparentKey+"-journal");
       localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem("__"+token+"-lifecycle");
-      const pass=lifecyclePreflightGuards.pass&&singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&gameplayConsumerParity&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
+      const pass=lifecyclePreflightGuards.pass&&singleManager&&duplicateManagerRejected&&!!built.entity&&!!registered&&registered.kind==="body"&&registered.persistence==="persistent"&&declaredRoleParity&&gameplayConsumerParity&&Object.values(rebuiltConsumerParity).every(Boolean)&&Object.values(rolesRegistered).every(Boolean)&&repeated.reused===true&&rebuilt.rebuilt===true&&rebuildDefinitionPersisted&&retired.retired===true&&repeatedRetired.reused===true&&
         !api.world.get(id)&&after===before&&reservation.status==="retired"&&
         counters.renderCreated===2&&counters.renderRemoved===2&&
         counters.physicalCreated===2&&counters.physicalRemoved===2&&
@@ -421,10 +448,10 @@ async function main() {
         counters.gpuCreated===2&&counters.gpuRemoved===2&&
         counters.resourcesCreated===1&&counters.resourcesRemoved===1&&
         failureObserved&&failureAbsent&&failureReservation.status==="reserved"&&noSceneOrphan&&rejectChildrenBlocked&&reparented.retired===true&&reparentGraphConsistent&&reparentJournalConsistent&&reparentWorldRestored&&api.world.size===before&&
-        Object.values(roleIds).every(componentId=>!api.world.get(componentId))&&
+        [...Object.values(roleIds),...Object.values(rebuiltRoleIds)].every(componentId=>!api.world.get(componentId))&&
         [failureId+"-collision",failureId+"-support",failureId+"-navigation",failureId+"-interaction"].every(componentId=>!api.world.get(componentId))&&
         !api.world.roles.collider.has(id)&&!api.world.roles.support.has(id)&&!api.world.roles.navigation.has(id)&&!api.world.roles.interaction.has(id);
-      return {pass,lifecyclePreflightGuards,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,consumerParity,navigationCheck,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
+      return {pass,lifecyclePreflightGuards,singleManager,duplicateManagerRejected,built:!!built.entity,registered:!!registered,registeredKind:registered&&registered.kind,registeredPersistence:registered&&registered.persistence,rolesRegistered,consumerParity,navigationCheck,rebuiltConsumerParity,rebuiltNavigationCheck,reused:repeated.reused,rebuilt:rebuilt.rebuilt,rebuildDefinitionPersisted,retired:retired.retired,repeatedRetired:repeatedRetired.reused,
         worldSizeBefore:before,worldSizeAfter:api.world.size,reservationStatus:reservation.status,
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
     });
