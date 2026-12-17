@@ -542,20 +542,20 @@ async function main() {
           rebuild(){return()=>{};}
         },
         support:{
-          create(def,context){const root=context.handles.render;const handles=[
-            {component:def.physical.support[0],mesh:makeBox(root,roleIds.support[0],[0,0,0],[8,0.5,8])},
-            {component:def.physical.support[1],mesh:makeBox(root,roleIds.support[1],[0,4,0],[8,0.3,8])}
+          create(def,context){const root=context.handles.render;const components=def.physical.support||[];if(!components.length)return [];const handles=[
+            {component:components[0],mesh:makeBox(root,components[0].id,[0,0,0],[8,0.5,8])},
+            {component:components[1],mesh:makeBox(root,components[1].id,[0,4,0],[8,0.3,8])}
           ];for(const item of handles){api.world.register(item.mesh,{id:item.component.id,owner:item.component.ownerId,parentId:def.id,kind:"support-surface"});api.world.roles.support.register(item.mesh,item.component.id,def.bodyId);}counters.supportCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
           rebuild(){return()=>{};}
         },
         navigation:{
-          create(def,context){const component=def.physical.navigation[0],mesh=makeBox(context.handles.render,component.id,[0,2,2],[2,3,0.25]);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.navigationCreated++;return[{component,mesh}];},
+          create(def,context){const component=(def.physical.navigation||[])[0];if(!component)return [];const mesh=makeBox(context.handles.render,component.id,[0,2,2],[2,3,0.25]);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.navigationCreated++;return[{component,mesh}];},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.navigationRemoved+=handles.length;},
           rebuild(){return()=>{};}
         },
         interactions:{
-          create(def,context){const component=def.physical.interactions[0],mesh=makeBox(context.handles.render,component.id,[0,1,-4.5],[1.8,2,0.6]);api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.interactionCreated++;return[{component,mesh}];},
+          create(def,context){const component=(def.physical.interactions||[])[0];if(!component)return [];const mesh=makeBox(context.handles.render,component.id,[0,1,-4.5],[1.8,2,0.6]);api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.interactionCreated++;return[{component,mesh}];},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.interactionRemoved+=handles.length;},
           rebuild(){return()=>{};}
         }
