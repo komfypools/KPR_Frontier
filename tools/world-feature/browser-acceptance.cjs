@@ -475,6 +475,144 @@ async function main() {
         failureObserved,failureReservationStatus:failureReservation.status,failureAbsent,noSceneOrphan,rejectChildrenBlocked,reparented:reparented.retired,reparentGraphConsistent,reparentJournalConsistent,reparentJournalParent:childLifecycleRecord&&childLifecycleRecord.definition.parentId,reparentWorldRestored,counters};
     });
     if(!report.checks.transactionalWorldFeatureLifecycle.pass)throw new Error("Browser transactional WorldFeature construction/rebuild/rollback/retirement did not restore the live world.");
+    report.checks.disposableHavenVerticalSlice = await page.evaluate(async () => {
+      const api=window.KeplerReach;
+      if(!api.world.features||!api.world.render||!api.world.roles||!api.spatialInspection||!api.creatures)
+        return {pass:false,reason:"Required One World feature, render, inspection or actor APIs are unavailable."};
+      const token="m7-haven-slice-"+Date.now().toString(36);
+      const originKey="__"+token+"-origins",identityKey="__"+token+"-identity",journalKey="__"+token+"-journal";
+      const originStore=api.worldFeature.createSurveyOriginStore({storageKey:originKey});
+      const identity=api.world.identity.create({storageKey:identityKey,surveyOriginStore:originStore});
+      const spec={bodyId:"haven",kind:"building",authoredKey:token+"-workshop",template:"disposable-ranch-workshop",parentId:null};
+      const id=await identity.deterministicId(spec);
+      const roleIds={
+        collision:[id+"-wall-left",id+"-wall-right",id+"-wall-back",id+"-wall-front-left",id+"-wall-front-right"],
+        support:[id+"-floor",id+"-roof"],
+        navigation:[id+"-interior-nav-obstacle"],
+        interactions:[id+"-door-interaction"]
+      };
+      const definition=(position,version)=>({
+        schema:"kepler-world-feature/1",id,name:"Disposable Haven Ranch Workshop",kind:"building",version,parentId:null,bodyId:"haven",
+        coordinateFrame:"body-local",units:"m",
+        transform:{frame:"body-local",positionM:position,rotationQuaternion:[0,0,0,1],scale:[1,1,1]},
+        bounds:{frame:"body-local",aabb:{min:[-5,-0.5,-5],max:[5,5,5]}},
+        physical:{
+          collision:roleIds.collision.map((componentId,index)=>({id:componentId,role:"solid",ownerId:id,required:true})),
+          support:roleIds.support.map(componentId=>({id:componentId,role:"walkable",ownerId:id,required:true})),
+          navigation:roleIds.navigation.map(componentId=>({id:componentId,role:"obstacle",ownerId:id,required:true})),
+          interactions:roleIds.interactions.map(componentId=>({id:componentId,role:"volume",ownerId:id,required:true}))
+        },
+        lifecycle:{state:"defined",removalPolicy:"cascade"}
+      });
+      const makeJournal=key=>({
+        async write(record){const raw=localStorage.getItem(key);const data=raw?JSON.parse(raw):{schema:"kepler-world-feature-lifecycle-journal/1",records:[]};const records=data.records.filter(item=>item.id!==record.id);records.push(JSON.parse(JSON.stringify(record)));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));},
+        async get(featureId){const raw=localStorage.getItem(key);if(!raw)return null;const data=JSON.parse(raw);return data.records.find(item=>item.id===String(featureId))||null;},
+        async remove(featureId){const raw=localStorage.getItem(key);if(!raw)return false;const data=JSON.parse(raw);const records=data.records.filter(item=>item.id!==String(featureId));localStorage.setItem(key,JSON.stringify({schema:"kepler-world-feature-lifecycle-journal/1",records}));return records.length!==data.records.length;}
+      });
+      const journal=makeJournal(journalKey),rootPosition=[15000,10000,15000];
+      const geometryDefs=[
+        {id:roleIds.collision[0],position:[-4,2,0],scale:[0.3,4,8]},
+        {id:roleIds.collision[1],position:[4,2,0],scale:[0.3,4,8]},
+        {id:roleIds.collision[2],position:[0,2,4],scale:[8,4,0.3]},
+        {id:roleIds.collision[3],position:[-2.5,2,-4],scale:[3,4,0.3]},
+        {id:roleIds.collision[4],position:[2.5,2,-4],scale:[3,4,0.3]}
+      ];
+      const counters={renderCreated:0,renderRemoved:0,collisionCreated:0,collisionRemoved:0,supportCreated:0,supportRemoved:0,navigationCreated:0,navigationRemoved:0,interactionCreated:0,interactionRemoved:0};
+      const rootObjects=[],roleObjects=[];
+      const makeBox=(root,name,position,scale)=>{
+        const mesh=api.world.render.createBoxMesh(name);
+        mesh.name=name;mesh.position.set(position[0],position[1],position[2]);mesh.scale.set(scale[0],scale[1],scale[2]);
+        mesh.userData.m7DisposableHavenSlice=true;root.add(mesh);roleObjects.push(mesh);return mesh;
+      };
+      const stages={
+        render:{
+          create(def){const root=api.world.render.createGroup(def.name);root.position.fromArray(def.transform.positionM);root.userData.m7DisposableHavenSlice=true;api.world.render.add(root);rootObjects.push(root);counters.renderCreated++;return root;},
+          remove(root){api.world.render.remove(root);counters.renderRemoved++;},
+          rebuild(root,def){const previous=root.position.clone();root.position.fromArray(def.transform.positionM);return()=>root.position.copy(previous);}
+        },
+        physical:{
+          create(def,context){const root=context.handles.render;const handles=geometryDefs.map(item=>{const component=def.physical.collision.find(value=>value.id===item.id);const mesh=makeBox(root,item.id,item.position,item.scale);api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.collisionCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.collisionRemoved+=handles.length;},
+          rebuild(){return()=>{};}
+        },
+        support:{
+          create(def,context){const root=context.handles.render;const handles=[
+            {component:def.physical.support[0],mesh:makeBox(root,roleIds.support[0],[0,0,0],[8,0.5,8])},
+            {component:def.physical.support[1],mesh:makeBox(root,roleIds.support[1],[0,4,0],[8,0.3,8])}
+          ];for(const item of handles){api.world.register(item.mesh,{id:item.component.id,owner:item.component.ownerId,parentId:def.id,kind:"support-surface"});api.world.roles.support.register(item.mesh,item.component.id,def.bodyId);}counters.supportCreated+=handles.length;return handles;},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
+          rebuild(){return()=>{};}
+        },
+        navigation:{
+          create(def,context){const component=def.physical.navigation[0],mesh=makeBox(context.handles.render,component.id,[0,2,2],[2,3,0.25]);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.navigationCreated++;return[{component,mesh}];},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.navigationRemoved+=handles.length;},
+          rebuild(){return()=>{};}
+        },
+        interactions:{
+          create(def,context){const component=def.physical.interactions[0],mesh=makeBox(context.handles.render,component.id,[0,1,-4.5],[1.8,2,0.6]);api.world.roles.interaction.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});counters.interactionCreated++;return[{component,mesh}];},
+          remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.interactionRemoved+=handles.length;},
+          rebuild(){return()=>{};}
+        }
+      };
+      const lifecycle=api.world.features.createLifecycleAdapter({identityAdapter:identity,stages,journal});
+      const before=api.world.size,buildStart=performance.now();
+      let built=false,retired=false,buildMs=null,rebuildMs=null,retireMs=null,inspection=null,inspectionMs=null;
+      let entry=null,blockedExit=null,roofObservation=null,interactionSnapshot=null,navigationCheck=null,afterRebuildEntry=null;
+      let rebuildDefinition=null,retireResult=null,featureRecord=null,roleInventory=[];
+      let error=null,cleanupError=null;
+      try{
+        const result=await lifecycle.build({spec,definition:definition(rootPosition,1)});built=!!result.entity;buildMs=Number((performance.now()-buildStart).toFixed(3));
+        const root=rootObjects[0],x=root.position.x,y=root.position.y,z=root.position.z;
+        const from=[x,y+0.38,z-6],to=[x,y+0.38,z+0.5];
+        entry=api.creatures.resolveStep({from,to,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
+        const interiorEntryPass=!!(entry&&!entry.invalidResolution&&!entry.blocked&&entry.support&&entry.support.grounded&&entry.support.supportId===roleIds.support[0]&&Math.hypot(entry.position[0]-to[0],entry.position[1]-to[1],entry.position[2]-to[2])<0.2);
+        const inside=[x,y+0.38,z+0.5],exitTo=[x,y+0.38,z+6];
+        blockedExit=api.creatures.resolveStep({from:inside,to:exitTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
+        const collisionBlocksBackWall=!!(blockedExit&&blockedExit.blocked&&blockedExit.position[2]<exitTo[2]-0.25);
+        roofObservation=api.creatures.observe({position:[x,y+4.28,z],up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,lookAhead:0,includeSupport:true});
+        const roofWalkable=!!(roofObservation&&roofObservation.support&&roofObservation.support.grounded&&roofObservation.support.supportId===roleIds.support[1]);
+        interactionSnapshot=api.world.interactions.query({center:[x,y+1,z-4.5],radius:2.5});
+        const doorInteractable=Array.isArray(interactionSnapshot.interactionVolumes)&&interactionSnapshot.interactionVolumes.some(item=>item.id===roleIds.interactions[0]);
+        navigationCheck=api.navigation.checkObstacles({positionM:[x,y+2,z+0.5]},{positionM:[x,y+2,z+3.5]});
+        const navigationBlocksCorridor=navigationCheck.verified===true&&navigationCheck.blocked===true&&navigationCheck.role==="navigation"&&navigationCheck.objectId===roleIds.navigation[0];
+        const inspectionStart=performance.now();inspection=api.spatialInspection.inspect({category:"all"});inspectionMs=Number((performance.now()-inspectionStart).toFixed(3));
+        featureRecord=inspection.objects.find(item=>item.id===id)||null;
+        roleInventory=[...roleIds.collision,...roleIds.support,...roleIds.navigation,...roleIds.interactions].map(componentId=>inspection.objects.find(item=>item.id===componentId)||null);
+        const inspectionEvidence=!!(featureRecord&&roleInventory.every(Boolean)&&inspection.inventoryReconciliation&&inspection.inventoryReconciliation.accountingComplete&&inspection.meshInventory&&inspection.meshInventory.totals.meshes>=roleInventory.length);
+        rebuildDefinition=definition([rootPosition[0]+20,rootPosition[1],rootPosition[2]],2);
+        const rebuildStart=performance.now();const rebuilt=await lifecycle.rebuild({id,definition:rebuildDefinition});rebuildMs=Number((performance.now()-rebuildStart).toFixed(3));
+        const rebuiltPosition=root.position.toArray();
+        const afterFrom=[rebuiltPosition[0],rebuiltPosition[1]+0.38,rebuiltPosition[2]-6],afterTo=[rebuiltPosition[0],rebuiltPosition[1]+0.38,rebuiltPosition[2]+0.5];
+        afterRebuildEntry=api.creatures.resolveStep({from:afterFrom,to:afterTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
+        const rebuiltTraversalPass=!!(rebuilt.rebuilt&&Math.abs(rebuiltPosition[0]-(rootPosition[0]+20))<1e-6&&afterRebuildEntry&&!afterRebuildEntry.blocked&&afterRebuildEntry.support&&afterRebuildEntry.support.supportId===roleIds.support[0]);
+        const checks={
+          built:built===true,interiorEntryPass,collisionBlocksBackWall,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
+        };
+        const pass=Object.values(checks).every(Boolean);
+        const evidence={
+          schema:"kepler-haven-feature-acceptance-evidence/1",featureId:id,name:"Disposable Haven Ranch Workshop",kind:"building",
+          bodyId:"haven",coordinateFrame:"body-local",units:"m",version:2,transform:rebuildDefinition.transform,
+          physicalRoleIds:roleIds,checks,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation,meshInventoryTotals:inspection.meshInventory.totals,featureBounds:featureRecord&&featureRecord.bounds},
+          performance:{buildMs,rebuildMs,spatialInspectionMs:inspectionMs,featureMeshCount:roleInventory.length,worldEntitiesBefore:before,worldEntitiesAfterBuild:api.world.size},
+          limitations:["Temporary browser acceptance feature only; it is retired before the test ends.","Performance timings are single-run observations, not budgets or statistically stable benchmarks.","Coordinate frame is body-local and this fixture uses the current Haven body-root identity transform.","AABB inspection is inventory evidence, not triangle-level penetration testing."]
+        };
+        const retireStart=performance.now();retireResult=await lifecycle.retire(id,{policy:"cascade"});retireMs=Number((performance.now()-retireStart).toFixed(3));retired=retireResult.retired===true;
+        const remaining=[...Object.values(roleIds.collision),...roleIds.support,...roleIds.navigation,...roleIds.interactions].some(componentId=>api.world.get(componentId)||api.world.roles.collider.has(componentId)||api.world.roles.support.has(componentId)||api.world.roles.navigation.has(componentId)||api.world.roles.interaction.has(componentId));
+        const cleanup=retired&&!api.world.get(id)&&!api.world.render.contains(root)&&roleObjects.every(mesh=>mesh.parent===null)&&api.world.size===before;
+        evidence.performance.retireMs=retireMs;evidence.performance.worldEntitiesAfterRetirement=api.world.size;
+        evidence.cleanup={retired,remainingRoleRegistrations:remaining,worldRestored:api.world.size===before,sceneRootRemoved:!api.world.render.contains(root)};
+        return {pass:pass&&cleanup&&!remaining,evidence,checks,buildMs,rebuildMs,retireMs,cleanup:evidence.cleanup,
+          movement:{entry,blockedExit,roofObservation},interactionSnapshot,navigationCheck,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation},roleInventoryIds:roleInventory.map(item=>item&&item.id)};
+      }catch(failure){error=String(failure&&failure.message||failure);return {pass:false,error,built,retired,buildMs,rebuildMs,retireMs,entry,blockedExit,roofObservation,interactionSnapshot,navigationCheck,inspectionSummary:inspection&&{counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation}};}
+      finally{
+        if(built&&!retired){try{await lifecycle.retire(id,{policy:"cascade"});}catch(failure){cleanupError=String(failure&&failure.message||failure);}}
+        localStorage.removeItem(identityKey);localStorage.removeItem(originKey);localStorage.removeItem(journalKey);
+        if(cleanupError)error=(error?error+"; ":"")+"cleanup: "+cleanupError;
+      }
+    });
+    if(!report.checks.disposableHavenVerticalSlice.pass)
+      throw new Error("Disposable Haven construction, traversal, roof, collision, navigation, interaction or evidence acceptance failed.");
+
     report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
       const api=window.KeplerReach;
       if(!api.world.coordinates||typeof api.world.coordinates.createAdapter!=="function")return {pass:false,reason:"Browser coordinate adapter API is unavailable."};
