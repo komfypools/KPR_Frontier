@@ -66,7 +66,11 @@ async function main() {
   try {
     const context = await browser.newContext({ ...(storageState() ? { storageState: storageState() } : {}), viewport: { width: 1440, height: 1000 } });
     page = await context.newPage();
+    report.consoleErrors = [];
     page.on("pageerror", error => report.pageErrors.push(String(error && error.message || error).slice(0, 500)));
+    page.on("console", message => {
+      if (message.type() === "error" && report.consoleErrors.length < 40) report.consoleErrors.push(message.text().slice(0, 500));
+    });
     const response = await page.goto(TARGET, { waitUntil: "domcontentloaded", timeout: 120000 });
     if (response && response.status() >= 400) throw new Error("CyTube returned HTTP " + response.status());
     report.authentication = await authenticateCyTube(page);
@@ -718,9 +722,12 @@ async function main() {
     } catch (navigationWaitError) {
       const diagnostics=await page.evaluate(()=>({
         status:document.querySelector("#kr-surveyor-go-to-status")?.textContent||null,
+        runtimeStatus:document.querySelector("#kr-status")?.textContent||null,
         visibilityState:document.visibilityState,
         hasFocus:document.hasFocus(),
         readyState:document.readyState,
+        cameraNavigation:window.KeplerReach?.cameraNavigation?.snapshot?.()||null,
+        runtimeLifecycle:window.KeplerReach?.runtime?.snapshot?.()||null,
         animationFrameProbe:window.__KR_BROWSER_RAF_PROBE__?{...window.__KR_BROWSER_RAF_PROBE__}:null,
         canvas:document.querySelector("canvas")?{width:document.querySelector("canvas").width,height:document.querySelector("canvas").height,rect:(()=>{const r=document.querySelector("canvas").getBoundingClientRect();return{x:r.x,y:r.y,width:r.width,height:r.height};})()}:null
       }));
