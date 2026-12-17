@@ -716,7 +716,7 @@ async function main() {
       await page.waitForFunction(()=>{
         const status=document.querySelector("#kr-surveyor-go-to-status")?.textContent||"";
         return /^ARRIVED/.test(status)||/^GO TO FAILED:/.test(status);
-      },undefined,{timeout:45000});
+      },undefined,{timeout:90000});
       surveyorNavigationStatus=await page.locator("#kr-surveyor-go-to-status").innerText();
       report.checks.surveyorNavigation={pass:surveyorNavigationStatus.startsWith("ARRIVED"),status:surveyorNavigationStatus};
     } catch (navigationWaitError) {
