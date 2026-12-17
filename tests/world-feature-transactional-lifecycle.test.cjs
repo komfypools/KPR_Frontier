@@ -32,3 +32,14 @@ test("browser runtime exposes one shared lifecycle manager per persistent identi
   assert.ok(source.includes("BROWSER_WORLD_FEATURE_LIFECYCLE_ADAPTERS.set(identity,{world,stages,journal,adapter});"));
   assert.ok(source.includes("Only one WorldFeature lifecycle adapter may be created per identity adapter"));
 });
+
+test("successful reparent persists the new parent in each child's lifecycle journal",()=>{
+  const h=harness();
+  h.adapter.build({definition:feature("haven.body.root"),authoredKey:"root"});
+  h.adapter.build({definition:feature("haven.building.child","haven.body.root"),authoredKey:"child"});
+  h.adapter.retire("haven.body.root",{policy:"reparent",newParentId:"haven.body.other",reparentFeature(){return()=>{};}});
+  const saved=h.log.get("haven.building.child");
+  assert.equal(h.adapter.get("haven.building.child").definition.parentId,"haven.body.other");
+  assert.equal(h.definitions.get("haven.building.child").parentId,"haven.body.other");
+  assert.equal(saved.definition.parentId,"haven.body.other","journal must persist the new logical parent");
+});
