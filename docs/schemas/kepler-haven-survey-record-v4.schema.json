@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/komfypools/KPR_Frontier/main/docs/schemas/kepler-haven-survey-record-v4.schema.json",
+  "title": "KEPLER REACH Haven Survey Record v4",
+  "type": "object",
+  "required": ["schema", "capturedAt", "runtimeRelease", "source", "room", "playerLocation", "inspectionTarget", "coordinateFrames", "coverage", "measurements"],
+  "properties": {
+    "schema": { "const": "kepler-haven-survey-record/4" },
+    "capturedAt": { "type": "string", "format": "date-time" },
+    "runtimeRelease": { "type": "string", "minLength": 1 },
+    "source": {
+      "type": "object",
+      "required": ["repository", "releaseFile", "sourceUrl", "sourceBlobShaStatus"],
+      "properties": {
+        "repository": { "type": "string", "format": "uri" },
+        "releaseFile": { "type": "string", "minLength": 1 },
+        "sourceUrl": { "type": "string", "format": "uri" },
+        "sourceBlobSha": { "type": ["string", "null"] },
+        "sourceBlobShaStatus": { "type": "string" },
+        "revision": { "type": "string" },
+        "ciProvenance": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "room": { "type": "object" },
+    "playerLocation": {
+      "type": "object",
+      "properties": {
+        "coordinateFrame": { "const": "body-local" },
+        "worldPositionFrame": { "const": "world" },
+        "bodyLocalPositionM": { "type": "object" },
+        "worldPositionM": { "type": "object" }
+      },
+      "additionalProperties": true
+    },
+    "inspectionTarget": {
+      "type": "object",
+      "required": ["coordinateFrame", "altitudeReference"],
+      "properties": {
+        "coordinateFrame": { "const": "geographic" },
+        "altitudeReference": { "const": "deterministic terrain" }
+      },
+      "additionalProperties": true
+    },
+    "selectedObject": {
+      "type": ["object", "null"],
+      "properties": {
+        "stableId": { "type": ["string", "null"] },
+        "coordinateFrame": { "const": "world" },
+        "worldPositionFrame": { "const": "world" },
+        "bodyLocalCoordinateFrame": { "const": "body-local" },
+        "bodyLocalPositionM": { "type": ["object", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "nearbyEntities": { "type": "array", "items": { "type": "object" } },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["coordinateFrame", "pointCoordinateFrame", "units", "pointA", "pointB", "distanceM"],
+        "properties": {
+          "coordinateFrame": { "const": "world" },
+          "pointCoordinateFrame": { "const": "world" },
+          "units": { "const": "m" },
+          "pointA": { "type": "object", "properties": { "coordinateFrame": { "const": "world" } }, "additionalProperties": true },
+          "pointB": { "type": "object", "properties": { "coordinateFrame": { "const": "world" } }, "additionalProperties": true },
+          "distanceM": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "coordinateFrames": {
+      "type": "object",
+      "required": ["geographic", "bodyLocal", "world"],
+      "properties": {
+        "geographic": { "type": "object", "properties": { "frame": { "const": "geographic" } }, "required": ["frame"] },
+        "bodyLocal": { "type": "object", "properties": { "frame": { "const": "body-local" }, "units": { "const": "m" } }, "required": ["frame", "units"] },
+        "world": { "type": "object", "properties": { "frame": { "const": "world" }, "units": { "const": "m" } }, "required": ["frame", "units"] }
+      },
+      "additionalProperties": true
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["complete", "registeredInventoryOnly", "triangleCollisionValidation", "evidenceClassification"],
+      "properties": {
+        "complete": { "const": false },
+        "registeredInventoryOnly": { "const": true },
+        "triangleCollisionValidation": { "const": false },
+        "evidenceClassification": {
+          "type": "object",
+          "required": ["measured", "observed", "inferred", "unverified"],
+          "properties": {
+            "measured": { "type": "array", "items": { "type": "string" } },
+            "observed": { "type": "array", "items": { "type": "string" } },
+            "inferred": { "type": "array", "items": { "type": "string" } },
+            "unverified": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "performance": { "type": ["object", "null"] }
+  },
+  "additionalProperties": true
+}
