@@ -40,7 +40,7 @@ test("browser acceptance verifies live coordinate fields and treats screenshot c
   assert.ok(source.includes("await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2)"));
   assert.ok(source.includes("new PointerEvent(\"pointerdown\""));
   assert.ok(source.includes("clientX:x,clientY:y"));
-  assert.ok(source.includes("for (const offset of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8, 10, -10])"));
+  assert.ok(source.includes("for (const offset of [64, -64, 96, -96, 128, -128])"));
   assert.ok(source.includes("measurement.pointA.pointerLocked || measurement.pointB.pointerLocked"));
   assert.ok(source.includes("two-point measurement checked"));
   assert.ok(source.includes("notesPersistedAfterPanelToggle"));
