@@ -102,7 +102,25 @@ function createWorldFeatureLifecycleAdapter(options) {
           catch(error){externalRollback();throw error;}
         }
       }catch(error){const rollbackErrors=[];for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push(e.message);}}if(rollbackErrors.length)error.message+=" Reparent rollback incomplete: "+rollbackErrors.join("; ");throw error;}
-      for(const child of children){child.definition.parentId=opts.newParentId;child.fingerprint=stableJson(child.definition);}
+      const previous=children.map(child=>({child,definition:JSON.parse(JSON.stringify(child.definition)),fingerprint:child.fingerprint,revision:child.revision}));
+      try{
+        for(const child of children){
+          child.definition.parentId=opts.newParentId;
+          child.fingerprint=stableJson(child.definition);
+          child.revision++;
+          record(child.id,"active",child.revision,child.definition,child.handles,{reparentedFrom:key});
+        }
+      }catch(error){
+        const rollbackErrors=[];
+        for(let i=previous.length-1;i>=0;i--){
+          const prior=previous[i],child=prior.child;
+          child.definition=prior.definition;child.fingerprint=prior.fingerprint;child.revision=prior.revision;
+          try{record(child.id,"active",prior.revision,prior.definition,child.handles,{reparentRollback:true});}catch(e){rollbackErrors.push("journal "+child.id+": "+e.message);}
+        }
+        for(let i=undo.length-1;i>=0;i--){try{undo[i]();}catch(e){rollbackErrors.push("reparent "+e.message);}}
+        if(rollbackErrors.length)error.message+=" Reparent commit rollback incomplete: "+rollbackErrors.join("; ");
+        throw error;
+      }
     }else if(policy==="cascade"){for(const child of children)retire(child.id,{policy:"cascade"});}
     else if(policy!=="reject-if-children"&&policy!=="reparent"&&policy!=="cascade")throw new RangeError("Unsupported removal policy: "+String(policy));
     record(key,"retiring",item.revision+1,item.definition,item.handles);
