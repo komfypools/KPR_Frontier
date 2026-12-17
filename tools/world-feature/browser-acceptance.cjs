@@ -312,9 +312,9 @@ async function main() {
           rebuild(handles,def){return rebindRoleHandles(handles,def.physical.collision,(mesh,component)=>api.world.roles.collider.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role}));}
         },
         support:{
-          create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
+          create(def){const handles=def.physical.support.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id,def.bodyId);return{component,mesh};});counters.supportCreated+=handles.length;return handles;},
           remove(handles){for(const {component,mesh} of handles){api.world.remove(component.id);api.world.render.remove(mesh);}counters.supportRemoved+=handles.length;},
-          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.support,(mesh,component)=>{api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id);});}
+          rebuild(handles,def){return rebindRoleHandles(handles,def.physical.support,(mesh,component)=>{api.world.register(mesh,{id:component.id,owner:component.ownerId,kind:"support-surface"});api.world.roles.support.register(mesh,component.id,def.bodyId);});}
         },
         navigation:{
           create(def){const handles=def.physical.navigation.map(component=>{const mesh=api.world.render.createBoxMesh(component.id);mesh.name=component.id;api.world.render.add(mesh);roleObjects.push(mesh);api.world.roles.navigation.register(mesh,{id:component.id,owner:component.ownerId,kind:component.role});return{component,mesh};});counters.navigationCreated+=handles.length;return handles;},
