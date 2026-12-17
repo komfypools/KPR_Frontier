@@ -575,7 +575,11 @@ async function main() {
         entry=api.creatures.resolveStep({from,to,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const interiorEntryPass=!!(entry&&!entry.invalidResolution&&!entry.blocked&&entry.support&&entry.support.grounded&&entry.support.supportId===roleIds.support[0]&&Math.hypot(entry.position[0]-to[0],entry.position[1]-to[1],entry.position[2]-to[2])<0.2);
         const inside=[x,y+0.38,z+0.5],exitTo=[x,y+0.38,z+6];
+        const collisionStatsBefore=api.physics.collisionDiagnostics;
+        const wallColliderVisible=api.world.colliders({center:[x,y+2,z+4],radius:10}).some(item=>item.id===roleIds.collision[2]);
         blockedExit=api.creatures.resolveStep({from:inside,to:exitTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
+        const collisionStatsAfter=api.physics.collisionDiagnostics;
+        const sharedCollisionProbe=api.creatures.collisionAcceptanceCheck({id:token+"-shared-collision-probe",from:[x+100,y+0.38,z]});
         const collisionBlocksBackWall=!!(blockedExit&&blockedExit.blocked&&blockedExit.position[2]<exitTo[2]-0.25);
         const roofActorId=token+"-roof-observer",roofActor=api.world.render.createGroup("M7 roof observer");
         roofActor.position.set(x,y+4.28,z);
@@ -598,7 +602,7 @@ async function main() {
         afterRebuildEntry=api.creatures.resolveStep({from:afterFrom,to:afterTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const rebuiltTraversalPass=!!(rebuilt.rebuilt&&Math.abs(rebuiltPosition[0]-(rootPosition[0]+20))<1e-6&&afterRebuildEntry&&!afterRebuildEntry.blocked&&afterRebuildEntry.support&&afterRebuildEntry.support.supportId===roleIds.support[0]);
         const checks={
-          built:built===true,interiorEntryPass,collisionBlocksBackWall,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
+          built:built===true,interiorEntryPass,collisionBlocksBackWall,wallColliderVisible,sharedCollisionProbe:sharedCollisionProbe.pass===true,roofWalkable,doorInteractable,navigationBlocksCorridor,inspectionEvidence,rebuiltTraversalPass
         };
         const pass=Object.values(checks).every(Boolean);
         const evidence={
@@ -615,7 +619,7 @@ async function main() {
         evidence.performance.retireMs=retireMs;evidence.performance.worldEntitiesAfterRetirement=api.world.size;
         evidence.cleanup={retired,bodyRootRetired,remainingRoleRegistrations:remaining,worldRestored:api.world.size===before,sceneRootRemoved:!api.world.render.contains(bodyRoot)};
         return {pass:pass&&cleanup&&!remaining,evidence,checks,buildMs,rebuildMs,retireMs,cleanup:evidence.cleanup,
-          movement:{entry,blockedExit,roofObservation},interactionSnapshot,navigationCheck,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation},roleInventoryIds:roleInventory.map(item=>item&&item.id)};
+          movement:{entry,blockedExit,roofObservation,collisionStatsBefore,collisionStatsAfter,sharedCollisionProbe},interactionSnapshot,navigationCheck,spatialInspection:{schema:inspection.schema,counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation},roleInventoryIds:roleInventory.map(item=>item&&item.id)};
       }catch(failure){error=String(failure&&failure.message||failure);return {pass:false,error,built,retired,buildMs,rebuildMs,retireMs,entry,blockedExit,roofObservation,interactionSnapshot,navigationCheck,inspectionSummary:inspection&&{counts:inspection.counts,inventoryReconciliation:inspection.inventoryReconciliation}};}
       finally{
         if(built&&!retired){try{await lifecycle.retire(id,{policy:"cascade"});retired=true;}catch(failure){cleanupError=String(failure&&failure.message||failure);}}
