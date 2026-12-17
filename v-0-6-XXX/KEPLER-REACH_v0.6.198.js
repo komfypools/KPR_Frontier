@@ -5203,6 +5203,7 @@ const FaunaWorldPublicationService = (() => {
   let destroyed = false;
   let animationFrame = 0;
   let lastTime = 0;
+  const frameTimingSamples = [];
 
   const velocity = { x: 0, y: 0, z: 0 };
   const keys = Object.create(null);
@@ -16583,8 +16584,12 @@ const KineticFieldFlightService = (() => {
       function animate(time) {
         if (destroyed) return;
         animationFrame = requestAnimationFrame(animate);
+        const frameStartedAt = performance.now();
+        const frameIntervalMs = lastTime ? time - lastTime : null;
         const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0;
         lastTime = time;
+        let navigationUpdateMs = 0;
+        let renderMs = 0;
         try {
           // The semi has its own short-lived shared-intent command stream. Run its
           // physics adapter directly in the main frame loop so its scheduling does
@@ -16636,17 +16641,31 @@ const KineticFieldFlightService = (() => {
         } finally {
           // Camera navigation must advance after gameplay camera controllers even
           // when an unrelated gameplay subsystem faults earlier in this frame.
+          const navigationStartedAt = performance.now();
           try {
             CameraNavigationService.update(delta);
           } catch (navigationError) {
             reportFrameFault(navigationError);
           }
+          navigationUpdateMs = performance.now() - navigationStartedAt;
           // Keep rendering isolated too: a render fault must not starve navigation.
+          const renderStartedAt = performance.now();
           try {
             renderer.render(scene, camera);
           } catch (renderError) {
             reportFrameFault(renderError);
           }
+          renderMs = performance.now() - renderStartedAt;
+          const totalMs = performance.now() - frameStartedAt;
+          frameTimingSamples.push({
+            intervalMs: Number.isFinite(frameIntervalMs) ? frameIntervalMs : null,
+            deltaMs: delta * 1000,
+            gameplayMs: Math.max(0, totalMs - navigationUpdateMs - renderMs),
+            navigationMs: navigationUpdateMs,
+            renderMs,
+            totalMs
+          });
+          if (frameTimingSamples.length > 120) frameTimingSamples.shift();
         }
       }
 
@@ -19949,7 +19968,25 @@ const GuidedCaptureService = (() => {
           pendingOwnedTimeouts: runtimeTimeouts.size,
           pendingAsyncWaits: runtimeWaiters.size,
           animationFramePending: animationFrame !== 0,
-          timeAuthorityRunning: HavenTimeAuthorityClient.status().running
+          timeAuthorityRunning: HavenTimeAuthorityClient.status().running,
+          frameTiming: (() => {
+            const recent = frameTimingSamples.slice(-30);
+            const maximum = key => recent.reduce((value, sample) => Math.max(value, Number(sample[key]) || 0), 0);
+            const average = key => recent.length ? recent.reduce((value, sample) => value + (Number(sample[key]) || 0), 0) / recent.length : null;
+            return {
+              sampleCount: frameTimingSamples.length,
+              recent,
+              averageMs: { interval: average("intervalMs"), gameplay: average("gameplayMs"), navigation: average("navigationMs"), render: average("renderMs"), total: average("totalMs") },
+              maximumMs: { interval: maximum("intervalMs"), gameplay: maximum("gameplayMs"), navigation: maximum("navigationMs"), render: maximum("renderMs"), total: maximum("totalMs") },
+              renderer: renderer && renderer.info ? {
+                drawCalls: renderer.info.render.calls,
+                triangles: renderer.info.render.triangles,
+                geometries: renderer.info.memory.geometries,
+                textures: renderer.info.memory.textures
+              } : null,
+              sceneChildren: scene && Array.isArray(scene.children) ? scene.children.length : null
+            };
+          })()
         };
       }
     }),
