@@ -109,3 +109,18 @@ Build one new, temporary representative feature entirely through the approved ar
 - Do not continue adding test-only abstractions to conceal missing runtime integration.
 - Keep changes on `main`, preserve historical release files, and use the established `v-0-6-XXX/KEPLER-REACH_v0.6.xxx.js` naming convention.
 - At each checkpoint report: current version, changed files/commit, exact tests and run links, failures found, fixes made, remaining blockers and whether a release was created/deployed.
+
+## 7. First acceptance-analysis findings — 2026-12-16
+
+The baseline was rechecked after recording this decision:
+
+- Full release verification on the decision-record commit: [run 49963075282](https://github.com/komfypools/KPR_Frontier/actions/runs/49963075282) — PASS, 307/307 tests.
+- The live Surveyor run [49958204311](https://github.com/komfypools/KPR_Frontier/actions/runs/49958204311) — PASS. It verifies the deployed Surveyor version and does not inject or replace the saved room script.
+- The shipped v0.6.197 runtime exposes `world.features.createLifecycleAdapter`; the browser adapter delegates identity and entity registration/removal to One World. Its stage sequence includes render, physical, support, navigation, interactions, listeners, timers, GPU and resources.
+- The browser lifecycle acceptance fixture does exercise actual One World role APIs and checks that role registrations disappear after retirement. This is stronger than a Node-only test.
+- **M5 is not yet accepted:** the primary browser lifecycle fixture currently defines empty `physical.collision`, `support`, `navigation` and `interactions` arrays, while its injected stage functions register all four roles anyway. The test therefore proves that the role APIs can be called and that the resulting feature can be retired, but it does not prove that declared role components are mapped to the correct runtime consumers. The fixture must be corrected to declare stable role components and assert definition-to-consumer parity.
+- The browser lifecycle factory also permits physical stages to be omitted and treats its journal as optional. Those behaviors must be reconciled with required role declarations and the accepted transaction/recovery contract; optional stages may be valid only when the corresponding feature role is not required.
+- The separate Node lifecycle adapter is useful deterministic evidence, but it is not a substitute for the shipped browser runtime.
+- The M3/M4 browser acceptance harness explicitly injects the checked-out release into the authenticated room page. It is a candidate-integration fixture, not evidence that the room's saved External Javascript URL was changed. The Surveyor acceptance is the separate no-replacement live-runtime check.
+
+**Current gate disposition:** M3 remains accepted. M4 has substantial deterministic and browser-fixture coverage, but its durable-journal/required-stage contract needs final reconciliation. M5 remains open pending declared-role parity and consumer-level evidence. M6–M8 remain open. No next release has been created.
