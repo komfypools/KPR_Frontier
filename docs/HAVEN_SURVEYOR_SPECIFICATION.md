@@ -452,3 +452,19 @@ The v0.6.189 live browser probe discovered nearby stable entities at the target 
 ## 25. Inspection status and coordinate-error recovery — v0.6.191
 
 The nearby-entity selection status now renders as actual multiline text rather than escaped newline characters. Coordinate validation errors clear as soon as the operator edits a field, returning the status to “Coordinates updated. Ready to navigate.” This prevents an old validation error from remaining visible after the inputs have been corrected.
+
+
+## Surveyor evidence and performance acceptance — 2026-12-17
+
+The development candidate now emits the kepler-haven-survey-record/4 record. The v4 record explicitly separates:
+- geographic coordinates (latitude/longitude and altitude above deterministic terrain),
+- body-local metre coordinates (relative to the rotating body's centre), and
+- world metre coordinates (runtime world origin).
+
+Selected entities carry their canonical stable ID and both body-local and world position references. Two-point measurements identify both endpoints as world-frame metres. The source section identifies the versioned runtime file; the automated acceptance manifest adds the exact Git commit and Git blob SHA.
+
+Coverage is deliberately declared incomplete. The record states that the inspection is limited to registered One World entities and pickable scene meshes; unregistered scene objects are excluded, AABBs are broad-phase bounds, and triangle-level collision/penetration is not claimed. Evidence is classified as measured, observed, inferred, or unverified rather than presenting inferred terrain/profile data as direct observation.
+
+A read-only RUN PERFORMANCE CHECK control measures 120 animation-frame intervals and five spatial-inspection calls with the Surveyor collapsed and expanded. It records p50/p95/mean/max timings, WebGL draw calls/triangles/geometries/textures when exposed, JavaScript heap values when the browser exposes them, and active entity/collider/walkable counts. Reference budgets are derived from 60 Hz (16.667 ms), 30 Hz (33.333 ms), and a 100 ms on-demand inspection response target. The export records the measurements and budget results; it does not infer hardware capabilities when a metric is unavailable.
+
+**Acceptance boundary:** CI browser measurements describe the software-rendered Chromium runner. They do not substitute for a hardware-GPU measurement in the user's local desktop browser. The v4 schema is docs/schemas/kepler-haven-survey-record-v4.schema.json; candidate browser acceptance verifies the export and performance report before release.
