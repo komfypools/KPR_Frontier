@@ -43,8 +43,10 @@ jobs:
           node-version: 22
       - name: Parse lifecycle adapter
         run: node --check tools/world-feature/transactional-lifecycle.cjs
-      - name: Parse browser runtime candidate
-        run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.197.js
+      - name: Parse browser runtime baseline and acceptance candidate
+        run: |
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.197.js
+          node --check v-0-6-XXX/KEPLER-REACH_v0.6.198.js
       - name: Run transactional lifecycle failure-injection tests
         env:
           KEPLER_RELEASE_UNDER_TEST: "0.6.197"
