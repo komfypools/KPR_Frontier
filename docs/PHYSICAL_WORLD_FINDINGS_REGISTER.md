@@ -5,7 +5,7 @@ This is the running index of known physical-world findings. Historical reports a
 | ID | Area | Priority | Current status | First recorded |
 |---|---|---:|---|---|
 | SPAT-001 | SpaceTool inspector ancestry runtime defect | P0 | Fixed in v0.6.173; regression test added | v0.6.173 |
-| TRANS-001 | Railway / L'Astrolabe spaceport corridor overlap | P0 | Live capture confirms 90 broad-phase AABB overlap pairs around bridge segment 74; mesh confirmation and corridor redesign required | v0.6.159 |
+| TRANS-001 | Railway / L'Astrolabe spaceport corridor overlap | P0 | Live capture reports 107 railway–spaceport AABB findings; M5 source review confirms the port deck footprint crosses the equatorial corridor in plan view; pair-level 3D clearance and corridor redesign remain open | v0.6.159 |
 | BLDG-001 | Rx and Sancho's Armory billboard buildings | P1 | Live feature inventory confirms walls, floor, doors, windows and interior are declared absent for both; rebuild as complete walk-in structures | v0.6.159 |
 | TOWN-001 | Missing main promenade generation | P1 | Open; live recheck required | v0.6.159 |
 | TRANS-002 | Settlement / equatorial rail corridor clearance | P1 | Live capture confirms 14 broad-phase overlap pairs involving Whizz's Dance House, bridge segments 0–2 / 287, station and locomotive; mesh confirmation and site redesign required | v0.6.159 |
@@ -15,6 +15,7 @@ This is the running index of known physical-world findings. Historical reports a
 
 ## Report history
 
+- [M5 Railway / L'Astrolabe root-cause investigation — 2026-12-16](audits/HAVEN_M5_RAILWAY_SPACEPORT_ROOT_CAUSE_2026-12-16.md)
 - [Physical World Audit v0.6.159](PHYSICAL_WORLD_AUDIT_v0.6.159.md)
 - [SpaceTool comparison correction v0.6.172](HAVEN_SPACETOOL_v0.6.172.md)
 - [Physical-World Inspection Report v0.6.173](audits/PHYSICAL_WORLD_INSPECTION_v0.6.173.md)
