@@ -6,6 +6,7 @@ on:
     paths:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.197.js"
       - "tools/spacetool/surveyor-acceptance.cjs"
+      - "tests/surveyor-acceptance-version.test.cjs"
       - ".github/workflows/surveyor-browser-acceptance.yml"
   workflow_dispatch:
     inputs:
