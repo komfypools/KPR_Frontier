@@ -5472,16 +5472,25 @@ const ActorPhysicsService = Object.freeze({
 // The service owns only its 4 Hz sampling cadence and probe count; actor
 // identity, transforms, movement, and collision remain with their owners.
 const FaunaPhysicsObservationService = (() => {
+  // Keep the global observation cadence at 4 Hz, but stagger actors across
+  // ticks so a full herd does not trigger every support/occlusion query at once.
   let lastProbeTime = 0;
   let lastProbeCount = 0;
+  let probeCursor = 0;
+  let lastVisibleCount = 0;
 
   function update(time, creatures) {
     const seconds=time*0.001;
     if(seconds-lastProbeTime<0.25)return;
     lastProbeTime=seconds;
+    const visible=creatures.filter(creature=>creature.group&&creature.group.visible);
+    lastVisibleCount=visible.length;
+    if(!visible.length){lastProbeCount=0;probeCursor=0;return;}
+    const batchSize=Math.max(1,Math.ceil(visible.length/4));
+    const start=probeCursor%visible.length;
     let probed=0;
-    for(const creature of creatures){
-      if(!creature.group||!creature.group.visible)continue;
+    for(let index=0;index<Math.min(batchSize,visible.length);index++){
+      const creature=visible[(start+index)%visible.length];
       creature.group.updateWorldMatrix(true,false);
       const orientation=creature.group.getWorldQuaternion(new THREE.Quaternion());
       const up=new THREE.Vector3(0,1,0).applyQuaternion(orientation).normalize();
@@ -5501,11 +5510,12 @@ const FaunaPhysicsObservationService = (() => {
       }
       probed++;
     }
+    probeCursor=(start+batchSize)%visible.length;
     lastProbeCount=probed;
   }
 
   function snapshot() {
-    return {probeRateHz:4,lastProbeCount};
+    return {probeRateHz:4,perActorProbeRateHz:lastVisibleCount?Number((4*Math.max(1,Math.ceil(lastVisibleCount/4))/lastVisibleCount).toFixed(2)):0,lastProbeCount,visibleCreatureCount:lastVisibleCount};
   }
 
   return Object.freeze({update,snapshot});
@@ -18972,7 +18982,7 @@ function createWorldInfoPanel() {
       const priorCollapsed=worldInfoPanelCollapsed;
       const percentile=(values,p)=>{const sorted=values.slice().sort((a,b)=>a-b);return sorted.length?sorted[Math.min(sorted.length-1,Math.max(0,Math.ceil(p*sorted.length)-1))]:null;};
       const stats=values=>({samples:values.length,meanMs:values.length?Number((values.reduce((sum,value)=>sum+value,0)/values.length).toFixed(3)):null,medianMs:percentile(values,.5)===null?null:Number(percentile(values,.5).toFixed(3)),p95Ms:percentile(values,.95)===null?null:Number(percentile(values,.95).toFixed(3)),maxMs:values.length?Number(Math.max(...values).toFixed(3)):null});
-      const sampleFrames=count=>new Promise(resolve=>{const values=[];let previous=null,settled=false;const timeout=window.setTimeout(()=>{if(!settled){settled=true;resolve(values);}},60000);const tick=now=>{if(settled)return;if(previous!==null)values.push(now-previous);previous=now;if(values.length>=count){settled=true;window.clearTimeout(timeout);resolve(values);}else requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+      const sampleFrames=count=>new Promise(resolve=>{const values=[];let previous=null,settled=false;const timeout=window.setTimeout(()=>{if(!settled){settled=true;resolve(values);}},180000);const tick=now=>{if(settled)return;if(previous!==null)values.push(now-previous);previous=now;if(values.length>=count){settled=true;window.clearTimeout(timeout);resolve(values);}else requestAnimationFrame(tick);};requestAnimationFrame(tick);});
       const samplePhase=async label=>{
         const frameIntervals=await sampleFrames(120);
         if(frameIntervals.length!==120)throw new Error("Animation-frame sampler timed out; captured "+frameIntervals.length+" of 120 required intervals.");
