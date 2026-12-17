@@ -696,7 +696,10 @@ async function main() {
     await page.waitForSelector("#kr-surveyor-performance",{state:"visible",timeout:15000});
     await page.locator("#kr-surveyor-use-current").click();
     await page.locator("#kr-surveyor-go-to").click();
-    await page.waitForFunction(()=>/^ARRIVED/.test(document.querySelector("#kr-surveyor-go-to-status")?.textContent||""),undefined,{timeout:30000});
+    await page.waitForFunction(()=>{const status=document.querySelector("#kr-surveyor-go-to-status")?.textContent||"";return /^ARRIVED/.test(status)||/^GO TO FAILED:/.test(status);},undefined,{timeout:30000});
+    const surveyorNavigationStatus=await page.locator("#kr-surveyor-go-to-status").innerText();
+    report.checks.surveyorNavigation={pass:surveyorNavigationStatus.startsWith("ARRIVED"),status:surveyorNavigationStatus};
+    if(!report.checks.surveyorNavigation.pass)throw new Error("Surveyor navigation failed: "+surveyorNavigationStatus);
     const nearbyCount=await page.locator("#kr-surveyor-nearby button").count();
     if(nearbyCount<1)throw new Error("Candidate Surveyor found no nearby registered entities for canonical-ID export acceptance.");
     await page.locator("#kr-surveyor-nearby button").first().click();
