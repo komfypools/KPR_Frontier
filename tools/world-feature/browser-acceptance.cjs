@@ -675,6 +675,69 @@ async function main() {
     if(!report.checks.disposableHavenVerticalSlice.pass)
       throw new Error("Disposable Haven construction, traversal, roof, collision, navigation, interaction or evidence acceptance failed.");
 
+    const surveyorToggle=page.locator('button[aria-label="Open SpaceTool navigation and spatial inspection"]');
+    await page.waitForSelector("#kr-world-info",{state:"attached",timeout:30000});
+    if(!(await surveyorToggle.isVisible()))throw new Error("Surveyor toggle is not visible in the candidate runtime.");
+    await surveyorToggle.click();
+    await page.waitForSelector("#kr-surveyor-performance",{state:"visible",timeout:15000});
+    await page.locator("#kr-surveyor-use-current").click();
+    await page.locator("#kr-surveyor-go-to").click();
+    await page.waitForFunction(()=>/^ARRIVED/.test(document.querySelector("#kr-surveyor-go-to-status")?.textContent||""),undefined,{timeout:30000});
+    const nearbyCount=await page.locator("#kr-surveyor-nearby button").count();
+    if(nearbyCount<1)throw new Error("Candidate Surveyor found no nearby registered entities for canonical-ID export acceptance.");
+    await page.locator("#kr-surveyor-nearby button").first().click();
+    await page.waitForFunction(()=>(document.querySelector("#kr-surveyor-identify-status")?.textContent||"").includes("NEARBY REGISTERED ENTITY"),undefined,{timeout:5000});
+    await page.locator("#kr-surveyor-measure").click();
+    await page.waitForFunction(()=>document.pointerLockElement===null,undefined,{timeout:5000});
+    const surveyCanvas=page.locator("canvas").first(),surveyCanvasBox=await surveyCanvas.boundingBox();
+    if(!surveyCanvasBox)throw new Error("Surveyor performance/measurement canvas is not visible.");
+    const measurementX=surveyCanvasBox.x+surveyCanvasBox.width/2,measurementY=surveyCanvasBox.y+surveyCanvasBox.height/2;
+    const dispatchSurveyPoint=async(x,y)=>page.evaluate(({x,y})=>{
+      const canvas=document.querySelector("canvas");if(!canvas)throw new Error("Surveyor canvas unavailable.");
+      canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:31,pointerType:"mouse",isPrimary:true,button:0,buttons:1}));
+    },{x,y});
+    await dispatchSurveyPoint(measurementX,measurementY);
+    let surveyMeasurementStatus=await page.locator("#kr-surveyor-measure-status").innerText();
+    for(const offset of [1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,8,-8,10,-10]){
+      if(surveyMeasurementStatus.includes("MEASURED DISTANCE"))break;
+      await dispatchSurveyPoint(measurementX+offset,measurementY);
+      surveyMeasurementStatus=await page.locator("#kr-surveyor-measure-status").innerText();
+    }
+    if(!surveyMeasurementStatus.includes("MEASURED DISTANCE"))throw new Error("Candidate Surveyor could not record a distinct two-point world measurement.");
+    await page.locator("#kr-surveyor-performance").click();
+    await page.waitForFunction(()=>{
+      const value=document.querySelector("#kr-surveyor-performance-status")?.textContent||"";
+      return value.includes("PERFORMANCE CHECK COMPLETE")||value.includes("PERFORMANCE CHECK FAILED");
+    },undefined,{timeout:45000});
+    const performanceStatus=await page.locator("#kr-surveyor-performance-status").innerText();
+    if(!performanceStatus.includes("PERFORMANCE CHECK COMPLETE"))throw new Error("Candidate Surveyor performance check failed: "+performanceStatus);
+    const surveyDownloadPromise=page.waitForEvent("download",{timeout:15000});
+    await page.locator("#kr-surveyor-export").click();
+    const surveyDownload=await surveyDownloadPromise;
+    const surveyExportPath=path.join(OUT,"surveyor-v4-export.json");
+    await surveyDownload.saveAs(surveyExportPath);
+    const surveyExport=JSON.parse(fs.readFileSync(surveyExportPath,"utf8"));
+    const perf=surveyExport.performance,perfBudgets=perf&&perf.budgetResults;
+    const bodyLocal=surveyExport.selectedObject&&surveyExport.selectedObject.bodyLocalPositionM;
+    const surveyorChecks={
+      schema:surveyExport.schema==="kepler-haven-survey-record/4",
+      source:!!(surveyExport.source&&surveyExport.source.releaseFile===RELEASE_PATH.split(path.sep).slice(-2).join("/")),
+      playerFrames:!!(surveyExport.playerLocation&&surveyExport.playerLocation.coordinateFrame==="body-local"&&surveyExport.playerLocation.worldPositionFrame==="world"),
+      selectedIdentity:!!(surveyExport.selectedObject&&surveyExport.selectedObject.stableId&&surveyExport.selectedObject.identityResolution==="nearby-registered-entity"&&surveyExport.selectedObject.coordinateFrame==="world"&&surveyExport.selectedObject.bodyLocalCoordinateFrame==="body-local"&&bodyLocal&&Number.isFinite(bodyLocal.x)&&Number.isFinite(bodyLocal.y)&&Number.isFinite(bodyLocal.z)),
+      measurementFrames:!!(surveyExport.measurements&&surveyExport.measurements.length===1&&surveyExport.measurements[0].coordinateFrame==="world"&&surveyExport.measurements[0].pointCoordinateFrame==="world"&&surveyExport.measurements[0].pointA.coordinateFrame==="world"&&surveyExport.measurements[0].pointB.coordinateFrame==="world"&&surveyExport.measurements[0].units==="m"),
+      coverageClassified:!!(surveyExport.coverage&&surveyExport.coverage.complete===false&&surveyExport.coverage.registeredInventoryOnly===true&&surveyExport.coverage.triangleCollisionValidation===false&&surveyExport.coverage.evidenceClassification&&["measured","observed","inferred","unverified"].every(key=>Array.isArray(surveyExport.coverage.evidenceClassification[key])&&surveyExport.coverage.evidenceClassification[key].length>0)),
+      performanceMeasured:!!(perf&&perf.schema==="kepler-surveyor-performance/1"&&perf.off.frameTime.samples===120&&perf.on.frameTime.samples===120&&perf.off.inspectionLatency.samples===5&&perf.on.inspectionLatency.samples===5&&perf.renderer&&perf.world),
+      performanceWithinReferenceBudgets:!!(perfBudgets&&perfBudgets.off.within30Hz&&perfBudgets.on.within30Hz&&perfBudgets.off.inspectionWithin100ms&&perfBudgets.on.inspectionWithin100ms)
+    };
+    report.checks.surveyorEvidence={pass:Object.values(surveyorChecks).every(Boolean),checks:surveyorChecks,selectedStableId:surveyExport.selectedObject&&surveyExport.selectedObject.stableId,measurementM:surveyExport.measurements&&surveyExport.measurements[0]&&surveyExport.measurements[0].distanceM,exportBytes:fs.statSync(surveyExportPath).size};
+    report.checks.surveyorPerformance={pass:surveyorChecks.performanceMeasured&&surveyorChecks.performanceWithinReferenceBudgets,environment:perf&&perf.environment,budgets:perf&&perf.budgets,budgetResults:perfBudgets,off:perf&&perf.off,on:perf&&perf.on,delta:perf&&perf.delta};
+    if(!report.checks.surveyorEvidence.pass)throw new Error("Surveyor v4 export did not preserve canonical identity, frame labels, coverage or performance evidence: "+JSON.stringify(surveyorChecks));
+    if(!report.checks.surveyorPerformance.pass)throw new Error("Surveyor performance measurements exceeded the declared software-browser reference budgets: "+JSON.stringify(report.checks.surveyorPerformance));
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator("#kr-surveyor-reset").click();
+    await page.waitForFunction(()=>(document.querySelector("#kr-surveyor-identify-status")?.textContent||"").includes("Inspection reset"),undefined,{timeout:10000});
+    report.checks.surveyorReset={pass:true};
+
     report.checks.browserCoordinateTransformAdapter = await page.evaluate(() => {
       const api=window.KeplerReach;
       if(!api.world.coordinates||typeof api.world.coordinates.createAdapter!=="function")return {pass:false,reason:"Browser coordinate adapter API is unavailable."};
