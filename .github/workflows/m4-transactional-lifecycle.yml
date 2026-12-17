@@ -49,5 +49,5 @@ jobs:
           node --check v-0-6-XXX/KEPLER-REACH_v0.6.198.js
       - name: Run transactional lifecycle failure-injection tests
         env:
-          KEPLER_RELEASE_UNDER_TEST: "0.6.197"
+          KEPLER_RELEASE_UNDER_TEST: "0.6.198"
         run: node --test tests/world-feature-transactional-lifecycle.test.cjs tests/world-feature-identity-adapter.test.cjs tests/world-time-authority-client.test.cjs
