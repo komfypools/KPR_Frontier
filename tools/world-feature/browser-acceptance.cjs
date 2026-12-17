@@ -619,8 +619,8 @@ async function main() {
         const interiorEntryPass=!!(entry&&!entry.invalidResolution&&!entry.blocked&&entry.support&&entry.support.grounded&&entry.support.supportId===roleIds.support[0]&&Math.hypot(entry.position[0]-to[0],entry.position[1]-to[1],entry.position[2]-to[2])<0.2);
         const inside=localToWorld([0,0.38,0.5]),exitTo=localToWorld([0,0.38,6]);
         const collisionStatsBefore=api.physics.collisionDiagnostics;
-        const wallColliderVisible=api.world.colliders({center:[x,y+2,z+4],radius:10}).some(item=>item.id===roleIds.collision[2]);
-        blockedExit=api.creatures.resolveStep({from:inside,to:exitTo,up:[0,1,0],bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
+        const wallColliderVisible=api.world.colliders({center:localToWorld([0,2,4]),radius:10}).some(item=>item.id===roleIds.collision[2]);
+        blockedExit=api.creatures.resolveStep({from:inside,to:exitTo,up,bodyId:"haven",radius:0.3,height:1.2,support:true,maxRise:0.25,maxDrop:0.25,boundaries:false});
         const collisionStatsAfter=api.physics.collisionDiagnostics;
         const sharedCollisionProbe=api.creatures.collisionAcceptanceCheck({id:token+"-shared-collision-probe",from:[x+100,y+0.38,z]});
         const collisionBlocksBackWall=!!(blockedExit&&blockedExit.blocked&&Math.hypot(blockedExit.position[0]-exitTo[0],blockedExit.position[1]-exitTo[1],blockedExit.position[2]-exitTo[2])>0.25);
