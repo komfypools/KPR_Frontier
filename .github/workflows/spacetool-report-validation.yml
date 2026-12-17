@@ -10,6 +10,8 @@ on:
       - "tools/spacetool/**"
       - "tests/spacetool-*.test.cjs"
       - "tests/release-integrity.test.cjs"
+      - "tests/surveyor-acceptance.test.cjs"
+      - "tests/surveyor-acceptance-version.test.cjs"
       - "tools/world-feature/identity-adapter.cjs"
       - "tools/world-feature/transactional-lifecycle.cjs"
       - "tests/world-feature-identity-adapter.test.cjs"
