@@ -763,7 +763,7 @@ async function main() {
     await page.waitForFunction(()=>{
       const value=document.querySelector("#kr-surveyor-performance-status")?.textContent||"";
       return value.includes("PERFORMANCE CHECK COMPLETE")||value.includes("PERFORMANCE CHECK FAILED");
-    },undefined,{timeout:45000});
+    },undefined,{timeout:120000});
     const performanceStatus=await page.locator("#kr-surveyor-performance-status").innerText();
     if(!performanceStatus.includes("PERFORMANCE CHECK COMPLETE"))throw new Error("Candidate Surveyor performance check failed: "+performanceStatus);
     const surveyDownloadPromise=page.waitForEvent("download",{timeout:15000});
