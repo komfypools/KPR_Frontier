@@ -7,7 +7,10 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const source = fs.readFileSync(path.join(root, "v-0-6-XXX", `KEPLER-REACH_v${pkg.version}.js`), "utf8");
-test("Last Stop RV parking runtime parses", () => assert.doesNotThrow(() => new vm.Script(source)));
+test("runtime reports the package version in its visible HUD", () => {
+  assert.doesNotThrow(() => new vm.Script(source));
+  assert.match(source, /PROCEDURAL UNIVERSE \/\/ BUILD 0\\.6\\.203/);
+});
 test("Last Stop startup stores RV transform relative to the moving station root", () => {
   assert.match(source, /captureLandedBodyFrame\(stationGroup\);/);
   assert.match(source, /landedShipLocalPosition=root\.worldToLocal\(worldPosition\.clone\(\)\)/);
