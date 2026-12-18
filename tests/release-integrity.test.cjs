@@ -85,7 +85,17 @@ test("current release parses as JavaScript without executing browser code", () =
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
 
-test("v0.6.201 starts the Space RV parked on the Last Stop apron", () => {\n  const source = fs.readFileSync(releasePath, "utf8");\n  const placement = source.indexOf("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))");\n  const parkLock = source.indexOf("shipParked=true;", placement);\n  assert.ok(placement >= 0, "Space RV must spawn at the Last Stop parking apron");\n  assert.ok(parkLock > placement && parkLock - placement < 700, "Last Stop spawn must engage the parked-state lock");\n  assert.ok(source.includes("parkedShipPosition=ship.position.clone();"));\n  assert.ok(source.includes("parkedShipQuaternion=ship.quaternion.clone();"));\n});\n\ntest("previous releases are preserved", () => {
+test("v0.6.201 starts the Space RV parked on the Last Stop apron", () => {
+  const source = fs.readFileSync(releasePath, "utf8");
+  const placement = source.indexOf("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))");
+  const parkLock = source.indexOf("shipParked=true;", placement);
+  assert.ok(placement >= 0, "Space RV must spawn at the Last Stop parking apron");
+  assert.ok(parkLock > placement && parkLock - placement < 700, "Last Stop spawn must engage the parked-state lock");
+  assert.ok(source.includes("parkedShipPosition=ship.position.clone();"));
+  assert.ok(source.includes("parkedShipQuaternion=ship.quaternion.clone();"));
+});
+
+test("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.161.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.162.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.174.js")));
