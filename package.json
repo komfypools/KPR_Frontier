@@ -1,7 +1,7 @@
 {
   "name": "kepler-reach-frontier",
   "private": true,
-  "version": "0.6.202",
+  "version": "0.6.203",
   "description": "Verification tooling for the KEPLER REACH CyTube game client, including in-game Surveyor coordinate navigation, object identification, field measurements and evidence export.",
   "scripts": {
     "test": "node --test",
@@ -23,6 +23,6 @@
     "test:world-feature-lifecycle": "node --test tests/world-feature-transactional-lifecycle.test.cjs",
     "test:world-feature-foundation": "npm run test:world-feature",
     "test:world-feature-persistence": "node --test tests/world-feature-identity-adapter.test.cjs tests/world-feature-coordinate-adapter.test.cjs",
-    "test:planetary-landing": "node --test tests/planetary-landing.test.cjs"
+    "test:planetary-landing": "node --test tests/planetary-landing.test.cjs tests/last-stop-ship-parking.test.cjs"
   }
 }
