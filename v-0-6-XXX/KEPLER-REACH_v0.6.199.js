@@ -6318,24 +6318,17 @@ const FaunaBehaviorService = (() => {
   Object.assign(buggyInteractButton.style, { position:"absolute", top:"150px", right:"18px", zIndex:"25", minWidth:"154px", padding:"11px 15px", color:"#f3dfad", background:"rgba(35,48,39,.94)", border:"1px solid #9ebd83", borderRadius:"5px", font:"bold 11px monospace", letterSpacing:"1px", cursor:"pointer", touchAction:"manipulation", display:"none" });
   buggyInteractButton.addEventListener("click", toggleBuggy);
   placeTopAction(buggyInteractButton);
-  maritimeInteractButton=document.createElement("button");maritimeInteractButton.type="button";maritimeInteractButton.textContent="MARITIME";
-  Object.assign(maritimeInteractButton.style,{position:"absolute",top:"150px",right:"18px",zIndex:"25",minWidth:"170px",padding:"11px 15px",color:"#d8f0ec",background:"rgba(13,42,52,.94)",border:"1px solid #69b8bd",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
-  maritimeInteractButton.addEventListener("click",handleMaritimeAction);placeTopAction(maritimeInteractButton);
-  habitatGateButton = document.createElement("button");
-  habitatGateButton.type = "button";
-  habitatGateButton.textContent = "OPEN WILDLIFE GATES";
-  Object.assign(habitatGateButton.style, {position:"absolute",top:"196px",right:"18px",zIndex:"25",minWidth:"174px",padding:"11px 14px",color:"#f5e9c9",background:"rgba(38,62,48,.94)",border:"1px solid #9acb91",borderRadius:"5px",font:"bold 11px monospace",letterSpacing:"1px",cursor:"pointer",touchAction:"manipulation",display:"none"});
-  habitatGateButton.addEventListener("click", openWildlifeHabitat);
-  placeTopAction(habitatGateButton);
-  ranchInteractButton=document.createElement("button");ranchInteractButton.type="button";ranchInteractButton.textContent="LEMMY'S RANCH";
-  Object.assign(ranchInteractButton.style,{position:"absolute",top:"236px",right:"18px",zIndex:"25",padding:"11px 14px",color:"#ffe6b0",background:"rgba(73,43,29,.96)",border:"1px solid #d4a65d",borderRadius:"5px",font:"bold 11px monospace",cursor:"pointer",display:"none"});
-  ranchInteractButton.addEventListener("click",()=>openRanchPanel("bar"));placeTopAction(ranchInteractButton);
-  moonRxButton=document.createElement("button");moonRxButton.type="button";moonRxButton.textContent="MOON MAN'S RX";Object.assign(moonRxButton.style,{position:"absolute",top:"236px",right:"18px",zIndex:"25",padding:"11px 14px",color:"#fff0c0",background:"rgba(55,95,83,.97)",border:"1px solid #f0cf58",borderRadius:"5px",font:"bold 11px monospace",cursor:"pointer",display:"none"});moonRxButton.addEventListener("click",()=>openShopPanel("rx"));placeTopAction(moonRxButton);
-  sanchosButton=document.createElement("button");sanchosButton.type="button";sanchosButton.textContent="SANCHO'S ARMORY";Object.assign(sanchosButton.style,{position:"absolute",top:"236px",right:"18px",zIndex:"25",padding:"11px 14px",color:"#fff0c0",background:"rgba(112,53,42,.97)",border:"1px solid #f0cf58",borderRadius:"5px",font:"bold 11px monospace",cursor:"pointer",display:"none"});sanchosButton.addEventListener("click",()=>openShopPanel("armory"));placeTopAction(sanchosButton);
-  whizzDanceButton=document.createElement("button");whizzDanceButton.type="button";whizzDanceButton.textContent="WHIZZ'S DANCE HOUSE";Object.assign(whizzDanceButton.style,{position:"absolute",top:"236px",right:"18px",zIndex:"25",padding:"11px 14px",color:"#fff0c0",background:"rgba(102,55,116,.97)",border:"1px solid #ffd92f",borderRadius:"5px",font:"bold 11px monospace",cursor:"pointer",display:"none"});whizzDanceButton.addEventListener("click",openWhizzDancePanel);placeTopAction(whizzDanceButton);
-  ranchPanel=document.createElement("div");Object.assign(ranchPanel.style,{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:"min(450px,calc(100% - 28px))",maxHeight:"78vh",overflowY:"auto",padding:"15px",boxSizing:"border-box",border:"2px solid #c69a4e",borderRadius:"9px",background:"rgba(35,25,22,.97)",color:"#f5e5c8",font:"13px monospace",zIndex:"150",display:"none"});root.appendChild(ranchPanel);
-  shopPanel=document.createElement("div");Object.assign(shopPanel.style,{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:"min(450px,calc(100% - 28px))",maxHeight:"78vh",overflowY:"auto",padding:"15px",boxSizing:"border-box",border:"3px solid #b51f18",borderRadius:"7px",background:"rgba(38,31,21,.98)",color:"#fff0c0",font:"13px monospace",zIndex:"151",display:"none"});root.appendChild(shopPanel);
-  whizzDancePanel=document.createElement("div");Object.assign(whizzDancePanel.style,{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:"min(430px,calc(100% - 28px))",padding:"18px",boxSizing:"border-box",border:"3px solid #ffd92f",borderRadius:"9px",background:"rgba(43,30,55,.97)",color:"#fff0c0",font:"13px monospace",zIndex:"152",display:"none",textAlign:"center"});root.appendChild(whizzDancePanel);
+  // Removed Haven settlement, shop, gate, dock, and watercraft controls.
+  maritimeInteractButton = null;
+  habitatGateButton = null;
+  ranchInteractButton = null;
+  moonRxButton = null;
+  sanchosButton = null;
+  whizzDanceButton = null;
+  ranchPanel = null;
+  shopPanel = null;
+  whizzDancePanel = null;
+
   function ranchBtn(label,fn){const b=document.createElement("button");b.textContent=label;Object.assign(b.style,{display:"block",width:"100%",margin:"6px 0",padding:"10px",background:"#59402c",color:"#ffe6b0",border:"1px solid #9c7548",borderRadius:"5px",font:"bold 12px monospace"});b.addEventListener("click",fn);return b;}
   function runRanchTradeAction(action,params={}){const outcome=runAction(action,params);const result=outcome&&outcome.ok?outcome.result:null;if(!outcome||!outcome.ok||!result||result.ok!==true){const reason=outcome&&outcome.reason||result&&result.reason||outcome&&outcome.error||"TRADE_FAILED";ranchGame.dialogue="Trade unavailable: "+String(reason).replace(/_/g," ").toLowerCase()+".";setStatus("RANCH TRADE UNAVAILABLE // "+String(reason).replace(/_/g," ").toUpperCase());renderRanchPanel("bar");}return outcome;}
   // Player controls and agent commands both enter the same action registry.
