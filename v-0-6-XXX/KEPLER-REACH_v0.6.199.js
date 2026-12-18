@@ -10929,8 +10929,8 @@ const HAVEN_DEM_EMBED = {
     sanchosArmoryRef = null;
     whizzDanceRef = null;
     ranchPassengerDancer = null;
-    faunaReleased = false;
-    faunaReleaseTime = 0;
+    faunaReleased = true;
+    faunaReleaseTime = typeof performance !== "undefined" ? performance.now() * 0.001 : 0;
     for (const id of [
       "haven:building:sanchos-armory", "haven:npc:sancho",
       "haven:support:sanchos-floor", "haven:support:sanchos-loft",
@@ -18167,7 +18167,7 @@ const ControllableRegistryService = (() => {
     return out;
   }
   function describeStructure(pos) {
-    const roots = [["l-astrolabe", havenPortRoot], ["quai-de-haven", havenShoreDockRoot], ["solar-commons", solarHabitatStation], ["last-stop", lastStopDinerRef]];
+    const roots = [["solar-commons", solarHabitatStation], ["last-stop", lastStopDinerRef]];
     for (const [id, root] of roots) {
       if (!root) continue;
       const b = (root.userData && root.userData.walkBounds) || (id === "last-stop" ? { minX: -41, maxX: 154, minZ: -47, maxZ: 47, floorY: 5.9 } : null);
