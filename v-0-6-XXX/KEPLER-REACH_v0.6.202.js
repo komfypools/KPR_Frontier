@@ -13814,7 +13814,8 @@ const KineticFieldFlightService = (() => {
     landingMarker.getWorldPosition(landingTarget);
     landingMarker.getWorldQuaternion(landingQuaternion);
     landingNormal.set(0, 1, 0).applyQuaternion(landingQuaternion).normalize();
-    landingDestination.copy(landingTarget).addScaledVector(landingNormal, 2.4);
+    const touchdownClearance=landingMarker===freeLandingMarker?1.55:2.4;
+    landingDestination.copy(landingTarget).addScaledVector(landingNormal,touchdownClearance);
 
     const distance = ship.position.distanceTo(landingDestination);
     const travelStep = Math.min(1, (24 * delta) / Math.max(distance, 0.001));
