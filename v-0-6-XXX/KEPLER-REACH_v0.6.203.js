@@ -9,7 +9,8 @@
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.203: Anchors the Last Stop RV to its orbital station frame and disables unmigrated Haven legacy buildings/rail/train.\n  // - v0.6.202: Adds free-site Haven/Luna landings and body-local RV parking that follows planetary motion.
+  // - v0.6.203: Anchors the Last Stop RV to its orbital station frame and disables unmigrated Haven legacy buildings/rail/train.
+  // - v0.6.202: Adds free-site Haven/Luna landings and body-local RV parking that follows planetary motion.
   // - v0.6.201: Starts the Space RV parked with its position and heading locked on the Last Stop orbital apron.
   // - v0.6.195: Grok track — rebuild Sancho's Armory as a complete frontier building (interior, roof walk, NPCs, gun wall shop); player can spawn at the porch.
   // - v0.6.192: Fixes multiline nearby-entity status rendering and clears coordinate-validation errors as inputs are corrected.
