@@ -96,7 +96,7 @@ test("v0.6.202 supports free-site Haven/Luna landings and body-local RV parking"
     "captureLandedBodyFrame();",
     'if(landingState==="landed"&&landedBodyRoot)syncLandedShipToBody();'
   ]) assert.ok(source.includes(marker), "Missing planetary landing marker: " + marker);
-  assert.ok(source.includes("freeSiteReady=prepareFreeLandingSite()"));
+  assert.ok(source.includes("freeSiteReady=specialDockApproach?false:prepareFreeLandingSite()"));
   assert.ok(source.includes("const launchInPlace = distanceToShip <= 36"));
   assert.ok(source.includes("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))"), "Preserve Last Stop home-dock spawn");
 });
