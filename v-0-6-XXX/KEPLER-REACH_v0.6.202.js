@@ -13776,6 +13776,23 @@ const KineticFieldFlightService = (() => {
     return true;
   }
 
+  function isNearFreeLandingSurface(maxClearance=220) {
+    if(!ship||!planetWorld||!moonWorld)return false;
+    const world=ship.getWorldPosition(new THREE.Vector3());
+    for(const body of [
+      {root:planetWorld,radius:CONFIG.planetRadius,profile:terrainProfile},
+      {root:moonWorld,radius:CONFIG.moonRadius,profile:moonTerrainProfile}
+    ]){
+      body.root.updateWorldMatrix(true,false);
+      const local=body.root.worldToLocal(world.clone()),distance=local.length();
+      if(distance<1e-6)continue;
+      const normal=local.normalize(),terrain=body.profile(normal.x,normal.y,normal.z);
+      const clearance=Math.abs(distance-(body.radius+Number(terrain.elevation||0)));
+      if(clearance<=maxClearance)return true;
+    }
+    return false;
+  }
+
   function captureLandedBodyFrame() {
     const root=activeLandingBody==="moon"?moonWorld:(activeLandingBody==="haven"?planetWorld:null);
     if(!root||!ship)return false;
@@ -14197,7 +14214,8 @@ const KineticFieldFlightService = (() => {
 
     const targetDistance = ship.position.distanceTo(landingTarget);
     if (landingButton) {
-      const ready = targetDistance <= 220 && landingState === "idle";
+      const freeSurfaceReady=landingState==="idle"&&isNearFreeLandingSurface();
+      const ready = (targetDistance <= 220 || freeSurfaceReady) && landingState === "idle";
       landingButton.disabled = !(ready || landingState === "approach");
       landingButton.style.opacity = landingButton.disabled ? "0.48" : "1";
       if (landingState === "approach") {
@@ -14205,7 +14223,7 @@ const KineticFieldFlightService = (() => {
       } else if (landingState === "landed") {
         landingButton.textContent = "LANDED ON "+landingBodyName(activeLandingBody);
       } else {
-        landingButton.textContent = ready ? (activeLandingBody==="port"?"LAND AT L'ASTROLABE":activeLandingBody==="moon"?"LAND ON LUNA":activeLandingBody==="solar"?"DOCK AT SOLAR COMMONS":activeLandingBody==="last"?"DOCK AT THE LAST STOP":"LAND ON HAVEN") : "LANDING ASSIST";
+        landingButton.textContent = ready ? (freeSurfaceReady&&targetDistance>220?"LAND ON SURFACE":activeLandingBody==="port"?"LAND AT L'ASTROLABE":activeLandingBody==="moon"?"LAND ON LUNA":activeLandingBody==="solar"?"DOCK AT SOLAR COMMONS":activeLandingBody==="last"?"DOCK AT THE LAST STOP":"LAND ON HAVEN") : "LANDING ASSIST";
       }
     }
     const targetText = document.getElementById("kr-target");
@@ -16926,8 +16944,8 @@ const ControllableRegistryService = (() => {
     run: () => { disembark(); return true; }
   });
   defineAction("landing_assist", {
-    description: "Toggle automatic landing on the nearest landing beacon (must be within ~220 m).",
-    available: () => (!onFoot && !buggyMode && ship && landingButton && !landingButton.disabled) ? true : "fly the ship near a landing beacon",
+    description: "Land on the nearest beacon or any nearby Haven/Luna terrain surface.",
+    available: () => (!onFoot && !buggyMode && ship && landingButton && !landingButton.disabled) ? true : "approach Haven or Luna surface",
     run: () => { landingButton.click(); return { landingState }; }
   });
   defineAction("vehicle_toggle", {
