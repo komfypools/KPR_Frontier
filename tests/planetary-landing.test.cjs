@@ -31,7 +31,7 @@ test("landed RV is captured and continuously reconstructed in the moving body's 
   assert.ok(source.includes("landedBodyRoot.localToWorld(landedShipLocalPosition.clone())"));
   assert.ok(source.includes("landedBodyRoot.getWorldQuaternion(new THREE.Quaternion()).multiply(landedShipLocalQuaternion).normalize()"));
   const astronomy = source.indexOf('measureFrameTask(subsystemTimings, "astronomy", () => advanceAstronomy(delta));');
-  const follow = source.indexOf('if(landingState==="landed"&&landedBodyRoot)syncLandedShipToBody();', astronomy);
+  const follow = source.indexOf('if(landedBodyRoot)syncLandedShipToBody();', astronomy);
   const movement = source.indexOf('measureFrameTask(subsystemTimings, "movement"', astronomy);
   assert.ok(astronomy >= 0 && follow > astronomy && movement > follow, "body-local parking must sync after astronomy and before actor movement");
 });
