@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.195";
+const expectedVersion = "0.6.201";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +25,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.195 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.201 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +49,7 @@ test("v0.6.195 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.195 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.201 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -85,7 +85,7 @@ test("current release parses as JavaScript without executing browser code", () =
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
 
-test("previous releases are preserved", () => {
+test("v0.6.201 starts the Space RV parked on the Last Stop apron", () => {\n  const source = fs.readFileSync(releasePath, "utf8");\n  const placement = source.indexOf("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))");\n  const parkLock = source.indexOf("shipParked=true;", placement);\n  assert.ok(placement >= 0, "Space RV must spawn at the Last Stop parking apron");\n  assert.ok(parkLock > placement && parkLock - placement < 700, "Last Stop spawn must engage the parked-state lock");\n  assert.ok(source.includes("parkedShipPosition=ship.position.clone();"));\n  assert.ok(source.includes("parkedShipQuaternion=ship.quaternion.clone();"));\n});\n\ntest("previous releases are preserved", () => {
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.161.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.162.js")));
   assert.ok(fs.existsSync(path.join(releaseDirectory, "KEPLER-REACH_v0.6.174.js")));
@@ -110,10 +110,10 @@ test("versioned JavaScript files use the canonical filename convention", () => {
 });
 
  
-test("v0.6.195 includes the Sancho Armory rebuild and stable One World identities", () => {
+test("v0.6.201 includes the Sancho Armory rebuild and stable One World identities", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of ["haven:building:sanchos-armory", "haven:npc:sancho", "SANCHOS_ROOF", "__SANCHOS_ARMORY_BUILT__", "__SANCHOS_SPAWN_WORLD__"]) {
-    assert.ok(source.includes(marker), "Missing v0.6.195 Sancho rebuild marker: " + marker);
+    assert.ok(source.includes(marker), "Missing v0.6.201 Sancho rebuild marker: " + marker);
   }
 });
 
