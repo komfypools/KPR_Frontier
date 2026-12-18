@@ -8,7 +8,8 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.202";
+const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+const expectedVersion = packageJson.version;
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -25,7 +26,7 @@ test("current release filename, header and runtime metadata agree", () => {
 });
 
 
-test("v0.6.201 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
+test("v0.6.203 preserves guided capture and instanced inventory while improving Surveyor accuracy", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   assert.ok(source.includes('schema: "kepler-camera-navigation/1"'));
   assert.ok(source.includes("cameraNavigation: CameraNavigationService"));
@@ -49,7 +50,7 @@ test("v0.6.201 preserves guided capture and instanced inventory while improving 
 });
 
 
-test("v0.6.201 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
+test("v0.6.203 SpaceTool includes improved coordinate navigation, confidence-aware object identification and survey export", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "SURVEYOR // LOCATION",
@@ -57,7 +58,7 @@ test("v0.6.201 SpaceTool includes improved coordinate navigation, confidence-awa
     "USE MY LOCATION",
     "IDENTIFY OBJECT: OFF",
     "EXPORT SURVEY JSON",
-    "kepler-haven-survey-record/3",
+    "kepler-haven-survey-record/4",
     "MEASURE DISTANCE: OFF",
     "two-point Euclidean world-space distance",
     "const pointerX=event.clientX-rect.left,pointerY=event.clientY-rect.top",
@@ -85,16 +86,16 @@ test("current release parses as JavaScript without executing browser code", () =
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
 
-test("v0.6.202 supports free-site Haven/Luna landings and body-local RV parking", () => {
+test("v0.6.203 supports free-site Haven/Luna landings and body-local RV parking", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of [
     "function prepareFreeLandingSite()",
     'body:"haven",root:planetWorld,radius:CONFIG.planetRadius,profile:terrainProfile',
     'body:"moon",root:moonWorld,radius:CONFIG.moonRadius,profile:moonTerrainProfile',
-    "function captureLandedBodyFrame()",
+    "function captureLandedBodyFrame(rootOverride=null)",
     "function syncLandedShipToBody()",
-    "captureLandedBodyFrame();",
-    'if(landingState==="landed"&&landedBodyRoot)syncLandedShipToBody();'
+    "captureLandedBodyFrame(stationGroup);",
+    'if(landedBodyRoot)syncLandedShipToBody();'
   ]) assert.ok(source.includes(marker), "Missing planetary landing marker: " + marker);
   assert.ok(source.includes("freeSiteReady=specialDockApproach?false:prepareFreeLandingSite()"));
   assert.ok(source.includes("const launchInPlace = distanceToShip <= 36"));
@@ -126,11 +127,11 @@ test("versioned JavaScript files use the canonical filename convention", () => {
 });
 
  
-test("v0.6.202 preserves the Sancho Armory rebuild and stable One World identities", () => {
+test("v0.6.203 does not spawn the unmigrated Haven frontier buildings, railway or Long Haul train", () => {
   const source = fs.readFileSync(releasePath, "utf8");
-  for (const marker of ["haven:building:sanchos-armory", "haven:npc:sancho", "SANCHOS_ROOF", "__SANCHOS_ARMORY_BUILT__", "__SANCHOS_SPAWN_WORLD__"]) {
-    assert.ok(source.includes(marker), "Missing v0.6.201 Sancho rebuild marker: " + marker);
-  }
+  assert.ok(source.includes("const ENABLE_LEGACY_HAVEN_FRONTIER = false;"));
+  assert.match(source, /if \(ENABLE_LEGACY_HAVEN_FRONTIER\) \{\s*havenEquatorialFrontier = installHavenEquatorialFrontier/);
+  assert.ok(source.includes('loco.name = "KR_LONG_HAUL_IRON_HORSE"'), "legacy generator remains available for reference but is not installed");
 });
 
 test("M4 development candidate 0.6.197 exists and contains cancellable time polling and owned mobile listeners", () => {
