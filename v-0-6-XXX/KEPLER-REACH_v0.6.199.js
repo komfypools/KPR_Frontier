@@ -927,7 +927,7 @@
           ? "haven:npc:"+String(node.userData.krNpc.id) : (node.name||("npc-"+node.uuid));
         PhysicalBodyRegistryService.register(node,{id:authoredNpcId,kind:"npc",massKg:78,densityKgM3:985,material:"living"});
       }
-      else if(node.name==="KR_HAVEN_UTILITY_ROVER")VehicleWorldIdentityService.register(node,{id:"haven-rover",kind:"rover",role:"lunar-utility-rover",controllable:true,massKg:3500,densityKgM3:1100,material:"aluminium-steel"});
+
       else if(node.name==="KR_WINGED_SPACE_SEMI")VehicleLifecycleService.register(node,{id:"winged-space-semi",kind:"hauler",role:"space-semi",controllable:true,massKg:26000,densityKgM3:1200,material:"steel-composite",worldMetadata:{vehicleClass:"heavy-hauler",controlArchitecture:"shared-intent",autonomyTargets:["human","npc","script","llm-agent"]},worldState:{occupied:false,occupantCount:0,occupants:[],operator:null,controller:null,claimedBy:null,occupancyMode:"unoccupied"}});
     });
   }
@@ -2568,16 +2568,8 @@ const VehicleCapabilityService = Object.freeze({
       {id:"space-rv",name:"Space RV",object:ship,boardAction:"board_ship",exitAction:"disembark",
        boardRange:36,boardAvailable:()=>onFoot&&!buggyMode&&!playerInSpaceFlight,exitAvailable:()=>!onFoot&&landingState==="landed",
        boardHint:"Approach the ship or landing pad within 36 m; boarding launches the RV."},
-      {id:"haven-rover",name:"Luna Utility Rover",object:havenBuggy,boardAction:"vehicle_toggle",exitAction:"vehicle_toggle",
-       boardRange:13,boardAvailable:()=>onFoot&&!playerInSpaceFlight,exitAvailable:()=>buggyMode,
-       boardHint:"Approach within 13 m on foot to enter the rover."},
-      {id:"haven-passenger-launch",name:"Passenger Launch",object:maritimeBoat,boardAction:"maritime_action",exitAction:"maritime_action",
        boardRange:15,boardAvailable:()=>onFoot&&!maritimeOnBoat&&!maritimeDriving,exitAvailable:()=>maritimeOnBoat||maritimeDriving,
        boardHint:"Approach within 15 m to board; walk to the helm to take control."},
-      {id:"haven-personal-watercraft",name:"Personal Watercraft",object:maritimeJetski,boardAction:"maritime_action",exitAction:"maritime_action",
-       boardRange:12,boardAvailable:()=>onFoot&&!maritimeDriving,exitAvailable:()=>maritimeDriving&&maritimeDrivingType==="jetski",
-       boardHint:"Approach within 12 m on foot to ride."},
-       {id:"winged-space-semi",name:"Winged Space Semi",object:scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI"),boardAction:"winged_space_semi_toggle",exitAction:"winged_space_semi_toggle",boardRange:24,boardAvailable:()=>onFoot&&!buggyMode&&!playerInSpaceFlight&&!wingedSpaceSemiMode&&!WingedSpaceSemiMovementService.occupant(),exitAvailable:()=>wingedSpaceSemiMode,boardHint:"Approach within 24 m on foot to drive the Winged Space Semi."}
     ];
     return specs.filter(s=>s.object).map(s=>{
       let distanceM=null;
@@ -17467,7 +17459,6 @@ const ControllableRegistryService = (() => {
       } catch (_) { /* ignore */ }
     };
     add("space-rv", "vehicle", "Space RV", ship, { hint: "board_ship within 36 m" });
-    add("luna-rover", "vehicle", "Luna Utility Rover", havenBuggy, { hint: "vehicle_toggle within 13 m" });
     add("winged-space-semi","vehicle","Winged Space Semi",scene&&scene.getObjectByName("KR_WINGED_SPACE_SEMI"),{hint:"winged_space_semi_toggle within 24 m"});
     add("landing-pad", "landing-pad", "Landing beacon", landingMarker, { hint: "landing_assist within 220 m" });
     add("wildlife-gates", "poi", "Wildlife habitat gates", habitatGate, { hint: "open_wildlife_gates within 28 m" });
