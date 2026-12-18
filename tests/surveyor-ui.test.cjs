@@ -91,7 +91,7 @@ test("Surveyor provides two-point world measurement and exports measurement reco
     "Math.hypot(dx,dy,dz)",
     "horizontalWorldPlaneDistanceM:horizontalM",
     "verticalDeltaM:dy",
-    "measurements:surveyMeasurements.slice()",
+    "surveyMeasurements.map(item=>({...item,coordinateFrame:\"world\"",
     "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     'method:"two-point Euclidean world-space distance"'
   ]) assert.ok(source.includes(marker), "Missing measurement marker: " + marker);
