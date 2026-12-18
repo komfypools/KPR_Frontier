@@ -2568,8 +2568,6 @@ const VehicleCapabilityService = Object.freeze({
       {id:"space-rv",name:"Space RV",object:ship,boardAction:"board_ship",exitAction:"disembark",
        boardRange:36,boardAvailable:()=>onFoot&&!buggyMode&&!playerInSpaceFlight,exitAvailable:()=>!onFoot&&landingState==="landed",
        boardHint:"Approach the ship or landing pad within 36 m; boarding launches the RV."},
-       boardRange:15,boardAvailable:()=>onFoot&&!maritimeOnBoat&&!maritimeDriving,exitAvailable:()=>maritimeOnBoat||maritimeDriving,
-       boardHint:"Approach within 15 m to board; walk to the helm to take control."},
     ];
     return specs.filter(s=>s.object).map(s=>{
       let distanceM=null;
