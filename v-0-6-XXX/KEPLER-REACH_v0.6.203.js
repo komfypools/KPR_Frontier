@@ -6127,7 +6127,7 @@ const FaunaBehaviorService = (() => {
       letter-spacing:3px;
     ">KEPLER REACH</div>
 
-    <div>PROCEDURAL UNIVERSE // BUILD 0.4.06</div>
+    <div>PROCEDURAL UNIVERSE // BUILD 0.6.203</div>
 
     <div id="kr-location">LOCATION: INITIALIZING</div>
     <div id="kr-speed">VELOCITY: 0</div>
