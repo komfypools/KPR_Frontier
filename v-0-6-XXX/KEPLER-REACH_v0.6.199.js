@@ -8671,13 +8671,7 @@ const HabitatEcologyService = (() => {
   // Instanced voxel-like structures keep draw calls low.
   // ============================================================
 
-  // Legacy settlement instances are disabled. Future Haven structures must
-  // be created through the shared One World entity and physics services.
-  function createSurfaceSettlements(world) {
-    return { created: 0, disabled: true, reason: "Haven surface cleared for One World rebuild" };
-  }
-
-    // ============================================================
+  // ============================================================
   // PROCEDURAL PLANET TERRAIN
   // ============================================================
 
@@ -9967,7 +9961,7 @@ const HAVEN_DEM_EMBED = {
 
 
   // ============================================================
-  // HAVEN SETTLEMENT DISTRICT // v0.3.08
+  // HAVEN LOCAL ECOLOGY AND GEOLOGY
   // Seeded architectural language, surface-following props,
   // pedestrian walkways, settlement gate and outdoor cinema.
   // ============================================================
@@ -10075,7 +10069,7 @@ const HAVEN_DEM_EMBED = {
     return created;
   }
 
-  function createHavenSettlement(world) {
+  function createHavenEcology(world) {
     const anchorLon = 0.08;
     const anchorLat = 0.12;
     const up = new THREE.Vector3(
@@ -10450,128 +10444,6 @@ const HAVEN_DEM_EMBED = {
     }
 
 
-    // HAVEN UTILITY MOON BUGGY // six-wheel retro-futurist rover.
-    const buggy = new THREE.Group();
-    buggy.name="KR_HAVEN_UTILITY_ROVER";
-    const buggyBody = makeMaterial(0xe2b96f, { roughness:0.78, metalness:0.18 });
-    const buggyTrim = makeMaterial(0x40565a, { roughness:0.72, metalness:0.28 });
-    const buggyGlass = new THREE.MeshStandardMaterial({ color:0x80c9cf, emissive:0x17464c, emissiveIntensity:0.22, metalness:0.45, roughness:0.2, transparent:true, opacity:0.82 });
-    const buggyLamp = new THREE.MeshBasicMaterial({ color:0xffe4a0 });
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.65,0.55,3.9),buggyBody); chassis.position.y=1.15; buggy.add(chassis);
-    const under = new THREE.Mesh(new THREE.BoxGeometry(2.15,0.42,3.1),buggyTrim); under.position.y=0.78; buggy.add(under);
-    // Open two-seat cockpit: keep the crew visible from the chase camera.
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.05,0.34,0.34),buggyTrim); dash.position.set(0,1.72,-0.72); buggy.add(dash);
-    const dashFace = new THREE.Mesh(new THREE.BoxGeometry(1.72,0.16,0.045),buggyGlass); dashFace.position.set(0,1.78,-0.905); buggy.add(dashFace);
-    const windscreen = new THREE.Mesh(new THREE.BoxGeometry(1.72,0.62,0.09),buggyGlass); windscreen.position.set(0,2.12,-1.02); windscreen.rotation.x=-0.12; buggy.add(windscreen);
-    // Rear roll hoop and short side safety rails replace the old opaque roof/cabin.
-    for (const side of [-1,1]) {
-      const hoopPost = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,1.42,7),buggyBody);
-      hoopPost.position.set(side*0.92,2.02,1.05); buggy.add(hoopPost);
-    }
-    const hoopTop = new THREE.Mesh(new THREE.BoxGeometry(1.95,0.14,0.14),buggyBody); hoopTop.position.set(0,2.73,1.05); buggy.add(hoopTop);    const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.92,0.48,0.16),buggyTrim); rearBulkhead.position.set(0,1.72,1.22); buggy.add(rearBulkhead);
-    // Two individual bucket seats with visible cushions and headrests.
-    for (const side of [-1,1]) {
-      const seat = new THREE.Group(); seat.position.set(side*0.52,0.92,0.18); buggy.add(seat);
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.22,0.82),buggyTrim); cushion.position.set(0,0.12,0.02); seat.add(cushion);
-      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.9,0.2),buggyTrim); backrest.position.set(0,0.58,0.31); backrest.rotation.x=-0.12; seat.add(backrest);
-      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.3,0.2),buggyBody); headrest.position.set(0,1.08,0.34); seat.add(headrest);
-      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.74,0.07),buggyBody); belt.position.set(0,0.48,-0.13); belt.rotation.z=side*0.16; seat.add(belt);
-    }
-    // A small retro steering wheel and column in front of the left-hand driver seat.
-    const steeringColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,0.48,8),buggyTrim);
-    steeringColumn.position.set(-0.52,1.72,-0.55); steeringColumn.rotation.x=-0.62; buggy.add(steeringColumn);
-    const steeringWheel = new THREE.Mesh(new THREE.TorusGeometry(0.29,0.045,7,18),buggyBody);
-    steeringWheel.position.set(-0.52,1.91,-0.77); steeringWheel.rotation.x=0.28; buggy.add(steeringWheel);
-    const steeringHub = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.12,8),buggyTrim);
-    steeringHub.position.copy(steeringWheel.position); steeringHub.rotation.x=Math.PI/2; buggy.add(steeringHub);
-    // Dynamic occupants: the cockpit starts empty. Passenger and cargo
-    // visuals are instantiated only when an occupant is actually assigned.
-    function makeSeatedCrew(isDriver) {
-      const crew = new THREE.Group();
-      const suit = makeMaterial(0xe0c99c,{roughness:0.84,metalness:0.12});
-      const light = makeMaterial(0xf4e4bf,{roughness:0.78,metalness:0.12});
-      const dark = makeMaterial(0x34454c,{roughness:0.88});
-      const accent = makeMaterial(0xe78b67,{roughness:0.72,metalness:0.14});
-      const visor = new THREE.MeshStandardMaterial({color:0x66c6d2,metalness:0.62,roughness:0.16,emissive:0x16434c,emissiveIntensity:0.32});
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68,0.82,0.42),suit); torso.position.set(0,1.48,0.16); torso.rotation.x=-0.16; crew.add(torso);
-      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.34,0.07),dark); chest.position.set(0,1.5,-0.07); crew.add(chest);
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.12,0.035),accent); panel.position.set(0,1.53,-0.115); crew.add(panel);
-      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),light); helmet.position.set(0,2.12,0.02); crew.add(helmet);
-      const face = new THREE.Mesh(new THREE.SphereGeometry(0.275,10,7,0,Math.PI*2,0,Math.PI),visor); face.position.set(0,2.14,-0.105); face.scale.set(1,0.78,0.76); crew.add(face);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28,0.045,5,14),accent); rim.position.set(0,2.14,-0.19); crew.add(rim);
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.64,0.25),dark); pack.position.set(0,1.5,0.42); crew.add(pack);
-      for (const side of [-1,1]) {
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.12,0.48,7),accent); tank.position.set(side*0.22,1.52,0.53); crew.add(tank);
-        const arm = new THREE.Group(); arm.position.set(side*0.43,1.72,0.12);
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.12,0.42,7),suit); upper.position.y=-0.2; arm.add(upper);
-        const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.1,0.42,7),suit); fore.position.set(side*(isDriver?0.12:0.02),-0.47,-0.2); fore.rotation.x=-0.72; arm.add(fore);
-        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.12,7,5),dark);
-        glove.position.set(isDriver?side*0.17:side*0.04,-0.62,isDriver?-0.43:-0.18); arm.add(glove);
-        if (isDriver) { arm.rotation.z=-side*0.12; }
-        else { arm.rotation.x=-0.12; }
-        crew.add(arm);
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.16,0.52,7),dark);
-        thigh.position.set(side*0.2,1.02,-0.2); thigh.rotation.x=Math.PI/2.7; crew.add(thigh);
-        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.2,0.48),suit);
-        boot.position.set(side*0.2,0.82,-0.62); crew.add(boot);
-      }
-      crew.position.set(isDriver?-0.52:0.52,0,0.12);
-      crew.rotation.y=0;
-      return crew;
-    }
-    buggy.userData.occupants=new Map();
-    buggy.userData.capacity={seats:2,cargo:2};
-    buggy.userData.createOccupant=function(spec){
-      const type=spec.type||"npc";
-      if(type==="player"||type==="npc")return makeSeatedCrew(spec.slot==="driver");
-      const item=new THREE.Group();
-      if(type==="animal"){
-        const coat=makeMaterial(spec.color||0xc68c5b,{roughness:0.95});
-        const body=new THREE.Mesh(new THREE.SphereGeometry(0.58,9,7),coat);body.scale.set(1.25,0.72,0.78);body.position.y=0.78;item.add(body);
-        const head=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,6),coat);head.position.set(0,1.08,-0.58);item.add(head);
-      }else if(type==="plant"){
-        const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.25,0.48,7),makeMaterial(0xc77d4f));pot.position.y=0.25;item.add(pot);
-        const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.08,0.78,5),makeMaterial(0x568e58));stem.position.y=0.85;item.add(stem);
-        for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.22,7,5),makeMaterial(i%2?0x69aa68:0x9bc76c));leaf.scale.set(1.45,0.48,0.72);leaf.position.set(Math.cos(i*1.256)*0.25,0.95+i*0.08,Math.sin(i*1.256)*0.25);item.add(leaf);}
-      }else{
-        const crate=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.8,0.9),makeMaterial(spec.color||0xb68a58));crate.position.y=0.52;item.add(crate);
-      }
-      return item;
-    };
-    buggy.userData.addOccupant=function(spec){
-      const id=String(spec.id||("occupant-"+Date.now()));if(buggy.userData.occupants.has(id))return false;
-      const slot=spec.slot||(spec.type==="plant"||spec.type==="cargo"||spec.type==="animal"?"cargo":"passenger");
-      const entries=Array.from(buggy.userData.occupants.values());
-      const seats=entries.filter(x=>x.slot==="driver"||x.slot==="passenger").length,cargo=entries.filter(x=>x.slot==="cargo").length;
-      if(slot==="driver"||slot==="passenger"){if(seats>=buggy.userData.capacity.seats)return false;if(entries.some(x=>x.slot===slot))return false;}
-      else if(slot!=="cargo"||cargo>=buggy.userData.capacity.cargo)return false;
-      const visual=buggy.userData.createOccupant({...spec,slot});
-      if(slot==="driver")visual.position.set(-0.52,0,0.12);
-      else if(slot==="passenger")visual.position.set(0.52,0,0.12);
-      else visual.position.set(cargo%2===0?-0.58:0.58,0.92,1.15+Math.floor(cargo/2)*0.72);
-      if(slot==="cargo")visual.scale.setScalar(0.72);
-      buggy.add(visual);buggy.userData.occupants.set(id,{id,type:spec.type||"npc",label:spec.label||id,slot,visual});return true;
-    };
-    buggy.userData.removeOccupant=function(id){const entry=buggy.userData.occupants.get(String(id));if(!entry)return false;buggy.remove(entry.visual);buggy.userData.occupants.delete(String(id));return true;};
-    for (const z of [-2,2]) { const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.24,0.24),buggyTrim); bumper.position.set(0,0.82,z); buggy.add(bumper); }
-    for (const side of [-1,1]) {
-      const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.22,0.12),buggyLamp); lamp.position.set(side*0.88,1.35,-1.98); buggy.add(lamp);
-      const rail=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.9,2),buggyBody); rail.position.set(side*1.12,1.85,0.35); buggy.add(rail);
-      for (const z of [-1.35,0,1.35]) {
-        const pivot=new THREE.Group(); pivot.position.set(side*1.35,0.68,z);
-        const tire=new THREE.Mesh(new THREE.CylinderGeometry(0.57,0.57,0.38,10),makeMaterial(0x30383a,{roughness:0.96})); tire.rotation.z=Math.PI/2; pivot.add(tire);
-        const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.23,0.405,8),buggyBody); hub.rotation.z=Math.PI/2; pivot.add(hub);
-        buggy.add(pivot); buggyWheels.push(pivot);
-      }
-    }
-    const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,1,5),buggyTrim); antenna.position.set(0.72,3.05,0.95); buggy.add(antenna);
-    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.13,7,5),mat.neonMint); tip.position.set(0.72,3.58,0.95); buggy.add(tip);
-    const roverFrame=surfaceFrame(20,17,0.12); buggy.position.copy(roverFrame.position); buggy.quaternion.copy(roverFrame.q);
-    buggy.userData.krSolidRoot=true;
-    district.add(buggy);
-    havenBuggy=buggy; buggy.userData.species="HAVEN UTILITY ROVER";
-
-
     // OUTER HAVEN: distant geological points of interest and rocky ground.
     const outerRandom=ecologyRandom(0x4f555452);
     const outerGeo=new THREE.DodecahedronGeometry(1,0);
@@ -10593,14 +10465,6 @@ const HAVEN_DEM_EMBED = {
     }
     outerRocks.count=outerCount;outerRocks.instanceMatrix.needsUpdate=true;if(outerRocks.instanceColor)outerRocks.instanceColor.needsUpdate=true;outerRocks.userData.krEnvironmentalScenery=true;district.add(outerRocks);
 
-    // Old Survey Relay.
-    const relayFrame=surfaceFrame(164,34,0.2),relay=new THREE.Group();
-    relay.position.copy(relayFrame.position);relay.quaternion.copy(relayFrame.q);district.add(relay);
-    const relayBase=new THREE.Mesh(new THREE.CylinderGeometry(2.5,3.2,1.2,8),mat.dark);relayBase.position.y=0.6;relay.add(relayBase);
-    const relayTower=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.72,12,6),mat.cream);relayTower.position.y=6.8;relay.add(relayTower);
-    const relayDish=new THREE.Mesh(new THREE.TorusGeometry(2.2,0.24,6,16),mat.turquoise);relayDish.position.y=11.5;relayDish.rotation.x=0.72;relay.add(relayDish);
-    const relayBeacon=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),mat.neonPink);relayBeacon.position.y=13.3;relay.add(relayBeacon);
-
     // Crystal Basin.
     for(let i=0;i<17;i++){
       const angle=i*Math.PI*2/17,radius=4+outerRandom()*8,h=3+outerRandom()*10;
@@ -10608,7 +10472,6 @@ const HAVEN_DEM_EMBED = {
       const frame=surfaceFrame(139+Math.cos(angle)*radius,-74+Math.sin(angle)*radius,h*0.48);
       crystal.position.copy(frame.position);crystal.quaternion.copy(frame.q);crystal.rotateY(angle);crystal.userData.krEnvironmentalScenery=true;district.add(crystal);
     }
-    const basinMarker=new THREE.Mesh(new THREE.OctahedronGeometry(2.1,0),mat.neonMint);place(basinMarker,139,-74,13);
 
     // Ridge Arch.
     const archFrame=surfaceFrame(190,82,0.2),arch=new THREE.Group();arch.position.copy(archFrame.position);arch.quaternion.copy(archFrame.q);arch.userData.krEnvironmentalScenery=true;district.add(arch);
@@ -10669,8 +10532,8 @@ const HAVEN_DEM_EMBED = {
     district.userData.speciesCatalog = {
       flora: { ...floraCounts },
       fauna: { mote: 5, grazer: 5, hopper: 4, wildlifeReserve: 0 },
-      vehicles: { havenUtilityRover: 1 },
-      landmarks: { surveyRelay: 1, crystalBasin: 1, ridgeArch: 1 },
+      vehicles: {},
+      landmarks: { crystalBasin: 1, ridgeArch: 1 },
       wildlifeReleased: faunaReleased
     };
   }
@@ -11060,9 +10923,8 @@ const HAVEN_DEM_EMBED = {
     atmosphere.userData.noCameraCollision = true;
     world.add(atmosphere);
 
-    createSurfaceSettlements(world);
     createLandingSite(world);
-    createHavenSettlement(world);
+    createHavenEcology(world);
       // Legacy Haven polar installations removed; the poles remain natural terrain.
     createBiomeVegetation(world);
 
@@ -11082,7 +10944,7 @@ const HAVEN_DEM_EMBED = {
   // ============================================================
 
   // HAVEN OCEAN & MARITIME INFRASTRUCTURE
-  function createHavenMaritimeInfrastructure(world) {
+  function createHavenOceanShell(world) {
     const water = new THREE.Mesh(
       new THREE.SphereGeometry(CONFIG.planetRadius - 0.85, 112, 80),
       new THREE.MeshPhysicalMaterial({
@@ -12790,8 +12652,7 @@ const HAVEN_DEM_EMBED = {
       habitatGateButton.disabled=true;
       habitatGateButton.style.opacity="0.72";
       // The release confirmation is temporary; the habitat remains open.
-      scheduleRuntimeTimeout(()=>{if(habitatGateButton)habitatGateButton.style.display="none";},5000);
-    }
+      }
     setStatus("HABITAT GATES OPEN // GRAZERS ARE EXPLORING HAVEN");
   }
 
@@ -15980,7 +15841,7 @@ const KineticFieldFlightService = (() => {
           return {ok:true,station:station.name,resource,quantity,unitPrice,demandBonus:bonus,credits,balance:ranchGame.credits,market:ranchFloraMarketSnapshot()};
         }
       });
-      createHavenMaritimeInfrastructure(planetWorld);
+      createHavenOceanShell(planetWorld);
       createHavenSurfaceWaterRendering(planetWorld);
       createNavigationSystem();
       createMoon();
