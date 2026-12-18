@@ -7,10 +7,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const release = path.join(root, "v-0-6-XXX", "KEPLER-REACH_v0.6.202.js");
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const release = path.join(root, "v-0-6-XXX", `KEPLER-REACH_v${pkg.version}.js`);
 const source = fs.readFileSync(release, "utf8");
 
-test("0.6.202 planetary landing runtime parses", () => {
+test("0.6.203 planetary landing runtime parses", () => {
   assert.doesNotThrow(() => new vm.Script(source, { filename: path.basename(release) }));
 });
 
