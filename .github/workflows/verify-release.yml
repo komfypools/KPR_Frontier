@@ -36,5 +36,5 @@ jobs:
 
       - name: Run release integrity and syntax tests
         env:
-          KEPLER_RELEASE_UNDER_TEST: "0.6.202"
+          KEPLER_RELEASE_UNDER_TEST: "0.6.203"
         run: npm test
