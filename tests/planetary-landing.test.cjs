@@ -20,6 +20,8 @@ test("free-site landing derives terrain-relative Haven and Luna touchdown frames
   assert.ok(source.includes("const clearance=Math.abs(radialDistance-surfaceRadius)"));
   assert.ok(source.includes("const touchdownClearance=landingMarker===freeLandingMarker?1.55:2.4"));
   assert.ok(source.includes("freeSiteReady=specialDockApproach?false:prepareFreeLandingSite()"));
+  assert.ok(source.includes("function isNearFreeLandingSurface(maxClearance=220)"));
+  assert.ok(source.includes("targetDistance <= 220 || freeSurfaceReady"));
 });
 
 test("landed RV is captured and continuously reconstructed in the moving body's local frame", () => {
