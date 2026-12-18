@@ -2,14 +2,14 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.200
+  // KEPLER REACH 0.6.201
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
   // Renderer: Three.js r160 / WebGL
   //
   // FEATURES
-  // - v0.6.195: Grok track — rebuild Sancho's Armory as a complete frontier building (interior, roof walk, NPCs, gun wall shop); player can spawn at the porch.
+  // - v0.6.201: Starts the Space RV parked with its position and heading locked on the Last Stop orbital apron.\n  // - v0.6.195: Grok track — rebuild Sancho's Armory as a complete frontier building (interior, roof walk, NPCs, gun wall shop); player can spawn at the porch.
   // - v0.6.192: Fixes multiline nearby-entity status rendering and clears coordinate-validation errors as inputs are corrected.
   // - v0.6.192: Prioritizes selectable registered structures, stations, bridges and vehicles over support/collider helper entities.
   // - v0.6.192: Adds nearby registered-object discovery and selectable stable identities around the inspected coordinate.
@@ -322,7 +322,7 @@
   }
 
   const CONFIG = {
-    version: "0.6.200",
+    version: "0.6.201",
     seed: 847291,
     threeVersion: "0.160.0",
 
