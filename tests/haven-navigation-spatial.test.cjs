@@ -215,6 +215,29 @@ test("current release preserves explicit unknown building-feature coverage witho
   assert.deepEqual(legacyBuildingIds, [], "the cleared Haven runtime must not retain legacy surface building registrations");
 });
 
+test("Haven surface clear removes legacy structures and preserves One World ecology",()=>{
+  for(const removed of [
+    "function createSurfaceSettlements",
+    "function createPolarDestinations",
+    "function createHavenSettlement",
+    "KR_SANCHOS_ARMORY",
+    "KR_L_ASTROLABE_OFFSHORE_SPACEPORT",
+    "KR_HAVEN_MAINLAND_SHIPPING_DOCK",
+    "KR_HAVEN_UTILITY_ROVER"
+  ]) assert.ok(!source.includes(removed),"Legacy Haven feature remains: "+removed);
+  for(const retained of [
+    "function createHavenEcology",
+    "function createHavenOceanShell",
+    'createFauna("grazer"',
+    "createFlora(species",
+    "createHavenResourceNodes",
+    "createBiomeVegetation(world);",
+    "WorldService.registerEntity",
+    "WorldService.removeEntity",
+    "faunaReleased = true"
+  ]) assert.ok(source.includes(retained),"Required world/ecology capability missing: "+retained);
+});
+
 test("live spatial inspector builds ancestry and logical-root metadata without ReferenceError",()=>{
   const start=source.indexOf("function inspectHavenSpatialScene(options={})");
   const end=source.indexOf("function downloadHavenSpatialReport(report)",start);
