@@ -18,6 +18,7 @@ test("free-site landing derives terrain-relative Haven and Luna touchdown frames
   assert.ok(source.includes('body:"haven",root:planetWorld,radius:CONFIG.planetRadius,profile:terrainProfile'));
   assert.ok(source.includes('body:"moon",root:moonWorld,radius:CONFIG.moonRadius,profile:moonTerrainProfile'));
   assert.ok(source.includes("const clearance=Math.abs(radialDistance-surfaceRadius)"));
+  assert.ok(source.includes("const touchdownClearance=landingMarker===freeLandingMarker?1.55:2.4"));
   assert.ok(source.includes("freeSiteReady=specialDockApproach?false:prepareFreeLandingSite()"));
 });
 
