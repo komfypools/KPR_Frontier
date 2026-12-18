@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.resolve(__dirname, "..");
 const releaseDirectory = path.join(repoRoot, "v-0-6-XXX");
-const expectedVersion = "0.6.201";
+const expectedVersion = "0.6.202";
 const expectedFilename = `KEPLER-REACH_v${expectedVersion}.js`;
 const escapedVersion = expectedVersion.replaceAll(".", "[.]");
 const releasePath = path.join(releaseDirectory, expectedFilename);
@@ -85,14 +85,20 @@ test("current release parses as JavaScript without executing browser code", () =
   assert.doesNotThrow(() => new vm.Script(source, { filename: expectedFilename }));
 });
 
-test("v0.6.201 starts the Space RV parked on the Last Stop apron", () => {
+test("v0.6.202 supports free-site Haven/Luna landings and body-local RV parking", () => {
   const source = fs.readFileSync(releasePath, "utf8");
-  const placement = source.indexOf("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))");
-  const parkLock = source.indexOf("shipParked=true;", placement);
-  assert.ok(placement >= 0, "Space RV must spawn at the Last Stop parking apron");
-  assert.ok(parkLock > placement && parkLock - placement < 700, "Last Stop spawn must engage the parked-state lock");
-  assert.ok(source.includes("parkedShipPosition=ship.position.clone();"));
-  assert.ok(source.includes("parkedShipQuaternion=ship.quaternion.clone();"));
+  for (const marker of [
+    "function prepareFreeLandingSite()",
+    'body:"haven",root:planetWorld,radius:CONFIG.planetRadius,profile:terrainProfile',
+    'body:"moon",root:moonWorld,radius:CONFIG.moonRadius,profile:moonTerrainProfile',
+    "function captureLandedBodyFrame()",
+    "function syncLandedShipToBody()",
+    "captureLandedBodyFrame();",
+    'if(landingState==="landed"&&landedBodyRoot)syncLandedShipToBody();'
+  ]) assert.ok(source.includes(marker), "Missing planetary landing marker: " + marker);
+  assert.ok(source.includes("freeSiteReady=prepareFreeLandingSite()"));
+  assert.ok(source.includes("const launchInPlace = distanceToShip <= 36"));
+  assert.ok(source.includes("ship.position.copy(stationGroup.localToWorld(new THREE.Vector3(82,7.3,0)))"), "Preserve Last Stop home-dock spawn");
 });
 
 test("previous releases are preserved", () => {
@@ -120,7 +126,7 @@ test("versioned JavaScript files use the canonical filename convention", () => {
 });
 
  
-test("v0.6.201 includes the Sancho Armory rebuild and stable One World identities", () => {
+test("v0.6.202 preserves the Sancho Armory rebuild and stable One World identities", () => {
   const source = fs.readFileSync(releasePath, "utf8");
   for (const marker of ["haven:building:sanchos-armory", "haven:npc:sancho", "SANCHOS_ROOF", "__SANCHOS_ARMORY_BUILT__", "__SANCHOS_SPAWN_WORLD__"]) {
     assert.ok(source.includes(marker), "Missing v0.6.201 Sancho rebuild marker: " + marker);
