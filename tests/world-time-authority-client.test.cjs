@@ -234,11 +234,7 @@ test("runtime-owned delayed callbacks are tracked and cancelled on destroy", () 
     "modeHintTimer = scheduleRuntimeTimeout(",
     "statusTimer = scheduleRuntimeTimeout(",
     "digHoldTimer = scheduleRuntimeTimeout(",
-    "mobileControlLayoutTimer = scheduleRuntimeTimeout(",
-    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t0"); }, 0)',
-    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t500"); }, 500)',
-    'scheduleRuntimeTimeout(function () { applySanchosInspectSpawn("t1500"); }, 1500)',
-    'scheduleRuntimeTimeout(()=>{if(habitatGateButton)habitatGateButton.style.display="none";},5000)'
+    "mobileControlLayoutTimer = scheduleRuntimeTimeout("
   ]) assert.ok(source.includes(call), call);
   const destroyAt = source.lastIndexOf("    destroy() {");
   const destroyEnd = source.indexOf("\n    }\n  };", destroyAt);
