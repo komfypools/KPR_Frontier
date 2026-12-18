@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const root = path.join(__dirname, "..");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const APPROVED_BASELINE_VERSION = "0.6.199";
+const APPROVED_BASELINE_VERSION = "0.6.202";
 assert.equal(packageJson.version, APPROVED_BASELINE_VERSION, "Testing baseline must remain KEPLER REACH " + APPROVED_BASELINE_VERSION + " until an explicit baseline change is approved.");
 const currentReleaseFile = "KEPLER-REACH_v" + packageJson.version + ".js";
 const currentReleasePath = path.join(root, "v-0-6-XXX", currentReleaseFile);
