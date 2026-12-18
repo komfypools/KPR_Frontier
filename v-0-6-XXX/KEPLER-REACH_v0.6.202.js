@@ -6261,7 +6261,8 @@ const FaunaBehaviorService = (() => {
     if (landingState === "landed") return;
     const distance = ship && landingTarget ? ship.position.distanceTo(landingTarget) : Infinity;
     // Derive a local touchdown point beneath the RV; fixed beacons remain optional destinations.
-    const freeSiteReady=prepareFreeLandingSite();
+    const specialDockApproach=(activeLandingBody==="last"||activeLandingBody==="solar"||activeLandingBody==="port")&&distance<=90;
+    const freeSiteReady=specialDockApproach?false:prepareFreeLandingSite();
     if(!freeSiteReady&&distance>220){
       setStatus("LANDING ASSIST LOCKED // APPROACH HAVEN OR LUNA");
       return;
