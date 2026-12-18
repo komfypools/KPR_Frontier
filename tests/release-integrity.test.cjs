@@ -67,7 +67,7 @@ test("v0.6.203 SpaceTool includes improved coordinate navigation, confidence-awa
     "document.addEventListener(\"pointerlockchange\",enforceSurveyPointerUnlock)",
     "document.removeEventListener(\"pointerlockchange\",enforceSurveyPointerUnlock)",
     "pointer lock released; click the first point",
-    "measurements:surveyMeasurements.slice()",
+    "const measurements=surveyMeasurements.map",
     "latitudeInput.value.trim()?Number(latitudeInput.value):null",
     "localStorage.setItem(\"kr-surveyor-field-notes-v1\"",
     "HavenCoordinateModel.directionFromLatLon(latitude,longitude)",
