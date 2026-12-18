@@ -47,13 +47,13 @@ test("Identify mode raycasts the clicked scene point and resolves registered anc
 
 test("Survey export combines location, object selection, notes and coverage limits", () => {
   for (const marker of [
-    'schema:"kepler-haven-survey-record/3"',
-    "playerLocation:currentSurveySnapshot()",
-    "selectedObject:surveySelected",
+    'schema:"kepler-haven-survey-record/4"',
+    "playerLocation,",
+    "selectedObject,",
     "notes:noteInput.value.trim()",
     "triangleCollisionValidation:false",
     'bodyAssignment:"nearest sampled body surface within 50 km; otherwise geographic location is unresolved"',
-    "createObjectURL(blob)"
+    "URL.createObjectURL(blob)"
   ]) assert.ok(source.includes(marker), "Missing export marker: " + marker);
 });
 
