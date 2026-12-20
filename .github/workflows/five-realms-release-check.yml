@@ -7,11 +7,15 @@ on:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
       - "docs/THREEJS_WORLD_AND_ASSET_RESEARCH_FIVE_REALMS_v0.6.208.md"
       - ".github/workflows/five-realms-release-check.yml"
+      - "package.json"
+      - ".github/workflows/verify-release.yml"
   pull_request:
     branches: [main]
     paths:
       - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
       - ".github/workflows/five-realms-release-check.yml"
+      - "package.json"
+      - ".github/workflows/verify-release.yml"
   workflow_dispatch:
 
 permissions:
