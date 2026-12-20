@@ -2,7 +2,7 @@
   "use strict";
 
   // ============================================================
-  // KEPLER REACH 0.6.203
+  // KEPLER REACH 0.6.206
   // Procedural 3D Universe for CyTube
   //
   // Author: Elwood Edwards
@@ -9990,8 +9990,8 @@ const HAVEN_DEM_EMBED = {
       const platform=new THREE.Mesh(new THREE.CylinderGeometry(t.r,t.r+2,1.65,64,1,false),t.mat);
       platform.position.copy(surface(t.x,t.z,t.level-height(t.x,t.z)));platform.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction(t.x,t.z));
       platform.name=t.name+" level terrace";platform.castShadow=true;platform.receiveShadow=true;root.add(platform);
-      addSupport(platform,"haven-terrace-"+t.id);
       addEntity(platform,"haven-terrace-"+t.id,"settlement-terrace",["walkable","level-ground"],{realm:t.id,radius:t.r,level:t.level});
+      addSupport(platform,"haven-terrace-"+t.id);
       const rim=new THREE.Mesh(new THREE.TorusGeometry(t.r-.9,.52,8,72),t.id==="frost"||t.id==="summit"?mats.ice:mats.stone);
       rim.rotation.x=Math.PI/2;rim.position.copy(surface(t.x,t.z,t.level-height(t.x,t.z)+.65));rim.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction(t.x,t.z));root.add(rim);
       terraceById.set(t.id,{...t,platform});
