@@ -34,6 +34,36 @@ jobs:
         run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.208.js
       - name: Run repository regression tests
         run: npm test
+      - name: Verify jsDelivr release payload
+        run: |
+          set -euo pipefail
+          url="https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
+          curl --fail --location --silent --show-error --retry 3 --output /tmp/kepler-release.js "$url"
+          grep -Fq "KEPLER REACH 0.6.208" /tmp/kepler-release.js
+          grep -Fq 'version: "0.6.208"' /tmp/kepler-release.js
+          echo "CDN_RELEASE_STATUS=PASS"
+          echo "CDN_RELEASE_BYTES=$(wc -c < /tmp/kepler-release.js)"
+          echo "CDN_RELEASE_SHA256=$(sha256sum /tmp/kepler-release.js | cut -d' ' -f1)"
+      - name: Verify external loader and CC0 GLB payloads
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 --output /tmp/gltf-loader.js "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?bundle"
+          test -s /tmp/gltf-loader.js
+          urls=(
+            "https://cdn.3dassets.dev/assets/6797/v1/model.glb"
+            "https://cdn.3dassets.dev/assets/19789/v1/model.glb"
+            "https://cdn.3dassets.dev/assets/19780/v1/model.glb"
+            "https://cdn.3dassets.dev/assets/19785/v1/model.glb"
+            "https://cdn.3dassets.dev/assets/19782/v1/model.glb"
+            "https://cdn.3dassets.dev/assets/19784/v1/model.glb"
+          )
+          i=0
+          for url in "${urls[@]}"; do
+            i=$((i+1))
+            curl --fail --location --silent --show-error --retry 2 --output "/tmp/five-realms-$i.glb" "$url"
+            test "$(head -c 4 "/tmp/five-realms-$i.glb")" = "glTF"
+            echo "GLB_$i=PASS bytes=$(wc -c < "/tmp/five-realms-$i.glb")"
+          done
       - name: Verify Five Realms implementation contract
         run: |
           node <<'NODE'
