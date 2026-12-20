@@ -81,9 +81,11 @@ jobs:
           const assert = require('node:assert/strict');
           const file = 'v-0-6-XXX/KEPLER-REACH_v0.6.209.js';
           const source = fs.readFileSync(file, 'utf8');
-          assert.match(source, /KEPLER REACH 0\.6\.208/);
+          assert.match(source, /KEPLER REACH 0\.6\.209/);
           assert.match(source, /function havenFiveRealmsHeightLocal\(x,z\)/);
           assert.match(source, /function havenFiveRealmsHeightAtDirection\(x,y,z\)/);
+          assert.match(source, /const angularDistance=Math\.atan2\(tangentLength,upDot\)/);
+          assert.match(source, /const angle=distance\/R,sine=Math\.sin\(angle\),cosine=Math\.cos\(angle\)/);
           assert.match(source, /cdn\.3dassets\.dev\/assets\/6797\/v1\/model\.glb/);
           assert.match(source, /cdn\.3dassets\.dev\/assets\/19789\/v1\/model\.glb/);
           assert.match(source, /cdn\.3dassets\.dev\/assets\/19780\/v1\/model\.glb/);
