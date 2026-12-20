@@ -9971,6 +9971,7 @@ const HAVEN_DEM_EMBED = {
     const hutMat=new THREE.MeshStandardMaterial({color:0x8b6950,roughness:1});
     const roofMat=new THREE.MeshStandardMaterial({color:0x46504b,roughness:1});
     const villagerMat=new THREE.MeshStandardMaterial({color:0xd6a36e,roughness:.9});
+    const dragonPrey=[];
     const villageSites=[[-112,-38],[-92,65],[105,54],[118,-52],[-12,128]];
     villageSites.forEach((v,vi)=>{
       for(let q=0;q<4;q++){
@@ -9982,7 +9983,7 @@ const HAVEN_DEM_EMBED = {
       }
       const villager=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.2,4,7),villagerMat);
       villager.position.copy(surface(v[0]+5,v[1]+13,height(v[0]+5,v[1]+13)+1.2));
-      villager.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);villager.name="Himalayan villager";root.add(villager);
+      villager.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);villager.name="Himalayan villager";root.add(villager);dragonPrey.push(villager);
     });
     // Alpine goats and sheep in grazing groups on the lower shoulders.
     const animalBody=new THREE.MeshStandardMaterial({color:0xe4dfd0,roughness:1});
@@ -9993,7 +9994,7 @@ const HAVEN_DEM_EMBED = {
       const body=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),goat?goatBody:animalBody);body.scale.set(1.45,.8,.72);body.position.y=1.15;animal.add(body);
       const head=new THREE.Mesh(new THREE.SphereGeometry(.48,8,6),goat?goatBody:animalBody);head.position.set(1.1,1.35,0);animal.add(head);
       for(let leg=0;leg<4;leg++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.11,.09,.9,6),goat?goatBody:animalBody);l.position.set(leg<2?-.75:.75,.55,leg%2?-.42:.42);animal.add(l);}
-      animal.position.copy(surface(x,z,h+0.4));animal.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);animal.name=goat?"Mountain goat":"Village sheep";root.add(animal);
+      animal.position.copy(surface(x,z,h+0.4));animal.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);animal.name=goat?"Mountain goat":"Village sheep";root.add(animal);dragonPrey.push(animal);
     }
     // Three individual fire dragons: muscular bodies, long tails, horns,
     // articulated-looking wings and animated circling flight paths.
@@ -10016,6 +10017,7 @@ const HAVEN_DEM_EMBED = {
         const horn=new THREE.Mesh(new THREE.ConeGeometry(.38,2.4,6),new THREE.MeshStandardMaterial({color:0x3c4438}));
         horn.position.set(6.5,3.8,side*.9);horn.rotation.z=-.45;d.add(horn);
       }
+      const flame=new THREE.Mesh(new THREE.ConeGeometry(1.8,8,10),new THREE.MeshBasicMaterial({color:0xff6a16,transparent:true,opacity:.9}));flame.rotation.z=-Math.PI/2;flame.position.set(10,1.2,0);flame.visible=false;d.add(flame);d.userData.flame=flame;
       d.userData.flightPhase=i*2.1;d.userData.homeAngle=i*Math.PI*2/3;root.add(d);dragons.push(d);
     }
     const cloudMat=new THREE.MeshStandardMaterial({color:0xdfe8eb,transparent:true,opacity:.52,roughness:1,depthWrite:false});
@@ -10039,6 +10041,8 @@ const HAVEN_DEM_EMBED = {
         const forward=tangent.clone().addScaledVector(up,.08).normalize();
         d.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),forward);
         d.userData.wings.forEach((w,j)=>{w.rotation.x=(j===0?1:-1)*(.35+Math.sin(time*.012+i)*.75);});
+        const huntPhase=((time*.001+i*4.7)%16);d.userData.flame.visible=huntPhase>11&&huntPhase<13.5;
+        if(huntPhase>12.9){let nearest=null,dist=24;for(const prey of dragonPrey){if(!prey.visible)continue;const gap=prey.position.distanceTo(d.position);if(gap<dist){dist=gap;nearest=prey;}}if(nearest)nearest.visible=false;}
       });
     });
     return root;
