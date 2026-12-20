@@ -1,0 +1,55 @@
+name: Five Realms release verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
+      - "docs/THREEJS_WORLD_AND_ASSET_RESEARCH_FIVE_REALMS_v0.6.208.md"
+      - ".github/workflows/five-realms-release-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
+      - ".github/workflows/five-realms-release-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: five-realms-release-check
+  cancel-in-progress: false
+
+jobs:
+  static-and-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse exact release
+        run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.208.js
+      - name: Run repository regression tests
+        run: npm test
+      - name: Verify Five Realms implementation contract
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const file = 'v-0-6-XXX/KEPLER-REACH_v0.6.208.js';
+          const source = fs.readFileSync(file, 'utf8');
+          assert.match(source, /KEPLER REACH 0\.6\.208/);
+          assert.match(source, /function havenFiveRealmsHeightLocal\(x,z\)/);
+          assert.match(source, /function havenFiveRealmsHeightAtDirection\(x,y,z\)/);
+          assert.match(source, /cdn\.3dassets\.dev\/assets\/6797\/v1\/model\.glb/);
+          assert.match(source, /cdn\.3dassets\.dev\/assets\/19789\/v1\/model\.glb/);
+          assert.match(source, /cdn\.3dassets\.dev\/assets\/19780\/v1\/model\.glb/);
+          assert.match(source, /WorldService\.registerCollider\(proxy/);
+          assert.match(source, /registerWalkableSurface\(trail,"haven-five-realms-ascent","haven"\)/);
+          assert.doesNotMatch(source, /peakA=690\*Math\.exp/);
+          assert.doesNotMatch(source, /HAVEN_FIVE_REALMS_SETTLEMENTS_AND_LANDMARKS/);
+          console.log('FIVE_REALMS_STATIC_CONTRACT=PASS');
+          NODE
