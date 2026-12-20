@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
-      - "docs/THREEJS_WORLD_AND_ASSET_RESEARCH_FIVE_REALMS_v0.6.208.md"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.209.js"
+      - "docs/THREEJS_WORLD_AND_ASSET_RESEARCH_FIVE_REALMS_v0.6.209.md"
       - ".github/workflows/five-realms-release-check.yml"
       - "package.json"
       - ".github/workflows/verify-release.yml"
   pull_request:
     branches: [main]
     paths:
-      - "v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
+      - "v-0-6-XXX/KEPLER-REACH_v0.6.209.js"
       - ".github/workflows/five-realms-release-check.yml"
       - "package.json"
       - ".github/workflows/verify-release.yml"
@@ -35,16 +35,16 @@ jobs:
         with:
           node-version: 22
       - name: Parse exact release
-        run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.208.js
+        run: node --check v-0-6-XXX/KEPLER-REACH_v0.6.209.js
       - name: Run repository regression tests
         run: npm test
       - name: Verify jsDelivr release payload
         run: |
           set -euo pipefail
-          url="https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.208.js"
+          url="https://cdn.jsdelivr.net/gh/komfypools/KPR_Frontier@main/v-0-6-XXX/KEPLER-REACH_v0.6.209.js"
           curl --fail --location --silent --show-error --retry 3 --output /tmp/kepler-release.js "$url"
-          grep -Fq "KEPLER REACH 0.6.208" /tmp/kepler-release.js
-          grep -Fq 'version: "0.6.208"' /tmp/kepler-release.js
+          grep -Fq "KEPLER REACH 0.6.209" /tmp/kepler-release.js
+          grep -Fq 'version: "0.6.209"' /tmp/kepler-release.js
           echo "CDN_RELEASE_STATUS=PASS"
           echo "CDN_RELEASE_BYTES=$(wc -c < /tmp/kepler-release.js)"
           echo "CDN_RELEASE_SHA256=$(sha256sum /tmp/kepler-release.js | cut -d' ' -f1)"
@@ -73,7 +73,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
-          const file = 'v-0-6-XXX/KEPLER-REACH_v0.6.208.js';
+          const file = 'v-0-6-XXX/KEPLER-REACH_v0.6.209.js';
           const source = fs.readFileSync(file, 'utf8');
           assert.match(source, /KEPLER REACH 0\.6\.208/);
           assert.match(source, /function havenFiveRealmsHeightLocal\(x,z\)/);
