@@ -48,6 +48,12 @@ jobs:
           echo "CDN_RELEASE_STATUS=PASS"
           echo "CDN_RELEASE_BYTES=$(wc -c < /tmp/kepler-release.js)"
           echo "CDN_RELEASE_SHA256=$(sha256sum /tmp/kepler-release.js | cut -d' ' -f1)"
+      - name: Install Chromium for GLTFLoader browser smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+      - name: Parse and load all authored GLBs in Chromium
+        run: node tests/five-realms-gltf-browser-smoke.cjs
       - name: Verify external loader and CC0 GLB payloads
         run: |
           set -euo pipefail
