@@ -325,7 +325,7 @@
   }
 
   const CONFIG = {
-    version: "0.6.203",
+    version: "0.6.208",
     seed: 847291,
     threeVersion: "0.160.0",
 
