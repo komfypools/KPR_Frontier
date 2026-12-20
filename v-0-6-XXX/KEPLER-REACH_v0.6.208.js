@@ -9989,13 +9989,24 @@ const HAVEN_DEM_EMBED = {
       if(box.isEmpty())return null;
       const size=box.getSize(new THREE.Vector3());
       const center=box.getCenter(new THREE.Vector3());
-      const proxy=new THREE.Mesh(
-        new THREE.BoxGeometry(Math.max(.35,size.x*.82),Math.max(.5,size.y*.9),Math.max(.35,size.z*.82)),
-        new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
-      );
+      let proxy;
+      if(kind==="vegetation"){
+        proxy=new THREE.Mesh(
+          new THREE.CylinderGeometry(.32,.42,4.2,8),
+          new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
+        );
+        proxy.position.y=2.1;
+        owner.add(proxy);
+      }else{
+        proxy=new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(.35,size.x*.82),Math.max(.5,size.y*.9),Math.max(.35,size.z*.82)),
+          new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
+        );
+        proxy.name=id+" collision proxy";
+        proxy.position.copy(root.worldToLocal(center.clone()));
+        root.add(proxy);
+      }
       proxy.name=id+" collision proxy";
-      proxy.position.copy(owner.worldToLocal(center.clone()));
-      owner.add(proxy);
       proxy.userData.krWorldId=id+"-collider";
       proxy.userData.krBodyId="haven";
       WorldService.registerCollider(proxy,{id:id+"-collider",kind:"environment-collider",parentId:id,tags:["haven","five-realms",kind,"solid"]});
@@ -10081,7 +10092,7 @@ const HAVEN_DEM_EMBED = {
           group.add(model);
           root.add(group);
           registerFeature(group,id,kind,["authored-cc0-asset",key],{assetUrl:assetUrls[key],license:"CC0-1.0",localPositionM:[x,z],scale});
-          registerBoundsCollider(model,id,kind);
+          registerBoundsCollider(group,id,kind);
           return group;
         };
         // Caribbean shoreline: real authored palms, varied scale and spacing.
